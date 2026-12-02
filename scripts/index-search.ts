@@ -23,7 +23,7 @@ async function main() {
     ...loadCollection("mechanics"),
     ...loadCollection("news"),
     ...loadCollection("yakkamon"),
-  ].filter(e => !e.draft);
+  ].filter(e => !e.draft && !e.archived);
 
   console.log(`Найдено статей для индексации: ${entries.length}`);
 

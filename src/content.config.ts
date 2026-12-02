@@ -37,6 +37,9 @@ const yakkamon = defineCollection({
     publishDate: dateStrOpt(),
     updatedDate: dateStrOpt(),
     draft:       z.boolean().default(false),
+    // Устаревшие гайды предзапуска: файл остаётся в репозитории и доступен
+    // по прямой ссылке, но скрыт из списка на /yakkamon и из поискового индекса.
+    archived:    z.boolean().default(false),
   }),
 });
 

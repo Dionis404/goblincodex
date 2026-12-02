@@ -6,6 +6,7 @@ readTime: 5
 icon: '🎁'
 publishDate: '2026-09-12'
 updatedDate: '2026-10-16'
+archived: true
 ---
 
 ## Free Mint — прошёл 14 сентября, ревил 14 октября

@@ -21,6 +21,7 @@ export interface ContentEntry {
   description: string;
   body: string;
   draft: boolean;
+  archived: boolean;
 }
 
 // Плоский YAML-фронтматтер (как в src/content.config.ts) — своего парсера
@@ -63,6 +64,7 @@ export function loadCollection(collection: 'guides' | 'mechanics' | 'news' | 'ya
       description: data.description ?? '',
       body,
       draft: data.draft === 'true',
+      archived: data.archived === 'true',
     };
   });
 }

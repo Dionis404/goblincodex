@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 
 const CATEGORIES = ['Все', 'Основы', 'Существа', 'Механики', 'Экономика', 'Лайфхаки'];
 
-const entries = await getCollection('yakkamon', ({ data }) => !data.draft);
+const entries = await getCollection('yakkamon', ({ data }) => !data.draft && !data.archived);
 entries.sort((a, b) => new Date(b.data.publishDate ?? '').getTime() - new Date(a.data.publishDate ?? '').getTime());
 
 const guides = entries.map(g => ({
@@ -36,15 +36,15 @@ guides.push({
 >
   <div class="gc-content gc-page-enter">
 
-    <!-- ── Coming soon баннер ── -->
+    <!-- ── Баннер раннего доступа ── -->
     <div class="gc-yk-banner">
-      <div class="gc-yk-banner-icon">🥚</div>
+      <div class="gc-yk-banner-icon">🚀</div>
       <div class="gc-yk-banner-text">
-        <div class="gc-yk-banner-eyebrow">В разработке</div>
-        <div class="gc-yk-banner-title">Yakkamon ещё не вышел</div>
-        <p class="gc-yk-banner-desc">Игра готовится к раннему доступу. Пока собираем полезную информацию по механикам, которые уже известны.</p>
+        <div class="gc-yk-banner-eyebrow">Ранний доступ</div>
+        <div class="gc-yk-banner-title">Yakkamon вышел в ранний доступ</div>
+        <p class="gc-yk-banner-desc">Игра доступна тренерам, вошедшим в топ-1000 по очкам. Собираем гайды по механикам уже живой игры.</p>
       </div>
-      <a href="https://docs.yakkamon.com/" target="_blank" rel="noopener noreferrer" class="gc-btn-cta">Узнать о запуске →</a>
+      <a href="https://yakkamon.com/" target="_blank" rel="noopener noreferrer" class="gc-btn-cta">Играть →</a>
     </div>
 
     <SearchWidget client:load />
