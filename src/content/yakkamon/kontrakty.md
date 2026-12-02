@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 3
 icon: '📜'
 publishDate: '2026-10-09'
+archived: true
 ---
 
 ![Yakkamon с заказами на доске Контрактов](/images/yk-mech-kontrakty.jpg)

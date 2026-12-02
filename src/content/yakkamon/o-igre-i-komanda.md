@@ -6,6 +6,7 @@ readTime: 4
 icon: '🎮'
 publishDate: '2026-09-12'
 updatedDate: '2026-10-16'
+archived: true
 ---
 
 ![Маскоты Yakkamon — семь существ в пиксель-арте](/images/yk-mascots.png)

@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 4
 icon: '⚔️'
 publishDate: '2026-09-25'
+archived: true
 ---
 
 ![Бой двух Yakkamon с полосками здоровья](/images/yk-mech-bitvy.jpg)

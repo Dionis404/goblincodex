@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 4
 icon: '🕐'
 publishDate: '2026-09-11'
+archived: true
 ---
 
 ![Часы мира Yakkamon — рассвет в лесной локации](/images/yk-mech-chasy.jpg)

@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 3
 icon: '🪓'
 publishDate: '2026-08-14'
+archived: true
 ---
 
 ![Существа Yakkamon добывают ресурсы на ферме](/images/yk-mech-rabota.jpg)

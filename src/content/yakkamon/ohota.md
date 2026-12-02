@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 3
 icon: '🏹'
 publishDate: '2026-09-04'
+archived: true
 ---
 
 ![Дикие Yakkamon прячутся в охотничьих угодьях](/images/yk-mech-ohota.jpg)

@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 3
 icon: '🗺️'
 publishDate: '2026-08-28'
+archived: true
 ---
 
 ![Разные биомы-регионы Yakkamon: луга, пустыня, вулкан, лес, лёд](/images/yk-mech-regiony.jpg)

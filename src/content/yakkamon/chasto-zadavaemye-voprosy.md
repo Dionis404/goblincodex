@@ -6,6 +6,7 @@ readTime: 6
 icon: '❓'
 publishDate: '2026-09-12'
 updatedDate: '2026-10-16'
+archived: true
 ---
 
 **Влияет ли Yakkamon на развитие Sunflower Land?**

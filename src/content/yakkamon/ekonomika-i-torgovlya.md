@@ -5,6 +5,7 @@ category: 'Механики'
 readTime: 3
 icon: '💱'
 publishDate: '2026-08-21'
+archived: true
 ---
 
 ![Обмен ресурсами между существами Yakkamon](/images/yk-mech-ekonomika.jpg)

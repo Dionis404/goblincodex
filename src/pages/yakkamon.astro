@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchWidget from '../components/SearchWidget.tsx';
 import { getCollection } from 'astro:content';
 
-const CATEGORIES = ['Все', 'Основы', 'Существа', 'Механики', 'Экономика', 'Лайфхаки'];
+const CATEGORIES = ['Все', 'Основы', 'Механики', 'Экономика'];
 
 const entries = await getCollection('yakkamon', ({ data }) => !data.draft && !data.archived);
 entries.sort((a, b) => new Date(b.data.publishDate ?? '').getTime() - new Date(a.data.publishDate ?? '').getTime());
@@ -16,17 +16,6 @@ const guides = entries.map(g => ({
   time: `${g.data.readTime} мин`,
   desc: g.data.description,
 }));
-
-// Калькулятор — отдельная Astro-страница (React-остров), не markdown-гайд из
-// коллекции yakkamon, но карточкой в сетке показывается наравне с гайдами.
-guides.push({
-  id: 'kalkulyator-ochkov',
-  icon: '🧮',
-  title: 'Калькулятор очков за депозит',
-  category: 'Экономика',
-  time: '2 мин',
-  desc: 'Неофициальный калькулятор очков за депозит $FLOWER по community-формуле.',
-});
 ---
 
 <BaseLayout
