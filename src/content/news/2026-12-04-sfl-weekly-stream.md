@@ -8,7 +8,7 @@ game: sunflower
 description: 'Итоги еженедельного стрима Sunflower Land от 4 декабря: новая система погоды уже в понедельник, подарки друзьям и соцмеханики из FarmVille, а главное — возвращение в Sunflower Land, совместные экспедиции и драконлинги в новой главе.'
 image: /blog-images/photo_2026-12-06_10-53-35.jpg
 originalUrl: ''
-draft: true
+draft: false
 ---
 
 Прошёл очередной стрим команды: вели его Адам и Элиас (\~45 минут, Twitch VOD: https://www.twitch.tv/videos/2948450643). Разбираем главное по блокам.
