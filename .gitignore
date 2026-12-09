@@ -27,6 +27,10 @@ stack.env
 # SFL source clone used by scripts
 _sfl_temp/
 
+# python bytecode от scripts/*.py (юнит-тесты и проверки CI)
+__pycache__/
+*.pyc
+
 # populate-buffs-db.ts run summary (regenerated each run)
 scripts/.last-run-summary.json
 

@@ -7,6 +7,21 @@ on:
 
 env:
   IMAGE: ghcr.io/dionis404/goblincodex
+  # Публичный адрес блога: по нему проверяем, что деплой реально поднялся,
+  # прежде чем идти с постами в Telegram.
+  SITE_BASE_URL: https://blog.goblincodex.fun
+
+# CMS коммитит картинку и статью отдельными коммитами (media_folder и
+# folder — два разных коммита Sveltia), из-за чего на один пуш приходилось
+# по две сборки. Обе пушат :latest и обе дёргают один и тот же стек через
+# Komodo: побеждала более старая сборка, прод оставался на предыдущем
+# коммите, а пересоздание контейнера приходилось ровно на тот момент, когда
+# другой ран слал пост в Telegram (sendPhoto не мог скачать картинку → 400).
+# Оставляем одну сборку на ветку — из устаревшего рана деплой не пойдёт,
+# это дополнительно проверяет шаг «Проверка свежести сборки».
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -48,11 +63,39 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.guard.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2  # нужен предыдущий коммит, чтобы понять, что изменилось
+      - name: Проверка свежести сборки
+        id: guard
+        run: |
+          # Собирались минуту: если в main уже прилетел следующий коммит, его
+          # ран задеплоит актуальный образ, а этот деплой лишь откатил бы прод
+          # на предыдущий коммит (так статья и пропала с прода).
+          # Не смогли узнать свежий main — деплоим как раньше, сети доверяем
+          # меньше, чем риску вообще перестать обновлять прод.
+          LATEST_MAIN="$(curl -fsS --max-time 15 \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/commits/main" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])' 2>/dev/null || true)"
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "тег — деплоим всегда"; echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$LATEST_MAIN" ]]; then
+            echo "свежий main не узнали — деплоим как раньше"; echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$LATEST_MAIN" == "${GITHUB_SHA}" ]]; then
+            echo "main на ${GITHUB_SHA} — деплоим"; echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main уже на ${LATEST_MAIN}, а этот ран собрал ${GITHUB_SHA} — деплой пропускаем"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy via Komodo
+        if: steps.guard.outputs.deploy == 'true'
         run: |
           # Теги -> прод, main -> dev. Но контентные коммиты из CMS
           # (статьи/картинки) сразу идут и на прод — тег для них не нужен.
@@ -63,11 +106,15 @@ jobs:
             BEFORE="${{ github.event.before }}"
             if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
               echo "Нет предыдущего коммита для сравнения — прод не трогаем"
-            elif git diff --name-only "$BEFORE" HEAD | grep -qvE '^(src/content/|public/blog-images/)'; then
-              echo "Есть кодовые изменения — прод не трогаем"
             else
-              echo "Только контент (статьи/картинки) — деплоим и прод"
-              STACKS="$STACKS goblincodex"
+              git diff --name-only "$BEFORE" HEAD > /tmp/changed.txt
+              echo "Изменённые файлы:"; cat /tmp/changed.txt
+              if grep -qvE '^(src/content/|public/blog-images/)' /tmp/changed.txt; then
+                echo "Есть кодовые изменения — прод не трогаем"
+              else
+                echo "Только контент (статьи/картинки) — деплоим и прод"
+                STACKS="$STACKS goblincodex"
+              fi
             fi
           fi
           for STACK in $STACKS; do
@@ -79,16 +126,46 @@ jobs:
             echo "deployed: $STACK"
           done
 
+      - name: Wait for site readiness
+        if: steps.guard.outputs.deploy == 'true'
+        run: |
+          # Komodo только принимает задачу, контейнер поднимается позже.
+          # Без этой проверки следующий шаг (пост в Telegram) мог отправить
+          # картинку в момент, когда сайт был недоступен, — Telegram в ответ
+          # отдавал 400, потому что не мог скачать фото по URL.
+          URL="${SITE_BASE_URL}/news"
+          echo "ждём ${URL}"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 -A "GoblinCodex-CI/1.0" -o /dev/null "$URL"; then
+              echo "сайт отвечает (попытка $i)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "сайт не поднялся за 150 с — пост в Telegram не отправляем" >&2
+          exit 1
+
   tg-notify:
     # Автопостинг новых статей в ТГ-группу (ботом Гоблина).
     # Срабатывает на пуши в main, где появились новые .md в src/content/news/.
     needs: deploy
-    if: github.ref == 'refs/heads/main'
+    # deployed == 'true' отсекает случай, когда деплой сознательно пропущен
+    # (main уже ушёл вперёд): тогда статьи на проде нет и постить нечего.
+    if: >-
+      github.ref == 'refs/heads/main'
+      && needs.deploy.result == 'success'
+      && needs.deploy.outputs.deployed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      - name: Проверки скриптов CI
+        # Скрипт постинга и конфиг админки — без сети и токенов, зато ловят
+        # поломку до того, как она проявится в проде.
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check_cms_config.py
       - name: Find new news articles
         id: news
         run: |
@@ -99,10 +176,43 @@ jobs:
           FILES=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'src/content/news/*.md' | tr '\n' ' ')
           echo "new articles: $FILES"
           echo "files=$FILES" >> "$GITHUB_OUTPUT"
+          SHORT_IDS=""
+          for f in $FILES; do
+            # Черновик на прод не попадает — ждать его появления на сайте
+            # бессмысленно (раньше такие статьи просто пропускались при постинге).
+            if grep -qE '^draft:[[:space:]]*true[[:space:]]*$' "$f"; then
+              echo "черновик, не ждём публикации: $f"
+              continue
+            fi
+            id=$(sed -n 's/^shortId:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$f" | head -n1)
+            [ -n "$id" ] && SHORT_IDS="$SHORT_IDS $id"
+          done
+          echo "short_ids=$SHORT_IDS" >> "$GITHUB_OUTPUT"
+      - name: Ждём публикацию статей на сайте
+        if: steps.news.outputs.files != ''
+        run: |
+          # Пост уходит только когда статья реально отдаётся с прода: иначе в
+          # Telegram летит ссылка в 404 (в паре с картинкой, которую Telegram
+          # не смог скачать, это и дало 400 на sendPhoto).
+          for id in ${{ steps.news.outputs.short_ids }}; do
+            URL="${SITE_BASE_URL}/news/${id}"
+            ok=""
+            for i in $(seq 1 30); do
+              if curl -fsS --max-time 10 -A "TelegramBot (like TwitterBot)" -o /dev/null "$URL"; then
+                ok=1; break
+              fi
+              sleep 5
+            done
+            if [ -z "$ok" ]; then echo "статья не появилась на сайте: $URL" >&2; exit 1; fi
+            echo "статья доступна: $URL"
+          done
       - name: Post to Telegram
         if: steps.news.outputs.files != ''
         env:
+          # Имена секретов не трогаем: переименование в workflow их значение
+          # не подтянет, а уронит шаг на пустом токене.
           TG_BOT_TOKEN: ${{ secrets.TG_NEWS_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_NEWS_CHAT_ID }}
           LLM_API_KEY: ${{ secrets.TG_NEWS_LLM_KEY }}
+          LLM_MODEL: anthropic/claude-haiku-5.5
         run: python3 scripts/tg_news_post.py ${{ steps.news.outputs.files }}

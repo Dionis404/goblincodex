@@ -1,6 +1,6 @@
 # GoblinCodex Data Scripts
 
-Scripts for populating the GoblinCodex database from external sources: game data extracted from a [sunflower-land](https://github.com/sunflower-land/sunflower-land) source clone (`sfl:*` scripts, the bulk of this doc), the semantic-search embedding index (`search:index`), and Telegram channel history (`telegram:backfill`).
+Scripts for populating the GoblinCodex database from external sources: game data extracted from a [sunflower-land](https://github.com/sunflower-land/sunflower-land) source clone (`sfl:*` scripts, the bulk of this doc), the semantic-search embedding index (`search:index`), Telegram channel history (`telegram:backfill`), and the CI admin scripts that post new CMS articles to the Telegram group (`tg_news_post.py` + its checks).
 
 ## Scripts
 
@@ -130,6 +130,75 @@ npx tsx scripts/sync-news-images.ts [--content-dir ./src/content/news] [--target
 
 Shared parsers used by the scripts above: sprite path resolution, resource-keyword classification for `affected_stat`, and node/monument/building tagging for `tags`.
 
+### `tg_news_post.py`
+
+Автопостинг новых статей из CMS в Telegram-группу — последний шаг джобы `tg-notify`
+в `.github/workflows/docker-publish.yml` (после деплоя и проверки, что сайт поднялся
+и статья реально отдаётся). Получает пути к `.md`, добавленным в коммите, собирает
+пост (текст анонса — LLM по `LLM_API_KEY`, при любом сбое фолбэк на `description`
+из frontmatter) и отправляет его ботом Гоблина.
+
+```sh
+DRY_RUN=1 LLM_API_KEY="..." LLM_MODEL="anthropic/claude-haiku-5.5" \
+  python3 scripts/tg_news_post.py src/content/news/<file>.md
+```
+
+Важные детали, на которых уже спотыкались:
+
+- Картинка проверяется через `probe_image()` перед отправкой (первым делом
+  User-Agent как у Telegram): запросы без UA к `blog.goblincodex.fun` режет
+  Cloudflare, и Telegram в ответ на `sendPhoto` отдаёт `400 Bad Request`.
+  Если картинка не проходит — пост уходит без неё, а не падает.
+- Цепочка отправки `sendPhoto` → `sendDocument` → `sendMessage`: пост с одним
+  текстом лучше, чем отсутствие поста.
+- Ответы Bot API разбираются: тело ошибки печатается, 4xx не ретраится,
+  5xx и сетевые сбои — до трёх попыток.
+- `anthropic/claude-haiku-5.5` тратит часть `max_tokens` на reasoning, и при
+  маленьком лимите приходит пустой `content` (и молчаливый фолбэк на
+  `description`). Лимит — 1200, а если `content` пуст, запрос повторяется с
+  лимитом 2500 и просьбой ответить без рассуждений.
+
+### `test_tg_news_post.py`
+
+Юнит-тесты `tg_news_post.py` — без сети и токенов: разбор frontmatter, сборка
+поста, фолбэк LLM и цепочка деградации отправки (все внешние вызовы
+подменяются). Запускаются в CI шагом «Проверки скриптов CI».
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+### `check_cms_config.py`
+
+Проверка `public/admin/config.yml` (Sveltia CMS) и compose-файлов: валидный YAML,
+`media_folder` и каталоги коллекций существуют, у коллекций нет дублей имён
+полей, есть `body`/`draft`, а у `news` — `shortId` и `image`. Ошибка в этом
+конфиге ломает админку молча, поэтому проверка стоит в CI. Пропускается, если
+PyYAML не установлен (локальный запуск). Запускается в CI шагом «Проверки скриптов CI».
+
+```sh
+python3 scripts/check_cms_config.py
+```
+
+---
+
+## Если CMS разложила статью и картинку на два коммита
+
+Sveltia коммитит загруженную картинку (`media_folder`) и сохранённую статью
+(`folder`) отдельно, иногда с интервалом в секунды, и CI запускается дважды.
+Всегда проверяй, из какого коммита собран прод:
+
+```sh
+curl -s "https://api.github.com/repos/Dionis404/goblincodex/commits/main" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])'
+curl -s -A "GoblinCodex-CI/1.0" -o /dev/null -w '%{http_code}\n' https://blog.goblincodex.fun/news/<shortId>
+```
+
+Если `main` ушёл вперёд, а статьи на сайте нет — прод собран из предыдущего
+коммита: сделай пустой коммит в `main`, чтобы пересобрать актуальное состояние
+(шаг `tg-notify` при этом не сработает — новых `.md` в коммите нет, пост нужно
+отправить руками).
+
 ---
 
 ## First-time setup
@@ -200,6 +269,8 @@ git tag vX.Y.Z
 | `npm run telegram:backfill` | Backfill `telegram_posts` from the `@URGSFL` channel history |
 | `npm run news:import` | One-time import of the Teletype archive into `src/content/news/` |
 | `npm run news:sync-images` | Download and self-host `news` article images into `public/blog-images/` |
+| `python3 -m unittest discover -s scripts -p 'test_*.py'` | Юнит-тесты `tg_news_post.py` (без сети и токенов) |
+| `python3 scripts/check_cms_config.py` | Проверка `public/admin/config.yml` и compose-файлов |
 
 ---
 
