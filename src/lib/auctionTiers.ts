@@ -159,9 +159,12 @@ export interface TierRow {
   marketFlower: number | null;
   /** Медиана ставок победителей в $ (null — ставок нет). */
   auctionUsd: number | null;
-  /** Медиана ставок в Flower и Gem — как платили победители. */
+  /** Медиана ставок в Flower и Gem — как платили победители (null — ставок в этой валюте не было). */
   auctionFlower: number | null;
   auctionGems: number | null;
+  /** Сколько победителей платили Flower и сколько — Gem (валюта у дропа одна). */
+  auctionFlowerWinners: number;
+  auctionGemWinners: number;
   winners: number;
   multiplier: number;
   score: number;
@@ -314,6 +317,11 @@ export async function analyzeAuctionTiers(
       return;
     }
     const multiplier = supplyMultiplier(it.supply);
+    // Медиану считаем по каждой валюте отдельно: дроп платят одной валютой,
+    // поэтому в объединённом списке ставки «не в этой» валюте — нули, и медиана
+    // по Flower/Gem выходила 0 (в таблице не было видно, что дропы за Gem прошли).
+    const flowerBids = bids.filter((b) => b.flower > 0).map((b) => b.flower);
+    const gemBids = bids.filter((b) => b.gems > 0).map((b) => b.gems);
     rows.push({
       name,
       type: it.type,
@@ -324,8 +332,10 @@ export async function analyzeAuctionTiers(
       marketUsd: market?.usd ?? null,
       marketFlower: market?.flower ?? null,
       auctionUsd,
-      auctionFlower: bids.length ? median(bids.map((b) => b.flower)) : null,
-      auctionGems: bids.length ? median(bids.map((b) => b.gems)) : null,
+      auctionFlower: flowerBids.length ? median(flowerBids) : null,
+      auctionGems: gemBids.length ? median(gemBids) : null,
+      auctionFlowerWinners: flowerBids.length,
+      auctionGemWinners: gemBids.length,
       winners: bids.length,
       multiplier,
       score: priceUsd * multiplier,

@@ -26,6 +26,8 @@ interface TierRow {
   auctionUsd: number | null;
   auctionFlower: number | null;
   auctionGems: number | null;
+  auctionFlowerWinners: number;
+  auctionGemWinners: number;
   winners: number;
   multiplier: number;
   score: number;
@@ -76,6 +78,7 @@ const num = (v: number | null, digits = 0) =>
 const date = (ms: number) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const drops = (n: number) => `${n} ${pluralRu(n, 'дроп', 'дропа', 'дропов')}`;
 const pieces = (n: number) => `${num(n)} ${pluralRu(n, 'штука', 'штуки', 'штук')}`;
+const bids = (n: number) => `${n} ${pluralRu(n, 'ставка', 'ставки', 'ставок')}`;
 const place = (r: TopRange) => (r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`);
 
 function Boosts({ boosts }: { boosts: Boost[] }) {
@@ -138,7 +141,9 @@ export default function AuctionTiers() {
             <b>Цена предмета в $.</b> Если предмет уже торгуется на маркетплейсе — его floor в $.
             Если нет — медиана ставок победителей на уже прошедших дропах за Flower и Gem: Flower по
             курсу на момент аукциона, Gem по цене пака (15 500 gems за $129,99, то есть {usd(GEM_USD * 1000)}
-            {' '}за 1000 gems). Дропы за тикеты главы в цену не входят. Питомцы (NFT) оцениваются по
+            {' '}за 1000 gems). Медиана считается отдельно по каждой валюте — дроп разыгрывается за Flower
+            <i> или</i> за Gem, поэтому видны обе цены и число ставок в каждой. Дропы за тикеты главы в цену
+            не входят. Питомцы (NFT) оцениваются по
             самому дешёвому питомцу на маркетплейсе — яйцо с аукциона может достаться любой.
           </li>
           <li>
@@ -204,10 +209,9 @@ export default function AuctionTiers() {
                         <span className={r.source === 'auction' ? 'ct-used' : ''}>{usd(r.auctionUsd)}</span>
                         <span className="ct-hint">
                           {[
-                            r.auctionFlower ? `${num(r.auctionFlower, 2)} Flower` : '',
-                            r.auctionGems ? `${num(r.auctionGems)} Gem` : '',
+                            r.auctionFlower != null ? `${num(r.auctionFlower, 2)} Flower (${bids(r.auctionFlowerWinners)})` : '',
+                            r.auctionGems != null ? `${num(r.auctionGems)} Gem (${bids(r.auctionGemWinners)})` : '',
                           ].filter(Boolean).join(' + ')}
-                          {` · ${r.winners} ставок`}
                         </span>
                       </>
                     ) : (
