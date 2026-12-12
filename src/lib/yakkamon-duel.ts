@@ -13,6 +13,24 @@ export interface DuelRules {
   chargeSpeedSmoothing: number;
 }
 
+export const duelAutoattackRange = {
+  melee: { ru: 'Ближняя', en: 'Melee' },
+  ranged: { ru: 'Дальняя', en: 'Ranged' },
+  magic: { ru: 'Магическая', en: 'Magic' },
+};
+
+export interface DuelAutoattackData {
+  byType: Partial<Record<string, string>>;
+  overrides: Partial<Record<string, string>>;
+  autoattacks: Record<string, {
+    name: string;
+    nameRu: string | null;
+    type: string;
+    power: number;
+    range: keyof typeof duelAutoattackRange;
+  }>;
+}
+
 export function duelTypeMultiplier(matchup: number, rules: Pick<DuelRules, 'superPct' | 'resistPct'>) {
   return matchup > 1 ? rules.superPct / 100 : matchup < 1 ? rules.resistPct / 100 : 1;
 }

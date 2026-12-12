@@ -1,0 +1,66 @@
+---
+import { ykData } from '../../lib/yakkamon';
+import { formatFarmTime } from './farm-work';
+import { YkIcon } from './icons';
+
+const { recipes } = ykData<{
+  recipes: Record<string, { nameRu: string; inputs: Record<string, number>; output: { amount: number }; craftMs: number }>;
+}>('world/crafting.json');
+const { labels } = ykData<{ labels: Record<string, { ru: string }> }>('world/resources.json');
+const autoRecipes = ['plant-feed', 'mineral-feed', 'energy-feed'].map((id) => recipes[id]);
+const springTimes = [
+  { label: 'Отдых после прибытия', ms: 4_000 },
+  { label: 'Восстановление одного заряда', ms: 3_600_000 },
+  { label: 'Восстановление с нуля до трёх зарядов', ms: 10_800_000 },
+];
+---
+
+<section class="guide-cards" id="auto-cook-recipes" aria-labelledby="auto-cook-title">
+  <h2 id="auto-cook-title">Рецепты автоготовки</h2>
+  <div class="guide-card-grid">
+    {autoRecipes.map(({ nameRu, inputs, output, craftMs }) => (
+      <article class="guide-fact">
+        <h3>{nameRu}</h3>
+        <ul class="guide-ingredients">
+          {Object.entries(inputs).map(([resource, amount]) => (
+            <li>
+              <img src={`/sprites/yakkamon/resources/${resource}.webp`} width="28" height="28" alt="" />
+              {labels[resource]?.ru ?? resource} ×{amount}
+            </li>
+          ))}
+        </ul>
+        <p class="guide-recipe-result">
+          <strong><YkIcon name="clock" size={16} /> {formatFarmTime(craftMs, 'ru')}</strong>
+          <span>Выход ×{output.amount}</span>
+        </p>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="guide-cards" id="hot-spring-times" aria-labelledby="hot-spring-title">
+  <h2 id="hot-spring-title">Время горячего источника</h2>
+  <div class="guide-card-grid">
+    {springTimes.map(({ label, ms }) => (
+      <article class="guide-fact">
+        <h3>{label}</h3>
+        <strong class="guide-duration"><YkIcon name="clock" size={19} /> {formatFarmTime(ms, 'ru')}</strong>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .guide-cards { margin-top: 16px; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card-bg); scroll-margin-top: 85px; }
+  h2 { margin: 0 0 12px; font-size: 19px; }
+  .guide-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 8px; }
+  .guide-fact { display: flex; flex-direction: column; min-width: 0; gap: 9px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: color-mix(in srgb, var(--bg) 42%, var(--card-bg)); }
+  h3 { margin: 0; font-size: 14px; }
+  .guide-ingredients { list-style: none; margin: 0; padding: 0; }
+  .guide-ingredients li, .guide-recipe-result strong, .guide-duration { display: flex; align-items: center; gap: 6px; }
+  .guide-ingredients li { font-size: 13px; }
+  .guide-ingredients img { flex: none; image-rendering: pixelated; object-fit: contain; }
+  .guide-recipe-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: auto 0 0; color: var(--text-sec); font-size: 12px; }
+  .guide-recipe-result strong, .guide-duration { color: var(--yk-accent); font-variant-numeric: tabular-nums; }
+  .guide-duration { margin-top: auto; font-size: 22px; }
+</style>

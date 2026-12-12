@@ -5,7 +5,7 @@ import PageHead from '../../components/yakkamon/PageHead.astro';
 import TypeChart from '../../components/yakkamon/TypeChart.tsx';
 import { YkIcon, type YkIconName } from '../../components/yakkamon/icons';
 import { TypeIcon } from '../../components/yakkamon/ui';
-import { duelSkillDamage, type DuelRules } from '../../lib/yakkamon-duel';
+import { duelAutoattackRange, duelSkillDamage, type DuelAutoattackData, type DuelRules } from '../../lib/yakkamon-duel';
 import { ykData, type YkSpecies } from '../../lib/yakkamon';
 
 const { types, matrix, labels } = ykData<{
@@ -13,12 +13,7 @@ const { types, matrix, labels } = ykData<{
   matrix: Record<string, Record<string, number>>;
   labels: Record<string, { en: string; ru: string | null }>;
 }>('world/types.json');
-const { rules, byType, overrides, autoattacks } = ykData<{
-  rules: DuelRules;
-  byType: Record<string, string>;
-  overrides: Record<string, string>;
-  autoattacks: Record<string, { name: string; nameRu: string | null; type: string; power: number; range: string }>;
-}>('world/duel-guide.json');
+const { rules, byType, overrides, autoattacks } = ykData<DuelAutoattackData & { rules: DuelRules }>('world/duel-guide.json');
 const { items, itemOrder } = ykData<{
   items: Record<string, { name: string; nameRu?: string | null; blurb: string; blurbRu?: string | null }>;
   itemOrder: string[];
@@ -26,7 +21,6 @@ const { items, itemOrder } = ykData<{
 const speciesById = Object.fromEntries(ykData<YkSpecies[]>('species.json').map((species) => [species.id, species]));
 const speciesName = (id: string) => speciesById[id]?.nameRu ?? speciesById[id]?.name ?? id;
 const typeName = (id: string) => labels[id]?.ru ?? labels[id]?.en ?? id;
-const rangeLabel: Record<string, string> = { melee: 'Ближняя', ranged: 'Дальняя', magic: 'Магическая' };
 const normalDamage = duelSkillDamage(30, 100, 100, 1, false, rules);
 const higherDefenceDamage = duelSkillDamage(30, 100, 200, 1, false, rules);
 const format = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
@@ -99,7 +93,8 @@ const coreStats: { icon: YkIconName; code: string; title: string; text: string }
           <thead><tr><th>Для кого</th><th>Автоатака</th><th>Стихия удара</th><th>Сила</th><th>Дальность</th></tr></thead>
           <tbody>
             {[...new Set(Object.values(byType))].map((id) => {
-              const attack = autoattacks[id];
+              const attack = id && autoattacks[id];
+              if (!attack) return null;
               return (
                 <tr>
                   <td>
@@ -112,19 +107,20 @@ const coreStats: { icon: YkIconName; code: string; title: string; text: string }
                   <td><b>{attack.nameRu ?? attack.name}</b></td>
                   <td><span class="yk-auto-type"><TypeIcon type={attack.type} />{typeName(attack.type)}</span></td>
                   <td>{attack.power}</td>
-                  <td>{rangeLabel[attack.range] ?? attack.range}</td>
+                  <td>{duelAutoattackRange[attack.range].ru}</td>
                 </tr>
               );
             })}
             {Object.entries(overrides).map(([species, id]) => {
-              const attack = autoattacks[id];
+              const attack = id && autoattacks[id];
+              if (!attack) return null;
               return (
                 <tr>
                   <td>{speciesName(species)}</td>
                   <td><b>{attack.nameRu ?? attack.name}</b></td>
                   <td><span class="yk-auto-type"><TypeIcon type={attack.type} />{typeName(attack.type)}</span></td>
                   <td>{attack.power}</td>
-                  <td>{rangeLabel[attack.range] ?? attack.range}</td>
+                  <td>{duelAutoattackRange[attack.range].ru}</td>
                 </tr>
               );
             })}

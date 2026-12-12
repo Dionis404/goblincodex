@@ -855,6 +855,11 @@
       "descriptionRu": "В течение 12 с автоатаки всех союзников наносят дополнительный урон типа Дух с базовым значением 10.",
       "power": null
     },
+    "connoisseur": {
+      "description": "Stacks Well Fed up to 3 times. Each qualifying meal adds one stack and resets the shared 4-hour timer. Work speed increases by 5% per stack: +5%, +10%, or +15%. Regular berries restore stamina without adding a stack.",
+      "descriptionRu": "Эффект «Сыт» складывается до 3 раз. Каждое кормление, которое даёт эффект «Сыт», добавляет заряд и сбрасывает общий таймер до 4 часов. Каждый заряд даёт +5% к скорости работы (+5%, +10% или +15% суммарно). Обычные ягоды восстанавливают выносливость и не добавляют заряд.",
+      "power": null
+    },
     "nester": {
       "description": "Find 1 Wood, Grass or Berry while resting.",
       "descriptionRu": "Во время отдыха находит 1 древесину, траву или ягоду.",

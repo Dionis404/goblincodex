@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getEntry, render } from 'astro:content';
 import GuideSkillPreview from '../../components/yakkamon/GuideSkillPreview.astro';
+import FarmGuideCards from '../../components/yakkamon/FarmGuideCards.astro';
 
 const { id } = Astro.params;
 const guide = await getEntry('yakkamon', id!);
@@ -49,6 +50,7 @@ const skillIds = [...new Set(
           <Content />
         </article>
         {skillIds.length > 0 && <GuideSkillPreview ids={skillIds} />}
+        {id === 'avtogotovka-i-goryachie-istochniki' && <FarmGuideCards />}
 
       </div>
     </div>

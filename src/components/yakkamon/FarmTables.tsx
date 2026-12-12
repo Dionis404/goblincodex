@@ -68,6 +68,9 @@ export default function FarmTables(props: FarmProps) {
         ] as const).map(([id, russian, english]) => (
           <a key={id} href={`#${id}`}>{yk(lang, russian, english)}</a>
         ))}
+        <a href="/yakkamon/avtogotovka-i-goryachie-istochniki">
+          {yk(lang, 'Автоготовка и источники', 'Auto-cooking and hot springs')}
+        </a>
         <LangToggle lang={lang} onPick={pickLang} />
       </nav>
       <CropCards crops={resources.crops} mutations={cropMutations} typeLabels={typeLabels}

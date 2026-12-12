@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { YkSkill, YkSpecies } from '../../lib/yakkamon';
 import type { YkRole, YkStatProgression, YkVariant } from '../../lib/yakkamon-stats';
+import { duelAutoattackRange, type DuelAutoattackData } from '../../lib/yakkamon-duel';
 import { type YkLang, useYkLang, yk } from './useYkLang';
 import { Sprite, TypeChip, TypeIcon, RarityChip, LangToggle, TYPE_COLOR } from './ui';
 import { YkIcon } from './icons';
@@ -19,6 +20,7 @@ export interface DexProps {
   /** species id -> true when the game ships art for it. */
   spriteMap: Record<string, boolean>;
   variantsBySpecies: Record<string, YkVariant[]>;
+  duelAutoattacks: DuelAutoattackData;
   /** species id -> translated ability name. */
   abilityNames: Record<string, { en: string; ru: string | null }>;
   skills: Record<string, Pick<YkSkill, 'name' | 'nameRu' | 'usage' | 'rarity' | 'description' | 'descriptionRu' | 'power'> & {
@@ -115,6 +117,8 @@ export default function DexCatalog(props: DexProps) {
   const safariEncounter = open ? props.encounters.bySpecies[open.id] : undefined;
   const farmArrival = open ? props.encounters.farmArrivals[open.id] : undefined;
   const isFarmer = role === 'farmer';
+  const attackId = open && (props.duelAutoattacks.overrides[open.id] ?? props.duelAutoattacks.byType[open.type]);
+  const autoattack = attackId ? props.duelAutoattacks.autoattacks[attackId] : undefined;
   const usage = isFarmer ? 'work' : 'battle';
   const typePools = open ? props.skillPools.byType[open.type] : undefined;
   const variantSkill = isFarmer && variant ? (variant === 2 ? 'unique-pattern' : 'shiny-aura') : null;
@@ -233,6 +237,14 @@ export default function DexCatalog(props: DexProps) {
                   <RarityChip rarity={open.rarity} label={rarityLabel(open.rarity)} />
                   {open.supply ? <span className="yk-supply">{lang === 'ru' ? 'тираж' : 'supply'} {open.supply}</span> : null}
                 </div>
+                {!isFarmer && autoattack && (
+                  <p className="yk-dex-autoattack">
+                    <YkIcon name="battle" size={14} />
+                    <span>{lang === 'ru' ? 'Автоатака' : 'Auto-attack'}</span>
+                    <strong>{duelAutoattackRange[autoattack.range][lang]}</strong>
+                    <span>· {yk(lang, autoattack.nameRu, autoattack.name)}</span>
+                  </p>
+                )}
               </div>
             </header>
 
