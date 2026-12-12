@@ -370,7 +370,9 @@ export default function DexCatalog(props: DexProps) {
                         return (
                           <li key={id} className={isFarmer ? 'is-work' : undefined}>
                             <span className="yk-learn-name">
-                              {yk(lang, skill.nameRu, skill.name)}
+                              <a className="yk-dex-hunt-link" href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`}>
+                                {yk(lang, skill.nameRu, skill.name)}
+                              </a>
                               <RarityChip rarity={skill.rarity} label={rarityLabel(skill.rarity)} />
                               {skill.position && <SkillPositionBadge position={skill.position} lang={lang} />}
                               {open.startingSkills.includes(id) && (

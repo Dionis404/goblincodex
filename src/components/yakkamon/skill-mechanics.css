@@ -1,0 +1,11 @@
+.yk-skill-mechanics { display: grid; gap: 8px; margin: 0 0 14px; }
+.yk-skill-mechanics > h3 { margin: 0; font-size: 14px; }
+.yk-skill-mechanics > :is(p, .yk-skill-position-details) { margin: 0; }
+.yk-skill-mechanics-power { font-size: 13px; }
+.yk-skill-mechanics-power strong { margin-inline-end: 4px; }
+.yk-skill-example { padding: 8px 10px; border-radius: 8px; background: var(--yk-accent-pale); color: var(--text-sec); font-size: 13px; line-height: 1.5; }
+.yk-work-rules { display: grid; gap: 6px; }
+.yk-work-rule { display: grid; gap: 5px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.yk-work-rule div { display: grid; grid-template-columns: minmax(0, 76px) minmax(0, 1fr); gap: 8px; }
+.yk-work-rule dt { color: var(--text-sec); }
+.yk-work-rule dd { margin: 0; overflow-wrap: anywhere; }

@@ -845,6 +845,14 @@
   },
   "catalog": "catalog-2G4Btqas.js",
   "skillOverrides": {
+    "helpful-farmer": {
+      "description": "While the holder is growing a crop, other Yakkamon growing crops get +15% work speed, even on different plots. Two holders still give the same recipient +15%.",
+      "descriptionRu": "Пока носитель выращивает культуру, другие Яккамоны на грядках получают +15% к скорости работы. Бонус действует и на других грядках. Два носителя дают одному получателю те же +15%.",
+      "mechanicsNote": {
+        "ru": "Поставь Conkar выращивать траву, а Arok — камнеплод на другой грядке. Базовый шаг роста у Arok сократится с 4,4 до примерно 3,8 секунды. Когда Conkar уйдёт отдыхать, Arok потеряет ускорение. Трава и жгучая трава в списке работ относятся к самому Conkar. Жгучую траву он выращивает с огненным напарником.",
+        "en": "Put Conkar on Grass and Arok on Rockfruit in another plot. Arok’s base growth step drops from 4.4 to about 3.8 seconds. When Conkar goes to rest, Arok loses the bonus. Grass and Chargrass are Conkar’s own crop options. He needs a Fire partner for Chargrass."
+      }
+    },
     "spirit-guardian": {
       "description": "While this Yakkamon is in combat, the target ally's autoattacks deal extra Spirit damage with a base value of 20.",
       "descriptionRu": "Пока этот Яккамон в бою, автоатаки выбранного союзника наносят дополнительный урон типа Дух с базовым значением 20.",
@@ -861,8 +869,14 @@
       "power": null
     },
     "nester": {
-      "description": "Find 1 Wood, Grass or Berry while resting.",
-      "descriptionRu": "Во время отдыха находит 1 древесину, траву или ягоду.",
+      "description": "Find 1 Wood, Grass or Berry after finishing a rest.",
+      "descriptionRu": "После завершения отдыха находит 1 древесину, траву или ягоду.",
+      "condition": "After resting",
+      "work": {
+        "rules": [
+          { "effect": { "kind": "rest_find", "finds": ["wood", "grass", "berry"], "amount": 1 } }
+        ]
+      },
       "power": null
     }
   }

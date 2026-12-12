@@ -3,7 +3,8 @@ import type { YkSkill } from '../../lib/yakkamon';
 import { YkIcon } from './icons';
 import TypePicker from './TypePicker';
 import { LangToggle, RarityChip, Sprite, TypeChip } from './ui';
-import { SkillPositionBadge, SkillPositionDetails, type DuelSkillPosition } from './SkillPosition';
+import { SkillPositionBadge, type DuelSkillPosition } from './SkillPosition';
+import SkillMechanics from './SkillMechanics';
 import { yk, useYkLang, type YkLang } from './useYkLang';
 
 type Usage = '' | YkSkill['usage'];
@@ -23,6 +24,7 @@ interface Props {
   spriteMap: Record<string, boolean>;
   typeLabels: LabelMap;
   rarityLabels: LabelMap;
+  resourceLabels: LabelMap;
   positions: Record<string, DuelSkillPosition>;
   initialSkill?: string;
 }
@@ -61,7 +63,7 @@ function pickLang(lang: YkLang) {
   window.dispatchEvent(new CustomEvent('gc:yk-lang-change', { detail: lang }));
 }
 
-export default function SkillsCatalog({ skills, species, recipients, spriteMap, typeLabels, rarityLabels, positions, initialSkill }: Props) {
+export default function SkillsCatalog({ skills, species, recipients, spriteMap, typeLabels, rarityLabels, resourceLabels, positions, initialSkill }: Props) {
   const lang = useYkLang();
   const ru = lang === 'ru';
   const [query, setQuery] = useState('');
@@ -132,12 +134,6 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
   const dirty = Boolean(query || usage || type || learner || pool || rarity || sort !== 'match');
   const extraFilters = Number(Boolean(pool)) + Number(Boolean(rarity)) + Number(sort !== 'match');
   const openRecipients = open ? recipients[open.id] ?? [] : [];
-  const summary = open && ru
-    ? (open.usage === 'work' ? open.workSummary : open.battleSummary)
-      ?.split(';').map((part) => part.trim().replace(/^(\d+) урона(?=\s|$)/, 'Сила удара $1')).filter(Boolean)
-    : undefined;
-  const powerOnly = summary?.length === 1 && open?.power
-    && normalize(summary[0]) === normalize(`Сила удара ${open.power}`);
   const conditionLabel = (condition: string) => ru ? WORK_CONDITIONS[condition] ?? condition : condition;
 
   return (
@@ -262,23 +258,10 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
                 </div>
               </div>
             </header>
-            <p className="yk-sk-desc">{descOf(open)}</p>
-            {openPosition && <SkillPositionDetails position={openPosition} lang={lang} />}
-            {open.condition && <p className="yk-skill-power"><b>{ru ? 'Условие' : 'Condition'}</b> {conditionLabel(open.condition)}</p>}
-            {open.pending && <p className="yk-pending-note">{ru
-              ? 'Эффект описан в каталоге игры. Рабочая механика ещё не задана.'
-              : 'The game lists a description. The work mechanic is pending.'}</p>}
-            {(ru ? fixedPower(open.power) : open.power) && (
-              <p className="yk-skill-power"><b>{ru ? 'Базовая сила' : 'Skill power'}</b> {open.power}</p>
-            )}
+            <SkillMechanics skill={open} lang={lang} position={openPosition || undefined}
+              typeLabels={typeLabels} resourceLabels={resourceLabels} />
             {(open.id === 'unique-pattern' || open.id === 'shiny-aura') && (
               <p className="yk-sk-desc">{ru ? 'Навык особого варианта фермера.' : 'A special farmer variant skill.'}</p>
-            )}
-            {summary && summary.length > 0 && !powerOnly && (
-              <section className="yk-skill-mechanics">
-                <h3>{ru ? 'Как работает' : 'How it works'}</h3>
-                <ul className="yk-sum">{summary.map((part, index) => <li key={index}>{part}</li>)}</ul>
-              </section>
             )}
             {openRecipients.length > 0 && (
               <details className="yk-skill-recipients" open={openRecipients.length <= 6}>

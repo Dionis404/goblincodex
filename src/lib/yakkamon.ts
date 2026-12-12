@@ -30,6 +30,16 @@ export interface YkSpecies {
 
 export interface YkJob { id: string; name: string; nameRu?: string | null; opensBy: string; level: number }
 
+export interface YkWorkRule {
+  effect: {
+    kind: string; percent?: number; amount?: number | 'double'; gain?: number | 'full'; every?: number;
+    count?: 'units' | 'harvests'; times?: number; slots?: number; forMs?: number; everyMs?: number;
+    finds?: string[]; resource?: string; max?: number; feed?: string; actions?: number; partner?: number;
+  };
+  when?: { job?: string; resource?: string; time?: string; while?: { kind: string; percent?: number } };
+  reach?: { who: 'self' | 'all' | 'others'; doing?: string; type?: string; sameJob?: boolean };
+}
+
 export interface YkSkill {
   id: string; dex: string | null; name: string; nameRu: string | null;
   description: string; descriptionRu: string | null;
@@ -39,7 +49,11 @@ export interface YkSkill {
   levelBand: [number, number] | null; pending: boolean; isAbility: boolean;
   species: string[]; learnsetSpecies: string[]; startingSpecies: string[];
   workSummary: string | null; battleSummary: string | null;
+  work?: { rules: YkWorkRule[] } | null;
+  mechanicsNote?: { ru: string; en: string };
 }
+
+export type YkSkillOverride = Partial<Pick<YkSkill, 'description' | 'descriptionRu' | 'power' | 'condition' | 'work' | 'mechanicsNote'>>;
 
 /** Sprite path for a species, or null when the game has not drawn it yet. */
 export function ykSprite(speciesId: string): string | null {
