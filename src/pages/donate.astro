@@ -1,24 +1,34 @@
----
+﻿---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const cardPaymentUrl = 'https://pay.cloudtips.ru/p/1d436e37';
+const walletAddress = '0xf292959d216CB539Dc84E8F6cb9f11F55D877E32';
+
+const networks = [
+  { name: 'Base', icon: 'base' },
+  { name: 'Ethereum', icon: 'ethereum' },
+  { name: 'Polygon', icon: 'polygon' },
+  { name: 'Ronin', icon: 'ronin' },
+];
 
 const costs = [
   {
     icon: '🖥️',
     title: 'Сервер',
-    value: '1 000 ₽/мес',
+    value: 'около $15 в месяц',
     desc: 'Хостинг сайта, базы данных NFT-каталога и бэкенда',
   },
   {
     icon: '🤖',
-    title: 'AI для ботов',
-    value: 'от $3/мес',
-    desc: 'Оплата API нейросетей для Telegram-ботов сообщества — сумма растёт при масштабировании',
+    title: 'AI для ботов и работы',
+    value: '$25 в месяц',
+    desc: 'Нейросети для Telegram-ботов сообщества и работы над проектом',
   },
   {
     icon: '🌐',
-    title: 'Домены',
-    value: '5 000 ₽/год',
-    desc: '2 домена проекта (≈ 417 ₽/мес)',
+    title: 'Домен',
+    value: '$45 в год',
+    desc: 'Продление домена проекта',
   },
 ];
 ---
@@ -26,110 +36,97 @@ const costs = [
 <BaseLayout
   currentPage="donate"
   title="Поддержать проект — GoblinCodex"
-  description="Поддержи GoblinCodex донатом: на что уходят средства — сервер, боты сообщества и домены."
+  description="Поддержи GoblinCodex донатом на сервер, домен и AI для ботов и работы над проектом."
 >
   <div class="gc-donate-wrap gc-page-enter">
+    <header class="gc-donate-header">
+      <h1 class="gc-page-title">Поддержать GoblinCodex</h1>
+      <p>GoblinCodex — некоммерческий фан-проект. Донаты помогают оплачивать сервер, домен и AI для ботов и работы над проектом.</p>
+    </header>
 
-    <!-- ── Заголовок ── -->
-    <div class="gc-donate-header">
-      <h1 class="gc-page-title">❤️ Поддержать проект</h1>
-      <p class="gc-donate-sub">Помоги гоблинам содержать сайт и ботов для сообщества</p>
-    </div>
-
-    <!-- ── О донатах ── -->
-    <div class="gc-donate-intro gc-card">
-      <h2 class="gc-intro-title">Зачем это нужно 👋</h2>
-      <p class="gc-intro-text">
-        GoblinCodex — некоммерческий фан-проект. Донаты не идут никому в карман — они полностью
-        покрывают расходы на сервер, домены и Telegram-ботов, которыми пользуется сообщество.
-      </p>
-    </div>
-
-    <!-- ── На что уходят донаты ── -->
-    <div class="gc-donate-costs-section">
-      <h2 class="gc-roadmap-h2">💸 На что уходят донаты</h2>
-      <p class="gc-roadmap-sub">Прозрачная разбивка ежемесячных расходов проекта</p>
-
-      <div class="gc-grid-3">
-        {costs.map(c => (
-          <div class="gc-card gc-cost-card">
-            <div class="gc-cost-icon">{c.icon}</div>
-            <div class="gc-cost-title">{c.title}</div>
-            <div class="gc-cost-value">{c.value}</div>
-            <div class="gc-cost-desc">{c.desc}</div>
+    <section aria-labelledby="donate-methods-title">
+      <h2 id="donate-methods-title" class="gc-donate-heading">Как поддержать</h2>
+      <div class="gc-donate-methods">
+        <article class="gc-card gc-method-card gc-method-card--payment">
+          <h3><span aria-hidden="true">💳</span> Банковской картой</h3>
+          <p>Укажи любую сумму на странице CloudTips.</p>
+          <div class="gc-method-actions">
+            <a href={cardPaymentUrl} target="_blank" rel="noopener noreferrer" class="gc-btn-donate">
+              Открыть CloudTips
+            </a>
+            <button type="button" class="gc-btn-secondary" data-copy={cardPaymentUrl} hidden>
+              Скопировать ссылку
+            </button>
           </div>
+          <p class="gc-copy-status" role="status"></p>
+        </article>
+
+        <article class="gc-card gc-method-card">
+          <h3><span aria-hidden="true">💎</span> Криптовалютой</h3>
+          <ul class="gc-network-list" aria-label="Поддерживаемые сети" role="list">
+            {networks.map(network => (
+              <li>
+                <img src={`/images/networks/${network.icon}.png`} alt="" width="24" height="24" />
+                {network.name}
+              </li>
+            ))}
+          </ul>
+          <code class="gc-wallet" aria-label="Адрес кошелька">{walletAddress}</code>
+          <div class="gc-method-actions">
+            <button type="button" class="gc-btn-secondary" data-copy={walletAddress} hidden>
+              Скопировать адрес
+            </button>
+          </div>
+          <p class="gc-copy-status" role="status"></p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="donate-costs-title">
+      <h2 id="donate-costs-title" class="gc-donate-heading">На что идут донаты</h2>
+      <div class="gc-cost-grid">
+        {costs.map(cost => (
+          <article class="gc-card gc-cost-card">
+            <h3><span aria-hidden="true">{cost.icon}</span> {cost.title}</h3>
+            <p class="gc-cost-value">{cost.value}</p>
+            <p class="gc-cost-desc">{cost.desc}</p>
+          </article>
         ))}
       </div>
-
       <p class="gc-donate-total">
-        Итого: около <strong>1 400 ₽/мес</strong> на сервер и домены + <strong>от $3/мес</strong> на AI для ботов —
-        и эта сумма растёт вместе с сообществом.
+        В среднем <strong>около $44 в месяц</strong> с учётом годовой оплаты домена.
       </p>
-    </div>
+    </section>
 
-    <!-- ── Способы поддержать ── -->
-    <div class="gc-donate-methods-section">
-      <h2 class="gc-roadmap-h2">💳 Как поддержать</h2>
-      <p class="gc-roadmap-sub">Любая сумма помогает — спасибо!</p>
-
-      <div class="gc-donate-methods">
-        <div class="gc-card gc-method-card">
-          <div class="gc-method-title">💳 Донат картой</div>
-          <div class="gc-method-value">
-            <a href="https://pay.cloudtips.ru/p/1d436e37" target="_blank" rel="noopener noreferrer">
-              https://pay.cloudtips.ru/p/1d436e37
-            </a>
-          </div>
-          <button class="gc-btn-secondary gc-method-copy" data-copy="https://pay.cloudtips.ru/p/1d436e37">
-            Скопировать ссылку
-          </button>
-        </div>
-
-        <div class="gc-card gc-method-card">
-          <div class="gc-method-title">💎 Крипто</div>
-          <div class="gc-method-value gc-method-value--mono">
-            0xf292959d216CB539Dc84E8F6cb9f11F55D877E32
-          </div>
-          <button class="gc-btn-secondary gc-method-copy" data-copy="0xf292959d216CB539Dc84E8F6cb9f11F55D877E32">
-            Скопировать адрес
-          </button>
-          <div class="gc-method-note">Сети: Base / ETH / Polygon</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── CTA ── -->
-    <div class="gc-cta-banner">
-      <div>
-        <div class="gc-cta-title">🙏 Спасибо за поддержку!</div>
-        <div class="gc-cta-desc">Ты помогаешь гоблинам работать быстрее и держать сайт и ботов на плаву</div>
-      </div>
-      <div class="gc-about-cta-btns">
+    <div class="gc-cta-banner gc-donate-footer">
+      <h2 class="gc-cta-title">Спасибо за поддержку!</h2>
+      <div class="gc-method-actions">
         <a href="https://t.me/URGSFL" target="_blank" rel="noopener" class="gc-btn-cta">Написать в чат</a>
         <a href="/about" class="gc-btn-cta">О проекте</a>
       </div>
     </div>
-
   </div>
 </BaseLayout>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('.gc-method-copy').forEach(btn => {
-    const originalLabel = btn.textContent ?? '';
-    btn.addEventListener('click', async () => {
-      const text = btn.dataset.copy ?? '';
+  document.querySelectorAll<HTMLButtonElement>('.gc-method-card button[data-copy]').forEach(button => {
+    const status = button.closest('.gc-method-card')?.querySelector('.gc-copy-status');
+    if (!status || !navigator.clipboard?.writeText) return;
+
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copy;
+      if (!text) return;
+
+      status.textContent = '';
       try {
         await navigator.clipboard.writeText(text);
+        status.textContent = 'Скопировано';
       } catch {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+        status.textContent = button.closest('.gc-method-card')?.querySelector('.gc-wallet')
+          ? 'Не удалось скопировать. Выдели адрес и скопируй его вручную.'
+          : 'Не удалось скопировать. Ссылку можно скопировать из меню кнопки «Открыть CloudTips».';
       }
-      btn.textContent = '✓ Скопировано';
-      setTimeout(() => { btn.textContent = originalLabel; }, 1500);
     });
   });
 </script>
@@ -139,128 +136,107 @@ const costs = [
   max-width: 1160px;
   margin: 0 auto;
   padding: 48px 40px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+  display: grid;
+  gap: 40px;
 }
 
 .gc-donate-header { text-align: center; }
-.gc-donate-sub {
-  font-size: 15px;
+.gc-donate-header p {
+  max-width: 590px;
+  margin: 12px auto 0;
   color: var(--text-sec);
+  line-height: 1.65;
 }
 
-.gc-donate-intro {
-  padding: 32px 36px;
-  border-left: 4px solid var(--amber);
-}
-.gc-intro-title {
+.gc-donate-heading {
   font-family: var(--font-head);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--green-dark);
+  font-size: clamp(18px, 3vw, 23px);
   margin-bottom: 16px;
 }
-.gc-intro-text {
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--text);
-}
 
-/* ── Расходы ── */
-.gc-donate-costs-section { display: flex; flex-direction: column; gap: 8px; }
-.gc-cost-card {
-  padding: 24px 22px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.gc-cost-icon { font-size: 28px; margin-bottom: 4px; }
-.gc-cost-title { font-size: 13px; font-weight: 600; color: var(--text-sec); }
-.gc-cost-value {
-  font-family: var(--font-head);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--green-dark);
-}
-.gc-cost-desc { font-size: 12px; color: var(--text-sec); line-height: 1.5; }
-
-.gc-donate-total {
-  margin-top: 16px;
-  font-size: 14px;
-  color: var(--text-sec);
-  text-align: center;
-  line-height: 1.6;
-}
-.gc-donate-total strong { color: var(--text); }
-
-/* ── Способы поддержать ── */
-.gc-donate-methods-section { display: flex; flex-direction: column; gap: 8px; }
-.gc-donate-methods {
-  display: flex;
-  flex-direction: column;
+.gc-donate-methods,
+.gc-cost-grid {
+  display: grid;
   gap: 16px;
 }
-.gc-method-card { padding: 22px 26px; }
-.gc-method-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 12px;
+.gc-donate-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gc-cost-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.gc-method-card,
+.gc-cost-card { padding: 24px; }
+.gc-method-card--payment { border-color: var(--amber); }
+.gc-method-card h3,
+.gc-cost-card h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
 }
-.gc-method-value {
+.gc-method-card p,
+.gc-cost-desc,
+.gc-donate-total {
+  color: var(--text-sec);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.gc-method-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gc-method-card .gc-method-actions { margin-top: 16px; }
+.gc-network-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+.gc-network-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
   font-size: 13px;
-  word-break: break-all;
+  font-weight: 600;
+}
+.gc-network-list img { flex: 0 0 24px; }
+.gc-wallet {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  line-height: 1.6;
-  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
-.gc-method-value--mono { font-family: 'Courier New', monospace; user-select: all; }
-.gc-method-value a {
-  color: var(--green-dark);
-  text-decoration: none;
-  font-weight: 600;
-}
-.gc-method-value a:hover { text-decoration: underline; }
-.gc-method-copy { min-width: 180px; }
-.gc-method-note {
-  font-size: 12px;
-  color: var(--text-sec);
-  margin-top: 10px;
-  font-style: italic;
-}
+.gc-copy-status:not(:empty) { margin-top: 8px; }
 
-/* ── Roadmap heading reuse ── */
-.gc-roadmap-h2 {
-  font-family: var(--font-head);
-  font-size: 24px;
+.gc-cost-value {
+  margin-bottom: 6px;
   font-weight: 700;
-  color: var(--text);
-  margin-bottom: 4px;
+  font-size: 20px;
 }
-.gc-roadmap-sub {
-  font-size: 14px;
-  color: var(--text-sec);
-  margin-bottom: 16px;
+.gc-donate-total { margin-top: 14px; }
+.gc-donate-total strong { color: var(--text); }
+.gc-donate-footer { margin-bottom: 0; }
+.gc-donate-footer h2 { margin: 0; }
+
+@media (max-width: 760px) {
+  .gc-donate-wrap { padding: 32px 20px 48px; gap: 32px; }
+  .gc-donate-methods { grid-template-columns: 1fr; }
 }
 
-.gc-about-cta-btns {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* ── Адаптив ── */
-@media (max-width: 700px) {
-  .gc-donate-wrap { padding: 32px 20px 48px; gap: 24px; }
-  .gc-donate-intro { padding: 20px 20px; }
-  .gc-method-card { padding: 18px 20px; }
-  .gc-about-cta-btns { flex-direction: column; }
+@media (max-width: 600px) {
+  .gc-cost-grid { grid-template-columns: 1fr; }
+  .gc-method-card,
+  .gc-cost-card { padding: 18px; }
+  .gc-donate-footer .gc-method-actions { justify-content: center; }
 }
 </style>
