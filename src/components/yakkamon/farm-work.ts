@@ -11,6 +11,7 @@ export interface FarmWorkSkill {
   nameRu: string | null;
   type: string;
   pool: string;
+  compatibleSpecies?: string[];
   work?: {
     rules: {
       effect: { kind: string; percent?: number; times?: number; every?: number; count?: string; amount?: number };
@@ -18,6 +19,20 @@ export interface FarmWorkSkill {
       reach?: { who: string; doing?: string };
     }[];
   } | null;
+}
+
+// Standard farmer plan in the client. Variant and innate abilities are separate.
+export const farmerWorkSkillLevels = [1, 4, 8] as const;
+
+export function canSelectFarmSkill(
+  candidate: { id: string; compatibleSpecies?: string[] },
+  selected: { id: string; compatibleSpecies?: string[] }[],
+  limit: number,
+) {
+  if (selected.some(({ id }) => id === candidate.id)) return true;
+  if (selected.length >= limit) return false;
+  return !candidate.compatibleSpecies || candidate.compatibleSpecies.some((species) =>
+    selected.every((skill) => !skill.compatibleSpecies || skill.compatibleSpecies.includes(species)));
 }
 
 export function formatFarmTime(ms: number, lang: YkLang) {

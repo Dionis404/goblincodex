@@ -6,7 +6,7 @@ import { cropSpeedSkillIds } from '../../components/yakkamon/CropCards';
 import { gatherSkillIds, regenerationSkillIds } from '../../components/yakkamon/GatherCards';
 import { excavationSkillIds } from '../../components/yakkamon/ClayExcavation';
 import type { FarmWorkSkill } from '../../components/yakkamon/farm-work';
-import { ykData } from '../../lib/yakkamon';
+import { ykData, type YkSpecies } from '../../lib/yakkamon';
 
 const resources = ykData<any>('world/resources.json');
 const progression = ykData<any>('world/progression.json');
@@ -22,7 +22,18 @@ const workshopRecipes: WorkshopRecipe[] = Object.values(recipes).flatMap(({ buil
 
 const skills = ykData<FarmWorkSkill[]>('skills.json');
 const skillsById = Object.fromEntries(skills.map((skill) => [skill.id, skill]));
-const selectedSkills = (ids: string[]) => ids.map((id) => skillsById[id]).filter(Boolean);
+const { bySpecies, byType } = ykData<{
+  bySpecies: Record<string, string[]>;
+  byType: Record<string, { generic: string[]; type: string[] }>;
+}>('skill-pools.json');
+const farmerPools = ykData<YkSpecies[]>('species.json').map(({ id, type }) => ({
+  id,
+  skills: new Set([...(bySpecies[id] ?? []), ...(byType[type]?.generic ?? []), ...(byType[type]?.type ?? [])]),
+}));
+const selectedSkills = (ids: string[]) => ids.map((id) => skillsById[id]).filter(Boolean).map((skill) => ({
+  ...skill,
+  compatibleSpecies: farmerPools.filter(({ skills }) => skills.has(skill.id)).map(({ id }) => id),
+}));
 const cropSpeedSkills = selectedSkills(cropSpeedSkillIds);
 const gatherSkills = selectedSkills(gatherSkillIds);
 const regenerationSkills = selectedSkills(regenerationSkillIds);

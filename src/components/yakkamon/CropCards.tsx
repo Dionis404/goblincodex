@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Crop } from './FarmTables';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
-import { formatFarmTime, type FarmWorkSkill } from './farm-work';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill } from './farm-work';
 import './farm-cards.css';
 
 type LabelMap = Record<string, { en: string; ru: string | null }>;
@@ -10,7 +10,10 @@ type LabelMap = Record<string, { en: string; ru: string | null }>;
 export const cropSpeedSkillIds = [
   'green-thumb', 'photosynthesis', 'verdant-touch',
   'rock-fruit-enthusiast', 'fruity-friend', 'enthusiast', 'motivational-leader',
+  'friendly', 'helpful-farmer',
 ];
+
+type CropRole = 'grower' | 'partner';
 
 interface Props {
   crops: Record<string, Crop>;
@@ -41,22 +44,26 @@ function growthTime(cycleMs: number, bonus: number, watered = false) {
 
 export default function CropCards({ crops, mutations, typeLabels, skills, lang }: Props) {
   const ru = lang === 'ru';
-  const bonuses = skills.flatMap((skill) => {
-    const rule = skill.work?.rules.find(({ effect, when, reach }) =>
+  const bonuses = skills.map((skill) => ({
+    id: skill.id,
+    name: yk(lang, skill.nameRu, skill.name),
+    type: skill.type,
+    generic: skill.pool === 'generic',
+    compatibleSpecies: skill.compatibleSpecies,
+    rules: skill.work?.rules.filter(({ effect, when, reach }) =>
       effect.kind === 'speed' && (effect.percent ?? 0) > 0
-      && (when?.job === 'work' || when?.job === 'farm') && (!reach || reach.who === 'self')
-    );
-    return rule ? [{
-      id: skill.id,
-      name: yk(lang, skill.nameRu, skill.name),
-      type: skill.type,
-      generic: skill.pool === 'generic',
-      percent: rule.effect.percent ?? 0,
-      resource: rule.when?.resource,
-      time: rule.when?.time,
-    }] : [];
-  });
-  const [skillIds, setSkillIds] = useState<Record<string, string>>({});
+      && (when?.job === 'work' || when?.job === 'farm')
+      && (!reach || reach.who === 'self' || reach.who === 'others')) ?? [],
+  }));
+  const [skillIds, setSkillIds] = useState<Record<string, Partial<Record<CropRole, string[]>>>>({});
+  const toggleSkill = (cropId: string, role: CropRole, skillId: string, checked: boolean) => {
+    setSkillIds((previous) => {
+      const byRole = previous[cropId] ?? {};
+      const selected = byRole[role] ?? [];
+      return { ...previous, [cropId]: { ...byRole, [role]: checked
+        ? [...selected, skillId] : selected.filter((id) => id !== skillId) } };
+    });
+  };
   const [watered, setWatered] = useState(false);
   const cropName = (id: string) => yk(lang, crops[id]?.nameRu, crops[id]?.name?.split('|')[0] ?? id);
   const typeName = (id: string) => yk(lang, typeLabels[id]?.ru, typeLabels[id]?.en ?? id);
@@ -93,11 +100,25 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang }
               const grower = growerTypes[base];
               const partner = Object.entries(mutations[base] ?? {}).find(([, result]) => result === id)?.[0];
               const baseMs = growthTime(crop.cycleMs, 0);
-              const eligible = bonuses.filter((bonus) =>
-                (bonus.generic || bonus.type === grower || bonus.type === partner)
-                && (!bonus.resource || bonus.resource === crop.resource));
-              const skill = eligible.find((bonus) => bonus.id === skillIds[id]);
-              const speedBonus = skill?.percent ?? 0;
+              const workers = ([
+                { role: 'grower', type: grower, label: ru ? 'Садовод' : 'Grower' },
+                ...(partner ? [{ role: 'partner' as const, type: partner, label: ru ? 'Напарник' : 'Partner' }] : []),
+              ] satisfies { role: CropRole; type: string; label: string }[]).map((worker) => {
+                const eligible = bonuses
+                  .filter((bonus) => bonus.generic || bonus.type === worker.type)
+                  .flatMap((bonus) => {
+                    const rules = bonus.rules.filter(({ when, reach }) =>
+                      (!when?.resource || when.resource === crop.resource)
+                      && (partner || (when?.while?.kind !== 'site_shared' && reach?.who !== 'others')));
+                    return rules.length ? [{ ...bonus, rules }] : [];
+                  });
+                const selected = eligible.filter((bonus) => skillIds[id]?.[worker.role]?.includes(bonus.id));
+                return { ...worker, eligible, selected };
+              });
+              // The client adds positive speed bonuses from both workers to the shared growth step.
+              const speedBonus = workers.flatMap((worker) => worker.selected)
+                .flatMap((bonus) => bonus.rules)
+                .reduce((total, { effect }) => total + (effect.percent ?? 0), 0);
               const dryMs = growthTime(crop.cycleMs, speedBonus);
               const adjustedMs = growthTime(crop.cycleMs, speedBonus, watered);
               return (
@@ -111,52 +132,48 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang }
                       <span>{ru ? 'Урожай' : 'Yield'} ×{crop.yield}</span>
                     </div>
                   </header>
-                  {eligible.length > 0 && <label className="yk-field yk-resource-skill">
-                    <span>{ru ? 'Навык роста' : 'Growth skill'}</span>
-                    <select className="yk-select" value={skill?.id ?? ''}
-                      aria-label={`${cropName(id)} — ${ru ? 'навык роста' : 'growth skill'}`}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setSkillIds((previous) => ({ ...previous, [id]: value }));
-                      }}>
-                      <option value="">{ru ? 'Без навыка' : 'No skill'}</option>
-                      {eligible.map((bonus) => (
-                        <option key={bonus.id} value={bonus.id}>
-                          {bonus.name} · +{bonus.percent}%{bonus.time === 'day' ? (ru ? ' днём' : ' by day') : ''}
-                          {!bonus.generic && bonus.type === partner && (ru ? ' · напарник' : ' · partner')}
-                        </option>
-                      ))}
-                    </select>
-                  </label>}
+                  {workers.map(({ role, type, label, eligible, selected }) => eligible.length > 0 && (
+                    <details className="yk-work-skills" key={role} data-crop-role={role}>
+                      <summary>
+                        {label}{' '}{type && <TypeChip type={type} label={typeName(type)} small />}
+                        <span className="yk-work-skill-count">{selected.length}/{farmerWorkSkillLevels.length}</span>
+                      </summary>
+                      <p className="yk-production-effect">{ru ? 'Навыки открываются на 1, 4 и 8 ур.' : 'Skills unlock at levels 1, 4 and 8.'}</p>
+                      <div className="yk-work-skill-options" role="group" aria-label={`${cropName(id)} — ${label}`}>
+                        {eligible.map((bonus) => (
+                          <label className="yk-check" key={bonus.id}>
+                            <input type="checkbox" checked={selected.includes(bonus)}
+                              disabled={!canSelectFarmSkill(bonus, selected, farmerWorkSkillLevels.length)}
+                              onChange={(event) => toggleSkill(id, role, bonus.id, event.target.checked)} />
+                            <span>{bonus.name}{bonus.rules.map(({ effect, when, reach }) =>
+                              ` · +${effect.percent}%`
+                              + (reach?.who === 'others' ? (ru ? ' другому работнику' : ' to the other worker') : '')
+                              + (when?.time === 'day' ? (ru ? ' днём' : ' by day') : '')
+                              + (when?.while?.kind === 'site_shared' ? (ru ? ' вдвоём' : ' on a shared site') : '')).join('')}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </details>
+                  ))}
                   <dl className="yk-production-time">
                     <div><dt>{ru ? 'Базовое время' : 'Base time'}</dt><dd>{formatFarmTime(baseMs, lang)}</dd></div>
-                    {skill && <div>
-                      <dt>{ru ? 'С навыком' : 'With skill'}</dt>
+                    {speedBonus > 0 && <div>
+                      <dt>{ru ? 'С навыками' : 'With skills'}</dt>
                       <dd>{formatFarmTime(dryMs, lang)}</dd>
                     </div>}
                     {watered && <div>
-                      <dt>{skill ? (ru ? 'Навык и полив' : 'Skill and watering') : (ru ? 'С поливом' : 'With watering')}</dt>
+                      <dt>{speedBonus > 0 ? (ru ? 'Навыки и полив' : 'Skills and watering') : (ru ? 'С поливом' : 'With watering')}</dt>
                       <dd>{formatFarmTime(adjustedMs, lang)}</dd>
                     </div>}
                   </dl>
-                  {skill && <p className="yk-production-effect">
-                    {ru ? `Навык ускоряет рост на ${formatFarmTime(baseMs - dryMs, lang)}` : `Skill saves ${formatFarmTime(baseMs - dryMs, lang)}`}
+                  {speedBonus > 0 && <p className="yk-production-effect">
+                    {ru ? `Навыки экономят ${formatFarmTime(baseMs - dryMs, lang)}` : `Skills save ${formatFarmTime(baseMs - dryMs, lang)}`}
                   </p>}
                   {watered && <p className="yk-production-effect">
                     {adjustedMs < dryMs
                       ? (ru ? `Полив экономит ${formatFarmTime(dryMs - adjustedMs, lang)}` : `Watering saves ${formatFarmTime(dryMs - adjustedMs, lang)}`)
                       : (ru ? 'Полив не сокращает этот цикл' : 'Watering does not shorten this cycle')}
                   </p>}
-                  <dl className="yk-crop-workers">
-                    {grower && <div>
-                      <dt>{ru ? 'Садовод' : 'Grower'}</dt>
-                      <dd><TypeChip type={grower} label={typeName(grower)} small /></dd>
-                    </div>}
-                    {partner && <div>
-                      <dt>{ru ? 'Напарник' : 'Partner'}</dt>
-                      <dd><TypeChip type={partner} label={typeName(partner)} small /></dd>
-                    </div>}
-                  </dl>
                   {crop.base ? (
                     <p className="yk-crop-mutations">{ru ? 'Мутация культуры' : 'Mutation of'} <a href={`#crop-${crop.base}`}>{cropName(crop.base)}</a></p>
                   ) : (

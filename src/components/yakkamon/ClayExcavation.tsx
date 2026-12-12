@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ykRoleLevelCap } from '../../lib/yakkamon-stats';
-import { formatFarmTime, type FarmWorkSkill, type WorkMilestone } from './farm-work';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill, type WorkMilestone } from './farm-work';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 
@@ -17,7 +17,7 @@ interface Props {
 
 interface Digger {
   level: number;
-  skillId: string;
+  skillIds: string[];
   wellFed: boolean;
 }
 
@@ -27,7 +27,7 @@ const requiredSteps = 720;
 const wellFedBonus = 5;
 const workerCounts = [1, 2, 3, 4];
 const levels = Array.from({ length: ykRoleLevelCap.farmer - minimumLevel + 1 }, (_, index) => index + minimumLevel);
-const defaultDigger: Digger = { level: minimumLevel, skillId: '', wellFed: false };
+const defaultDigger: Digger = { level: minimumLevel, skillIds: [], wellFed: false };
 
 function excavationTime(intervals: number[]) {
   // A step contributes the same amount of progress whoever completes it.
@@ -60,6 +60,7 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
     return [{
       id: skill.id,
       name: yk(lang, skill.nameRu, skill.name),
+      compatibleSpecies: skill.compatibleSpecies,
       percent: rule.effect.percent,
       condition: rule.when?.time === 'night' ? (ru ? 'ночью' : 'by night')
         : rule.when?.while?.kind === 'site_shared' ? (ru ? 'в команде' : 'on a shared site') : '',
@@ -68,9 +69,10 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
   const leaderAura = skills.find((skill) => skill.id === 'motivational-leader')?.work?.rules.find(({ effect, reach }) =>
     effect.kind === 'speed' && reach?.who === 'others' && reach.doing === 'work')?.effect.percent ?? 0;
   const speeds = activeDiggers.map((digger, index) => {
-    const skillBonus = options.find((option) => option.id === digger.skillId)?.percent ?? 0;
+    const skillBonus = options.reduce((total, option) =>
+      total + (digger.skillIds.includes(option.id) ? option.percent : 0), 0);
     const nearbyLeader = activeDiggers.some((other, otherIndex) =>
-      otherIndex !== index && other.skillId === 'motivational-leader');
+      otherIndex !== index && other.skillIds.includes('motivational-leader'));
     const teamBonus = (miningAura ? auraPercent : 0) + (nearbyLeader ? leaderAura : 0);
     return (1 + (skillBonus + teamBonus) / 100)
       * (1 + levelBonus(digger.level) / 100)
@@ -78,8 +80,9 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
   });
   const baseTime = excavationTime(activeDiggers.map(() => stepMs));
   const time = excavationTime(speeds.map((speed) => Math.round(stepMs / speed)));
-  const updateDigger = (index: number, patch: Partial<Digger>) => setDiggers((previous) =>
-    previous.map((digger, diggerIndex) => diggerIndex === index ? { ...digger, ...patch } : digger));
+  const updateDigger = (index: number, update: (digger: Digger) => Partial<Digger>) => setDiggers((previous) =>
+    previous.map((digger, diggerIndex) => diggerIndex === index ? { ...digger, ...update(digger) } : digger));
+  const skillLimit = (level: number) => farmerWorkSkillLevels.filter((unlock) => unlock <= level).length;
 
   return (
     <div className="yk-clay-dig">
@@ -99,44 +102,64 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
           {workerCounts.map((count) => <option key={count} value={count}>{count}</option>)}
         </select>
       </label>
-      {activeDiggers.map((digger, index) => (
-        <details key={index} className="yk-dig-worker" open={workerCount === 1}>
-          <summary>
-            {ru ? 'Яккамон' : 'Yakkamon'} {index + 1} · {digger.level} {ru ? 'ур.' : 'Lv'}{' '}
-            <span>· {Math.round(speeds[index] * 1000) / 10}%</span>
-          </summary>
-          <div className="yk-dig-controls">
-            <label className="yk-field">
-              <span>{ru ? 'Уровень фермера' : 'Farmer level'}</span>
-              <select className="yk-select" value={digger.level} onChange={(event) => updateDigger(index, { level: Number(event.target.value) })}>
-                {levels.map((level) => <option key={level} value={level}>{level}{levelBonus(level) > 0 && ` · +${levelBonus(level)}%`}</option>)}
-              </select>
-            </label>
-            <label className="yk-field">
-              <span>{ru ? 'Навык на раскопке' : 'Excavation skill'}</span>
-              <select className="yk-select" value={options.some((option) => option.id === digger.skillId) ? digger.skillId : ''}
-                onChange={(event) => updateDigger(index, { skillId: event.target.value })}>
-                <option value="">{ru ? 'Без навыка' : 'No skill'}</option>
-                {options.map((option) => <option key={option.id} value={option.id}>
-                  {option.name} · +{option.percent}%{option.condition && ` ${option.condition}`}
-                </option>)}
-              </select>
-            </label>
-            <label className="yk-check">
-              <input type="checkbox" checked={digger.wellFed} onChange={(event) => updateDigger(index, { wellFed: event.target.checked })} />
-              <span>{ru ? 'Сытость' : 'Well Fed'} · +{wellFedBonus}%</span>
-            </label>
-          </div>
-        </details>
-      ))}
+      {activeDiggers.map((digger, index) => {
+        const selected = options.filter(({ id }) => digger.skillIds.includes(id));
+        const limit = skillLimit(digger.level);
+        return (
+          <details key={index} className="yk-dig-worker" open={workerCount === 1}>
+            <summary>
+              {ru ? 'Яккамон' : 'Yakkamon'} {index + 1} · {digger.level} {ru ? 'ур.' : 'Lv'}{' '}
+              <span>· {Math.round(speeds[index] * 1000) / 10}%</span>
+            </summary>
+            <div className="yk-dig-controls">
+              <label className="yk-field">
+                <span>{ru ? 'Уровень фермера' : 'Farmer level'}</span>
+                <select className="yk-select" value={digger.level} onChange={(event) => {
+                  const level = Number(event.target.value);
+                  updateDigger(index, ({ skillIds }) => ({ level, skillIds: skillIds.slice(0, skillLimit(level)) }));
+                }}>
+                  {levels.map((level) => <option key={level} value={level}>{level}{levelBonus(level) > 0 && ` · +${levelBonus(level)}%`}</option>)}
+                </select>
+              </label>
+              <label className="yk-check">
+                <input type="checkbox" checked={digger.wellFed} onChange={(event) => {
+                  const wellFed = event.target.checked;
+                  updateDigger(index, () => ({ wellFed }));
+                }} />
+                <span>{ru ? 'Сытость' : 'Well Fed'} · +{wellFedBonus}%</span>
+              </label>
+              <fieldset className="yk-dig-skills">
+                <legend>{ru ? 'Навыки на раскопке' : 'Excavation skills'}{' '}
+                  <span className="yk-work-skill-count">{digger.skillIds.length}/{limit}</span>
+                </legend>
+                <div className="yk-work-skill-options">
+                  {options.map((option) => (
+                    <label className="yk-check" key={option.id}>
+                      <input type="checkbox" checked={digger.skillIds.includes(option.id)}
+                        disabled={!digger.skillIds.includes(option.id)
+                          && (digger.skillIds.length >= limit || !canSelectFarmSkill(option, selected, limit))}
+                        onChange={(event) => {
+                        const checked = event.target.checked;
+                        updateDigger(index, ({ skillIds }) => ({ skillIds: checked
+                          ? [...skillIds, option.id] : skillIds.filter((id) => id !== option.id) }));
+                      }} />
+                      <span>{option.name} · +{option.percent}%{option.condition && ` ${option.condition}`}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </details>
+        );
+      })}
       {mineMaster && auraPercent > 0 && <label className="yk-check yk-dig-aura">
         <input type="checkbox" checked={miningAura} onChange={(event) => setMiningAura(event.target.checked)} />
         <span>{yk(lang, mineMaster.nameRu, mineMaster.name)} · +{auraPercent}% {ru ? 'команде' : 'to team'}</span>
       </label>}
       <p className="yk-production-effect">
         {ru
-          ? 'Уровень и навык возьми из карточки Яккамона. Сытость отметь, если на нём активен эффект Well Fed. Время рассчитано для непрерывной работы.'
-          : 'Use the Yakkamon’s level and equipped skill. Check Well Fed when its buff is active. The estimate assumes uninterrupted work.'}
+          ? 'Укажи уровень и навыки каждого Яккамона. Ночные навыки учитываются, если их отметить. Время рассчитано для непрерывной работы с активными бонусами.'
+          : 'Set each Yakkamon’s level and skills. Select night skills when their bonuses apply. The estimate assumes uninterrupted work with the selected bonuses active.'}
       </p>
     </div>
   );
