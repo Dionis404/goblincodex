@@ -1,0 +1,20 @@
+.yk-progression-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+}
+
+.yk-progression-nav a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
+.yk-progression-nav .yk-lang { margin-inline-start: auto; }
+.yk-progression-section { margin: 0 0 24px; scroll-margin-top: 85px; }
+.yk-progression-section .yk-h3 { margin-top: 0; }
+.yk-progression-xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.yk-progression-xp output { padding: 8px 0; }

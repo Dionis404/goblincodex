@@ -1,0 +1,203 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DuelCalculator from '../../components/yakkamon/DuelCalculator.tsx';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import TypeChart from '../../components/yakkamon/TypeChart.tsx';
+import { YkIcon, type YkIconName } from '../../components/yakkamon/icons';
+import { TypeIcon } from '../../components/yakkamon/ui';
+import { duelSkillDamage, type DuelRules } from '../../lib/yakkamon-duel';
+import { ykData, type YkSpecies } from '../../lib/yakkamon';
+
+const { types, matrix, labels } = ykData<{
+  types: string[];
+  matrix: Record<string, Record<string, number>>;
+  labels: Record<string, { en: string; ru: string | null }>;
+}>('world/types.json');
+const { rules, byType, overrides, autoattacks } = ykData<{
+  rules: DuelRules;
+  byType: Record<string, string>;
+  overrides: Record<string, string>;
+  autoattacks: Record<string, { name: string; nameRu: string | null; type: string; power: number; range: string }>;
+}>('world/duel-guide.json');
+const { items, itemOrder } = ykData<{
+  items: Record<string, { name: string; nameRu?: string | null; blurb: string; blurbRu?: string | null }>;
+  itemOrder: string[];
+}>('world/battle.json');
+const speciesById = Object.fromEntries(ykData<YkSpecies[]>('species.json').map((species) => [species.id, species]));
+const speciesName = (id: string) => speciesById[id]?.nameRu ?? speciesById[id]?.name ?? id;
+const typeName = (id: string) => labels[id]?.ru ?? labels[id]?.en ?? id;
+const rangeLabel: Record<string, string> = { melee: 'Ближняя', ranged: 'Дальняя', magic: 'Магическая' };
+const normalDamage = duelSkillDamage(30, 100, 100, 1, false, rules);
+const higherDefenceDamage = duelSkillDamage(30, 100, 200, 1, false, rules);
+const format = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+const coreStats: { icon: YkIconName; code: string; title: string; text: string }[] = [
+  { icon: 'battle', code: 'ATK', title: 'Атака', text: 'Чем выше атака, тем больше урон от обычных ударов и наносящих урон навыков. Сила навыка задаёт исходное значение для каждого попадания.' },
+  { icon: 'shield', code: 'DEF', title: 'Защита', text: 'Чем выше защита цели, тем меньше урон от удара. Удары стихией Дух обходят DEF. Щит поглощает часть уже рассчитанного урона.' },
+  { icon: 'speed', code: 'SPD', title: 'Скорость', text: 'Боец чаще проводит автоатаки и быстрее набирает заряд для навыков. Чем выше SPD, тем меньше дополнительная прибавка к скорости заряда.' },
+];
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Стихии и бой Yakkamon — урон, защита и скорость | GoblinCodex"
+  description="Как рассчитывается урон в дуэли Yakkamon, что меняют ATK, DEF и SPD, а также таблица эффективности 13 стихий."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Стихии и бой"
+      lede="Разберите удар по шагам и сравните, как меняются урон и темп боя при разных характеристиках."
+      current="stikhii"
+    />
+
+    <nav class="yk-battle-jump" aria-label="На странице">
+      <a href="#damage">Урон и характеристики</a>
+      <a href="#types">Стихии</a>
+      <a href="#autoattacks">Автоатаки</a>
+      <a href="#items">Боевые предметы</a>
+    </nav>
+
+    <section class="yk-battle-section" id="damage">
+      <h2 class="yk-h3">Как считается бой</h2>
+      <div class="yk-battle-stats">
+        {coreStats.map(({ icon, code, title, text }) => (
+          <article>
+            <h3><span class="yk-element-icon"><YkIcon name={icon} size={19} /></span>{title} <small>{code}</small></h3>
+            <p>{text}</p>
+          </article>
+        ))}
+      </div>
+      <DuelCalculator client:visible {types} {matrix} {labels} {rules} />
+      <details class="yk-battle-details">
+        <summary>Формула урона навыка в дуэли</summary>
+        <p>Для одного обычного попадания навыком сначала берётся его сила, затем учитываются атака бойца, защита цели и стихии.</p>
+        <p class="yk-battle-formula">
+          округлить вниз [сила × {format(rules.skillPowerPct / 100)} ×
+          (атака + {rules.statOffset}) ÷ (защита + {rules.statOffset}) × множитель стихии] + 1
+        </p>
+        <p>Например, при силе 30, атаке 100 и нейтральной стихии удар снимает {normalDamage} HP при защите 100 и {higherDefenceDamage} HP при защите 200. Эффекты со своим расчётом, щиты и иммунитеты обрабатываются отдельно. При нескольких попаданиях игра считает каждое.</p>
+        <p>Скорость воспроизведения боя ×1, ×2 или ×4 задаёт темп показа. SPD бойца влияет на интервал между автоатаками и скорость заполнения шкалы. После применения навыка набор заряда приостанавливается на {format(rules.chargePauseTicks * rules.tickMs / 1000)} с.</p>
+      </details>
+    </section>
+
+    <section class="yk-battle-section" id="types">
+      <h2 class="yk-h3">Эффективность стихий в дуэли</h2>
+      <p class="yk-muted-p">
+        Сравниваются стихия удара и стихия цели. Если у цели две стихии, их множители перемножаются.
+        Два сопротивления дают {format(rules.resistPct ** 2 / 100)}% от урона до округления.
+      </p>
+      <TypeChart client:visible {types} {matrix} {rules} {labels} />
+    </section>
+
+    <section class="yk-battle-section" id="autoattacks">
+      <h2 class="yk-h3">Автоатаки</h2>
+      <p class="yk-muted-p">
+        Боец атакует автоматически, когда подходящая цель в зоне досягаемости. Стихию удара задаёт приём.
+        Например, стандартная автоатака ледяного Яккамона — обычный «Таран».
+      </p>
+      <div class="yk-tablewrap">
+        <table class="yk-table yk-auto-table">
+          <thead><tr><th>Для кого</th><th>Автоатака</th><th>Стихия удара</th><th>Сила</th><th>Дальность</th></tr></thead>
+          <tbody>
+            {[...new Set(Object.values(byType))].map((id) => {
+              const attack = autoattacks[id];
+              return (
+                <tr>
+                  <td>
+                    <span class="yk-auto-types">
+                      {types.filter((type) => byType[type] === id).map((type) => (
+                        <span><TypeIcon type={type} />{typeName(type)}</span>
+                      ))}
+                    </span>
+                  </td>
+                  <td><b>{attack.nameRu ?? attack.name}</b></td>
+                  <td><span class="yk-auto-type"><TypeIcon type={attack.type} />{typeName(attack.type)}</span></td>
+                  <td>{attack.power}</td>
+                  <td>{rangeLabel[attack.range] ?? attack.range}</td>
+                </tr>
+              );
+            })}
+            {Object.entries(overrides).map(([species, id]) => {
+              const attack = autoattacks[id];
+              return (
+                <tr>
+                  <td>{speciesName(species)}</td>
+                  <td><b>{attack.nameRu ?? attack.name}</b></td>
+                  <td><span class="yk-auto-type"><TypeIcon type={attack.type} />{typeName(attack.type)}</span></td>
+                  <td>{attack.power}</td>
+                  <td>{rangeLabel[attack.range] ?? attack.range}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="yk-battle-section" id="items">
+      <h2 class="yk-h3">Боевые предметы</h2>
+      <div class="yk-tablewrap">
+        <table class="yk-table">
+          <thead><tr><th>Предмет</th><th>Эффект</th></tr></thead>
+          <tbody>
+            {itemOrder.map((id) => (
+              <tr><td><b>{items[id].nameRu ?? items[id].name}</b></td><td>{items[id].blurbRu ?? items[id].blurb}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+
+  .yk-battle-jump { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .yk-battle-jump a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
+  .yk-battle-section { margin: 28px 0; scroll-margin-top: 85px; }
+  .yk-battle-section .yk-h3 { margin-top: 0; }
+  .yk-battle-stats, .yk-duel-examples, .yk-type-matchups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .yk-battle-stats article, .yk-duel-example, .yk-type-matchups > div {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    min-width: 0;
+  }
+  .yk-battle-stats h3, .yk-duel-example h3, .yk-type-matchups h3 { margin: 0 0 8px; font-size: 14px; }
+  .yk-battle-stats h3 { display: flex; align-items: center; gap: 7px; }
+  .yk-battle-stats h3 small { font-size: 11px; color: var(--text-sec); }
+  .yk-battle-stats p, .yk-duel-example p, .yk-type-matchups p { margin: 0; color: var(--text-sec); font-size: 13px; line-height: 1.5; }
+  .yk-element-icon { display: inline-flex; flex: none; align-items: center; color: var(--yk-accent); }
+  .yk-duel-examples { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .yk-duel-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr)); gap: 8px; }
+  .yk-duel-inputs label { display: grid; align-content: end; gap: 4px; min-width: 0; font-size: 12px; }
+  .yk-duel-inputs .yk-select { width: 100%; min-width: 0; }
+  .yk-duel-result { display: block; margin: 12px 0 4px; font-size: 13px; }
+  .yk-duel-result strong { color: var(--yk-accent); font-size: 19px; }
+  .yk-duel-speed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr)); gap: 8px; margin: 12px 0; }
+  .yk-duel-speed dt { color: var(--text-sec); font-size: 12px; }
+  .yk-duel-speed dd { margin: 4px 0 0; font-size: 19px; font-weight: 700; }
+  .yk-battle-details { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; }
+  .yk-battle-details summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  .yk-battle-details p { max-width: 75ch; font-size: 13px; line-height: 1.5; }
+  .yk-battle-details .yk-tablewrap { margin-top: 8px; }
+  .yk-battle-formula { padding: 8px 10px; border-radius: 6px; background: var(--yk-accent-pale); font-weight: 600; }
+  .yk-legend > span { font-size: 12px; }
+  .yk-typetable .yk-cell { font-variant-numeric: tabular-nums; min-width: 39px; }
+  .yk-type-matchups { margin-top: 10px; }
+  .yk-type-matchups ul { display: flex; flex-wrap: wrap; gap: 7px 10px; list-style: none; margin: 0; padding: 0; }
+  .yk-type-matchups li, .yk-auto-type, .yk-auto-types > span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+  .yk-auto-types { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+
+  @media (max-width: 640px) {
+    .yk-duel-examples { grid-template-columns: 1fr; }
+    .yk-typetable .yk-colhead .yk-headtxt { display: none; }
+    .yk-auto-table th, .yk-auto-table td { padding-inline: 8px; }
+  }
+</style>

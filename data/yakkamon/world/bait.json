@@ -1,0 +1,373 @@
+{
+ "note": "Снеки для охоты в сафари. types=\"all\" — подходит всем; иначе только перечисленным типам. quirk — поправка к шансу поимки, steady — шанс не деградирует.",
+ "count": 19,
+ "snacks": {
+  "berry": {
+   "rung": "generic",
+   "stars": 1,
+   "types": "all",
+   "cost": {
+    "resource": "berry",
+    "amount": 1
+   },
+   "unlockLevel": 0,
+   "odds": {
+    "catch": 0.12,
+    "flee": 0.1,
+    "charm": 0.25
+   },
+   "name": "Berry Snack",
+   "catchChance": 0.12,
+   "nameRu": "Ягодное лакомство"
+  },
+  "crystal": {
+   "rung": "generic",
+   "stars": 3,
+   "types": "all",
+   "cost": {
+    "resource": "crystalcrop",
+    "amount": 20
+   },
+   "unlockLevel": 22,
+   "odds": {
+    "catch": 0.95,
+    "flee": 0,
+    "charm": 0
+   },
+   "steady": true,
+   "name": "Crystal Snack",
+   "catchChance": 0.95,
+   "nameRu": "Кристальное лакомство"
+  },
+  "woody": {
+   "rung": "gathered",
+   "stars": 1,
+   "types": [
+    "grass",
+    "bug",
+    "normal"
+   ],
+   "cost": {
+    "resource": "wood",
+    "amount": 1
+   },
+   "unlockLevel": 0,
+   "name": "Woody Snack",
+   "catchChance": "вычисляется из стоимости (wood ×1)",
+   "nameRu": "Древесное лакомство"
+  },
+  "pebble": {
+   "rung": "gathered",
+   "stars": 1,
+   "types": [
+    "rock",
+    "electric",
+    "dragon"
+   ],
+   "cost": {
+    "resource": "stone",
+    "amount": 1
+   },
+   "unlockLevel": 0,
+   "name": "Pebble Crunch",
+   "catchChance": "вычисляется из стоимости (stone ×1)",
+   "nameRu": "Хрустящая галька"
+  },
+  "dewdrop": {
+   "rung": "gathered",
+   "stars": 1,
+   "types": [
+    "water",
+    "ice",
+    "wind"
+   ],
+   "cost": {
+    "resource": "water",
+    "amount": 1
+   },
+   "unlockLevel": 0,
+   "quirk": 0.06,
+   "name": "Dewdrop Drop",
+   "catchChance": "вычисляется из стоимости (water ×1)",
+   "nameRu": "Капля росы"
+  },
+  "toasty": {
+   "rung": "gathered",
+   "stars": 1,
+   "types": [
+    "fire"
+   ],
+   "cost": {
+    "resource": "wood",
+    "amount": 2
+   },
+   "unlockLevel": 0,
+   "name": "Toasty Twig",
+   "catchChance": "вычисляется из стоимости (wood ×2)",
+   "nameRu": "Поджаренная веточка"
+  },
+  "moonberry": {
+   "rung": "gathered",
+   "stars": 1,
+   "types": [
+    "psychic",
+    "dark",
+    "spirit"
+   ],
+   "cost": {
+    "resource": "berry",
+    "amount": 1
+   },
+   "unlockLevel": 0,
+   "quirk": -0.04,
+   "name": "Moonberry Mash",
+   "catchChance": "вычисляется из стоимости (berry ×1)",
+   "nameRu": "Пюре из лунных ягод"
+  },
+  "lumberLoaf": {
+   "rung": "bulk",
+   "stars": 2,
+   "types": [
+    "grass",
+    "bug",
+    "normal",
+    "wind"
+   ],
+   "cost": {
+    "resource": "lumber",
+    "amount": 3
+   },
+   "unlockLevel": 6,
+   "name": "Lumber Loaf",
+   "catchChance": "вычисляется из стоимости (lumber ×3)",
+   "nameRu": "Буханка из пиломатериалов"
+  },
+  "oreNugget": {
+   "rung": "bulk",
+   "stars": 2,
+   "types": [
+    "rock",
+    "electric",
+    "dragon",
+    "psychic"
+   ],
+   "cost": {
+    "resource": "ore",
+    "amount": 1
+   },
+   "unlockLevel": 6,
+   "name": "Ore Nugget",
+   "catchChance": "вычисляется из стоимости (ore ×1)",
+   "nameRu": "Кусочек руды"
+  },
+  "mudPie": {
+   "rung": "bulk",
+   "stars": 2,
+   "types": [
+    "water",
+    "ice"
+   ],
+   "cost": {
+    "resource": "clay",
+    "amount": 2
+   },
+   "unlockLevel": 6,
+   "quirk": -0.06,
+   "name": "Mud Pie",
+   "catchChance": "вычисляется из стоимости (clay ×2)",
+   "nameRu": "Грязевой пирог"
+  },
+  "smokyCrisp": {
+   "rung": "bulk",
+   "stars": 2,
+   "types": [
+    "fire",
+    "dark",
+    "spirit"
+   ],
+   "cost": {
+    "resource": "chargrass",
+    "amount": 7
+   },
+   "unlockLevel": 6,
+   "name": "Smoky Crisp",
+   "catchChance": "вычисляется из стоимости (chargrass ×7)",
+   "nameRu": "Копчёный хрустик"
+  },
+  "fruitTart": {
+   "rung": "dear",
+   "stars": 2,
+   "types": [
+    "grass",
+    "bug",
+    "normal",
+    "water"
+   ],
+   "cost": {
+    "resource": "rockfruit",
+    "amount": 5
+   },
+   "unlockLevel": 10,
+   "name": "Fruit Tart",
+   "catchChance": "вычисляется из стоимости (rockfruit ×5)",
+   "nameRu": "Фруктовый тарт"
+  },
+  "fireFritter": {
+   "rung": "dear",
+   "stars": 2,
+   "types": [
+    "fire",
+    "electric",
+    "dragon"
+   ],
+   "cost": {
+    "resource": "firefruit",
+    "amount": 8
+   },
+   "unlockLevel": 10,
+   "quirk": 0.05,
+   "name": "Firefruit Fritter",
+   "catchChance": "вычисляется из стоимости (firefruit ×8)",
+   "nameRu": "Оладья с огнеплодом"
+  },
+  "brickBiscuit": {
+   "rung": "dear",
+   "stars": 2,
+   "types": [
+    "rock",
+    "wind"
+   ],
+   "cost": {
+    "resource": "clayBrick",
+    "amount": 3
+   },
+   "unlockLevel": 10,
+   "name": "Brick Biscuit",
+   "catchChance": "вычисляется из стоимости (clayBrick ×3)",
+   "nameRu": "Кирпичное печенье"
+  },
+  "herbBundle": {
+   "rung": "dear",
+   "stars": 2,
+   "types": [
+    "psychic",
+    "dark",
+    "spirit",
+    "ice"
+   ],
+   "cost": {
+    "resource": "grass",
+    "amount": 3
+   },
+   "unlockLevel": 10,
+   "quirk": -0.06,
+   "name": "Herb Bundle",
+   "catchChance": "вычисляется из стоимости (grass ×3)",
+   "nameRu": "Пучок трав"
+  },
+  "fruitBasket": {
+   "rung": "prime",
+   "stars": 3,
+   "types": [
+    "grass",
+    "bug",
+    "normal",
+    "water",
+    "ice"
+   ],
+   "cost": {
+    "resource": "rockfruit",
+    "amount": 10
+   },
+   "unlockLevel": 16,
+   "name": "Fruit Basket",
+   "catchChance": "вычисляется из стоимости (rockfruit ×10)",
+   "nameRu": "Корзина фруктов"
+  },
+  "rockCandy": {
+   "rung": "prime",
+   "stars": 3,
+   "types": [
+    "rock",
+    "dragon"
+   ],
+   "cost": {
+    "resource": "rockfruit",
+    "amount": 9
+   },
+   "unlockLevel": 16,
+   "quirk": 0.04,
+   "name": "Rock Candy",
+   "catchChance": "вычисляется из стоимости (rockfruit ×9)",
+   "nameRu": "Каменная конфета"
+  },
+  "emberPuff": {
+   "rung": "prime",
+   "stars": 3,
+   "types": [
+    "fire",
+    "electric"
+   ],
+   "cost": {
+    "resource": "embercrop",
+    "amount": 15
+   },
+   "unlockLevel": 16,
+   "name": "Ember Puff",
+   "catchChance": "вычисляется из стоимости (embercrop ×15)",
+   "nameRu": "Тлеющая слойка"
+  },
+  "psyPudding": {
+   "rung": "prime",
+   "stars": 3,
+   "types": [
+    "psychic",
+    "dark",
+    "spirit",
+    "wind"
+   ],
+   "cost": {
+    "resource": "psycrop",
+    "amount": 2
+   },
+   "unlockLevel": 16,
+   "name": "Psy Pudding",
+   "catchChance": "вычисляется из стоимости (psycrop ×2)",
+   "nameRu": "Пси-пудинг"
+  }
+ },
+ "rungOdds": {
+  "gathered": {
+   "flee": 0.08,
+   "charm": 0.2
+  },
+  "bulk": {
+   "flee": 0.06,
+   "charm": 0.15
+  },
+  "dear": {
+   "flee": 0.04,
+   "charm": 0.1
+  },
+  "prime": {
+   "flee": 0.03,
+   "charm": 0.08
+  }
+ },
+ "tuning": {
+  "floorValue": 50,
+  "floorCatch": 0.15,
+  "perDoubling": 0.17,
+  "min": 0.05,
+  "max": 0.9
+ },
+ "hardcodedLoves": {
+  "blazhos": "pebble",
+  "abab": "toasty",
+  "placeholder43": "oreNugget"
+ },
+ "alwaysLoved": {
+  "spudling": "berry"
+ },
+ "fallbackSnack": "woody"
+}

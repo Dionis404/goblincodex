@@ -28,6 +28,8 @@ COPY --from=builder /app/package.json ./package.json
 # для сборки контекста краткого ответа нейропоиска — эти файлы не входят
 # в dist (там только скомпилированный вывод), поэтому копируем исходники отдельно
 COPY --from=builder /app/src/content ./src/content
+# Страницы справочника читают снимок игровых данных при обработке запросов.
+COPY --from=builder /app/data/yakkamon ./data/yakkamon
 
 # Порт на котором Astro слушает внутри контейнера
 EXPOSE 4321

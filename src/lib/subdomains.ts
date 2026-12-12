@@ -74,6 +74,13 @@ export function isSectionHost(host: string | null, id: SectionId): boolean {
   return sectionForHost(host)?.id === id;
 }
 
+// Локальная разработка и дев-стенд обслуживаются одним origin: поддоменов
+// там нет, поэтому все ссылки должны оставаться относительными. Иначе
+// `npm run dev` открывает localhost, но каждый пункт меню уводит на прод.
+export function isFlatHost(host: string | null): boolean {
+  return isDevHost(host) || isLocalHost(host);
+}
+
 // Имя поддомена для раздела, сохраняя .fun/.ru зеркалирование текущего
 // хоста — если зашли с *.ru, ссылки остаются на *.ru-зеркала.
 export function subdomainFor(host: string | null, id: SectionId): string {
@@ -94,7 +101,7 @@ export function mainDomainFor(host: string | null): string {
 // прямая ссылка на конкретный путь раздела, а не просто на его корень
 // (index.astro, ChapterContent.astro, profile/[username].astro).
 export function sectionHref(host: string | null, id: SectionId, path: string): string {
-  if (!SUBDOMAINS_ENABLED) return path;
+  if (!SUBDOMAINS_ENABLED || isFlatHost(host)) return path;
   return `https://${subdomainFor(host, id)}${path}`;
 }
 
@@ -113,7 +120,7 @@ export interface NavLink {
 // текущего документа (что увело бы, например, ссылку на /tools с sfl.*
 // на sfl.*/tools вместо goblincodex.fun/tools).
 export function resolveNavHref(host: string | null, link: NavLink): string {
-  if (!SUBDOMAINS_ENABLED) return link.path;
+  if (!SUBDOMAINS_ENABLED || isFlatHost(host)) return link.path;
   if (link.targetSection) {
     return `https://${subdomainFor(host, link.targetSection)}${link.path}`;
   }

@@ -1,0 +1,4002 @@
+{
+ "note": "Контракты: что просят, сколько и сколько монет дают. Ротация обновляется по неделям (пять слотов).",
+ "count": 219,
+ "singleAsk": 177,
+ "multiAsk": 42,
+ "rotation": [
+  {
+   "authored": [
+    "timber-order",
+    "grass-basket"
+   ],
+   "poolRef": "[\"big-stack\""
+  },
+  {
+   "authored": [
+    "timber-topper",
+    "hay-bundle"
+   ],
+   "poolRef": "[\"log-flotilla\""
+  },
+  {
+   "authored": [
+    "long-haul",
+    "green-thumb"
+   ],
+   "poolRef": "[\"hearth-and-hay\""
+  },
+  {
+   "authored": [
+    "stonework",
+    "wood-wagon"
+   ],
+   "poolRef": "[\"pebble-post\""
+  },
+  {
+   "authored": [
+    "fruit-crates",
+    "berry-basket"
+   ],
+   "poolRef": "[\"first-harvest\""
+  },
+  {
+   "authored": [
+    "fruit-cart",
+    "stone-pair"
+   ],
+   "poolRef": "[\"plank-pair\""
+  },
+  {
+   "authored": [
+    "first-ore",
+    "grand-pantry"
+   ],
+   "poolRef": "[\"ripe-one\""
+  },
+  {
+   "authored": [
+    "lumber-five",
+    "berry-mountain"
+   ],
+   "poolRef": "[\"firefruit-pair\""
+  },
+  {
+   "authored": [
+    "ore-stockpile",
+    "orchard-clearout"
+   ],
+   "poolRef": "[\"firefruit-trio\""
+  },
+  {
+   "authored": [
+    "seventh-tree",
+    "berry-crates"
+   ],
+   "poolRef": "hg"
+  },
+  {
+   "authored": [
+    "orchard-dozen",
+    "planks-for-plots"
+   ],
+   "poolRef": "hg"
+  },
+  {
+   "authored": [
+    "first-water",
+    "ore-order"
+   ],
+   "poolRef": "hg"
+  },
+  {
+   "authored": [
+    "timber-twenty",
+    "berry-forty"
+   ],
+   "poolRef": "hg"
+  },
+  {
+   "authored": [
+    "shed-timber",
+    "grass-bales"
+   ],
+   "poolRef": "hg"
+  },
+  {
+   "authored": [
+    "first-clay",
+    "chargrass-bundle"
+   ],
+   "poolRef": "l8"
+  },
+  {
+   "authored": [
+    "plot-lumber",
+    "firefruit-five"
+   ],
+   "poolRef": "l8"
+  },
+  {
+   "authored": [
+    "first-bricks",
+    "chargrass-ten"
+   ],
+   "poolRef": "l8"
+  },
+  {
+   "authored": [
+    "rockfruit-first",
+    "berry-hundred"
+   ],
+   "poolRef": "c8"
+  },
+  {
+   "authored": [
+    "clay-forty",
+    "firefruit-dozen"
+   ],
+   "poolRef": "c8"
+  },
+  {
+   "authored": [
+    "chargrass-twenty",
+    "bricks-ten"
+   ],
+   "poolRef": "c8"
+  },
+  {
+   "authored": [
+    "first-psycrops",
+    "chamber-lumber"
+   ],
+   "poolRef": "eD"
+  },
+  {
+   "authored": [
+    "embercrop-first",
+    "coins-for-fruit"
+   ],
+   "poolRef": "eD"
+  }
+ ],
+ "contracts": {
+  "timber-order": {
+   "id": "timber-order",
+   "name": "Timber Order",
+   "description": "A neighbour is patching a fence and needs firewood-grade logs. Chop two and send them over.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 50,
+   "nameRu": "Заказ древесины",
+   "descriptionRu": "Сосед чинит забор, и ему нужны брёвна на дрова. Наруби два и отправь ему."
+  },
+  "berry-basket": {
+   "id": "berry-basket",
+   "name": "Berry Basket",
+   "description": "A market stall wants four berries for its morning trade.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 30,
+   "nameRu": "Корзина ягод",
+   "descriptionRu": "Для утренней торговли рыночной лавке нужны четыре ягоды."
+  },
+  "big-stack": {
+   "id": "big-stack",
+   "name": "Big Stack",
+   "description": "The boatyard wants a proper stack of wood before the rains. Three logs, stacked and shipped.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Большая стопка",
+   "descriptionRu": "Верфи нужен хороший запас древесины до начала дождей. Сложи и отправь три бревна."
+  },
+  "berry-snack": {
+   "id": "berry-snack",
+   "name": "Berry Harvest",
+   "description": "Six berries for a picnic the whole far shore is coming to.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 45,
+   "nameRu": "Урожай ягод",
+   "descriptionRu": "Шесть ягод для пикника, на который соберётся весь дальний берег."
+  },
+  "grass-basket": {
+   "id": "grass-basket",
+   "name": "Grass Basket",
+   "description": "A market stall wants four bundles of grass for its morning trade.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 30,
+   "nameRu": "Корзина травы",
+   "descriptionRu": "Для утренней торговли рыночной лавке нужны четыре пучка травы."
+  },
+  "grass-cuttings": {
+   "id": "grass-cuttings",
+   "name": "Grass Cuttings",
+   "description": "Six bundles of grass for the stables on the far shore.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 45,
+   "nameRu": "Срезанная трава",
+   "descriptionRu": "Шесть вязанок травы для конюшен на дальнем берегу."
+  },
+  "camp-fodder": {
+   "id": "camp-fodder",
+   "name": "Camp Fodder",
+   "description": "Two logs and three bundles of grass for a camp setting up by the river.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Лагерный фураж",
+   "descriptionRu": "Два бревна и три вязанки травы для лагеря у реки."
+  },
+  "fence-and-fodder": {
+   "id": "fence-and-fodder",
+   "name": "Fence and Fodder",
+   "description": "Three straight lengths of wood for a paddock fence, and two bundles of grass for the paddock.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 90,
+   "nameRu": "Забор и корм",
+   "descriptionRu": "Три прямых бруса для ограды загона и две охапки травы для самого загона."
+  },
+  "camp-supplies": {
+   "id": "camp-supplies",
+   "name": "Camp Supplies",
+   "description": "Two logs and three berries for a camp setting up by the river.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Припасы для лагеря",
+   "descriptionRu": "Два бревна и три ягоды для лагеря у реки."
+  },
+  "kindling": {
+   "id": "kindling",
+   "name": "Kindling",
+   "description": "One log for someone's cold kitchen. A small ask with a small thank-you.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 25,
+   "nameRu": "Растопка",
+   "descriptionRu": "Одно бревно для чьей-то холодной кухни. Небольшая просьба и скромная благодарность."
+  },
+  "fence-posts": {
+   "id": "fence-posts",
+   "name": "Fence Posts",
+   "description": "Three straight lengths of wood for a paddock fence, and two berries for the fencers.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 90,
+   "nameRu": "Столбы для забора",
+   "descriptionRu": "Три прямых бруса для ограды загона и две ягоды для строителей."
+  },
+  "roof-beams": {
+   "id": "roof-beams",
+   "name": "Roof Beams",
+   "description": "Four stout logs for a roof that will not survive another storm without them.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Кровельные балки",
+   "descriptionRu": "Четыре крепких бревна для крыши, которая без них не переживёт следующую бурю."
+  },
+  "timber-topper": {
+   "id": "timber-topper",
+   "name": "Timber Topper",
+   "description": "Three logs to finish a shed someone started and never quite completed.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Вершина лесозаготовок",
+   "descriptionRu": "Три бревна, чтобы достроить чей-то недоделанный сарай."
+  },
+  "berry-preserves": {
+   "id": "berry-preserves",
+   "name": "Berry Preserves",
+   "description": "Five berries for a batch of winter preserves.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Ягодные заготовки",
+   "descriptionRu": "Пять ягод для партии зимних заготовок."
+  },
+  "log-flotilla": {
+   "id": "log-flotilla",
+   "name": "Log Flotilla",
+   "description": "Four logs, rafted across the bay in one go.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Брёвенная флотилия",
+   "descriptionRu": "Четыре бревна, сплавленные через залив за один раз."
+  },
+  "berry-barrels": {
+   "id": "berry-barrels",
+   "name": "Berry Barrels",
+   "description": "Eight berries, barrelled for the ferry.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 60,
+   "nameRu": "Бочки с ягодами",
+   "descriptionRu": "Восемь ягод, уложенных в бочку для парома."
+  },
+  "hay-bundle": {
+   "id": "hay-bundle",
+   "name": "Hay Bundle",
+   "description": "Five bundles of grass for a loft laying in for winter.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Вязанка сена",
+   "descriptionRu": "Пять связок травы для чердака, где делают запасы на зиму."
+  },
+  "hay-bales": {
+   "id": "hay-bales",
+   "name": "Hay Bales",
+   "description": "Eight bundles of grass, baled for the ferry.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 60,
+   "nameRu": "Тюки сена",
+   "descriptionRu": "Восемь вязанок травы в тюках для парома."
+  },
+  "winter-fodder": {
+   "id": "winter-fodder",
+   "name": "Winter Fodder",
+   "description": "Two logs for the stove and four bundles of grass for the byre - a household laying in for winter.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 80,
+   "nameRu": "Зимний корм",
+   "descriptionRu": "Два бревна для печи и четыре вязанки травы для хлева - семья запасается на зиму."
+  },
+  "logs-and-hay": {
+   "id": "logs-and-hay",
+   "name": "Logs and Hay",
+   "description": "Two logs and six bundles of grass for a carter's yard.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 95,
+   "nameRu": "Брёвна и сено",
+   "descriptionRu": "Два бревна и шесть вязанок травы для двора возчика."
+  },
+  "winter-berries": {
+   "id": "winter-berries",
+   "name": "Winter Berries",
+   "description": "Two logs for the stove and four berries for the shelf - a household laying in for winter.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 80,
+   "nameRu": "Зимние ягоды",
+   "descriptionRu": "Два бревна для печи и четыре ягоды на полку - семья запасается на зиму."
+  },
+  "beacon-stack": {
+   "id": "beacon-stack",
+   "name": "Beacon Stack",
+   "description": "Five logs for the headland beacon - a bulk order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 125,
+   "nameRu": "Груда маяков",
+   "descriptionRu": "Пять брёвен для маяка на мысе - крупный заказ."
+  },
+  "spare-logs": {
+   "id": "spare-logs",
+   "name": "Spare Logs",
+   "description": "Two logs and six berries to see a cabin through the week.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 95,
+   "nameRu": "Лишние брёвна",
+   "descriptionRu": "Два бревна и шесть ягод, чтобы хижине хватило на неделю."
+  },
+  "long-haul": {
+   "id": "long-haul",
+   "name": "Long Haul",
+   "description": "Four logs, bound for a village that has no trees of its own.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Дальний путь",
+   "descriptionRu": "Четыре бревна для деревни, где совсем нет деревьев."
+  },
+  "berry-bulk": {
+   "id": "berry-bulk",
+   "name": "Berry Bulk",
+   "description": "Ten berries for a juice press that never stops.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Партия ягод",
+   "descriptionRu": "Десять ягод для соковыжималки, которая не знает отдыха."
+  },
+  "first-planks": {
+   "id": "first-planks",
+   "name": "First Planks",
+   "description": "A length of lumber, milled at the workshop, for a carpenter across the bay.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 165,
+   "nameRu": "Первые доски",
+   "descriptionRu": "Пиломатериалы из мастерской для плотника с другого берега залива."
+  },
+  "plank-sampler": {
+   "id": "plank-sampler",
+   "name": "Plank Sampler",
+   "description": "One plank, so a buyer can see what your workshop turns out.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 165,
+   "nameRu": "Набор досок",
+   "descriptionRu": "Одна доска, чтобы покупатель увидел, что производит твоя мастерская."
+  },
+  "hearth-and-hamper": {
+   "id": "hearth-and-hamper",
+   "name": "Hearth and Hamper",
+   "description": "Three logs for the hearth and four berries for the hamper.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 105,
+   "nameRu": "Очаг и корзина",
+   "descriptionRu": "Три бревна для очага и четыре ягоды для корзины."
+  },
+  "stack-and-snack": {
+   "id": "stack-and-snack",
+   "name": "Stack and Snack",
+   "description": "Three logs and six berries for the road crew.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 120,
+   "nameRu": "Запас и лакомство",
+   "descriptionRu": "Три бревна и шесть ягод для дорожной бригады."
+  },
+  "hearth-and-hay": {
+   "id": "hearth-and-hay",
+   "name": "Hearth and Hay",
+   "description": "Three logs for the hearth and four bundles of grass for the stable beside it.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 105,
+   "nameRu": "Очаг и сено",
+   "descriptionRu": "Три бревна для очага и четыре охапки травы для соседней конюшни."
+  },
+  "stack-and-straw": {
+   "id": "stack-and-straw",
+   "name": "Stack and Straw",
+   "description": "Three logs stacked and six bundles of grass for the bedding.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 120,
+   "nameRu": "Запас и солома",
+   "descriptionRu": "Три бревна в штабель и шесть охапок травы для подстилки."
+  },
+  "stonework": {
+   "id": "stonework",
+   "name": "Stonework",
+   "description": "A block of stone for a mason who has run out. Rock-type work.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Каменные работы",
+   "descriptionRu": "Каменная глыба для каменщика, у которого всё закончилось. Работа типа Камень."
+  },
+  "wood-wagon": {
+   "id": "wood-wagon",
+   "name": "Wood Wagon",
+   "description": "A wagon of wood - three logs - for a builder with a deadline.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Повозка с древесиной",
+   "descriptionRu": "Телега древесины - три бревна - для строителя, у которого горят сроки."
+  },
+  "pebble-post": {
+   "id": "pebble-post",
+   "name": "Pebble Post",
+   "description": "A stone, to set a gatepost straight.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Посылка с галькой",
+   "descriptionRu": "Камень, чтобы ровно поставить столб ворот."
+  },
+  "lumber-again": {
+   "id": "lumber-again",
+   "name": "Lumber Again",
+   "description": "The carpenter is back for one more plank.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 165,
+   "nameRu": "Снова пиломатериалы",
+   "descriptionRu": "Плотник вернулся ещё за одной доской."
+  },
+  "boulder-broker": {
+   "id": "boulder-broker",
+   "name": "Boulder Broker",
+   "description": "A block of stone for a bridge footing. Heavy work, heavy payout.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Торговец валунами",
+   "descriptionRu": "Каменная глыба для опоры моста. Тяжёлая работа, большая награда."
+  },
+  "flagstones": {
+   "id": "flagstones",
+   "name": "Flagstones",
+   "description": "A block of stone and a log for a garden path and its edging.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 125,
+   "nameRu": "Каменные плиты",
+   "descriptionRu": "Каменная глыба и бревно для садовой дорожки и её бордюра."
+  },
+  "hearthstones": {
+   "id": "hearthstones",
+   "name": "Hearthstones",
+   "description": "A block of stone for a hearth and four berries for the housewarming.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 130,
+   "nameRu": "Камни для очага",
+   "descriptionRu": "Каменная глыба для очага и четыре ягоды на новоселье."
+  },
+  "cabin-kit": {
+   "id": "cabin-kit",
+   "name": "Cabin Kit",
+   "description": "Two logs and a block of stone - the makings of a one-room cabin.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Набор для хижины",
+   "descriptionRu": "Два бревна и каменный блок - всё для однокомнатной хижины."
+  },
+  "plank-palette": {
+   "id": "plank-palette",
+   "name": "Plank Palette",
+   "description": "Two planks of lumber, enough to floor a room.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 325,
+   "nameRu": "Палитра досок",
+   "descriptionRu": "Две доски, хватит на пол в комнате."
+  },
+  "fruit-crates": {
+   "id": "fruit-crates",
+   "name": "Rockfruit by the Crate",
+   "description": "An island grocer pays well for fifteen pieces of rockfruit. Grow it, pick it, send it over.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 15
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Камнеплоды ящиками",
+   "descriptionRu": "Островной торговец хорошо платит за пятнадцать камнеплодов. Вырасти их, собери и отправь ему."
+  },
+  "green-thumb": {
+   "id": "green-thumb",
+   "name": "Green Thumb",
+   "description": "Ten bales of grass crop for a stable's bedding.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Зелёные пальцы",
+   "descriptionRu": "Десять тюков травы на подстилки в конюшне."
+  },
+  "first-harvest": {
+   "id": "first-harvest",
+   "name": "First Harvest",
+   "description": "Ten rockfruit from your first crop.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 50,
+   "nameRu": "Первый урожай",
+   "descriptionRu": "Десять камнеплодов из твоего первого урожая."
+  },
+  "fruit-hamper": {
+   "id": "fruit-hamper",
+   "name": "Rockfruit Hamper",
+   "description": "Twenty rockfruit for a hamper - a bulk order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Корзина камнеплодов",
+   "descriptionRu": "Двадцать камнеплодов для корзины - крупный заказ."
+  },
+  "meadow-bales": {
+   "id": "meadow-bales",
+   "name": "Meadow Bales",
+   "description": "Twenty bales of grass for a stable the size of a hamlet.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Луговые тюки",
+   "descriptionRu": "Двадцать тюков травы для конюшни размером с деревню."
+  },
+  "orchard-extra": {
+   "id": "orchard-extra",
+   "name": "Orchard Extra",
+   "description": "Twelve rockfruit and four berries, over and above the usual order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 12
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 90,
+   "nameRu": "Садовая добавка",
+   "descriptionRu": "Двенадцать камнеплодов и четыре ягоды сверх обычного заказа."
+  },
+  "stone-order": {
+   "id": "stone-order",
+   "name": "Stone Order",
+   "description": "A block of stone for a well that needs relining.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Заказ камня",
+   "descriptionRu": "Каменная глыба для колодца, которому нужна новая облицовка."
+  },
+  "fruit-cart": {
+   "id": "fruit-cart",
+   "name": "Rockfruit Cart",
+   "description": "Twenty rockfruit to fill a market cart.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Тележка камнеплодов",
+   "descriptionRu": "Двадцать камнеплодов, чтобы наполнить рыночную телегу."
+  },
+  "stone-pair": {
+   "id": "stone-pair",
+   "name": "Stone Ten",
+   "description": "A block of stone for a well head - a season of rock-type work.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Десять камней",
+   "descriptionRu": "Каменная глыба для оголовка колодца - сезон работы типа Камень."
+  },
+  "plank-pair": {
+   "id": "plank-pair",
+   "name": "Plank Trio",
+   "description": "A plank of lumber for a workbench.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 165,
+   "nameRu": "Трио досок",
+   "descriptionRu": "Доска для верстака."
+  },
+  "stone-and-stock": {
+   "id": "stone-and-stock",
+   "name": "Stone and Stock",
+   "description": "A block of stone and a plank for a smokehouse floor and door.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 265,
+   "nameRu": "Камень и запас",
+   "descriptionRu": "Каменная глыба и доска для пола и двери коптильни."
+  },
+  "timber-baron": {
+   "id": "timber-baron",
+   "name": "Timber Baron",
+   "description": "Six logs for a timber baron who buys by the raft.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Лесной барон",
+   "descriptionRu": "Шесть брёвен для лесного барона, который скупает их целыми плотами."
+  },
+  "orchard-baron": {
+   "id": "orchard-baron",
+   "name": "Orchard Baron",
+   "description": "Twenty rockfruit for a feast on the mainland.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Барон сада",
+   "descriptionRu": "Двадцать камнеплодов для пира на материке."
+  },
+  "pot-luck": {
+   "id": "pot-luck",
+   "name": "Pot Luck",
+   "description": "Eight rockfruit for a village pot-luck supper.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Горшок удачи",
+   "descriptionRu": "Восемь камнеплодов для общей деревенской трапезы."
+  },
+  "wood-reserve": {
+   "id": "wood-reserve",
+   "name": "Wood Reserve",
+   "description": "Three logs to lay in a winter reserve.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Запас древесины",
+   "descriptionRu": "Три бревна в запас на зиму."
+  },
+  "full-pantry": {
+   "id": "full-pantry",
+   "name": "Full Pantry",
+   "description": "Three berries to fill a pantry before the cold sets in.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 20,
+   "nameRu": "Полная кладовая",
+   "descriptionRu": "Три ягоды, чтобы пополнить кладовую до наступления холодов."
+  },
+  "first-ore": {
+   "id": "first-ore",
+   "name": "First Ore",
+   "description": "A lump of ore from the workshop for a smith's first forge.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Первая руда",
+   "descriptionRu": "Кусок руды из мастерской для первой ковки кузнеца."
+  },
+  "grand-pantry": {
+   "id": "grand-pantry",
+   "name": "Grand Pantry",
+   "description": "Fifteen rockfruit and two berries for a kitchen feeding a whole festival.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 15
+    },
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 90,
+   "nameRu": "Большая кладовая",
+   "descriptionRu": "Пятнадцать камнеплодов и две ягоды для кухни, которая кормит весь фестиваль."
+  },
+  "ripe-one": {
+   "id": "ripe-one",
+   "name": "Ripe One",
+   "description": "A single firefruit, for a curious cook.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 20,
+   "nameRu": "Спелый экземпляр",
+   "descriptionRu": "Один огнеплод для любопытного повара."
+  },
+  "ore-again": {
+   "id": "ore-again",
+   "name": "Ore Again",
+   "description": "One more lump of ore for the smith.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Снова руда",
+   "descriptionRu": "Ещё один кусок руды для кузнеца."
+  },
+  "forge-order": {
+   "id": "forge-order",
+   "name": "Forge Order",
+   "description": "A lump of ore and a firefruit for a forge that runs hot.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 480,
+   "nameRu": "Заказ кузницы",
+   "descriptionRu": "Кусок руды и огнеплод для жаркой кузницы."
+  },
+  "festival-fruit": {
+   "id": "festival-fruit",
+   "name": "Festival Rockfruit",
+   "description": "Twelve rockfruit for the harvest festival.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 60,
+   "nameRu": "Фестивальный камнеплод",
+   "descriptionRu": "Двенадцать камнеплодов для праздника урожая."
+  },
+  "smelter-run": {
+   "id": "smelter-run",
+   "name": "Smelter Run",
+   "description": "A lump of ore for a smelter's first run.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Рейс на плавильню",
+   "descriptionRu": "Кусок руды для первого запуска плавильни."
+  },
+  "lumber-five": {
+   "id": "lumber-five",
+   "name": "Lumber Five",
+   "description": "Two planks for a boathouse frame.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 325,
+   "nameRu": "Пять пиломатериалов",
+   "descriptionRu": "Две доски для каркаса лодочного сарая."
+  },
+  "berry-mountain": {
+   "id": "berry-mountain",
+   "name": "Berry Mountain",
+   "description": "Ten berries for a festival's worth of jam.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Гора ягод",
+   "descriptionRu": "Десять ягод на варенье для целого фестиваля."
+  },
+  "firefruit-pair": {
+   "id": "firefruit-pair",
+   "name": "Firefruit Pair",
+   "description": "Two firefruit for a cook who likes it hot.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 25,
+   "nameRu": "Пара огнеплодов",
+   "descriptionRu": "Два огнеплода для повара, который любит погорячее."
+  },
+  "ore-trio": {
+   "id": "ore-trio",
+   "name": "Ore Trio",
+   "description": "A lump of ore for a blacksmith's apprentice.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Трио руды",
+   "descriptionRu": "Кусок руды для ученика кузнеца."
+  },
+  "camp-kit": {
+   "id": "camp-kit",
+   "name": "Camp Kit",
+   "description": "Three logs and a block of stone for a camp that means to stay.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 175,
+   "nameRu": "Походный набор",
+   "descriptionRu": "Три бревна и блок камня для постоянного лагеря."
+  },
+  "deep-ore": {
+   "id": "deep-ore",
+   "name": "Deep Ore",
+   "description": "A lump of ore from deep in the seam.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Глубинная руда",
+   "descriptionRu": "Кусок руды из глубины жилы."
+  },
+  "ore-stockpile": {
+   "id": "ore-stockpile",
+   "name": "Ore Stockpile",
+   "description": "A lump of ore for a smith stocking up.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Запас руды",
+   "descriptionRu": "Кусок руды для кузнеца, пополняющего запасы."
+  },
+  "orchard-clearout": {
+   "id": "orchard-clearout",
+   "name": "Orchard Clearout",
+   "description": "Twenty rockfruit - the whole plot, picked clean.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Очистка сада",
+   "descriptionRu": "Двадцать камнеплодов - вся грядка собрана подчистую."
+  },
+  "firefruit-trio": {
+   "id": "firefruit-trio",
+   "name": "Firefruit Trio",
+   "description": "Three firefruit for a spice merchant.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 35,
+   "nameRu": "Три огнеплода",
+   "descriptionRu": "Три огнеплода для торговца пряностями."
+  },
+  "foundry-order": {
+   "id": "foundry-order",
+   "name": "Foundry Order",
+   "description": "A lump of ore for a foundry's first pour.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Заказ литейной",
+   "descriptionRu": "Кусок руды для первой отливки в литейной."
+  },
+  "grass-charm": {
+   "id": "grass-charm",
+   "name": "Grass Charm",
+   "description": "One grass charm for a herbalist who swears by them.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Травяной амулет",
+   "descriptionRu": "Один амулет травы для травника, который без них никуда."
+  },
+  "grass-charm-trio": {
+   "id": "grass-charm-trio",
+   "name": "Grass Charm Pair",
+   "description": "Two grass charms for a herbalist's apprentices.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 515,
+   "nameRu": "Пара травяных амулетов",
+   "descriptionRu": "Два травяных амулета для учеников травника."
+  },
+  "rock-charm": {
+   "id": "rock-charm",
+   "name": "Rock Charm",
+   "description": "One rock charm for a mason's lucky pocket.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Каменный амулет",
+   "descriptionRu": "Один амулет камня в счастливый карман каменщика."
+  },
+  "rock-charm-trio": {
+   "id": "rock-charm-trio",
+   "name": "Rock Charm Pair",
+   "description": "Two rock charms for the quarry's foremen.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 430,
+   "nameRu": "Пара каменных амулетов",
+   "descriptionRu": "Два каменных амулета для бригадиров каменоломни."
+  },
+  "water-charm": {
+   "id": "water-charm",
+   "name": "Water Charm",
+   "description": "One water charm for a ferryman who will not sail without it.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "water",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Водный амулет",
+   "descriptionRu": "Один амулет воды для паромщика, который без него не поплывёт."
+  },
+  "fire-charm": {
+   "id": "fire-charm",
+   "name": "Fire Charm",
+   "description": "One fire charm for a smith's hearth.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Амулет Огня",
+   "descriptionRu": "Один амулет огня для кузнечного горна."
+  },
+  "fire-charm-trio": {
+   "id": "fire-charm-trio",
+   "name": "Fire Charm Pair",
+   "description": "Two fire charms for a bakery's ovens.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 430,
+   "nameRu": "Пара амулетов Огня",
+   "descriptionRu": "Два огненных амулета для печей пекарни."
+  },
+  "seventh-tree": {
+   "id": "seventh-tree",
+   "name": "Seventh Tree",
+   "description": "A carpenter heard your seventh tree came down. Two logs, seasoned.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 50,
+   "nameRu": "Седьмое дерево",
+   "descriptionRu": "Плотник слышал, что ты срубил седьмое дерево. Нужно два выдержанных бревна."
+  },
+  "berry-crates": {
+   "id": "berry-crates",
+   "name": "Berry Crates",
+   "description": "Three berries for a market stall. Both bushes will need picking.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Ящики с ягодами",
+   "descriptionRu": "Три ягоды для рыночного прилавка. Придётся собрать урожай с обоих кустов."
+  },
+  "ember-basket": {
+   "id": "ember-basket",
+   "name": "Ember Basket",
+   "description": "Three firefruit, ripened and packed warm.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 35,
+   "nameRu": "Корзина тлеющего злака",
+   "descriptionRu": "Три спелых огнеплода, упакованных ещё тёплыми."
+  },
+  "orchard-dozen": {
+   "id": "orchard-dozen",
+   "name": "Orchard Dozen",
+   "description": "Twelve rockfruit from the new plot tile. The buyer counts.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 60,
+   "nameRu": "Садовая дюжина",
+   "descriptionRu": "Двенадцать камнеплодов с новой грядки. Покупатель считает."
+  },
+  "planks-for-plots": {
+   "id": "planks-for-plots",
+   "name": "Planks for Plots",
+   "description": "Two lumber for a neighbour building plots of their own.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 325,
+   "nameRu": "Доски для грядок",
+   "descriptionRu": "Две партии пиломатериалов для соседа, который строит свои грядки."
+  },
+  "first-water": {
+   "id": "first-water",
+   "name": "First Water",
+   "description": "A bucket from the new spring - a water type's first draw.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Первая вода",
+   "descriptionRu": "Ведро из нового родника - первая вода для типа Вода."
+  },
+  "ore-order": {
+   "id": "ore-order",
+   "name": "Ore Order",
+   "description": "One ore for a smith who pays on delivery.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Заказ руды",
+   "descriptionRu": "Одна руда для кузнеца, который платит при доставке."
+  },
+  "timber-twenty": {
+   "id": "timber-twenty",
+   "name": "Timber Twenty",
+   "description": "Two logs from the new trees. A roofer is waiting.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 50,
+   "nameRu": "Двадцать брёвен",
+   "descriptionRu": "Два бревна с новых деревьев. Кровельщик ждёт."
+  },
+  "berry-forty": {
+   "id": "berry-forty",
+   "name": "Berry Forty",
+   "description": "Four berries for a jam kitchen.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Сорок ягод",
+   "descriptionRu": "Четыре ягоды для кухни, где варят варенье."
+  },
+  "shed-timber": {
+   "id": "shed-timber",
+   "name": "Shed Timber",
+   "description": "Three lumber for a curing shed elsewhere on the island.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 490,
+   "nameRu": "Брус для сарая",
+   "descriptionRu": "Три партии пиломатериалов для сушильного сарая на другом конце острова."
+  },
+  "grass-bales": {
+   "id": "grass-bales",
+   "name": "Grass Bales",
+   "description": "Twenty grass for a stable. Your grass type grows it best.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Тюки травы",
+   "descriptionRu": "Двадцать пучков травы для конюшни. Yakkamon типа Трава выращивают её лучше всех."
+  },
+  "spare-lumber": {
+   "id": "spare-lumber",
+   "name": "Spare Lumber",
+   "description": "Two lumber for a fence that needs finishing.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 325,
+   "nameRu": "Лишние пиломатериалы",
+   "descriptionRu": "Две партии пиломатериалов, чтобы закончить забор."
+  },
+  "stone-sacks": {
+   "id": "stone-sacks",
+   "name": "Stone Sacks",
+   "description": "One stone, bagged for a wall.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Мешки с камнем",
+   "descriptionRu": "Один камень в мешке для стены."
+  },
+  "fruit-basket-big": {
+   "id": "fruit-basket-big",
+   "name": "Big Rockfruit Basket",
+   "description": "Twenty rockfruit for a feast.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Большая корзина камнеплодов",
+   "descriptionRu": "Двадцать камнеплодов для пира."
+  },
+  "firefruit-pair-again": {
+   "id": "firefruit-pair-again",
+   "name": "Firefruit Pair",
+   "description": "Two firefruit for a cook who likes heat.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 40,
+   "nameRu": "Пара огнеплодов",
+   "descriptionRu": "Два огнеплода для повара, который любит жар."
+  },
+  "week-one-vip": {
+   "id": "week-one-vip",
+   "name": "Charm Collector",
+   "description": "Two grass charms and a rock charm for a collector with deep pockets.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 2
+    },
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 770,
+   "nameRu": "Коллекционер амулетов",
+   "descriptionRu": "Два травяных и один каменный амулет для богатого коллекционера."
+  },
+  "first-clay": {
+   "id": "first-clay",
+   "name": "First Clay",
+   "description": "One clay from the new pits. Dig carefully - a pit does not refill.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Первая глина",
+   "descriptionRu": "Одна глина из новых ям. Копай осторожно - яма не заполняется снова."
+  },
+  "chargrass-bundle": {
+   "id": "chargrass-bundle",
+   "name": "Chargrass Bundle",
+   "description": "Five chargrass from the curing shed. Only a fire type makes it.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 120,
+   "nameRu": "Связка жгучей травы",
+   "descriptionRu": "Пять единиц жгучей травы из сушильного сарая. Её может вырастить только Yakkamon типа Огонь."
+  },
+  "swamp-water": {
+   "id": "swamp-water",
+   "name": "Swamp Water",
+   "description": "Two water for a bathhouse by the swamp.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 25,
+   "nameRu": "Болотная вода",
+   "descriptionRu": "Две порции воды для бани у болота."
+  },
+  "ore-half-dozen": {
+   "id": "ore-half-dozen",
+   "name": "Ore, Half a Dozen",
+   "description": "One ore for the smith. The workshop earns its keep.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 470,
+   "nameRu": "Полдюжины руды",
+   "descriptionRu": "Одна руда для кузнеца. Мастерская оправдывает своё содержание."
+  },
+  "plot-lumber": {
+   "id": "plot-lumber",
+   "name": "Plot Lumber",
+   "description": "Three lumber for a third plot tile.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 490,
+   "nameRu": "Пиломатериалы для грядок",
+   "descriptionRu": "Три партии пиломатериалов для третьей грядки."
+  },
+  "firefruit-five": {
+   "id": "firefruit-five",
+   "name": "Firefruit Five",
+   "description": "Five firefruit, ripened and packed.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Пять огнеплодов",
+   "descriptionRu": "Пять созревших и упакованных огнеплодов."
+  },
+  "first-bricks": {
+   "id": "first-bricks",
+   "name": "First Bricks",
+   "description": "A clay brick from the workshop, fired hard.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 435,
+   "nameRu": "Первые кирпичи",
+   "descriptionRu": "Крепко обожжённый глиняный кирпич из мастерской."
+  },
+  "chargrass-ten": {
+   "id": "chargrass-ten",
+   "name": "Chargrass Ten",
+   "description": "Ten chargrass for a smokehouse.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 240,
+   "nameRu": "Жгучая трава: десять",
+   "descriptionRu": "Десять пучков жгучей травы для коптильни."
+  },
+  "clay-twenty": {
+   "id": "clay-twenty",
+   "name": "Clay Twenty",
+   "description": "Two clay for a potter.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Глина: двадцать",
+   "descriptionRu": "Две порции глины для гончара."
+  },
+  "water-thirty": {
+   "id": "water-thirty",
+   "name": "Water Thirty",
+   "description": "Three water for a dry season.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Водная тридцатка",
+   "descriptionRu": "Три запаса воды на засушливый сезон."
+  },
+  "grass-sixty": {
+   "id": "grass-sixty",
+   "name": "Grass Sixty",
+   "description": "Sixty grass for the stables.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 60
+    }
+   ],
+   "rewardCoins": 450,
+   "nameRu": "Трава: шестьдесят",
+   "descriptionRu": "Шестьдесят травы для конюшен."
+  },
+  "lumber-dozen": {
+   "id": "lumber-dozen",
+   "name": "Lumber Dozen",
+   "description": "Four lumber for a barn.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 655,
+   "nameRu": "Дюжина пиломатериалов",
+   "descriptionRu": "Четыре партии пиломатериалов для амбара."
+  },
+  "week-two-vip": {
+   "id": "week-two-vip",
+   "name": "Charm Hoard",
+   "description": "Two fire charms and two water charms for a hoarder with deep pockets.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "common",
+     "amount": 2
+    },
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "water",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 1025,
+   "nameRu": "Запас амулетов",
+   "descriptionRu": "Два огненных и два водных амулета для богатого скопидома."
+  },
+  "rockfruit-first": {
+   "id": "rockfruit-first",
+   "name": "First Rockfruit",
+   "description": "Two rockfruit pressed by a rock type at the ripening house.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Первый камнеплод",
+   "descriptionRu": "Два камнеплода, выжатых Yakkamon типа Камень в доме созревания."
+  },
+  "berry-hundred": {
+   "id": "berry-hundred",
+   "name": "Berry Hundred",
+   "description": "Ten berries for a festival.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Сто ягод",
+   "descriptionRu": "Десять ягод для фестиваля."
+  },
+  "clay-forty": {
+   "id": "clay-forty",
+   "name": "Clay Forty",
+   "description": "Four clay for a kiln.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 300,
+   "nameRu": "Глина: сорок",
+   "descriptionRu": "Четыре куска глины для печи."
+  },
+  "firefruit-dozen": {
+   "id": "firefruit-dozen",
+   "name": "Firefruit Dozen",
+   "description": "Twelve firefruit, packed warm.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 145,
+   "nameRu": "Дюжина огнеплодов",
+   "descriptionRu": "Двенадцать огнеплодов, упакованных ещё тёплыми."
+  },
+  "cavern-lumber": {
+   "id": "cavern-lumber",
+   "name": "Cavern Lumber",
+   "description": "Three lumber to shore up a cavern entrance.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 490,
+   "nameRu": "Пиломатериалы для пещеры",
+   "descriptionRu": "Три партии пиломатериалов для укрепления входа в пещеру."
+  },
+  "ore-ten": {
+   "id": "ore-ten",
+   "name": "Ore Ten",
+   "description": "Two ore for the smith's big order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 940,
+   "nameRu": "Десяток руды",
+   "descriptionRu": "Два куска руды для большого заказа кузнеца."
+  },
+  "chargrass-twenty": {
+   "id": "chargrass-twenty",
+   "name": "Chargrass Twenty",
+   "description": "Twenty chargrass for the smokehouse's busy month.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 480,
+   "nameRu": "Жгучая трава: двадцать",
+   "descriptionRu": "Двадцать пучков жгучей травы для напряжённого месяца в коптильне."
+  },
+  "bricks-ten": {
+   "id": "bricks-ten",
+   "name": "Bricks Ten",
+   "description": "Three clay bricks for a bridge footing.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1310,
+   "nameRu": "Десять кирпичей",
+   "descriptionRu": "Три глиняных кирпича для опоры моста."
+  },
+  "rockfruit-five": {
+   "id": "rockfruit-five",
+   "name": "Rockfruit Five",
+   "description": "Five rockfruit for a climber's pack.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Пять камнеплодов",
+   "descriptionRu": "Пять камнеплодов для рюкзака альпиниста."
+  },
+  "water-fifty": {
+   "id": "water-fifty",
+   "name": "Water Fifty",
+   "description": "Five water for a village well gone dry.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Водная полусотня",
+   "descriptionRu": "Пять единиц воды для пересохшего деревенского колодца."
+  },
+  "grass-eighty": {
+   "id": "grass-eighty",
+   "name": "Grass Eighty",
+   "description": "Eighty grass for winter feed.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 80
+    }
+   ],
+   "rewardCoins": 600,
+   "nameRu": "Трава: восемьдесят",
+   "descriptionRu": "Восемьдесят единиц травы на зимний корм."
+  },
+  "fruit-fifty": {
+   "id": "fruit-fifty",
+   "name": "Rockfruit Fifty",
+   "description": "Fifty rockfruit for a stone-pressed cider.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 50
+    }
+   ],
+   "rewardCoins": 250,
+   "nameRu": "Пятьдесят камнеплодов",
+   "descriptionRu": "Пятьдесят камнеплодов для сидра из-под каменного пресса."
+  },
+  "week-three-vip": {
+   "id": "week-three-vip",
+   "name": "Charm Vault",
+   "description": "Four rock charms and two grass charms for a vault-keeper with deep pockets.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 4
+    },
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 1540,
+   "nameRu": "Хранилище амулетов",
+   "descriptionRu": "Четыре каменных и два травяных амулета для богатого хранителя сокровищницы."
+  },
+  "first-psycrops": {
+   "id": "first-psycrops",
+   "name": "First Psycrops",
+   "description": "Eight psycrops - a psychic type from the cavern grows them.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 190,
+   "nameRu": "Первые псикультуры",
+   "descriptionRu": "Восемь псикультур - их выращивает Yakkamon психо-типа из пещеры."
+  },
+  "chamber-lumber": {
+   "id": "chamber-lumber",
+   "name": "Chamber Lumber",
+   "description": "Five lumber to frame an infusion chamber elsewhere.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 820,
+   "nameRu": "Пиломатериалы для зала",
+   "descriptionRu": "Пять единиц пиломатериалов для каркаса камеры насыщения в другом месте."
+  },
+  "embercrop-first": {
+   "id": "embercrop-first",
+   "name": "First Embercrop",
+   "description": "Three embercrop infused by a fire type.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Первый тлеющий злак",
+   "descriptionRu": "Три тлеющих злака, насыщенных силой типа Огонь."
+  },
+  "coins-for-fruit": {
+   "id": "coins-for-fruit",
+   "name": "Orchard Hundred",
+   "description": "A hundred rockfruit. The plot tiles pay for themselves.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 100
+    }
+   ],
+   "rewardCoins": 500,
+   "nameRu": "Садовая сотня",
+   "descriptionRu": "Сто камнеплодов. Грядки окупят себя."
+  },
+  "crystal-first": {
+   "id": "crystal-first",
+   "name": "First Crystalcrop",
+   "description": "Two crystalcrop - the rarest thing the farm makes.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 140,
+   "nameRu": "Первый кристальный злак",
+   "descriptionRu": "Два кристальных злака - самое редкое, что производит ферма."
+  },
+  "ore-fifteen": {
+   "id": "ore-fifteen",
+   "name": "Ore Fifteen",
+   "description": "Three ore for an armoury.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1405,
+   "nameRu": "Пятнадцать руды",
+   "descriptionRu": "Три куска руды для оружейной."
+  },
+  "volcanic-grass": {
+   "id": "volcanic-grass",
+   "name": "Volcanic Grass",
+   "description": "A hundred grass to reseed the ash slopes.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 100
+    }
+   ],
+   "rewardCoins": 750,
+   "nameRu": "Вулканическая трава",
+   "descriptionRu": "Сто травы, чтобы заново засеять пепельные склоны."
+  },
+  "chargrass-thirty": {
+   "id": "chargrass-thirty",
+   "name": "Chargrass Thirty",
+   "description": "Thirty chargrass for the smokehouse's biggest order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 30
+    }
+   ],
+   "rewardCoins": 720,
+   "nameRu": "Жгучая трава: тридцать",
+   "descriptionRu": "Тридцать пучков жгучей травы для крупнейшего заказа коптильни."
+  },
+  "psycrops-twenty": {
+   "id": "psycrops-twenty",
+   "name": "Psycrops Twenty",
+   "description": "Twenty psycrops for a curious apothecary.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 480,
+   "nameRu": "Двадцать псикультур",
+   "descriptionRu": "Двадцать псикультур для любопытного аптекаря."
+  },
+  "embercrop-six": {
+   "id": "embercrop-six",
+   "name": "Embercrop Six",
+   "description": "Six embercrop for a forge.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 250,
+   "nameRu": "Шесть тлеющих злаков",
+   "descriptionRu": "Шесть тлеющих злаков для кузницы."
+  },
+  "bricks-twenty": {
+   "id": "bricks-twenty",
+   "name": "Bricks Twenty",
+   "description": "Five clay bricks for a tower.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 2185,
+   "nameRu": "Двадцать кирпичей",
+   "descriptionRu": "Пять глиняных кирпичей для башни."
+  },
+  "rockfruit-ten": {
+   "id": "rockfruit-ten",
+   "name": "Rockfruit Ten",
+   "description": "Ten rockfruit for an expedition.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Десять камнеплодов",
+   "descriptionRu": "Десять камнеплодов для экспедиции."
+  },
+  "week-four-vip": {
+   "id": "week-four-vip",
+   "name": "Crystal Contract",
+   "description": "Five crystalcrop for a jeweller with deep pockets.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 420,
+   "nameRu": "Кристальный контракт",
+   "descriptionRu": "Пять единиц кристального злака для богатого ювелира."
+  },
+  "crystal-three": {
+   "id": "crystal-three",
+   "name": "Crystal Three",
+   "description": "Three crystalcrop for the jeweller.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 210,
+   "nameRu": "Кристальная тройка",
+   "descriptionRu": "Три кристальных злака для ювелира."
+  },
+  "lumber-twenty": {
+   "id": "lumber-twenty",
+   "name": "Lumber Twenty",
+   "description": "Six lumber for a hall.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 980,
+   "nameRu": "Двадцать пиломатериалов",
+   "descriptionRu": "Шесть пиломатериалов для зала."
+  },
+  "rockfruit-fifteen": {
+   "id": "rockfruit-fifteen",
+   "name": "Rockfruit Fifteen",
+   "description": "Fifteen rockfruit for the expedition's return.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 15
+    }
+   ],
+   "rewardCoins": 75,
+   "nameRu": "Пятнадцать камнеплодов",
+   "descriptionRu": "Пятнадцать камнеплодов к возвращению экспедиции."
+  },
+  "clay-sixty": {
+   "id": "clay-sixty",
+   "name": "Clay Sixty",
+   "description": "Six clay - the last of the pits, most likely.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 450,
+   "nameRu": "Глина: шестьдесят",
+   "descriptionRu": "Шесть единиц глины - скорее всего, последней из ям."
+  },
+  "water-hundred": {
+   "id": "water-hundred",
+   "name": "Water Hundred",
+   "description": "Ten water for a reservoir.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 125,
+   "nameRu": "Водная сотня",
+   "descriptionRu": "Десять порций воды для водохранилища."
+  },
+  "chargrass-forty": {
+   "id": "chargrass-forty",
+   "name": "Chargrass Forty",
+   "description": "Forty chargrass for export.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 40
+    }
+   ],
+   "rewardCoins": 960,
+   "nameRu": "Жгучая трава: сорок",
+   "descriptionRu": "Сорок пучков жгучей травы на экспорт."
+  },
+  "embercrop-ten": {
+   "id": "embercrop-ten",
+   "name": "Embercrop Ten",
+   "description": "Ten embercrop for the forge's great work.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 420,
+   "nameRu": "Десять тлеющих злаков",
+   "descriptionRu": "Десять тлеющих злаков для великой работы в кузнице."
+  },
+  "ore-twenty": {
+   "id": "ore-twenty",
+   "name": "Ore Twenty",
+   "description": "Three ore for the armoury's second order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1405,
+   "nameRu": "Двадцать руды",
+   "descriptionRu": "Три куска руды для второго заказа оружейной."
+  },
+  "plots-fifteen-fruit": {
+   "id": "plots-fifteen-fruit",
+   "name": "Fifteen Plots' Rockfruit",
+   "description": "A hundred and fifty rockfruit - every plot's worth.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 150
+    }
+   ],
+   "rewardCoins": 750,
+   "nameRu": "Камнеплод с пятнадцати грядок",
+   "descriptionRu": "Сто пятьдесят камнеплодов - урожай со всех грядок."
+  },
+  "stone-thirty": {
+   "id": "stone-thirty",
+   "name": "Stone Thirty",
+   "description": "Three stone for a training yard's paving.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 300,
+   "nameRu": "Тридцать камней",
+   "descriptionRu": "Три камня для мощения тренировочного двора."
+  },
+  "training-lumber": {
+   "id": "training-lumber",
+   "name": "Training Lumber",
+   "description": "Eight lumber for dummies and posts.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 1310,
+   "nameRu": "Учебные пиломатериалы",
+   "descriptionRu": "Восемь единиц пиломатериалов для манекенов и столбов."
+  },
+  "psycrops-thirty": {
+   "id": "psycrops-thirty",
+   "name": "Psycrops Thirty",
+   "description": "Thirty psycrops for the apothecary's stock.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "amount": 30
+    }
+   ],
+   "rewardCoins": 720,
+   "nameRu": "Тридцать псикультур",
+   "descriptionRu": "Тридцать псикультур для запасов аптекаря."
+  },
+  "capstone-crystal": {
+   "id": "capstone-crystal",
+   "name": "Capstone Crystal",
+   "description": "Six crystalcrop to crown the island's hall.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 420,
+   "nameRu": "Венчающий кристалл",
+   "descriptionRu": "Шесть кристальных злаков для украшения островного зала."
+  },
+  "capstone-bricks": {
+   "id": "capstone-bricks",
+   "name": "Capstone Bricks",
+   "description": "Eight clay bricks for the hall's walls.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 3495,
+   "nameRu": "Завершающие кирпичи",
+   "descriptionRu": "Восемь глиняных кирпичей для стен зала."
+  },
+  "embercrop-fifteen": {
+   "id": "embercrop-fifteen",
+   "name": "Embercrop Fifteen",
+   "description": "Fifteen embercrop for a lighthouse.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 15
+    }
+   ],
+   "rewardCoins": 630,
+   "nameRu": "Пятнадцать тлеющих злаков",
+   "descriptionRu": "Пятнадцать единиц тлеющего злака для маяка."
+  },
+  "crystal-four": {
+   "id": "crystal-four",
+   "name": "Crystal Four",
+   "description": "Four crystalcrop for a crown.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 280,
+   "nameRu": "Кристальная четвёрка",
+   "descriptionRu": "Четыре кристальных злака для короны."
+  },
+  "rockfruit-twenty": {
+   "id": "rockfruit-twenty",
+   "name": "Rockfruit Twenty",
+   "description": "Twenty rockfruit for a mountain garrison.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Двадцать камнеплодов",
+   "descriptionRu": "Двадцать камнеплодов для горного гарнизона."
+  },
+  "ore-thirty": {
+   "id": "ore-thirty",
+   "name": "Ore Thirty",
+   "description": "Five ore for the shipwright.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 5
+    }
+   ],
+   "rewardCoins": 2345,
+   "nameRu": "Тридцать руды",
+   "descriptionRu": "Пять единиц руды для корабела."
+  },
+  "week-five-vip": {
+   "id": "week-five-vip",
+   "name": "Capstone Contract",
+   "description": "Ten crystalcrop for the island's richest buyer.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 840,
+   "nameRu": "Итоговый контракт",
+   "descriptionRu": "Десять кристальных злаков для самого богатого покупателя на острове."
+  },
+  "kiln-bricks": {
+   "id": "kiln-bricks",
+   "name": "Kiln Bricks",
+   "description": "Two clay bricks for a kiln that must not crack.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 875,
+   "nameRu": "Кирпичи для печи",
+   "descriptionRu": "Два глиняных кирпича для печи, которая не должна треснуть."
+  },
+  "chargrass-fifteen": {
+   "id": "chargrass-fifteen",
+   "name": "Chargrass Fifteen",
+   "description": "Fifteen chargrass for a smokehouse's export run.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 15
+    }
+   ],
+   "rewardCoins": 360,
+   "nameRu": "Жгучая трава: пятнадцать",
+   "descriptionRu": "Пятнадцать единиц жгучей травы для экспортной партии коптильни."
+  },
+  "psycrops-dozen": {
+   "id": "psycrops-dozen",
+   "name": "Psycrops Dozen",
+   "description": "Twelve psycrops for an apothecary who pays in advance.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 290,
+   "nameRu": "Дюжина псикультур",
+   "descriptionRu": "Двенадцать псикультур для аптекаря, который платит вперёд."
+  },
+  "ore-dozen": {
+   "id": "ore-dozen",
+   "name": "Ore Dozen",
+   "description": "Two ore for an armoury's standing order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 940,
+   "nameRu": "Дюжина руды",
+   "descriptionRu": "Два куска руды для постоянного заказа оружейной."
+  },
+  "embercrop-eight": {
+   "id": "embercrop-eight",
+   "name": "Embercrop Eight",
+   "description": "Eight embercrop for a lighthouse keeper with deep pockets.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 335,
+   "nameRu": "Восемь тлеющих злаков",
+   "descriptionRu": "Восемь тлеющих злаков для богатого смотрителя маяка."
+  },
+  "psycrops-twenty-five": {
+   "id": "psycrops-twenty-five",
+   "name": "Psycrops Twenty-Five",
+   "description": "Twenty-five psycrops for the apothecary's guild.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "amount": 25
+    }
+   ],
+   "rewardCoins": 600,
+   "nameRu": "Двадцать пять псикультур",
+   "descriptionRu": "Двадцать пять псикультур для гильдии аптекарей."
+  },
+  "farm-lunch": {
+   "id": "farm-lunch",
+   "name": "Farm Lunch",
+   "description": "Four rockfruit and two bags of Plant Feed - a working crew eats, and so do their Yakkamon.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 55,
+   "nameRu": "Фермерский обед",
+   "descriptionRu": "Четыре камнеплода и два мешка Растительного корма - рабочей бригаде и её Yakkamon тоже нужно есть."
+  },
+  "picnic-order": {
+   "id": "picnic-order",
+   "name": "Picnic Order",
+   "description": "Eight rockfruit and three bags of Plant Feed for a meadow outing, Yakkamon included.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 8
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 95,
+   "nameRu": "Заказ для пикника",
+   "descriptionRu": "Восемь камнеплодов и три мешка растительного корма для прогулки по лугу вместе с Yakkamon."
+  },
+  "potters-order": {
+   "id": "potters-order",
+   "name": "Potter's Order",
+   "description": "Two logs for the kiln and one clay for the wheel.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 125,
+   "nameRu": "Заказ гончара",
+   "descriptionRu": "Два бревна для печи и порция глины для гончарного круга."
+  },
+  "kiln-canteen": {
+   "id": "kiln-canteen",
+   "name": "Kiln Canteen",
+   "description": "A brick for the kiln's door and four bags of Plant Feed for the crew's Yakkamon.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 510,
+   "nameRu": "Столовая у печи",
+   "descriptionRu": "Кирпич для дверцы печи и четыре мешка растительного корма для Yakkamon рабочих."
+  },
+  "mineral-lunch": {
+   "id": "mineral-lunch",
+   "name": "Mineral Lunch",
+   "description": "Two rockfruit and a bag of Mineral Feed for a rock type's keeper.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "mineral-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Минеральный обед",
+   "descriptionRu": "Два камнеплода и мешок минерального корма для смотрителя Yakkamon типа Камень."
+  },
+  "cavern-rations": {
+   "id": "cavern-rations",
+   "name": "Cavern Rations",
+   "description": "Three psycrops and three bags of Energy Feed for a psychic expedition.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "energy-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 155,
+   "nameRu": "Припасы для пещеры",
+   "descriptionRu": "Три псикультуры и три мешка энергетического корма для экспедиции психиков."
+  },
+  "brick-and-char": {
+   "id": "brick-and-char",
+   "name": "Brick and Char",
+   "description": "Two bricks and eight chargrass for a smokehouse.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 1065,
+   "nameRu": "Кирпичи и уголь",
+   "descriptionRu": "Два кирпича и восемь пучков жгучей травы для коптильни."
+  },
+  "forge-and-feed": {
+   "id": "forge-and-feed",
+   "name": "Forge Fit-out",
+   "description": "Three ore, three bricks and three lumber - a forge built from the ground up.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 3210,
+   "nameRu": "Оснащение кузницы",
+   "descriptionRu": "Три куска руды, три кирпича и три партии пиломатериалов - кузница с нуля."
+  },
+  "crystal-rations": {
+   "id": "crystal-rations",
+   "name": "Crystal Rations",
+   "description": "Two crystalcrop and four bags of Energy Feed for the guild's own psychics.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "energy-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 250,
+   "nameRu": "Кристальный паёк",
+   "descriptionRu": "Два кристальных злака и четыре мешка энергетического корма для экстрасенсов гильдии."
+  },
+  "trough-fill": {
+   "id": "trough-fill",
+   "name": "Trough Fill",
+   "description": "Four bags of Plant Feed for a neighbour whose grass types eat faster than the meadow grows.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 70,
+   "nameRu": "Полная кормушка",
+   "descriptionRu": "Четыре мешка Растительного корма для соседа, чьи Yakkamon типа Трава едят быстрее, чем растёт луг."
+  },
+  "sparring-supper": {
+   "id": "sparring-supper",
+   "name": "Sparring Supper",
+   "description": "Six bags of Firefruit Feed for a gym that trains past dark.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "firefruit-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 170,
+   "nameRu": "Ужин после спарринга",
+   "descriptionRu": "Шесть мешков корма из огнеплода для арены, где тренируются допоздна."
+  },
+  "gym-feast": {
+   "id": "gym-feast",
+   "name": "Gym Feast",
+   "description": "Eight bags of Firefruit Feed for a whole gym's line-up.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "firefruit-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 225,
+   "nameRu": "Пир на арене",
+   "descriptionRu": "Восемь мешков корма из огнеплода для всей команды арены."
+  },
+  "arena-rations": {
+   "id": "arena-rations",
+   "name": "Arena Rations",
+   "description": "Four bags of Chargrass Feed for fighters between bouts.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "chargrass-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 225,
+   "nameRu": "Арена на пайке",
+   "descriptionRu": "Четыре мешка корма из жгучей травы для бойцов между поединками."
+  },
+  "charm-medley": {
+   "id": "charm-medley",
+   "name": "Charm Medley",
+   "description": "A grass, a rock and a fire charm for a collector's display case.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 1
+    },
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 1
+    },
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 640,
+   "nameRu": "Набор амулетов",
+   "descriptionRu": "Амулеты Травы, Камня и Огня для коллекционной витрины."
+  },
+  "trainers-tonic": {
+   "id": "trainers-tonic",
+   "name": "Trainer's Tonic",
+   "description": "Four bags of Firefruit Feed and three of Mineral Feed for a trainer's travelling kit.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "firefruit-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "mineral-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Тоник тренера",
+   "descriptionRu": "Четыре мешка корма из огнеплода и три мешка минерального корма в дорожный набор тренера."
+  },
+  "champions-spread": {
+   "id": "champions-spread",
+   "name": "Champion's Spread",
+   "description": "Three bags each of Chargrass and Firefruit Feed for a title fight.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "chargrass-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "firefruit-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 250,
+   "nameRu": "Пир чемпиона",
+   "descriptionRu": "По три мешка корма из жгучей травы и огнеплода для чемпионского боя."
+  },
+  "stable-rations": {
+   "id": "stable-rations",
+   "name": "Stable Rations",
+   "description": "Eight bags of Plant Feed for a coaching inn's stable of Yakkamon.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 145,
+   "nameRu": "Рацион для конюшни",
+   "descriptionRu": "Восемь мешков растительного корма для Yakkamon в конюшне постоялого двора для тренеров."
+  },
+  "winter-troughs": {
+   "id": "winter-troughs",
+   "name": "Winter Troughs",
+   "description": "Twelve bags of Plant Feed laid down before the frost.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 215,
+   "nameRu": "Зимние кормушки",
+   "descriptionRu": "Двенадцать мешков растительного корма в запас до морозов."
+  },
+  "mineral-troughs": {
+   "id": "mineral-troughs",
+   "name": "Mineral Troughs",
+   "description": "Four bags of Mineral Feed for a quarry crew's rock types.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "mineral-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 50,
+   "nameRu": "Минеральные кормушки",
+   "descriptionRu": "Четыре мешка Минерального корма для Yakkamon типа Камень из бригады каменоломни."
+  },
+  "quarry-rations": {
+   "id": "quarry-rations",
+   "name": "Quarry Rations",
+   "description": "Ten bags of Mineral Feed for the quarry's whole crew, water types included.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "mineral-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 120,
+   "nameRu": "Паёк для каменоломни",
+   "descriptionRu": "Десять мешков минерального корма для всей команды каменоломни, включая тип Вода."
+  },
+  "energy-rations": {
+   "id": "energy-rations",
+   "name": "Energy Rations",
+   "description": "Six bags of Energy Feed for a psychic circle that will not break for lunch.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "energy-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 170,
+   "nameRu": "Энергопайки",
+   "descriptionRu": "Шесть мешков Энергетического корма для круга экстрасенсов, который не прервётся даже на обед."
+  },
+  "guild-rations": {
+   "id": "guild-rations",
+   "name": "Guild Rations",
+   "description": "Ten bags of Energy Feed for the guild's dragons - the dearest meal on the island.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "energy-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 10
+    }
+   ],
+   "rewardCoins": 280,
+   "nameRu": "Рационы гильдии",
+   "descriptionRu": "Десять мешков энергетического корма для драконов гильдии - самая дорогая еда на острове."
+  },
+  "berry-sixty": {
+   "id": "berry-sixty",
+   "name": "Berry Sixty",
+   "description": "Six berries for a jam kitchen stocking up before the season turns.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 45,
+   "nameRu": "Шестьдесят ягод",
+   "descriptionRu": "Шесть ягод для кухни, где варят варенье и делают запасы перед сменой сезона."
+  },
+  "wood-forty": {
+   "id": "wood-forty",
+   "name": "Wood Forty",
+   "description": "Four logs for a boatyard laying a new slipway.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Сорок древесины",
+   "descriptionRu": "Четыре бревна для верфи, строящей новый стапель."
+  },
+  "stone-ten": {
+   "id": "stone-ten",
+   "name": "Stone Ten",
+   "description": "A block of stone for a well head - rock-type work, paid as such.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 100,
+   "nameRu": "Десять камней",
+   "descriptionRu": "Каменная глыба для оголовка колодца - работа типа Камень с достойной оплатой."
+  },
+  "fruit-thirty": {
+   "id": "fruit-thirty",
+   "name": "Rockfruit Thirty",
+   "description": "Thirty rockfruit for a press running day and night.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "rockfruit",
+     "amount": 30
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Тридцать камнеплодов",
+   "descriptionRu": "Тридцать камнеплодов для пресса, работающего день и ночь."
+  },
+  "grass-forty": {
+   "id": "grass-forty",
+   "name": "Grass Forty",
+   "description": "Forty bales of grass for a stable the size of a hamlet.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "grass",
+     "amount": 40
+    }
+   ],
+   "rewardCoins": 300,
+   "nameRu": "Трава: сорок",
+   "descriptionRu": "Сорок тюков травы для конюшни размером с деревушку."
+  },
+  "water-eighty": {
+   "id": "water-eighty",
+   "name": "Water Eighty",
+   "description": "Eight water for a bathhouse filling its pools for the festival.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "water",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Водная восьмидесятка",
+   "descriptionRu": "Восемь единиц воды для купальни, наполняющей бассейны к празднику."
+  },
+  "clay-thirty": {
+   "id": "clay-thirty",
+   "name": "Clay Thirty",
+   "description": "Three clay for a pottery firing a whole village's bowls.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clay",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 225,
+   "nameRu": "Глина: тридцать",
+   "descriptionRu": "Три порции глины для гончарной мастерской, обжигающей миски для всей деревни."
+  },
+  "wood-eighty": {
+   "id": "wood-eighty",
+   "name": "Wood Eighty",
+   "description": "Eight logs for a bridge across the strait - the biggest timber order on the island.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "wood",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 200,
+   "nameRu": "Восемьдесят древесины",
+   "descriptionRu": "Восемь брёвен для моста через пролив - крупнейший заказ древесины на острове."
+  },
+  "stone-twenty": {
+   "id": "stone-twenty",
+   "name": "Stone Twenty",
+   "description": "Two blocks of stone for a lighthouse footing.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "stone",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 200,
+   "nameRu": "Двадцать камней",
+   "descriptionRu": "Два каменных блока для фундамента маяка."
+  },
+  "berry-two-hundred": {
+   "id": "berry-two-hundred",
+   "name": "Berry Two Hundred",
+   "description": "Twenty berries for the harvest festival's wine.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "berry",
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Двести ягод",
+   "descriptionRu": "Двадцать ягод для вина к празднику урожая."
+  },
+  "grass-charm-pair": {
+   "id": "grass-charm-pair",
+   "name": "Herbalist's Charm",
+   "description": "One grass charm for a herbalist's lucky pocket.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Амулет травника",
+   "descriptionRu": "Один травяной амулет для счастливого кармана травника."
+  },
+  "rock-charm-pair": {
+   "id": "rock-charm-pair",
+   "name": "Mason's Charm",
+   "description": "One rock charm for a mason's other pocket.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 260,
+   "nameRu": "Амулет каменщика",
+   "descriptionRu": "Один каменный амулет для другого кармана каменщика."
+  },
+  "water-charm-trio": {
+   "id": "water-charm-trio",
+   "name": "Water Charm Pair",
+   "description": "Two water charms for a ferryman who will not sail without them.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "water",
+     "rarity": "common",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 515,
+   "nameRu": "Пара водных амулетов",
+   "descriptionRu": "Два водных амулета для паромщика, который без них не отплывёт."
+  },
+  "fire-charm-pair": {
+   "id": "fire-charm-pair",
+   "name": "Smith's Charm",
+   "description": "One fire charm for a smith's second hearth.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "common",
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 215,
+   "nameRu": "Амулет кузнеца",
+   "descriptionRu": "Один огненный амулет для второго горна кузнеца."
+  },
+  "water-charms-six": {
+   "id": "water-charms-six",
+   "name": "Water Charms",
+   "description": "Four water charms for the harbour shrine.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "water",
+     "rarity": "common",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 855,
+   "nameRu": "Водные амулеты",
+   "descriptionRu": "Четыре водных амулета для святилища в гавани."
+  },
+  "crystal-pair": {
+   "id": "crystal-pair",
+   "name": "Crystal Pair",
+   "description": "Two crystalcrop for a jeweller's window.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 150,
+   "nameRu": "Кристальная пара",
+   "descriptionRu": "Два кристальных злака для витрины ювелира."
+  },
+  "vip-lumber-pair": {
+   "id": "vip-lumber-pair",
+   "name": "Carpenter's Rush",
+   "description": "Two lumber for a carpenter with a deadline and a deep purse.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 325,
+   "nameRu": "Спешка плотника",
+   "descriptionRu": "Две единицы пиломатериалов для плотника, у которого горят сроки и полон кошелёк."
+  },
+  "vip-lumber-three": {
+   "id": "vip-lumber-three",
+   "name": "Shipwright's Planks",
+   "description": "Three lumber for a shipwright who pays over the yard's rate.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 490,
+   "nameRu": "Доски корабела",
+   "descriptionRu": "Три единицы пиломатериалов для корабела, который платит больше, чем лесопилка."
+  },
+  "vip-firefruit-crate": {
+   "id": "vip-firefruit-crate",
+   "name": "Spice Caravan",
+   "description": "Twenty-five firefruit for a spice caravan leaving at dawn.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 25
+    }
+   ],
+   "rewardCoins": 300,
+   "nameRu": "Караван пряностей",
+   "descriptionRu": "Двадцать пять огнеплодов для каравана пряностей, уходящего на рассвете."
+  },
+  "vip-smith-kit": {
+   "id": "vip-smith-kit",
+   "name": "Smith's Kit",
+   "description": "One ore and two lumber for a smith fitting out a new forge.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 795,
+   "nameRu": "Набор кузнеца",
+   "descriptionRu": "Одна единица руды и две единицы пиломатериалов для кузнеца, обустраивающего новую кузницу."
+  },
+  "vip-lumber-four": {
+   "id": "vip-lumber-four",
+   "name": "Guildhall Beams",
+   "description": "Four lumber for the guildhall's new roof.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "lumber",
+     "amount": 4
+    }
+   ],
+   "rewardCoins": 655,
+   "nameRu": "Балки для зала гильдии",
+   "descriptionRu": "Четыре единицы пиломатериалов для новой крыши зала гильдии."
+  },
+  "vip-ore-pair": {
+   "id": "vip-ore-pair",
+   "name": "Armourer's Order",
+   "description": "Two ore for an armourer who pays on the nail.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 940,
+   "nameRu": "Заказ бронника",
+   "descriptionRu": "Две единицы руды для бронника, который платит сразу."
+  },
+  "vip-firefruit-forty": {
+   "id": "vip-firefruit-forty",
+   "name": "Feast Day Firefruit",
+   "description": "Forty firefruit for a feast day kitchen.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "amount": 40
+    }
+   ],
+   "rewardCoins": 480,
+   "nameRu": "Огнеплоды к празднику",
+   "descriptionRu": "Сорок огнеплодов для праздничной кухни."
+  },
+  "vip-bellows-order": {
+   "id": "vip-bellows-order",
+   "name": "Bellows and Blaze",
+   "description": "One ore and twenty firefruit for a glassblower's furnace.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "firefruit",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 710,
+   "nameRu": "Мехи и пламя",
+   "descriptionRu": "Одна единица руды и двадцать огнеплодов для печи стеклодува."
+  },
+  "vip-brick-pair": {
+   "id": "vip-brick-pair",
+   "name": "Mason's Showpiece",
+   "description": "Two clay bricks for a mason's showpiece wall.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 875,
+   "nameRu": "Шедевр каменщика",
+   "descriptionRu": "Два глиняных кирпича для показательной стены каменщика."
+  },
+  "vip-chargrass-thirty": {
+   "id": "vip-chargrass-thirty",
+   "name": "Smokehouse Order",
+   "description": "Thirty chargrass for a smokehouse that never goes cold.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "amount": 30
+    }
+   ],
+   "rewardCoins": 720,
+   "nameRu": "Заказ коптильни",
+   "descriptionRu": "Тридцать пучков жгучей травы для коптильни, которая никогда не остывает."
+  },
+  "vip-kiln-order": {
+   "id": "vip-kiln-order",
+   "name": "Kiln and Anvil",
+   "description": "One ore and one clay brick for a workshop being fitted out.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    }
+   ],
+   "rewardCoins": 905,
+   "nameRu": "Печь и наковальня",
+   "descriptionRu": "Одна единица руды и один глиняный кирпич для обустройства мастерской."
+  },
+  "vip-ore-trio": {
+   "id": "vip-ore-trio",
+   "name": "Foundry Contract",
+   "description": "Three ore for a foundry's standing order.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1405,
+   "nameRu": "Контракт литейной",
+   "descriptionRu": "Три единицы руды для постоянного заказа литейной."
+  },
+  "vip-bridge-order": {
+   "id": "vip-bridge-order",
+   "name": "Bridge Builder's Order",
+   "description": "One ore and two clay bricks for a bridge builder.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "ore",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 1
+    },
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 1340,
+   "nameRu": "Заказ мостостроителя",
+   "descriptionRu": "Одна единица руды и два глиняных кирпича для мостостроителя."
+  },
+  "vip-hearth-order": {
+   "id": "vip-hearth-order",
+   "name": "Hearth Builder's Order",
+   "description": "Two clay bricks and twenty chargrass for a hearth builder.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    },
+    {
+     "kind": "resource",
+     "resource": "chargrass",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 20
+    }
+   ],
+   "rewardCoins": 1355,
+   "nameRu": "Заказ печника",
+   "descriptionRu": "Два глиняных кирпича и двадцать пучков жгучей травы для печника."
+  },
+  "vip-crystal-eight": {
+   "id": "vip-crystal-eight",
+   "name": "Jeweller's Commission",
+   "description": "Eight crystalcrop for a jeweller's commission.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "amount": 8
+    }
+   ],
+   "rewardCoins": 560,
+   "nameRu": "Поручение ювелира",
+   "descriptionRu": "Восемь кристальных злаков для заказа ювелира."
+  },
+  "vip-ember-dozen": {
+   "id": "vip-ember-dozen",
+   "name": "Lantern Maker's Order",
+   "description": "Twelve embercrop for a lantern maker.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "embercrop",
+     "amount": 12
+    }
+   ],
+   "rewardCoins": 505,
+   "nameRu": "Заказ фонарщика",
+   "descriptionRu": "Двенадцать тлеющих злаков для фонарщика."
+  },
+  "vip-seer-provisions": {
+   "id": "vip-seer-provisions",
+   "name": "Seer's Provisions",
+   "description": "Four crystalcrop and six bags of Energy Feed for a travelling seer.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "crystalcrop",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 4
+    },
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "energy-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 6
+    }
+   ],
+   "rewardCoins": 450,
+   "nameRu": "Припасы провидца",
+   "descriptionRu": "Четыре кристальных злака и шесть мешков Энергетического корма для странствующего провидца."
+  },
+  "vip-observatory-order": {
+   "id": "vip-observatory-order",
+   "name": "Observatory Order",
+   "description": "Twenty psycrops and two clay bricks for an observatory on the hill.",
+   "asks": [
+    {
+     "kind": "resource",
+     "resource": "psycrop",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 20
+    },
+    {
+     "kind": "resource",
+     "resource": "clayBrick",
+     "food": null,
+     "type": null,
+     "rarity": null,
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 1355,
+   "nameRu": "Заказ обсерватории",
+   "descriptionRu": "Двадцать псикультур и два глиняных кирпича для обсерватории на холме."
+  },
+  "grass-charms": {
+   "id": "grass-charms",
+   "name": "Grass Charms",
+   "description": "Three uncommon grass charms for a collector who pays well for what a Yakkamon leaves behind.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "grass",
+     "rarity": "uncommon",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1205,
+   "nameRu": "Травяные амулеты",
+   "descriptionRu": "Три необычных амулета типа «Трава» для коллекционера, который хорошо платит за то, что оставляет после себя Yakkamon."
+  },
+  "fire-charms": {
+   "id": "fire-charms",
+   "name": "Fire Charms",
+   "description": "Three uncommon fire charms for a forge-master's private hoard.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "fire",
+     "rarity": "uncommon",
+     "amount": 3
+    }
+   ],
+   "rewardCoins": 1205,
+   "nameRu": "Амулеты Огня",
+   "descriptionRu": "Три необычных амулета типа «Огонь» для личной сокровищницы мастера кузни."
+  },
+  "rock-charms": {
+   "id": "rock-charms",
+   "name": "Rock Charms",
+   "description": "Two exotic rock charms for the guild's vault - the dearest thing it buys.",
+   "asks": [
+    {
+     "kind": "charm",
+     "resource": null,
+     "food": null,
+     "type": "rock",
+     "rarity": "exotic",
+     "amount": 2
+    }
+   ],
+   "rewardCoins": 1555,
+   "nameRu": "Каменные амулеты",
+   "descriptionRu": "Два экзотических амулета типа «Камень» для хранилища гильдии - это самая дорогая её покупка."
+  }
+ }
+}

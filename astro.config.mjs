@@ -17,6 +17,19 @@ const BLOG = 'https://blog.goblincodex.fun';
 const SFL = 'https://sfl.goblincodex.fun';
 const YAKK = 'https://yakk.goblincodex.fun';
 
+// Страницы справочника Yakkamon. Дублирует src/lib/yakkamon-nav.ts, потому что
+// конфиг — .mjs и не может импортировать .ts напрямую; при добавлении раздела
+// обновить в обоих местах.
+const YAKKAMON_REFERENCE = [
+  'navyki',
+  'stikhii',
+  'ohota',
+  'ferma',
+  'prokachka',
+  'progressiya',
+  'kontrakty',
+];
+
 /** @param {string} file */
 function readFrontmatter(file) {
   const raw = fs.readFileSync(file, 'utf8');
@@ -49,7 +62,13 @@ function sectionPages() {
     .filter(Boolean)
     .map(id => `${BLOG}/news/${id}`);
   const guides = contentEntries('guides').map(e => `${SFL}/codex/${e.id}`);
-  const yakkamon = contentEntries('yakkamon').map(e => `${YAKK}/yakkamon/${e.id}`);
+  // Архивные гайды остаются доступны по прямым ссылкам, но из sitemap и
+  // поискового индекса исключаются — раздел /yakkamon теперь справочник.
+  const yakkamon = contentEntries('yakkamon')
+    .filter(e => !/^archived:\s*true\s*$/m.test(e.fm))
+    .map(e => `${YAKK}/yakkamon/${e.id}`);
+  // Страницы справочника: список должен совпадать с src/lib/yakkamon-nav.ts.
+  const yakkamonRef = YAKKAMON_REFERENCE.map(slug => `${YAKK}/yakkamon/${slug}`);
   const chapters = pastChapterSlugs().map(slug => `${SFL}/codex/chapter/${slug}`);
 
   return [
@@ -64,6 +83,7 @@ function sectionPages() {
     ...chapters,
     `${YAKK}/yakkamon`,
     `${YAKK}/yakkamon/kalkulyator-ochkov`,
+    ...yakkamonRef,
     ...yakkamon,
   ];
 }

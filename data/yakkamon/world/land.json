@@ -1,0 +1,234 @@
+{
+ "landUnlocks": [
+  {
+   "area": "meadow",
+   "lands": [
+    {
+     "col": 0,
+     "row": 0
+    },
+    {
+     "col": 1,
+     "row": 0
+    },
+    {
+     "col": 0,
+     "row": 1
+    },
+    {
+     "col": 1,
+     "row": 1
+    }
+   ],
+   "farmLevel": 2,
+   "cost": 0
+  },
+  {
+   "area": "swampy",
+   "lands": [
+    {
+     "col": -2,
+     "row": 0
+    },
+    {
+     "col": -1,
+     "row": 0
+    },
+    {
+     "col": -2,
+     "row": 1
+    },
+    {
+     "col": -1,
+     "row": 1
+    }
+   ],
+   "farmLevel": 17,
+   "cost": 500
+  },
+  {
+   "area": "cavern",
+   "lands": [
+    {
+     "col": 2,
+     "row": 0
+    },
+    {
+     "col": 3,
+     "row": 0
+    },
+    {
+     "col": 2,
+     "row": 1
+    },
+    {
+     "col": 3,
+     "row": 1
+    }
+   ],
+   "farmLevel": 22,
+   "cost": 1000
+  },
+  {
+   "area": "volcanic",
+   "lands": [
+    {
+     "col": 0,
+     "row": -2
+    },
+    {
+     "col": 1,
+     "row": -2
+    },
+    {
+     "col": 0,
+     "row": -1
+    },
+    {
+     "col": 1,
+     "row": -1
+    }
+   ],
+   "farmLevel": 27,
+   "cost": 1500
+  }
+ ],
+ "placeableBuildings": [
+  "house",
+  "bed",
+  "farmhouseWorkshop",
+  "huntersLodge",
+  "cookingPot",
+  "potionWorkshop",
+  "fighterPen",
+  "huntingZone"
+ ],
+ "landCategories": [
+  "trees",
+  "bushes",
+  "stones",
+  "waters",
+  "clays",
+  "fertile",
+  "plots"
+ ],
+ "buildingsWithCell": [
+  "farmhouseWorkshop",
+  "huntersLodge",
+  "cookingPot",
+  "potionWorkshop"
+ ],
+ "world": {
+  "cols": 128,
+  "rows": 80
+ },
+ "startCell": {
+  "x": 5,
+  "y": 3
+ },
+ "upgradeCosts": {
+  "2": {
+   "wood": 1
+  },
+  "3": {
+   "grass": 1
+  },
+  "4": {
+   "grass": 1
+  },
+  "5": {
+   "wood": 3,
+   "berry": 1,
+   "coin": 20
+  },
+  "6": {
+   "lumber": 1,
+   "coin": 40
+  },
+  "8": {
+   "ore": 1,
+   "lumber": 3,
+   "coin": 40
+  },
+  "10": {
+   "stone": 20,
+   "lumber": 5,
+   "coin": 50
+  },
+  "11": {
+   "lumber": 20,
+   "coin": 50
+  },
+  "12": {
+   "berry": 150,
+   "stone": 20,
+   "coin": 75
+  },
+  "13": {
+   "wood": 150,
+   "berry": 150,
+   "stone": 20,
+   "coin": 100
+  },
+  "14": {
+   "stone": 120,
+   "chargrass": 1,
+   "lumber": 15,
+   "coin": 200
+  },
+  "16": {
+   "clayBrick": 2,
+   "stone": 100,
+   "lumber": 20,
+   "coin": 200
+  },
+  "17": {
+   "stone": 150,
+   "clayBrick": 1,
+   "lumber": 20,
+   "coin": 200
+  },
+  "18": {
+   "chargrass": 30,
+   "clayBrick": 2,
+   "wood": 4,
+   "coin": 250
+  },
+  "19": {
+   "psycrop": 150,
+   "clayBrick": 3,
+   "coin": 250
+  },
+  "21": {
+   "crystalcrop": 40,
+   "stone": 80,
+   "coin": 250
+  },
+  "22": {
+   "coin": 2000
+  }
+ },
+ "upgradeDurationsMs": {
+  "2": 4000,
+  "3": 15000,
+  "4": 20000,
+  "5": 40000,
+  "6": 45000,
+  "7": 50000,
+  "8": 60000,
+  "9": 3600000,
+  "10": 3600000,
+  "11": 5400000,
+  "12": 7200000,
+  "13": 9000000,
+  "14": 14400000,
+  "15": 18000000,
+  "16": 21600000,
+  "17": 28800000,
+  "18": 36000000,
+  "19": 43200000,
+  "20": 50400000,
+  "21": 64800000,
+  "22": 86400000
+ }
+}

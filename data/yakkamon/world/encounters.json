@@ -1,0 +1,153 @@
+{
+  "source": "main-DAnIbHRf.js",
+  "zones": {
+    "clover": {
+      "name": "Clover Meadow",
+      "nameRu": "Клеверный луг"
+    },
+    "bramble": {
+      "name": "Bramble Fields",
+      "nameRu": "Поля Брамбла"
+    },
+    "mistmere": {
+      "name": "Mistmere Marsh",
+      "nameRu": "Болота Мистмира"
+    }
+  },
+  "bySpecies": {
+    "spudling": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "blazhos": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "aratapata": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "waddla": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "woolix": {
+      "zone": "clover",
+      "time": "night"
+    },
+    "aratabota": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "burrivul": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "pandore": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "placeholder24": {
+      "zone": "clover",
+      "time": "any"
+    },
+    "placeholder25": {
+      "zone": "bramble",
+      "time": "day"
+    },
+    "arok": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "placeholder43": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "squimol": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "spidillo": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "placeholder13": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "placeholder36": {
+      "zone": "bramble",
+      "time": "night"
+    },
+    "orodoron": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "bruin": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "placeholder33": {
+      "zone": "bramble",
+      "time": "any"
+    },
+    "chubbo": {
+      "zone": "mistmere",
+      "time": "day"
+    },
+    "bandore": {
+      "zone": "mistmere",
+      "time": "night"
+    },
+    "slolie": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "abab": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "pebbail": {
+      "zone": "mistmere",
+      "time": "night"
+    },
+    "buiqs": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "placeholder32": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "placeholder49": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "soggog": {
+      "zone": "mistmere",
+      "time": "any",
+      "firstEncounterTime": "night"
+    },
+    "placeholder7": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "placeholder48": {
+      "zone": "mistmere",
+      "time": "any"
+    },
+    "woogett": {
+      "zone": "mistmere",
+      "time": "any",
+      "firstEncounterTime": "day"
+    }
+  },
+  "farmArrivals": {
+    "arok": {
+      "farmLevel": 4
+    },
+    "aratapata": {
+      "nightWork": true
+    }
+  }
+}

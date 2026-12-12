@@ -1,0 +1,117 @@
+{
+ "note": "Числа боевого движка. superPct/resistPct/doubleResistPct — проценты урона при эффективности; variancePct и damageDivisor — разброс и делитель урона.",
+ "engine": {
+  "tickMs": 50,
+  "baseActionsPerSec": 1,
+  "speedCap": 3,
+  "speedSmoothing": 200,
+  "openingLeadTicks": 4,
+  "minDelay": 7,
+  "field": {
+   "w": 14,
+   "h": 8
+  },
+  "bodyRadius": 1,
+  "overtimeStartSec": 40,
+  "capSec": 60,
+  "variancePct": [
+   85,
+   115
+  ],
+  "defenceDamperPct": 35,
+  "damageDivisor": 3,
+  "strikeLockTicks": 13,
+  "struckLockTicks": 3,
+  "autoLockTicks": 6,
+  "specialSpacingTicks": 13,
+  "itemCooldownTicks": 120
+ },
+ "duel": {
+  "tickMs": 50,
+  "fastTicks": 24,
+  "fastPower": 6,
+  "chargeCap": 84000,
+  "chargeGains": [
+   600,
+   600,
+   600
+  ],
+  "skillGapTicks": 30,
+  "chargePauseTicks": 40,
+  "chargeStagger": 6000,
+  "allPct": 60,
+  "skillPowerPct": 24,
+  "speedReference": 0,
+  "silenceTicks": 120,
+  "swapLockTicks": 0,
+  "beatGapTicks": 4,
+  "switchInTicks": 10,
+  "beatLockTicks": 10,
+  "chargeLockTicks": 6,
+  "capTicks": 3600,
+  "teamSize": 3,
+  "reserveSize": 3,
+  "superPct": 160,
+  "resistPct": 63,
+  "doubleResistPct": 39,
+  "sameTypePct": 100
+ },
+ "effectiveness": {
+  "super": 160,
+  "resist": 63,
+  "doubleResist": 39,
+  "sameType": 100
+ },
+ "items": {
+  "health-potion": {
+   "kind": "health-potion",
+   "name": "Healing Pot",
+   "blurb": "Below 50% HP, heals 100",
+   "trigger": {
+    "kind": "hpBelow",
+    "percent": 50
+   },
+   "effect": {
+    "kind": "heal",
+    "amount": 100
+   },
+   "nameRu": "Лечебное зелье",
+   "blurbRu": "При HP ниже 50% лечит на 100"
+  },
+  "charging-pot": {
+   "kind": "charging-pot",
+   "name": "Charging Pot",
+   "blurb": "Start of battle: +30 ATK",
+   "trigger": {
+    "kind": "battleStart"
+   },
+   "effect": {
+    "kind": "flat",
+    "stat": "atk",
+    "amount": 30
+   },
+   "nameRu": "Зелье заряда",
+   "blurbRu": "В начале боя: +30 АТК"
+  },
+  "bulky-pot": {
+   "kind": "bulky-pot",
+   "name": "Bulky Pot",
+   "blurb": "Start of battle: +30 DEF",
+   "trigger": {
+    "kind": "battleStart"
+   },
+   "effect": {
+    "kind": "flat",
+    "stat": "def",
+    "amount": 30
+   },
+   "nameRu": "Увесистое зелье",
+   "blurbRu": "В начале боя: +30 ЗАЩ"
+  }
+ },
+ "itemOrder": [
+  "health-potion",
+  "charging-pot",
+  "bulky-pot"
+ ]
+}

@@ -1,0 +1,685 @@
+{
+ "version": 11,
+ "wildBerths": 100,
+ "harassStaminaHit": 8,
+ "rareShare": 0.25,
+ "devTimeScales": [
+  1,
+  10,
+  100,
+  1000
+ ],
+ "safari": {
+  "centre": {
+   "minX": 29,
+   "maxX": 35,
+   "minY": 26,
+   "maxY": 30
+  },
+  "creaturesAfterStarters": 1,
+  "patchCells": 4,
+  "reachCells": 10,
+  "catchChecks": 3,
+  "naturalCallMs": 14400000,
+  "trickle": true,
+  "density": {
+   "angryChance": 0.03,
+   "spreeWeight": 3
+  },
+  "stocks": {
+   "bandMs": 28800000,
+   "intervalMs": {
+    "common": 1800000,
+    "uncommon": 14400000,
+    "exotic": 28800000
+   },
+   "capacity": {
+    "common": 9,
+    "uncommon": 3,
+    "exotic": 2
+   },
+   "vipCapacity": 1.5,
+   "scattered": {
+    "common": false,
+    "uncommon": true,
+    "exotic": true
+   }
+  },
+  "aggressiveWeight": 0.5
+ },
+ "grounds": {
+  "safari": {
+   "id": "safari",
+   "name": "Safari Zone",
+   "description": "Deep woods past the meadow where you can hunt and battle rare Yakkamon - place lures where you think they are hiding.",
+   "areas": [
+    "meadow",
+    "swampy",
+    "cavern",
+    "volcanic"
+   ],
+   "wildPool": [
+    {
+     "species": "spudling",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "waddla",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "blazhos",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "abab",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 7
+    },
+    {
+     "species": "pebbail",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "aratabota",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "bruin",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 11
+    },
+    {
+     "species": "woolix",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "burrivul",
+     "weight": 2,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 15
+    },
+    {
+     "species": "slolie",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "buiqs",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "spidillo",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "pandore",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "chubbo",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "squimol",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "bandore",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "placeholder43",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "sassoon",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "orodoron",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder25",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder30",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder33",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder36",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 27
+    }
+   ],
+   "scriptedFinds": [
+    {
+     "id": "spudling-gift",
+     "species": "spudling",
+     "level": 2,
+     "disposition": "passive",
+     "afterActions": 1,
+     "instantClaim": true
+    },
+    {
+     "id": "blazhos-lesson",
+     "species": "blazhos",
+     "level": 2,
+     "disposition": "aggressive",
+     "afterActions": 3
+    }
+   ],
+   "baseLevelRange": [
+    3,
+    8
+   ],
+   "wildPoolSize": 23,
+   "nameRu": "Зона сафари",
+   "descriptionRu": "Дремучий лес за лугом, где можно охотиться и сражаться с редкими Yakkamon - расставляй манки там, где они могут прятаться."
+  },
+  "bramble": {
+   "id": "bramble",
+   "name": "Bramble Fields",
+   "description": "Thorny fields beyond the meadow, with a brook running through.",
+   "areas": [
+    "meadow",
+    "swampy",
+    "cavern",
+    "volcanic"
+   ],
+   "wildPool": [
+    {
+     "species": "spudling",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "waddla",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "blazhos",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "abab",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 7
+    },
+    {
+     "species": "pebbail",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "aratabota",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "bruin",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 11
+    },
+    {
+     "species": "woolix",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "burrivul",
+     "weight": 2,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 15
+    },
+    {
+     "species": "slolie",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "buiqs",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "spidillo",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "pandore",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "chubbo",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "squimol",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "bandore",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "placeholder43",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "sassoon",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "orodoron",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder25",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder30",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder33",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder36",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 27
+    }
+   ],
+   "scriptedFinds": [],
+   "baseLevelRange": [
+    3,
+    8
+   ],
+   "entrance": "safari",
+   "wildPoolSize": 23,
+   "nameRu": "Поля Брамбла",
+   "descriptionRu": "За лугом лежат колючие поля, через которые течёт ручей."
+  },
+  "mistmere": {
+   "id": "mistmere",
+   "name": "Mistmere Marsh",
+   "description": "A misty lake ringed with reeds, where the water Yakkamon gather.",
+   "areas": [
+    "meadow",
+    "swampy",
+    "cavern",
+    "volcanic"
+   ],
+   "wildPool": [
+    {
+     "species": "spudling",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "waddla",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "blazhos",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 2
+    },
+    {
+     "species": "abab",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 7
+    },
+    {
+     "species": "pebbail",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "aratabota",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "bruin",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 11
+    },
+    {
+     "species": "woolix",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 12
+    },
+    {
+     "species": "burrivul",
+     "weight": 2,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 15
+    },
+    {
+     "species": "slolie",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "buiqs",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "spidillo",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "pandore",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "chubbo",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 17
+    },
+    {
+     "species": "squimol",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "bandore",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "placeholder43",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "sassoon",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 22
+    },
+    {
+     "species": "orodoron",
+     "weight": 4,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "any",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder25",
+     "weight": 3,
+     "rarity": "common",
+     "disposition": "passive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder30",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "night",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder33",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "aggressive",
+     "time": "day",
+     "eligibleFrom": 27
+    },
+    {
+     "species": "placeholder36",
+     "weight": 1,
+     "rarity": "rare",
+     "disposition": "passive",
+     "time": "night",
+     "eligibleFrom": 27
+    }
+   ],
+   "scriptedFinds": [],
+   "baseLevelRange": [
+    3,
+    8
+   ],
+   "entrance": "safari",
+   "wildPoolSize": 23,
+   "nameRu": "Болота Мистмира",
+   "descriptionRu": "Туманное озеро в кольце камышей, где собираются водные Yakkamon."
+  }
+ }
+}

@@ -1,0 +1,1566 @@
+{
+ "starting": {
+  "waddla": [
+   "gnaw"
+  ],
+  "spudling": [
+   "seed-throw"
+  ],
+  "abab": [
+   "carcinise"
+  ],
+  "blazhos": [
+   "ignition-burst"
+  ],
+  "arok": [
+   "rocky-shell"
+  ],
+  "woogett": [
+   "peck"
+  ],
+  "bruin": [
+   "bear-hug"
+  ],
+  "slolie": [
+   "tri-claw"
+  ],
+  "soggog": [
+   "downpour"
+  ],
+  "burrivul": [
+   "snatch"
+  ],
+  "pebbail": [
+   "goo-spit"
+  ],
+  "placeholder7": [
+   "pig-prowess"
+  ],
+  "aratapata": [
+   "chitanic"
+  ],
+  "woolix": [
+   "self-groom"
+  ],
+  "spidillo": [
+   "tactical-roll"
+  ],
+  "buiqs": [
+   "buoyant"
+  ],
+  "orodoron": [
+   "blood-burning"
+  ],
+  "placeholder13": [
+   "death-roll"
+  ],
+  "aratabota": [
+   "crown-charge"
+  ],
+  "pandore": [
+   "snarky"
+  ],
+  "bandore": [
+   "ransack"
+  ],
+  "chubbo": [
+   "bog-slog"
+  ],
+  "squimol": [
+   "burrow"
+  ],
+  "placeholder24": [
+   "web-whip"
+  ],
+  "placeholder25": [
+   "rollabout"
+  ],
+  "placeholder30": [
+   "chop-off"
+  ],
+  "placeholder32": [
+   "bandit"
+  ],
+  "placeholder33": [
+   "rebound"
+  ],
+  "placeholder36": [
+   "infestation"
+  ],
+  "placeholder43": [
+   "implicate"
+  ],
+  "sassoon": [
+   "reversal"
+  ],
+  "placeholder48": [
+   "hex"
+  ],
+  "placeholder49": [
+   "prowl"
+  ],
+  "placeholder50": [
+   "psionic-leech"
+  ],
+  "placeholder51": [
+   "arrogance"
+  ],
+  "placeholder52": [
+   "maelstrom",
+   "tidal-cataclysm",
+   "typhoon"
+  ],
+  "thundyra": [
+   "thunder-crash",
+   "railgun"
+  ],
+  "bloomyra": [
+   "regrowth",
+   "solar-flare"
+  ]
+ },
+ "learnset": {
+  "waddla": [
+   "gnaw",
+   "chase-me",
+   "wiggle-nose",
+   "berry-blast",
+   "dexterous"
+  ],
+  "spudling": [
+   "seed-throw",
+   "healing-ray",
+   "bramble-snare",
+   "invigorate",
+   "helpful-farmer",
+   "natural-seed"
+  ],
+  "abab": [
+   "carcinise",
+   "pincer-pierce",
+   "crab-walk",
+   "molting",
+   "delve",
+   "wood-chopper",
+   "crabby-farmer"
+  ],
+  "blazhos": [
+   "ignition-burst",
+   "horn-attack",
+   "bull-rush",
+   "aggressive",
+   "blazing-fur",
+   "grazing"
+  ],
+  "arok": [
+   "rocky-shell",
+   "smash",
+   "aggravate",
+   "shell-smash"
+  ],
+  "woogett": [
+   "wing-swipe",
+   "peck",
+   "feather-rain",
+   "nester",
+   "bird-berries",
+   "social-bird"
+  ],
+  "bruin": [
+   "bear-hug",
+   "furry-swipes",
+   "tunnel",
+   "bruinous",
+   "playful",
+   "strong-sniffer"
+  ],
+  "slolie": [
+   "tri-claw",
+   "snore",
+   "hold-tight",
+   "grassy-takeover",
+   "bask",
+   "sap-strength",
+   "sleepy"
+  ],
+  "soggog": [
+   "downpour",
+   "loyal",
+   "regenerative",
+   "drench",
+   "whirlpool",
+   "absorbent"
+  ],
+  "burrivul": [
+   "blazing-fur",
+   "snatch",
+   "kleptomania",
+   "obfuscate",
+   "blazing-pounce",
+   "machiavellic"
+  ],
+  "pebbail": [
+   "huddle",
+   "gooey",
+   "goo-spit",
+   "erosion",
+   "smush",
+   "earthy-friend"
+  ],
+  "placeholder6": [],
+  "placeholder7": [
+   "galvanize",
+   "signal-beam",
+   "metal-hide",
+   "pig-prowess",
+   "zap-charge",
+   "signal-sense",
+   "glutton"
+  ],
+  "aratapata": [
+   "chitanic",
+   "venomous-jaws",
+   "scuttler",
+   "flower-field",
+   "flourish",
+   "gardener",
+   "termiteish"
+  ],
+  "woolix": [
+   "self-groom",
+   "pounce",
+   "static-fur",
+   "sugar-rush",
+   "lazy-cat"
+  ],
+  "spidillo": [
+   "prickle",
+   "circle-up",
+   "tactical-roll",
+   "scute-missile",
+   "shredder",
+   "weed-eater"
+  ],
+  "buiqs": [
+   "ink-jet",
+   "entangle",
+   "buoyant",
+   "propulsion-jet",
+   "glare",
+   "divers-dance"
+  ],
+  "orodoron": [
+   "blaze-up",
+   "fire-spit",
+   "scorch",
+   "reckless-charge",
+   "reckless-abandon",
+   "connoisseur",
+   "fruity-friend"
+  ],
+  "placeholder13": [
+   "death-roll",
+   "sand-dive",
+   "mud-slide",
+   "chomp",
+   "dig-in",
+   "stalker"
+  ],
+  "placeholder14": [],
+  "placeholder15": [],
+  "aratabota": [
+   "pitter-patter",
+   "crown-charge",
+   "nibble",
+   "critter-union",
+   "natural-sawblade",
+   "night-crawler"
+  ],
+  "pandore": [
+   "invigorate",
+   "flower-field",
+   "snarky",
+   "scraps",
+   "belly-flop",
+   "heroic-entry",
+   "super-strike"
+  ],
+  "bandore": [
+   "ransack",
+   "dumpster-dive",
+   "body-thief"
+  ],
+  "chubbo": [
+   "cooperate",
+   "flabby-armour",
+   "slippy-slide",
+   "bog-slog",
+   "hangry",
+   "lurk",
+   "natural-fisherman",
+   "spa-day"
+  ],
+  "placeholder20": [],
+  "squimol": [
+   "burrow",
+   "shatter",
+   "tunnel-trap",
+   "mine-master",
+   "insomniac"
+  ],
+  "placeholder22": [],
+  "placeholder23": [],
+  "placeholder24": [
+   "web-whip",
+   "venomous-bite",
+   "silky-swing",
+   "naturally-handy",
+   "silk-show"
+  ],
+  "placeholder25": [
+   "rollabout",
+   "peace-keeper",
+   "wobble",
+   "hopalong",
+   "chillax",
+   "storage-pouch",
+   "stockpile"
+  ],
+  "placeholder26": [],
+  "placeholder27": [],
+  "placeholder28": [],
+  "placeholder29": [],
+  "placeholder30": [
+   "chop-off",
+   "vicious-bite",
+   "legion",
+   "humid-breath",
+   "smelter",
+   "exothermic"
+  ],
+  "placeholder31": [],
+  "placeholder32": [
+   "root-rush",
+   "sky-dive",
+   "bandit",
+   "gust",
+   "gang-up",
+   "cheerleader"
+  ],
+  "placeholder33": [
+   "rebound",
+   "baiting",
+   "shell-shattering",
+   "rock-fruit-enthusiast"
+  ],
+  "placeholder34": [],
+  "placeholder35": [],
+  "placeholder36": [
+   "infestation",
+   "illuminate",
+   "frazzle",
+   "toxic-blood",
+   "starlight",
+   "lightshow"
+  ],
+  "placeholder37": [],
+  "placeholder38": [],
+  "placeholder39": [],
+  "placeholder40": [],
+  "placeholder41": [],
+  "placeholder42": [],
+  "placeholder43": [
+   "implicate",
+   "ponder",
+   "dream-dust",
+   "gambit",
+   "light-seeker",
+   "psycrop-maker"
+  ],
+  "placeholder44": [],
+  "placeholder45": [],
+  "placeholder46": [],
+  "sassoon": [
+   "reversal",
+   "psychic-claws",
+   "teleport",
+   "regal",
+   "feline-grace",
+   "monomania"
+  ],
+  "placeholder48": [
+   "hex",
+   "reform",
+   "phase-through",
+   "spell-tag",
+   "between-two-worlds"
+  ],
+  "placeholder49": [
+   "shadow-swoop",
+   "prowl",
+   "ambush",
+   "night-owl"
+  ],
+  "placeholder50": [
+   "psionic-leech",
+   "harmonize",
+   "mind-shuffle",
+   "queens-slap",
+   "narcissism",
+   "solitary",
+   "quick-study"
+  ],
+  "placeholder51": [
+   "arrogance",
+   "forced-link",
+   "presence",
+   "dragon-mark",
+   "unsleeping"
+  ],
+  "placeholder52": [
+   "dragon-duel",
+   "tidal-maw",
+   "maelstrom",
+   "tidal-cataclysm",
+   "reef-stream",
+   "tidecaller",
+   "resonance"
+  ],
+  "thundyra": [
+   "thunder-crash",
+   "static-cloud",
+   "storm-conduit",
+   "storm-blast",
+   "overcharged-core",
+   "static-charge",
+   "thunderous-pace",
+   "storm-charged"
+  ],
+  "bloomyra": [
+   "regrowth",
+   "thorned-crown",
+   "final-blossom",
+   "sanctuary",
+   "growth-surge",
+   "pollen-storm",
+   "verdant-touch",
+   "bountiful-bloom"
+  ]
+ },
+ "schedule": {
+  "waddla": {
+   "shown": [
+    {
+     "level": 15,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 29,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 43,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    }
+   ]
+  },
+  "spudling": {
+   "shown": [
+    {
+     "level": 13,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    },
+    {
+     "level": 36,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 48,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "abab": {
+   "shown": [
+    {
+     "level": 18,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    },
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 27,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 33,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "blazhos": {
+   "shown": [
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 38,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 65,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    }
+   ]
+  },
+  "arok": {
+   "shown": [
+    {
+     "level": 8,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 27,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 34,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 40,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "woogett": {
+   "shown": [
+    {
+     "level": 7,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 18,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 35,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    }
+   ]
+  },
+  "bruin": {
+   "starting": {
+    "work": {
+     "pools": {
+      "generic": 100
+     }
+    }
+   },
+   "shown": [
+    {
+     "level": 11,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 23,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "slolie": {
+   "shown": [
+    {
+     "level": 16,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 37,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "soggog": {
+   "shown": [
+    {
+     "level": 21,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 43,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 55,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    }
+   ]
+  },
+  "pebbail": {
+   "shown": [
+    {
+     "level": 19,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 25,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 40,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 52,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "aratapata": {
+   "shown": [
+    {
+     "level": 20,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 33,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 55,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "woolix": {
+   "shown": [
+    {
+     "level": 8,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 18,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 40,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "spidillo": {
+   "shown": [
+    {
+     "level": 19,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 35,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 55,
+     "pick": {
+      "pools": {
+       "type": 95,
+       "species": 5
+      }
+     }
+    }
+   ]
+  },
+  "buiqs": {
+   "shown": [
+    {
+     "level": 8,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 30,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 44,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 52,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "orodoron": {
+   "shown": [
+    {
+     "level": 12,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 23,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 34,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 47,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "placeholder13": {
+   "shown": [
+    {
+     "level": 19,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 27,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 41,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "aratabota": {
+   "shown": [
+    {
+     "level": 18,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 25,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 37,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "bandore": {
+   "shown": [
+    {
+     "level": 12,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 27,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 38,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 46,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "chubbo": {
+   "shown": [
+    {
+     "level": 17,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 29,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 49,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder24": {
+   "shown": [
+    {
+     "level": 17,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 56,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    }
+   ]
+  },
+  "placeholder25": {
+   "shown": [
+    {
+     "level": 9,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 24,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 30,
+       "species": 20
+      }
+     }
+    },
+    {
+     "level": 31,
+     "pick": {
+      "pools": {
+       "generic": 50,
+       "type": 30,
+       "species": 20
+      }
+     }
+    },
+    {
+     "level": 37,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder30": {
+   "starting": {
+    "work": {
+     "pools": {
+      "generic": 100
+     }
+    }
+   },
+   "shown": [
+    {
+     "level": 10,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 35,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 38,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 43,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder32": {
+   "shown": [
+    {
+     "level": 12,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 25,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 30,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 37,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder33": {
+   "shown": [
+    {
+     "level": 16,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 23,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 31,
+     "pick": {
+      "pools": {
+       "type": 50,
+       "generic": 50
+      }
+     }
+    }
+   ]
+  },
+  "placeholder36": {
+   "shown": [
+    {
+     "level": 9,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 17,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 24,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder43": {
+   "shown": [
+    {
+     "level": 8,
+     "pick": {
+      "pools": {
+       "generic": 100
+      }
+     }
+    },
+    {
+     "level": 13,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 25,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 37,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "sassoon": {
+   "shown": [
+    {
+     "level": 15,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 22,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 33,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 52,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder48": {
+   "shown": [
+    {
+     "level": 14,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 19,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 28,
+     "pick": {
+      "pools": {
+       "species": 100
+      },
+      "usage": "work"
+     }
+    },
+    {
+     "level": 42,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "placeholder49": {
+   "starting": {
+    "work": {
+     "pools": {
+      "generic": 100
+     }
+    }
+   },
+   "shown": [
+    {
+     "level": 13,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    },
+    {
+     "level": 21,
+     "pick": {
+      "pools": {
+       "type": 100
+      }
+     }
+    },
+    {
+     "level": 32,
+     "pick": {
+      "pools": {
+       "species": 50,
+       "type": 50
+      }
+     }
+    },
+    {
+     "level": 43,
+     "pick": {
+      "pools": {
+       "species": 100
+      }
+     }
+    }
+   ]
+  },
+  "bloomyra": {
+   "starting": {
+    "work": {
+     "pools": {
+      "generic": 100
+     }
+    }
+   }
+  }
+ }
+}

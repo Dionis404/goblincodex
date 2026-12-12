@@ -1,0 +1,23 @@
+---
+import { SECTIONS } from '../../lib/yakkamon-nav';
+import { YkIcon } from './icons';
+
+interface Props {
+  current: string;
+}
+
+const { current } = Astro.props;
+---
+
+<nav class="yk-nav" aria-label="Разделы справочника">
+  <a class="yk-nav-link" href={current === 'dex' ? '#yakkamon-dex' : '/yakkamon'} aria-current={current === 'dex' ? 'page' : undefined}>
+    <YkIcon name="dex" size={17} />
+    <span>Декс</span>
+  </a>
+  {SECTIONS.map((section) => (
+    <a class="yk-nav-link" href={`/yakkamon/${section.slug}`} aria-current={current === section.slug ? 'page' : undefined}>
+      <YkIcon name={section.icon} size={17} />
+      <span>{section.title}</span>
+    </a>
+  ))}
+</nav>

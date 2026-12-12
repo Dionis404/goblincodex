@@ -1,0 +1,1341 @@
+{
+ "note": "Множитель эффективности: 0.75 если защитник резистит атакующего, иначе 1.25 если атакующий силён против защитника, иначе 1. Числа зашиты в функцию игры, а не лежат таблицей.",
+ "types": [
+  "dragon",
+  "water",
+  "grass",
+  "fire",
+  "rock",
+  "wind",
+  "electric",
+  "dark",
+  "psychic",
+  "spirit",
+  "normal",
+  "ice",
+  "bug"
+ ],
+ "multipliers": {
+  "strong": 1.25,
+  "resist": 0.75,
+  "neutral": 1
+ },
+ "chart": {
+  "dragon": {
+   "resists": [
+    "ice",
+    "psychic",
+    "rock",
+    "wind",
+    "fire"
+   ],
+   "strongAgainst": [
+    "fire",
+    "dark",
+    "wind"
+   ]
+  },
+  "water": {
+   "resists": [
+    "fire",
+    "bug",
+    "normal"
+   ],
+   "strongAgainst": [
+    "fire",
+    "rock",
+    "psychic"
+   ]
+  },
+  "grass": {
+   "resists": [
+    "rock",
+    "wind",
+    "water"
+   ],
+   "strongAgainst": [
+    "spirit",
+    "water",
+    "dragon",
+    "rock"
+   ]
+  },
+  "fire": {
+   "resists": [
+    "wind",
+    "spirit",
+    "grass"
+   ],
+   "strongAgainst": [
+    "grass",
+    "rock",
+    "ice"
+   ]
+  },
+  "rock": {
+   "resists": [
+    "bug",
+    "electric"
+   ],
+   "strongAgainst": [
+    "fire",
+    "ice",
+    "electric"
+   ]
+  },
+  "wind": {
+   "resists": [
+    "psychic",
+    "bug",
+    "ice"
+   ],
+   "strongAgainst": [
+    "rock",
+    "bug"
+   ]
+  },
+  "electric": {
+   "resists": [
+    "water",
+    "wind",
+    "dragon"
+   ],
+   "strongAgainst": [
+    "dark",
+    "wind",
+    "water"
+   ]
+  },
+  "dark": {
+   "resists": [
+    "grass",
+    "spirit",
+    "psychic"
+   ],
+   "strongAgainst": [
+    "psychic",
+    "electric",
+    "spirit"
+   ]
+  },
+  "psychic": {
+   "resists": [
+    "spirit",
+    "fire",
+    "rock"
+   ],
+   "strongAgainst": [
+    "bug",
+    "spirit"
+   ]
+  },
+  "spirit": {
+   "resists": [
+    "normal",
+    "ice",
+    "dragon"
+   ],
+   "strongAgainst": [
+    "normal",
+    "grass",
+    "ice"
+   ]
+  },
+  "normal": {
+   "resists": [
+    "water",
+    "dragon",
+    "grass"
+   ],
+   "strongAgainst": [
+    "dragon",
+    "dark"
+   ]
+  },
+  "ice": {
+   "resists": [
+    "bug",
+    "water",
+    "electric"
+   ],
+   "strongAgainst": [
+    "bug",
+    "water",
+    "normal"
+   ]
+  },
+  "bug": {
+   "resists": [
+    "electric",
+    "grass",
+    "dark"
+   ],
+   "strongAgainst": [
+    "electric",
+    "grass"
+   ]
+  }
+ },
+ "matrix": {
+  "dragon": {
+   "dragon": 1,
+   "water": 1,
+   "grass": 1,
+   "fire": 1.25,
+   "rock": 1,
+   "wind": 1.25,
+   "electric": 0.75,
+   "dark": 1.25,
+   "psychic": 1,
+   "spirit": 0.75,
+   "normal": 0.75,
+   "ice": 1,
+   "bug": 1
+  },
+  "water": {
+   "dragon": 1,
+   "water": 1,
+   "grass": 0.75,
+   "fire": 1.25,
+   "rock": 1.25,
+   "wind": 1,
+   "electric": 0.75,
+   "dark": 1,
+   "psychic": 1.25,
+   "spirit": 1,
+   "normal": 0.75,
+   "ice": 0.75,
+   "bug": 1
+  },
+  "grass": {
+   "dragon": 1.25,
+   "water": 1.25,
+   "grass": 1,
+   "fire": 0.75,
+   "rock": 1.25,
+   "wind": 1,
+   "electric": 1,
+   "dark": 0.75,
+   "psychic": 1,
+   "spirit": 1.25,
+   "normal": 0.75,
+   "ice": 1,
+   "bug": 0.75
+  },
+  "fire": {
+   "dragon": 0.75,
+   "water": 0.75,
+   "grass": 1.25,
+   "fire": 1,
+   "rock": 1.25,
+   "wind": 1,
+   "electric": 1,
+   "dark": 1,
+   "psychic": 0.75,
+   "spirit": 1,
+   "normal": 1,
+   "ice": 1.25,
+   "bug": 1
+  },
+  "rock": {
+   "dragon": 0.75,
+   "water": 1,
+   "grass": 0.75,
+   "fire": 1.25,
+   "rock": 1,
+   "wind": 1,
+   "electric": 1.25,
+   "dark": 1,
+   "psychic": 0.75,
+   "spirit": 1,
+   "normal": 1,
+   "ice": 1.25,
+   "bug": 1
+  },
+  "wind": {
+   "dragon": 0.75,
+   "water": 1,
+   "grass": 0.75,
+   "fire": 0.75,
+   "rock": 1.25,
+   "wind": 1,
+   "electric": 0.75,
+   "dark": 1,
+   "psychic": 1,
+   "spirit": 1,
+   "normal": 1,
+   "ice": 1,
+   "bug": 1.25
+  },
+  "electric": {
+   "dragon": 1,
+   "water": 1.25,
+   "grass": 1,
+   "fire": 1,
+   "rock": 0.75,
+   "wind": 1.25,
+   "electric": 1,
+   "dark": 1.25,
+   "psychic": 1,
+   "spirit": 1,
+   "normal": 1,
+   "ice": 0.75,
+   "bug": 0.75
+  },
+  "dark": {
+   "dragon": 1,
+   "water": 1,
+   "grass": 1,
+   "fire": 1,
+   "rock": 1,
+   "wind": 1,
+   "electric": 1.25,
+   "dark": 1,
+   "psychic": 1.25,
+   "spirit": 1.25,
+   "normal": 1,
+   "ice": 1,
+   "bug": 0.75
+  },
+  "psychic": {
+   "dragon": 0.75,
+   "water": 1,
+   "grass": 1,
+   "fire": 1,
+   "rock": 1,
+   "wind": 0.75,
+   "electric": 1,
+   "dark": 0.75,
+   "psychic": 1,
+   "spirit": 1.25,
+   "normal": 1,
+   "ice": 1,
+   "bug": 1.25
+  },
+  "spirit": {
+   "dragon": 1,
+   "water": 1,
+   "grass": 1.25,
+   "fire": 0.75,
+   "rock": 1,
+   "wind": 1,
+   "electric": 1,
+   "dark": 0.75,
+   "psychic": 0.75,
+   "spirit": 1,
+   "normal": 1.25,
+   "ice": 1.25,
+   "bug": 1
+  },
+  "normal": {
+   "dragon": 1.25,
+   "water": 0.75,
+   "grass": 1,
+   "fire": 1,
+   "rock": 1,
+   "wind": 1,
+   "electric": 1,
+   "dark": 1.25,
+   "psychic": 1,
+   "spirit": 0.75,
+   "normal": 1,
+   "ice": 1,
+   "bug": 1
+  },
+  "ice": {
+   "dragon": 0.75,
+   "water": 1.25,
+   "grass": 1,
+   "fire": 1,
+   "rock": 1,
+   "wind": 0.75,
+   "electric": 1,
+   "dark": 1,
+   "psychic": 1,
+   "spirit": 0.75,
+   "normal": 1.25,
+   "ice": 1,
+   "bug": 1.25
+  },
+  "bug": {
+   "dragon": 1,
+   "water": 0.75,
+   "grass": 1.25,
+   "fire": 1,
+   "rock": 0.75,
+   "wind": 0.75,
+   "electric": 1.25,
+   "dark": 1,
+   "psychic": 1,
+   "spirit": 1,
+   "normal": 1,
+   "ice": 0.75,
+   "bug": 1
+  }
+ },
+ "summary": {
+  "dragon": {
+   "strongAgainst": [
+    "fire",
+    "dark",
+    "wind"
+   ],
+   "resists": [
+    "ice",
+    "psychic",
+    "rock",
+    "wind",
+    "fire"
+   ],
+   "weakTo": [
+    "grass",
+    "normal"
+   ],
+   "resistedBy": [
+    "fire",
+    "rock",
+    "wind",
+    "psychic",
+    "ice"
+   ],
+   "autoattack": {
+    "element": "fire",
+    "id": "ember",
+    "name": "Ember",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "water": {
+   "strongAgainst": [
+    "fire",
+    "rock",
+    "psychic"
+   ],
+   "resists": [
+    "fire",
+    "bug",
+    "normal"
+   ],
+   "weakTo": [
+    "grass",
+    "electric",
+    "ice"
+   ],
+   "resistedBy": [
+    "fire",
+    "normal",
+    "bug"
+   ],
+   "autoattack": {
+    "element": "water",
+    "id": "water_jet",
+    "name": "Water Jet",
+    "power": 24,
+    "shape": {
+     "kind": "line",
+     "length": 5,
+     "width": 2
+    },
+    "hitsAllies": false
+   }
+  },
+  "grass": {
+   "strongAgainst": [
+    "spirit",
+    "water",
+    "dragon",
+    "rock"
+   ],
+   "resists": [
+    "rock",
+    "wind",
+    "water"
+   ],
+   "weakTo": [
+    "fire",
+    "spirit",
+    "bug"
+   ],
+   "resistedBy": [
+    "water",
+    "rock",
+    "wind"
+   ],
+   "autoattack": {
+    "element": "grass",
+    "id": "razor_leaf",
+    "name": "Razor Leaf",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "fire": {
+   "strongAgainst": [
+    "grass",
+    "rock",
+    "ice"
+   ],
+   "resists": [
+    "wind",
+    "spirit",
+    "grass"
+   ],
+   "weakTo": [
+    "dragon",
+    "water",
+    "rock"
+   ],
+   "resistedBy": [
+    "grass",
+    "wind",
+    "spirit"
+   ],
+   "autoattack": {
+    "element": "fire",
+    "id": "ember",
+    "name": "Ember",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "rock": {
+   "strongAgainst": [
+    "fire",
+    "ice",
+    "electric"
+   ],
+   "resists": [
+    "bug",
+    "electric"
+   ],
+   "weakTo": [
+    "water",
+    "grass",
+    "fire",
+    "wind"
+   ],
+   "resistedBy": [
+    "electric",
+    "bug"
+   ],
+   "autoattack": {
+    "element": "normal",
+    "id": "tackle",
+    "name": "Tackle",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "wind": {
+   "strongAgainst": [
+    "rock",
+    "bug"
+   ],
+   "resists": [
+    "psychic",
+    "bug",
+    "ice"
+   ],
+   "weakTo": [
+    "dragon",
+    "electric"
+   ],
+   "resistedBy": [
+    "psychic",
+    "ice",
+    "bug"
+   ],
+   "autoattack": {
+    "element": "flying",
+    "id": "gust",
+    "name": "Gust",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "electric": {
+   "strongAgainst": [
+    "dark",
+    "wind",
+    "water"
+   ],
+   "resists": [
+    "water",
+    "wind",
+    "dragon"
+   ],
+   "weakTo": [
+    "rock",
+    "dark",
+    "bug"
+   ],
+   "resistedBy": [
+    "dragon",
+    "water",
+    "wind"
+   ],
+   "autoattack": {
+    "element": "electric",
+    "id": "spark",
+    "name": "Spark",
+    "power": 26,
+    "shape": {
+     "kind": "circle",
+     "radius": 2.5
+    },
+    "hitsAllies": false
+   }
+  },
+  "dark": {
+   "strongAgainst": [
+    "psychic",
+    "electric",
+    "spirit"
+   ],
+   "resists": [
+    "grass",
+    "spirit",
+    "psychic"
+   ],
+   "weakTo": [
+    "dragon",
+    "electric",
+    "normal"
+   ],
+   "resistedBy": [
+    "grass",
+    "psychic",
+    "spirit"
+   ],
+   "autoattack": {
+    "element": "normal",
+    "id": "tackle",
+    "name": "Tackle",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "psychic": {
+   "strongAgainst": [
+    "bug",
+    "spirit"
+   ],
+   "resists": [
+    "spirit",
+    "fire",
+    "rock"
+   ],
+   "weakTo": [
+    "water",
+    "dark"
+   ],
+   "resistedBy": [
+    "fire",
+    "rock",
+    "spirit"
+   ],
+   "autoattack": {
+    "element": "normal",
+    "id": "tackle",
+    "name": "Tackle",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "spirit": {
+   "strongAgainst": [
+    "normal",
+    "grass",
+    "ice"
+   ],
+   "resists": [
+    "normal",
+    "ice",
+    "dragon"
+   ],
+   "weakTo": [
+    "grass",
+    "dark",
+    "psychic"
+   ],
+   "resistedBy": [
+    "dragon",
+    "normal",
+    "ice"
+   ],
+   "autoattack": {
+    "element": "normal",
+    "id": "tackle",
+    "name": "Tackle",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "normal": {
+   "strongAgainst": [
+    "dragon",
+    "dark"
+   ],
+   "resists": [
+    "water",
+    "dragon",
+    "grass"
+   ],
+   "weakTo": [
+    "spirit",
+    "ice"
+   ],
+   "resistedBy": [
+    "dragon",
+    "water",
+    "grass"
+   ],
+   "autoattack": {
+    "element": "normal",
+    "id": "tackle",
+    "name": "Tackle",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  },
+  "ice": {
+   "strongAgainst": [
+    "bug",
+    "water",
+    "normal"
+   ],
+   "resists": [
+    "bug",
+    "water",
+    "electric"
+   ],
+   "weakTo": [
+    "fire",
+    "rock",
+    "spirit"
+   ],
+   "resistedBy": [
+    "water",
+    "electric",
+    "bug"
+   ],
+   "autoattack": {
+    "element": "water",
+    "id": "water_jet",
+    "name": "Water Jet",
+    "power": 24,
+    "shape": {
+     "kind": "line",
+     "length": 5,
+     "width": 2
+    },
+    "hitsAllies": false
+   }
+  },
+  "bug": {
+   "strongAgainst": [
+    "electric",
+    "grass"
+   ],
+   "resists": [
+    "electric",
+    "grass",
+    "dark"
+   ],
+   "weakTo": [
+    "wind",
+    "psychic",
+    "ice"
+   ],
+   "resistedBy": [
+    "grass",
+    "electric",
+    "dark"
+   ],
+   "autoattack": {
+    "element": "bug",
+    "id": "sting",
+    "name": "Sting",
+    "power": 36,
+    "shape": {
+     "kind": "single"
+    },
+    "hitsAllies": false
+   }
+  }
+ },
+ "autoattacks": {
+  "normal": {
+   "element": "normal",
+   "id": "tackle",
+   "name": "Tackle",
+   "power": 36,
+   "shape": {
+    "kind": "single"
+   },
+   "hitsAllies": false,
+   "nameRu": "Таран",
+   "elementRu": "Обычный"
+  },
+  "fire": {
+   "element": "fire",
+   "id": "ember",
+   "name": "Ember",
+   "power": 36,
+   "shape": {
+    "kind": "single"
+   },
+   "hitsAllies": false,
+   "nameRu": "Уголёк",
+   "elementRu": "Огонь"
+  },
+  "water": {
+   "element": "water",
+   "id": "water_jet",
+   "name": "Water Jet",
+   "power": 24,
+   "shape": {
+    "kind": "line",
+    "length": 5,
+    "width": 2
+   },
+   "hitsAllies": false,
+   "nameRu": null,
+   "elementRu": "Вода"
+  },
+  "grass": {
+   "element": "grass",
+   "id": "razor_leaf",
+   "name": "Razor Leaf",
+   "power": 36,
+   "shape": {
+    "kind": "single"
+   },
+   "hitsAllies": false,
+   "nameRu": null,
+   "elementRu": "Трава"
+  },
+  "flying": {
+   "element": "flying",
+   "id": "gust",
+   "name": "Gust",
+   "power": 36,
+   "shape": {
+    "kind": "single"
+   },
+   "hitsAllies": false,
+   "nameRu": "Порыв ветра",
+   "elementRu": "Полёт"
+  },
+  "electric": {
+   "element": "electric",
+   "id": "spark",
+   "name": "Spark",
+   "power": 26,
+   "shape": {
+    "kind": "circle",
+    "radius": 2.5
+   },
+   "hitsAllies": false,
+   "nameRu": null,
+   "elementRu": "Электро"
+  },
+  "bug": {
+   "element": "bug",
+   "id": "sting",
+   "name": "Sting",
+   "power": 36,
+   "shape": {
+    "kind": "single"
+   },
+   "hitsAllies": false,
+   "nameRu": null,
+   "elementRu": "Жук"
+  }
+ },
+ "typeToElement": {
+  "normal": "normal",
+  "grass": "grass",
+  "water": "water",
+  "fire": "fire",
+  "rock": "normal",
+  "wind": "flying",
+  "electric": "electric",
+  "bug": "bug",
+  "ice": "water",
+  "dark": "normal",
+  "psychic": "normal",
+  "spirit": "normal",
+  "dragon": "fire"
+ },
+ "nonNeutralPairs": [
+  {
+   "attacker": "dragon",
+   "defender": "fire",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dragon",
+   "defender": "wind",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dragon",
+   "defender": "electric",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "dragon",
+   "defender": "dark",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dragon",
+   "defender": "spirit",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "dragon",
+   "defender": "normal",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "water",
+   "defender": "grass",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "water",
+   "defender": "fire",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "water",
+   "defender": "rock",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "water",
+   "defender": "electric",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "water",
+   "defender": "psychic",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "water",
+   "defender": "normal",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "water",
+   "defender": "ice",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "grass",
+   "defender": "dragon",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "grass",
+   "defender": "water",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "grass",
+   "defender": "fire",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "grass",
+   "defender": "rock",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "grass",
+   "defender": "dark",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "grass",
+   "defender": "spirit",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "grass",
+   "defender": "normal",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "grass",
+   "defender": "bug",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "fire",
+   "defender": "dragon",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "fire",
+   "defender": "water",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "fire",
+   "defender": "grass",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "fire",
+   "defender": "rock",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "fire",
+   "defender": "psychic",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "fire",
+   "defender": "ice",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "rock",
+   "defender": "dragon",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "rock",
+   "defender": "grass",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "rock",
+   "defender": "fire",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "rock",
+   "defender": "electric",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "rock",
+   "defender": "psychic",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "rock",
+   "defender": "ice",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "wind",
+   "defender": "dragon",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "wind",
+   "defender": "grass",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "wind",
+   "defender": "fire",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "wind",
+   "defender": "rock",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "wind",
+   "defender": "electric",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "wind",
+   "defender": "bug",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "electric",
+   "defender": "water",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "electric",
+   "defender": "rock",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "electric",
+   "defender": "wind",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "electric",
+   "defender": "dark",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "electric",
+   "defender": "ice",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "electric",
+   "defender": "bug",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "dark",
+   "defender": "electric",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dark",
+   "defender": "psychic",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dark",
+   "defender": "spirit",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "dark",
+   "defender": "bug",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "psychic",
+   "defender": "dragon",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "psychic",
+   "defender": "wind",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "psychic",
+   "defender": "dark",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "psychic",
+   "defender": "spirit",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "psychic",
+   "defender": "bug",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "spirit",
+   "defender": "grass",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "spirit",
+   "defender": "fire",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "spirit",
+   "defender": "dark",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "spirit",
+   "defender": "psychic",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "spirit",
+   "defender": "normal",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "spirit",
+   "defender": "ice",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "normal",
+   "defender": "dragon",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "normal",
+   "defender": "water",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "normal",
+   "defender": "dark",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "normal",
+   "defender": "spirit",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "ice",
+   "defender": "dragon",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "ice",
+   "defender": "water",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "ice",
+   "defender": "wind",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "ice",
+   "defender": "spirit",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "ice",
+   "defender": "normal",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "ice",
+   "defender": "bug",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "bug",
+   "defender": "water",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "bug",
+   "defender": "grass",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "bug",
+   "defender": "rock",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "bug",
+   "defender": "wind",
+   "multiplier": 0.75
+  },
+  {
+   "attacker": "bug",
+   "defender": "electric",
+   "multiplier": 1.25
+  },
+  {
+   "attacker": "bug",
+   "defender": "ice",
+   "multiplier": 0.75
+  }
+ ],
+ "counts": {
+  "types": 13,
+  "autoattacks": 7,
+  "superEffective": 36,
+  "resisted": 40
+ },
+ "labels": {
+  "dragon": {
+   "en": "Dragon",
+   "ru": "Дракон"
+  },
+  "water": {
+   "en": "Water",
+   "ru": "Вода"
+  },
+  "grass": {
+   "en": "Grass",
+   "ru": "Трава"
+  },
+  "fire": {
+   "en": "Fire",
+   "ru": "Огонь"
+  },
+  "rock": {
+   "en": "Rock",
+   "ru": "Камень"
+  },
+  "wind": {
+   "en": "Wind",
+   "ru": "Ветер"
+  },
+  "electric": {
+   "en": "Electric",
+   "ru": "Электро"
+  },
+  "dark": {
+   "en": "Dark",
+   "ru": "Тьма"
+  },
+  "psychic": {
+   "en": "Psychic",
+   "ru": "Психо"
+  },
+  "spirit": {
+   "en": "Spirit",
+   "ru": "Дух"
+  },
+  "normal": {
+   "en": "Normal",
+   "ru": "Обычный"
+  },
+  "ice": {
+   "en": "Ice",
+   "ru": "Лёд"
+  },
+  "bug": {
+   "en": "Bug",
+   "ru": "Жук"
+  }
+ }
+}

@@ -21,9 +21,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const host = context.request.headers.get('host');
 
-  // Дев-стенд: отдаём всё как есть, без редиректов на прод-поддомены —
-  // здесь проверяем новый контент, которого на проде ещё нет.
-  if (isDevHost(host)) {
+  // Дев-стенд и локальная разработка: отдаём всё как есть, без редиректов на
+  // прод-поддомены — здесь проверяем новый контент, которого на проде ещё нет.
+  // localhost тоже пропускаем: иначе `npm run dev` из README открывает
+  // http://localhost:4321, а любой раздел (/codex, /news, /yakkamon) сразу
+  // улетает на прод-поддомен, и локально раздел посмотреть нельзя.
+  if (isDevHost(host) || isLocalHost(host)) {
     return next();
   }
 

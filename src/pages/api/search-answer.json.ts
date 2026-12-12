@@ -1,16 +1,17 @@
 import type { APIRoute } from 'astro';
 import { getEmbedding, getChatCompletion } from '../../lib/routerai';
 import { searchByEmbedding, type SearchResult } from '../../lib/db';
-import { findEntry, stripMarkdown, REFERENCE_ENTRIES } from '../../lib/search-content';
+import { findEntry, stripMarkdown, REFERENCE_ENTRIES, YAKKAMON_REFERENCE_ENTRIES } from '../../lib/search-content';
 import { errorJsonResponse } from '../../lib/cache';
+import { isRemovedYakkamonResult } from '../../lib/yakkamon-slugs';
 
 export const prerender = false;
 
 const CONTEXT_LIMIT = 4; // сколько топ-результатов передаём модели для ответа
 const MAX_CONTEXT_CHARS_PER_ENTRY = 2500;
 
-const SYSTEM_PROMPT = `Ты — справочный ассистент фан-сайта GoblinCodex по игре Sunflower Land.
-Отвечай ТОЛЬКО на основе переданных ниже отрывков из справочника — не используй никакие другие знания об игре.
+const SYSTEM_PROMPT = `Ты — справочный ассистент фан-сайта GoblinCodex по играм Sunflower Land и Yakkamon.
+Отвечай ТОЛЬКО на основе переданных ниже отрывков из справочника — не используй никакие другие знания об играх.
 Если в отрывках нет ответа на вопрос, честно скажи: "Не нашёл ответа в справочнике." — не выдумывай.
 Отвечай кратко, 1-3 предложения, на русском языке, без markdown-разметки.`;
 
@@ -19,6 +20,14 @@ function buildContext(result: SearchResult): string | null {
     const ref = REFERENCE_ENTRIES.find(r => r.id === result.entryId);
     if (!ref) return null;
     return `### ${ref.title}\n${ref.context}`;
+  }
+
+  // Страницы справочника Yakkamon — не markdown, поэтому у них нет body:
+  // в индекс кладётся summary, а развёрнутый пересказ лежит в context.
+  if (result.collection === 'yakkamon') {
+    const ref = YAKKAMON_REFERENCE_ENTRIES.find(r => r.id === result.entryId);
+    if (ref) return `### ${ref.title}\n${ref.context}`;
+    // Иначе это архивный markdown-гайд — отдаём его как обычную статью.
   }
 
   const entry = findEntry(result.collection, result.entryId);
@@ -62,7 +71,9 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const embedding = await getEmbedding(query);
-    const results = await searchByEmbedding(embedding, CONTEXT_LIMIT);
+    const results = (await searchByEmbedding(embedding, CONTEXT_LIMIT + 1))
+      .filter((result) => !isRemovedYakkamonResult(result))
+      .slice(0, CONTEXT_LIMIT);
 
     const contexts = results.map(buildContext).filter((c): c is string => c !== null);
 

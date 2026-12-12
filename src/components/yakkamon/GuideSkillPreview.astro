@@ -1,0 +1,100 @@
+---
+import { ykData, type YkSkill } from '../../lib/yakkamon';
+import { SkillPositionDetails, type DuelSkillPosition } from './SkillPosition';
+import { TypeChip } from './ui';
+import './yakkamon.css';
+
+const { ids } = Astro.props as { ids: string[] };
+const { skillOverrides } = ykData<{
+  skillOverrides: Record<string, Pick<YkSkill, 'description' | 'descriptionRu' | 'power'>>;
+}>('skill-pools.json');
+const skills = ykData<YkSkill[]>('skills.json')
+  .filter(({ id }) => ids.includes(id))
+  .map((skill) => ({ ...skill, ...skillOverrides[skill.id] }));
+const { bySkill } = ykData<{ bySkill: Record<string, DuelSkillPosition> }>('world/duel-skill-positions.json');
+const { types } = ykData<{ types: Record<string, { en: string; ru: string | null }> }>('i18n/ru.json');
+---
+
+<yk-guide-skill-preview>
+  <dialog aria-labelledby="yk-guide-skill-title">
+    <button type="button" class="yk-modal-close" aria-label="Закрыть" autofocus>×</button>
+    <div data-skill-content></div>
+  </dialog>
+  {skills.map((skill) => (
+    <template data-skill={skill.id}>
+      <h2 id="yk-guide-skill-title">{skill.nameRu ?? skill.name}</h2>
+      <div class="yk-guide-skill-meta">
+        <TypeChip type={skill.type} label={types[skill.type]?.ru ?? types[skill.type]?.en ?? skill.type} />
+        <span>{skill.usage === 'battle' ? 'Боевой навык' : 'Рабочий навык'}</span>
+      </div>
+      <p>{skill.descriptionRu ?? skill.description}</p>
+      {skill.power && /^\d+(?:\.\d+)?(?:\s*×\s*\d+)?$/.test(skill.power) && (
+        <p><strong>Базовая сила</strong> {skill.power}</p>
+      )}
+      {bySkill[skill.id] && <SkillPositionDetails position={bySkill[skill.id]} lang="ru" />}
+      <a href={`/yakkamon/navyki?skill=${skill.id}`}>Открыть в каталоге навыков</a>
+    </template>
+  ))}
+</yk-guide-skill-preview>
+
+<script>
+  class GuideSkillPreview extends HTMLElement {
+    connectedCallback() {
+      const dialog = this.querySelector('dialog');
+      const content = this.querySelector('[data-skill-content]');
+      const article = this.previousElementSibling;
+      if (!dialog || !content || !article?.matches('.gc-guide-article')) return;
+
+      const templates = new Map(
+        [...this.querySelectorAll<HTMLTemplateElement>('template[data-skill]')].map((template) => [template.dataset.skill, template]),
+      );
+      for (const link of article.querySelectorAll<HTMLAnchorElement>('a[href^="/yakkamon/navyki?skill="]')) {
+        const id = new URL(link.href).searchParams.get('skill') ?? '';
+        const template = templates.get(id);
+        if (!template) continue;
+
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.addEventListener('click', (event) => {
+          if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          content.replaceChildren(template.content.cloneNode(true));
+          dialog.showModal();
+        });
+      }
+
+      dialog.querySelector('button')?.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          const bounds = dialog.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right
+            || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+        }
+      });
+    }
+  }
+
+  customElements.define('yk-guide-skill-preview', GuideSkillPreview);
+</script>
+
+<style>
+  dialog {
+    position: fixed;
+    inset: 0;
+    width: min(360px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    margin: auto;
+    padding: 14px 16px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-hover);
+    color: var(--text);
+  }
+  dialog::backdrop { background: transparent; }
+  h2 { margin: 0 28px 6px 0; font-size: 17px; line-height: 1.3; }
+  .yk-guide-skill-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--text-sec); font-size: 13px; }
+  p { margin: 8px 0; font-size: 14px; line-height: 1.45; }
+  a { display: inline-block; margin-top: 3px; color: var(--yk-accent); text-decoration: underline; font-size: 13px; }
+</style>

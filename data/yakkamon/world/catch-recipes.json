@@ -1,0 +1,355 @@
+{
+  "source": "main-DAnIbHRf.js",
+  "openingFeed": {
+    "resource": "wood",
+    "amount": 5
+  },
+  "recipes": {
+    "spudling": {
+      "feed": {
+        "resource": "wood",
+        "amount": 1
+      },
+      "repeatFeed": {
+        "resource": "wood",
+        "amount": 20
+      }
+    },
+    "blazhos": {
+      "feed": {
+        "resource": "berry",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "stone",
+        "amount": 5
+      }
+    },
+    "aratapata": {
+      "feed": {
+        "resource": "berry",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "rockfruit",
+        "amount": 20
+      }
+    },
+    "waddla": {
+      "feed": {
+        "resource": "berry",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "berry",
+        "amount": 20
+      }
+    },
+    "woolix": {
+      "feed": {
+        "resource": "chargrass",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "lumber",
+        "amount": 3
+      },
+      "calm": {
+        "resource": "firefruit",
+        "amount": 20
+      }
+    },
+    "aratabota": {
+      "feed": {
+        "resource": "wood",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "lumber",
+        "amount": 3
+      },
+      "calm": {
+        "resource": "grass",
+        "amount": 20
+      }
+    },
+    "burrivul": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "lumber",
+        "amount": 5
+      }
+    },
+    "pandore": {
+      "feed": {
+        "resource": "clayBrick",
+        "amount": 1
+      },
+      "calm": {
+        "resource": "ore",
+        "amount": 2
+      }
+    },
+    "placeholder24": {
+      "feed": {
+        "resource": "clayBrick",
+        "amount": 1
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 20
+      }
+    },
+    "placeholder25": {
+      "feed": {
+        "resource": "berry",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "chargrass",
+        "amount": 20
+      }
+    },
+    "arok": {
+      "feed": {
+        "resource": "berry",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "stone",
+        "amount": 5
+      }
+    },
+    "placeholder43": {
+      "feed": {
+        "resource": "berry",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "ore",
+        "amount": 1
+      }
+    },
+    "squimol": {
+      "feed": {
+        "resource": "lumber",
+        "amount": 2
+      },
+      "repeatFeed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 40
+      }
+    },
+    "spidillo": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "berry",
+        "amount": 50
+      }
+    },
+    "placeholder13": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 30
+      }
+    },
+    "placeholder36": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 30
+      }
+    },
+    "orodoron": {
+      "feed": {
+        "resource": "lumber",
+        "amount": 3
+      },
+      "calm": {
+        "resource": "chargrass",
+        "amount": 20
+      }
+    },
+    "bruin": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 30
+      }
+    },
+    "placeholder33": {
+      "feed": {
+        "resource": "ore",
+        "amount": 2
+      },
+      "calm": {
+        "resource": "rockfruit",
+        "amount": 30
+      }
+    },
+    "chubbo": {
+      "feed": {
+        "resource": "berry",
+        "amount": 25
+      },
+      "repeatFeed": {
+        "resource": "berry",
+        "amount": 50
+      },
+      "calm": {
+        "resource": "clayBrick",
+        "amount": 1
+      }
+    },
+    "bandore": {
+      "feed": {
+        "resource": "chargrass",
+        "amount": 10
+      },
+      "repeatFeed": {
+        "resource": "lumber",
+        "amount": 3
+      },
+      "calm": {
+        "resource": "clayBrick",
+        "amount": 1
+      }
+    },
+    "slolie": {
+      "feed": {
+        "resource": "berry",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "grass",
+        "amount": 20
+      }
+    },
+    "abab": {
+      "feed": {
+        "resource": "wood",
+        "amount": 5
+      },
+      "repeatFeed": {
+        "resource": "wood",
+        "amount": 20
+      }
+    },
+    "pebbail": {
+      "feed": {
+        "resource": "berry",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "stone",
+        "amount": 5
+      }
+    },
+    "buiqs": {
+      "feed": {
+        "resource": "psycrop",
+        "amount": 5
+      },
+      "repeatFeed": {
+        "resource": "psycrop",
+        "amount": 20
+      },
+      "calm": {
+        "resource": "clayBrick",
+        "amount": 1
+      }
+    },
+    "placeholder32": {
+      "feed": {
+        "resource": "crystalcrop",
+        "amount": 5
+      },
+      "calm": {
+        "resource": "psycrop",
+        "amount": 5
+      }
+    },
+    "placeholder49": {
+      "feed": {
+        "resource": "crystalcrop",
+        "amount": 5
+      },
+      "calm": {
+        "resource": "psycrop",
+        "amount": 5
+      }
+    },
+    "soggog": {
+      "feed": {
+        "resource": "psycrop",
+        "amount": 5
+      },
+      "repeatFeed": {
+        "resource": "psycrop",
+        "amount": 20
+      },
+      "calm": {
+        "resource": "clayBrick",
+        "amount": 1
+      }
+    },
+    "placeholder7": {
+      "feed": {
+        "resource": "chargrass",
+        "amount": 30
+      },
+      "repeatFeed": {
+        "resource": "crystalcrop",
+        "amount": 5
+      },
+      "calm": {
+        "resource": "clayBrick",
+        "amount": 1
+      }
+    },
+    "placeholder48": {
+      "feed": {
+        "resource": "crystalcrop",
+        "amount": 5
+      },
+      "calm": {
+        "resource": "psycrop",
+        "amount": 5
+      }
+    },
+    "woogett": {
+      "feed": {
+        "resource": "wood",
+        "amount": 25
+      },
+      "repeatFeed": {
+        "resource": "berry",
+        "amount": 50
+      },
+      "calm": {
+        "resource": "psycrop",
+        "amount": 5
+      }
+    }
+  }
+}

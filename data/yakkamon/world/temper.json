@@ -1,0 +1,141 @@
+{
+ "note": "Приручение дикого Яккамона: чем больше звёзд, тем ниже базовый шанс поимки. Нрав (temper) влияет на побег и крит; кормление сдвигает шансы.",
+ "byStar": {
+  "1": {
+   "catch": 0.1,
+   "fleeShare": 0.3,
+   "tempers": {
+    "calm": 1,
+    "greedy": 0,
+    "timid": 0
+   }
+  },
+  "2": {
+   "catch": 0.06,
+   "fleeShare": 1,
+   "tempers": {
+    "calm": 45,
+    "greedy": 35,
+    "timid": 20
+   }
+  },
+  "3": {
+   "catch": 0.04,
+   "fleeShare": 1,
+   "tempers": {
+    "calm": 30,
+    "greedy": 35,
+    "timid": 35
+   }
+  }
+ },
+ "temperEffects": {
+  "calm": {
+   "flee": 0.7,
+   "crit": 1
+  },
+  "greedy": {
+   "flee": 1,
+   "crit": 2
+  },
+  "timid": {
+   "flee": 1.5,
+   "crit": 1
+  }
+ },
+ "charmedMultiplier": {
+  "none": 1,
+  "charmed": 0.75
+ },
+ "fleeBudget": {
+  "budget": 90,
+  "steps": 3,
+  "perStep": 30
+ },
+ "feedPreferences": {
+  "woolix": {
+   "resource": "firefruit",
+   "amount": 20
+  },
+  "aratabota": {
+   "resource": "grass",
+   "amount": 20
+  },
+  "burrivul": {
+   "resource": "lumber",
+   "amount": 5
+  },
+  "pandore": {
+   "resource": "ore",
+   "amount": 2
+  },
+  "placeholder24": {
+   "resource": "rockfruit",
+   "amount": 20
+  },
+  "squimol": {
+   "resource": "rockfruit",
+   "amount": 40
+  },
+  "orodoron": {
+   "resource": "chargrass",
+   "amount": 20
+  },
+  "spidillo": {
+   "resource": "berry",
+   "amount": 50
+  },
+  "placeholder13": {
+   "resource": "rockfruit",
+   "amount": 30
+  },
+  "bruin": {
+   "resource": "rockfruit",
+   "amount": 30
+  },
+  "placeholder36": {
+   "resource": "rockfruit",
+   "amount": 30
+  },
+  "placeholder33": {
+   "resource": "rockfruit",
+   "amount": 30
+  },
+  "chubbo": {
+   "resource": "clayBrick",
+   "amount": 1
+  },
+  "bandore": {
+   "resource": "clayBrick",
+   "amount": 1
+  },
+  "buiqs": {
+   "resource": "clayBrick",
+   "amount": 1
+  },
+  "soggog": {
+   "resource": "clayBrick",
+   "amount": 1
+  },
+  "placeholder7": {
+   "resource": "clayBrick",
+   "amount": 1
+  },
+  "woogett": {
+   "resource": "psycrop",
+   "amount": 5
+  },
+  "placeholder32": {
+   "resource": "psycrop",
+   "amount": 5
+  },
+  "placeholder49": {
+   "resource": "psycrop",
+   "amount": 5
+  },
+  "placeholder48": {
+   "resource": "psycrop",
+   "amount": 5
+  }
+ }
+}

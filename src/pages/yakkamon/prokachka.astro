@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import LevelingCalculator, { type LevelingCalculatorProps } from '../../components/yakkamon/LevelingCalculator.tsx';
+import { YkIcon } from '../../components/yakkamon/icons';
+import { ykData, type YkSpecies } from '../../lib/yakkamon';
+import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/leveling.css';
+
+const { sprites } = ykData<{ sprites: { id: string; ok: boolean }[] }>('world/sprites.json');
+const withArt = new Set(sprites.filter(({ ok }) => ok).map(({ id }) => id));
+const species = ykData<YkSpecies[]>('species.json')
+  .filter(({ id }) => withArt.has(id))
+  .sort((a, b) => a.dex - b.dex)
+  .map(({ id, name, dexId, type, rarity }) => ({ id, name, dexId, type, rarity }));
+const speciesParam = Astro.url.searchParams.get('species');
+const initialSpecies = species.find(({ id }) => id === speciesParam)?.id;
+const encounters = ykData<LevelingCalculatorProps['encounters']>('world/encounters.json');
+const { types: typeLabels, rarities: rarityLabels } = ykData<{
+  types: LevelingCalculatorProps['typeLabels'];
+  rarities: LevelingCalculatorProps['rarityLabels'];
+}>('i18n/ru.json');
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Прокачка Яккамонов и амулеты — Yakkamon | GoblinCodex"
+  description="Как повышать уровень бойца и фермера, где ловить Яккамонов ради амулетов и сколько амулетов нужно на прокачку."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Прокачка Яккамонов"
+      lede="Выбери Яккамона и уровни, чтобы узнать, сколько амулетов нужно и где их добыть."
+      current="prokachka"
+    />
+
+    <div class="yk-leveling-guide">
+      <section>
+        <h2><YkIcon name="progress" size={18} /> Как повысить уровень</h2>
+        <p>Открой карточку Яккамона в отряде, перейди на вкладку «Уровни», выбери новый уровень и потрать амулеты. Можно повысить сразу несколько уровней.</p>
+        <p><strong>Боец</strong> прокачивается до {ykRoleUpgradeCap.fighter}-го уровня. На 10-м и 20-м уровнях получает по +10% к боевым характеристикам.</p>
+        <p><strong>Фермер</strong> прокачивается до {ykRoleUpgradeCap.farmer}-го уровня. Растёт выносливость, а с 5-го уровня добавляется +10% к скорости работы и одно временное деление выносливости после отдыха.</p>
+        <a href="/yakkamon/kak-vybrat-yakkamona">Как выбрать Яккамона для прокачки</a>
+      </section>
+      <section>
+        <h2><YkIcon name="charm" size={18} /> Где брать амулеты</h2>
+        <p>За поимку в сафари или приручение гостя на ферме начисляется один амулет стихии и редкости пойманного Яккамона. Амулеты дают обычные, необычные и экзотические виды.</p>
+        <p>Если отпустить прокачанного Яккамона, вернётся четверть амулетов, потраченных на его уровни, с округлением вниз отдельно для каждого вида амулета.</p>
+        <p>С 8 декабря 2026 года отпускание само по себе больше не даёт амулет.</p>
+        <a href="/yakkamon/ohota#safari">Зоны охоты и условия поимки</a>
+      </section>
+    </div>
+
+    <section class="yk-leveling-calculator" id="charm-calculator" aria-labelledby="charm-calculator-title">
+      <h2 id="charm-calculator-title">Сколько амулетов нужно</h2>
+      <LevelingCalculator client:load {species} {initialSpecies} {encounters} {typeLabels} {rarityLabels} />
+    </section>
+  </div>
+</BaseLayout>

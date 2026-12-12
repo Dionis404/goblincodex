@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import FarmTables, { type WorkshopRecipe } from '../../components/yakkamon/FarmTables.tsx';
+import { cropSpeedSkillIds } from '../../components/yakkamon/CropCards';
+import { gatherSkillIds, regenerationSkillIds } from '../../components/yakkamon/GatherCards';
+import { excavationSkillIds } from '../../components/yakkamon/ClayExcavation';
+import type { FarmWorkSkill } from '../../components/yakkamon/farm-work';
+import { ykData } from '../../lib/yakkamon';
+
+const resources = ykData<any>('world/resources.json');
+const progression = ykData<any>('world/progression.json');
+const catalogue = ykData<any>('i18n/ru.json');
+const { recipes } = ykData<{ recipes: Record<string, Omit<WorkshopRecipe, 'resource' | 'amount'> & {
+  building: string;
+  output: { kind: string; resource: string | null; amount: number };
+}> }>('world/crafting.json');
+const workshopRecipes: WorkshopRecipe[] = Object.values(recipes).flatMap(({ building, output, inputs, coins }) =>
+  building === 'farmhouseWorkshop' && output.kind === 'resource' && output.resource
+    ? [{ resource: output.resource, amount: output.amount, inputs, coins }]
+    : []);
+
+const skills = ykData<FarmWorkSkill[]>('skills.json');
+const skillsById = Object.fromEntries(skills.map((skill) => [skill.id, skill]));
+const selectedSkills = (ids: string[]) => ids.map((id) => skillsById[id]).filter(Boolean);
+const cropSpeedSkills = selectedSkills(cropSpeedSkillIds);
+const gatherSkills = selectedSkills(gatherSkillIds);
+const regenerationSkills = selectedSkills(regenerationSkillIds);
+const excavationSkills = selectedSkills(excavationSkillIds);
+
+const cropMutations: Record<string, Record<string, string>> = progression.cropMutations ?? {};
+
+const cropCount = Object.keys(resources.crops).length;
+const nodeCount = Object.keys(resources.resourceNodes).length;
+
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Ферма: культуры и добыча ресурсов — Yakkamon | GoblinCodex"
+  description="Культуры и мутации, добыча ресурсов, раскопка глины и рецепты мастерской."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Ферма"
+      lede={`${cropCount} культур, ${nodeCount} ресурсных нод и рецепты мастерской. На карточках можно сравнить время работы с разными навыками.`}
+      current="ferma"
+    />
+
+    <FarmTables
+      client:visible
+      resources={resources}
+      cropMutations={cropMutations}
+      {cropSpeedSkills}
+      {gatherSkills}
+      {regenerationSkills}
+      {excavationSkills}
+      {workshopRecipes}
+      workMilestones={progression.workMilestones}
+      typeLabels={catalogue.types}
+    />
+
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+</style>

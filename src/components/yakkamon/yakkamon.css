@@ -1,0 +1,882 @@
+/* Yakkamon справочник — shared styles for all islands in the section.
+   Custom CSS to match the rest of the site (no Tailwind in this repo). The
+   accent is scoped here rather than globally: other sections define their own. */
+
+.yk-section {
+  --yk-accent: #2F7C8C;
+  --yk-accent-pale: rgba(47, 124, 140, 0.12);
+  --yk-accent-line: rgba(47, 124, 140, 0.32);
+}
+[data-theme='dark'] .yk-section {
+  --yk-accent: #5FA9BA;
+  --yk-accent-pale: rgba(95, 169, 186, 0.16);
+  --yk-accent-line: rgba(95, 169, 186, 0.36);
+}
+
+/* ── section nav ─────────────────────────────────────────────── */
+.yk-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+.yk-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.yk-nav-link:hover { border-color: var(--yk-accent); color: var(--yk-accent); background: var(--yk-accent-pale); }
+.yk-nav-link[aria-current='page'] { background: var(--yk-accent); border-color: var(--yk-accent); color: #fff; }
+.yk-nav-link .yk-icon { flex: none; }
+
+/* ── toolbar ─────────────────────────────────────────────────── */
+.yk-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.yk-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-sec);
+}
+.yk-search:focus-within { border-color: var(--yk-accent); box-shadow: 0 0 0 3px var(--yk-accent-pale); }
+.yk-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.yk-select {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.yk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-sec);
+  cursor: pointer;
+  user-select: none;
+}
+.yk-clear {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-sec);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.yk-clear:hover { border-color: var(--yk-accent); color: var(--yk-accent); }
+
+/* ── language switch ─────────────────────────────────────────── */
+.yk-lang { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.yk-lang-btn {
+  padding: 7px 11px;
+  border: 0;
+  background: var(--card-bg);
+  color: var(--text-sec);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+.yk-lang-btn + .yk-lang-btn { border-left: 1px solid var(--border); }
+.yk-lang-btn.is-on { background: var(--yk-accent); color: #fff; }
+
+/* ── type filter ─────────────────────────────────────────────── */
+.yk-typerow { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.yk-type-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.yk-type-btn:hover { border-color: var(--chip); color: var(--chip); }
+.yk-type-btn.is-on { background: var(--chip); border-color: var(--chip); color: #fff; }
+/* Тип без навыков: чип остаётся на месте, но приглушён и помечен нулём. */
+.yk-type-btn.is-empty { opacity: 0.55; }
+.yk-type-btn.is-empty:not(.is-on) { border-style: dashed; }
+.yk-type-none {
+  margin-left: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.yk-count { font-size: 12px; color: var(--text-sec); margin-bottom: 12px; }
+
+/* ── chips ───────────────────────────────────────────────────── */
+.yk-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--chip) 45%, transparent);
+  background: color-mix(in srgb, var(--chip) 15%, transparent);
+  color: color-mix(in srgb, var(--chip) 82%, var(--text));
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yk-type-chip--sm { font-size: 10px; padding: 1px 7px; }
+.yk-type-icon { display: inline-flex; flex: none; object-fit: contain; }
+.yk-type-label { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+
+.yk-rarity {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--yk-accent-pale);
+  color: var(--yk-accent);
+}
+.yk-rarity--legendary { background: rgba(216, 169, 44, 0.18); color: #a97f14; }
+[data-theme='dark'] .yk-rarity--legendary { color: #e3bc55; }
+.yk-rarity--rare { background: rgba(122, 92, 196, 0.16); color: #6b4fb0; }
+[data-theme='dark'] .yk-rarity--rare { color: #b49ae8; }
+.yk-supply { font-size: 11px; color: var(--text-sec); }
+
+/* ── sprites ─────────────────────────────────────────────────── */
+.yk-sprite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 10px;
+  background: var(--yk-accent-pale);
+}
+.yk-sprite img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The art is 44x30 pixel art; keep it hard-edged when scaled. */
+  image-rendering: pixelated;
+}
+.yk-sprite--none { color: var(--text-sec); border: 1px dashed var(--border); background: transparent; }
+
+/* ── rewards ─────────────────────────────────────────────────── */
+.yk-h4 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-sec);
+}
+.yk-code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--yk-accent-pale);
+  font-size: 11px;
+}
+.yk-rewards { margin-bottom: 48px; }
+
+/* ── contracts ───────────────────────────────────────────────── */
+.yk-asks { display: flex; flex-wrap: wrap; gap: 4px; }
+.yk-ask {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--yk-accent-pale);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yk-ask--food { background: rgba(127, 166, 80, 0.16); }
+.yk-ask--charm { background: transparent; padding: 0; }
+.yk-reward { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yk-muted { color: var(--text-sec); }
+
+/* ── shared tables ───────────────────────────────────────────── */
+.yk-h3 {
+  margin: 28px 0 10px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+.yk-muted-p { margin: 0 0 10px; font-size: 13px; color: var(--text-sec); line-height: 1.5; }
+.yk-formula {
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border-left: 3px solid var(--yk-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--yk-accent-pale);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.yk-formula code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--card-bg);
+  font-size: 12px;
+}
+
+.yk-tablewrap { overflow-x: auto; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 12px; }
+.yk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.yk-table th, .yk-table td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--border); }
+.yk-table th {
+  position: sticky;
+  top: 0;
+  background: var(--card-bg);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-sec);
+  white-space: nowrap;
+}
+.yk-table tbody tr:last-child td { border-bottom: 0; }
+.yk-table tbody tr:hover { background: var(--yk-accent-pale); }
+.yk-table tr.is-target { background: var(--yk-accent-pale); }
+.yk-table td b { font-weight: 700; }
+
+.yk-range { flex: 1; min-width: 120px; accent-color: var(--yk-accent); }
+.yk-range-val { min-width: 26px; font-variant-numeric: tabular-nums; }
+.yk-num {
+  width: 76px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.yk-target {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  font-size: 13px;
+}
+.yk-target label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-sec); }
+.yk-target-out { font-size: 14px; }
+.yk-target-out b { color: var(--yk-accent); font-size: 17px; font-variant-numeric: tabular-nums; }
+
+.yk-prog { margin-bottom: 48px; }
+.yk-res-pill {
+  display: inline-block;
+  margin: 0 4px 2px 0;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--yk-accent-pale);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── species grid ────────────────────────────────────────────── */
+.yk-grid {
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.yk-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.yk-card:hover { border-color: var(--yk-accent); box-shadow: 0 2px 0 var(--yk-accent-pale); }
+.yk-card:active { transform: translateY(1px); }
+.yk-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.yk-card-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.yk-card-dex { font-size: 11px; color: var(--text-sec); font-variant-numeric: tabular-nums; }
+.yk-empty { padding: 32px; text-align: center; color: var(--text-sec); font-size: 14px; }
+
+/* ── modal ───────────────────────────────────────────────────── */
+.yk-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 14, 16, 0.62);
+}
+.yk-modal-card {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--text);
+}
+.yk-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-sec);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.yk-modal-close:hover { border-color: var(--yk-accent); color: var(--yk-accent); }
+.yk-modal-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.yk-modal-title { margin: 0 0 6px; font-family: var(--font-head); font-size: 22px; font-weight: 700; }
+.yk-modal-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.yk-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.yk-stats > div {
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+  background: var(--yk-accent-pale);
+}
+.yk-stats dt { font-size: 10px; letter-spacing: 0.05em; color: var(--text-sec); font-weight: 700; }
+.yk-stats dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.yk-modal-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.yk-modal-cols h4, .yk-learn h4, .yk-unlocks h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-sec);
+}
+.yk-modal-cols p { margin: 0; font-size: 13px; }
+.yk-inline { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.yk-inline li {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--yk-accent-pale);
+  font-size: 12px;
+  font-weight: 600;
+}
+.yk-muted { color: var(--text-sec); font-weight: 400; }
+
+.yk-learn { margin-top: 18px; }
+.yk-learn ul, .yk-unlocks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.yk-learn li {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--yk-accent);
+  border-radius: 8px;
+}
+.yk-learn li.is-work { border-left-color: #7fa650; }
+.yk-learn-name { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.yk-start {
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--yk-accent);
+  color: #fff;
+}
+.yk-learn-desc { display: block; margin-top: 3px; font-size: 12px; color: var(--text-sec); line-height: 1.45; }
+
+.yk-unlocks { margin-top: 18px; }
+.yk-unlocks li { display: flex; gap: 10px; font-size: 12px; }
+.yk-unlocks b { flex: none; min-width: 52px; }
+
+@media (max-width: 640px) {
+  .yk-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .yk-stats { grid-template-columns: repeat(2, 1fr); }
+  .yk-modal-card { padding: 16px; }
+}
+
+/* ── навыки: каталог ─────────────────────────────────────────── */
+.yk-toolbar--tight { margin-top: -2px; }
+
+/* Сегментированные переключатели «все / боевые / рабочие» и пулы. */
+.yk-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card-bg);
+}
+.yk-seg-btn {
+  padding: 8px 13px;
+  border: 0;
+  background: transparent;
+  color: var(--text-sec);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.yk-seg-btn + .yk-seg-btn { border-left: 1px solid var(--border); }
+.yk-seg-btn:hover { background: var(--yk-accent-pale); color: var(--yk-accent); }
+.yk-seg-btn.is-on { background: var(--yk-accent); color: #fff; }
+
+.yk-skills { margin-bottom: 48px; }
+
+.yk-skgrid {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 9px;
+}
+.yk-skcard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.yk-skcard:hover { border-color: var(--yk-accent); }
+.yk-skcard:active { transform: translateY(1px); }
+.yk-skcard-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.yk-skcard-name { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+.yk-skcard-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.yk-skcard-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.yk-power { font-size: 11px; font-weight: 700; color: var(--yk-accent); font-variant-numeric: tabular-nums; }
+
+.yk-use {
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--yk-accent-pale);
+  color: var(--yk-accent);
+}
+.yk-use--work { background: rgba(127, 166, 80, 0.18); color: #5f7f38; }
+[data-theme='dark'] .yk-use--work { color: #a8cd78; }
+
+.yk-tag {
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-sec);
+  white-space: nowrap;
+}
+.yk-tag--ability { border-color: var(--yk-accent-line, var(--yk-accent)); color: var(--yk-accent); background: var(--yk-accent-pale); }
+.yk-tag--pending { border-style: dashed; }
+.yk-tag--start { border-color: transparent; background: var(--yk-accent); color: #fff; }
+
+.yk-more { display: flex; justify-content: center; margin: 4px 0 34px; }
+.yk-more-btn {
+  padding: 9px 20px;
+  border: 1px solid var(--yk-accent-line, var(--yk-accent));
+  border-radius: 10px;
+  background: var(--yk-accent-pale);
+  color: var(--yk-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yk-more-btn:hover { background: var(--yk-accent); color: #fff; }
+
+/* Карточка навыка в модалке. */
+.yk-modal-head--plain { align-items: flex-start; }
+.yk-sk-desc { margin: 0 0 16px; font-size: 13.5px; line-height: 1.55; }
+.yk-pool { font-size: 11px; color: var(--text-sec); font-family: var(--font-head); }
+.yk-pending-note {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--amber, #d9a15b);
+  border-radius: 0 8px 8px 0;
+  background: var(--amber-pale, rgba(217, 161, 91, 0.14));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.yk-sum { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.yk-sum li {
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--yk-accent-pale);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.yk-learn--work h4 { color: #5f7f38; }
+[data-theme='dark'] .yk-learn--work h4 { color: #a8cd78; }
+
+.yk-splist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 7px;
+}
+.yk-splist li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.yk-splist-body { display: flex; flex-direction: column; min-width: 0; }
+.yk-splist-name { font-size: 13px; font-weight: 700; }
+.yk-splist-tags { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+
+/* ── стихии: матрица эффективности ───────────────────────────── */
+.yk-types { margin-bottom: 20px; }
+.yk-legend { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; color: var(--text-sec); }
+.yk-legend-cap { margin-right: 8px; }
+
+.yk-eff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.yk-eff--up { background: rgba(90, 168, 79, 0.18); color: #3f7f37; }
+.yk-eff--down { background: rgba(201, 75, 61, 0.16); color: #a8382c; }
+.yk-eff--flat { background: var(--yk-accent-pale); color: var(--text-sec); }
+[data-theme='dark'] .yk-eff--up { color: #8ed07f; }
+[data-theme='dark'] .yk-eff--down { color: #e88a7c; }
+
+.yk-ty-status {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--yk-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--yk-accent-pale);
+  font-size: 12.5px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+.yk-chartwrap { padding-bottom: 2px; }
+.yk-typetable { font-size: 12px; border-collapse: separate; border-spacing: 0; }
+.yk-typetable th, .yk-typetable td { padding: 0; border-bottom: 1px solid var(--border); text-align: center; }
+.yk-typetable thead th { border-bottom: 1px solid var(--border); }
+.yk-corner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  padding: 8px 10px !important;
+  background: var(--card-bg);
+  text-align: left !important;
+}
+.yk-corner-in { font-size: 10px; letter-spacing: 0.04em; color: var(--text-sec); text-transform: uppercase; white-space: nowrap; }
+
+/* Поворот подписей столбцов — без него 13 столбцов не влезают на телефон. */
+.yk-colhead { height: 104px; vertical-align: bottom; background: var(--card-bg); }
+.yk-colhead .yk-headbtn {
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+  height: 100px;
+  justify-content: flex-start;
+  padding: 8px 5px;
+}
+.yk-rowhead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card-bg);
+  text-align: left !important;
+  border-right: 1px solid var(--border);
+  min-width: 116px;
+}
+.yk-rowhead--static { position: static; }
+.yk-headbtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.yk-headbtn:hover { color: var(--yk-accent); }
+.yk-headdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.yk-colhead .yk-headdot { margin-bottom: 4px; }
+.yk-headtxt { white-space: nowrap; }
+.yk-colhead.is-on, .yk-rowhead.is-on { background: var(--yk-accent-pale); }
+.yk-typetable tr.is-row-head .yk-rowhead { box-shadow: inset 3px 0 0 var(--yk-accent); }
+
+.yk-cell {
+  width: 46px;
+  height: 34px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sec);
+  transition: background 0.12s, color 0.12s;
+}
+.yk-cell.is-same { background: var(--yk-accent-pale); }
+.yk-cell.is-row, .yk-cell.is-col { background: color-mix(in srgb, var(--yk-accent) 10%, transparent); }
+.yk-cell.is-cross { background: var(--yk-accent-pale); box-shadow: inset 0 0 0 2px var(--yk-accent-line, var(--yk-accent)); }
+.yk-cell.is-row-soft, .yk-cell.is-col-soft { background: color-mix(in srgb, var(--yk-accent) 6%, transparent); }
+.yk-cell.is-hover { box-shadow: inset 0 0 0 2px var(--yk-accent); }
+.yk-cell.yk-eff--up { color: #3f7f37; }
+.yk-cell.yk-eff--down { color: #a8382c; }
+[data-theme='dark'] .yk-cell.yk-eff--up { color: #8ed07f; }
+[data-theme='dark'] .yk-cell.yk-eff--down { color: #e88a7c; }
+
+.yk-sumtable td { vertical-align: middle; }
+.yk-chiplist { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.yk-aacell { min-width: 190px; }
+
+/* ── охота: зоны, спавны, приманки ───────────────────────────── */
+.yk-hunt { margin-bottom: 48px; }
+
+/* Переключатель зон: те же таблетки, что у фильтра типов. */
+.yk-zones { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+.yk-zone-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.yk-zone-btn:hover { border-color: var(--yk-accent); color: var(--yk-accent); }
+.yk-zone-btn.is-on { background: var(--yk-accent); border-color: var(--yk-accent); color: #fff; }
+.yk-zone-btn small { font-size: 10px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.yk-zone-btn.is-on small { opacity: 0.85; }
+
+/* Кликабельная строка вида — открывает карточку внизу таблицы. */
+.yk-row-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.yk-row-link:hover .yk-row-name { color: var(--yk-accent); text-decoration: underline; }
+.yk-row-link[aria-expanded='true'] { background: var(--yk-accent-pale); }
+.yk-row-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.yk-row-sub { display: block; font-size: 10.5px; font-weight: 400; color: var(--text-sec); font-variant-numeric: tabular-nums; }
+
+/* Сортируемый заголовок: кнопка внутри <th>, чтобы работало без JS-магии. */
+.yk-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.yk-sort:hover { color: var(--yk-accent); }
+.yk-sort.is-on { color: var(--yk-accent); }
+.yk-sort-mark { font-size: 9px; line-height: 1; }
+
+.yk-weight {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.yk-weight-bar {
+  display: block;
+  width: 46px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--yk-accent-pale);
+  overflow: hidden;
+  flex: none;
+}
+.yk-weight-bar i { display: block; height: 100%; border-radius: 99px; background: var(--yk-accent); }
+
+/* Карточка вида, открытая из таблицы спавнов. */
+.yk-beast {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+  padding: 14px;
+  border: 1px solid var(--yk-accent-line, var(--border));
+  border-radius: 12px;
+  background: var(--card-bg);
+}
+.yk-beast-head { display: flex; align-items: center; gap: 13px; min-width: 210px; }
+.yk-beast-title { margin: 0 0 5px; font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+.yk-beast-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.yk-beast-cols { display: flex; gap: 26px; flex-wrap: wrap; flex: 1 1 260px; }
+.yk-beast-cols h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-sec);
+}
+.yk-beast-where { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.yk-beast-where li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.yk-beast-where b { font-weight: 700; }
+.yk-dig { font-size: 11.5px; color: var(--text-sec); font-variant-numeric: tabular-nums; }
+
+/* Приманки: «любимая» подсвечивается, звёзды — как ранг качества. */
+.yk-bait-name { display: flex; align-items: center; gap: 6px; }
+.yk-stars { display: inline-flex; gap: 1px; color: #d8a92c; flex: none; }
+.yk-loved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgba(216, 169, 44, 0.18);
+  color: #a97f14;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme='dark'] .yk-loved { color: #e3bc55; }
+.yk-table tr.is-loved { background: rgba(216, 169, 44, 0.1); }
+.yk-catch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.yk-catch-bar {
+  display: block;
+  width: 54px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--yk-accent-pale);
+  overflow: hidden;
+  flex: none;
+}
+.yk-catch-bar i { display: block; height: 100%; border-radius: 99px; background: var(--yk-accent); }
+.yk-table td .yk-deriv { display: block; font-size: 10.5px; font-weight: 400; color: var(--text-sec); }
+
+/* ── ферма: культуры, крафт, ноды, корм ──────────────────────── */
+.yk-farm { margin-bottom: 48px; }
+.yk-field { display: flex; flex-direction: column; gap: 5px; }
+.yk-field > span { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-sec); }
+.yk-field .yk-select, .yk-field .yk-num { width: 100%; }
+@media (max-width: 760px) {
+  .yk-beast-cols { gap: 16px; }
+}
+
+/* ── доступность ─────────────────────────────────────────────── */
+.yk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .yk-skgrid { grid-template-columns: 1fr; }
+  .yk-cell { width: 40px; height: 30px; }
+  .yk-rowhead { min-width: 92px; }
+  .yk-seg { width: 100%; }
+  .yk-seg-btn { flex: 1; padding: 8px 6px; }
+  .yk-zone-btn { flex: 1 1 auto; }
+}

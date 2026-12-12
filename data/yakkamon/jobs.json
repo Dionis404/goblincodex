@@ -1,0 +1,111 @@
+{
+ "jobs": {
+  "regen": {
+   "id": "regen",
+   "name": "Regenerate",
+   "opensBy": "type",
+   "nameRu": "Восстановить"
+  },
+  "dig": {
+   "id": "dig",
+   "name": "Dig Seam",
+   "opensBy": "type",
+   "nameRu": "Раскопать пласт"
+  },
+  "cook": {
+   "id": "cook",
+   "name": "Cooking",
+   "opensBy": "type",
+   "nameRu": "Готовка"
+  },
+  "haul": {
+   "id": "haul",
+   "name": "Hauling",
+   "opensBy": "type",
+   "nameRu": "Доставка"
+  },
+  "social": {
+   "id": "social",
+   "name": "Socialise",
+   "opensBy": "skill",
+   "nameRu": "Общаться"
+  }
+ },
+ "unlocks": {
+  "normal": [
+   {
+    "job": "haul",
+    "level": 3
+   }
+  ],
+  "grass": [
+   {
+    "job": "regen",
+    "level": 3
+   }
+  ],
+  "water": [],
+  "fire": [
+   {
+    "job": "cook",
+    "level": 3
+   }
+  ],
+  "rock": [
+   {
+    "job": "dig",
+    "level": 3
+   }
+  ],
+  "wind": [],
+  "electric": [],
+  "bug": [
+   {
+    "job": "dig",
+    "level": 3
+   }
+  ],
+  "ice": [],
+  "dark": [],
+  "psychic": [],
+  "spirit": [],
+  "dragon": []
+ },
+ "byJob": {
+  "haul": [
+   {
+    "type": "normal",
+    "level": 3
+   }
+  ],
+  "regen": [
+   {
+    "type": "grass",
+    "level": 3
+   }
+  ],
+  "cook": [
+   {
+    "type": "fire",
+    "level": 3
+   }
+  ],
+  "dig": [
+   {
+    "type": "rock",
+    "level": 3
+   },
+   {
+    "type": "bug",
+    "level": 3
+   }
+  ]
+ },
+ "milestones": [
+  {
+   "level": 5,
+   "workSpeedPercent": 10,
+   "restBonusSlots": 1
+  }
+ ]
+}

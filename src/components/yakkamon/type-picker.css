@@ -1,0 +1,84 @@
+.yk-duel-type {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.yk-duel-type .yk-duel-type-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 9px;
+  background-image: none;
+  text-align: left;
+}
+
+.yk-duel-type-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.yk-duel-type-button::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin: -3px 1px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  flex: none;
+}
+
+.yk-duel-type-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: max(100%, 144px);
+  max-width: calc(100vw - 32px);
+  max-height: min(17rem, 52vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+.yk-duel-type-menu .yk-duel-type-option {
+  display: grid;
+  grid-template-columns: 16px 1fr 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.yk-duel-type-menu .yk-duel-type-option:is(:hover, :focus-visible, [aria-selected="true"]) {
+  background: var(--yk-accent-pale);
+}
+
+.yk-duel-type-option[aria-selected="true"]::after {
+  content: '✓';
+  color: var(--yk-accent);
+  font-weight: 700;
+}

@@ -1,0 +1,161 @@
+{
+  "source": "main-DAnIbHRf.js",
+  "rules": {
+    "tickMs": 50,
+    "skillPowerPct": 24,
+    "superPct": 160,
+    "resistPct": 63,
+    "autoGapBySpd": [
+      [
+        0,
+        60
+      ],
+      [
+        20,
+        42
+      ],
+      [
+        60,
+        34
+      ],
+      [
+        100,
+        28
+      ],
+      [
+        999,
+        7
+      ]
+    ],
+    "chargeGains": [
+      600,
+      600,
+      600
+    ],
+    "chargeCap": 84000,
+    "chargePauseTicks": 40,
+    "speedReference": 0,
+    "statOffset": 10,
+    "chargeSpeedCap": 3,
+    "chargeSpeedSmoothing": 200
+  },
+  "byType": {
+    "normal": "tackle",
+    "fire": "ember",
+    "water": "water-blast",
+    "grass": "leaf-cutter",
+    "electric": "volt-bite",
+    "bug": "mandibite",
+    "psychic": "psychic-slap",
+    "dark": "stab",
+    "spirit": "spirit-strike",
+    "rock": "rock-throw",
+    "wind": "wind-blast",
+    "dragon": "dragon-claw",
+    "ice": "tackle"
+  },
+  "overrides": {
+    "bruin": "furry-swipes",
+    "placeholder50": "queens-slap"
+  },
+  "autoattacks": {
+    "tackle": {
+      "name": "Tackle",
+      "nameRu": "Таран",
+      "type": "normal",
+      "power": 25,
+      "range": "melee"
+    },
+    "ember": {
+      "name": "Ember",
+      "nameRu": "Уголёк",
+      "type": "fire",
+      "power": 25,
+      "range": "ranged"
+    },
+    "water-blast": {
+      "name": "Water Blast",
+      "nameRu": "Водяной залп",
+      "type": "water",
+      "power": 25,
+      "range": "melee"
+    },
+    "leaf-cutter": {
+      "name": "Leaf Cutter",
+      "nameRu": "Листорез",
+      "type": "grass",
+      "power": 25,
+      "range": "melee"
+    },
+    "volt-bite": {
+      "name": "Volt Bite",
+      "nameRu": "Электроукус",
+      "type": "electric",
+      "power": 30,
+      "range": "melee"
+    },
+    "mandibite": {
+      "name": "Mandibite",
+      "nameRu": "Укус мандибул",
+      "type": "normal",
+      "power": 25,
+      "range": "melee"
+    },
+    "psychic-slap": {
+      "name": "Psychic Slap",
+      "nameRu": "Психошлепок",
+      "type": "psychic",
+      "power": 25,
+      "range": "ranged"
+    },
+    "stab": {
+      "name": "Stab",
+      "nameRu": "Укол",
+      "type": "dark",
+      "power": 25,
+      "range": "melee"
+    },
+    "spirit-strike": {
+      "name": "Spirit Strike",
+      "nameRu": "Удар духа",
+      "type": "spirit",
+      "power": 25,
+      "range": "ranged"
+    },
+    "rock-throw": {
+      "name": "Rock Throw",
+      "nameRu": "Бросок камня",
+      "type": "rock",
+      "power": 25,
+      "range": "ranged"
+    },
+    "wind-blast": {
+      "name": "Wind Blast",
+      "nameRu": "Ветряной залп",
+      "type": "wind",
+      "power": 25,
+      "range": "ranged"
+    },
+    "dragon-claw": {
+      "name": "Dragon Claw",
+      "nameRu": "Коготь дракона",
+      "type": "dragon",
+      "power": 40,
+      "range": "melee"
+    },
+    "furry-swipes": {
+      "name": "Furry Swipes",
+      "nameRu": "Пушистые удары",
+      "type": "normal",
+      "power": 10,
+      "range": "melee"
+    },
+    "queens-slap": {
+      "name": "Queen's Slap",
+      "nameRu": "Пощёчина королевы",
+      "type": "psychic",
+      "power": 25,
+      "range": "ranged"
+    }
+  }
+}

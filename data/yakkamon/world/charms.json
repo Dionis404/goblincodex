@@ -1,0 +1,37 @@
+{
+ "note": "Амулеты нумеруются парой «тип.редкость». Количество доступных слотов растёт с уровнем. Отдельных предметов-амулетов с характеристиками в клиенте нет — амулет это ключ вида «тип.редкость», а просят их контракты по типу и редкости.",
+ "slotsByLevel": {
+  "2": 1,
+  "3": 2,
+  "4": 2,
+  "5": 2
+ },
+ "rarityTiers": {
+  "common": 1,
+  "uncommon": 2,
+  "exotic": 3
+ },
+ "rarityOrder": [
+  "common",
+  "uncommon",
+  "exotic",
+  "rare",
+  "legendary"
+ ],
+ "monsterTypes": [
+  "dragon",
+  "water",
+  "grass",
+  "fire",
+  "rock",
+  "wind",
+  "electric",
+  "dark",
+  "psychic",
+  "spirit",
+  "normal",
+  "ice",
+  "bug"
+ ],
+ "keyFormat": "<type>.<rarity>"
+}

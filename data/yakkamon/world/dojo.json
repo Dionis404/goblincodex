@@ -1,0 +1,216 @@
+{
+ "count": 11,
+ "challenges": {
+  "sparring-1v1": {
+   "id": "sparring-1v1",
+   "name": "First Spar",
+   "blurb": "One gentle fofeen. The tutorial fight.",
+   "enemies": [
+    {
+     "species": "waddla",
+     "level": 1
+    }
+   ],
+   "nameRu": "Первый спарринг",
+   "blurbRu": "Один мирный fofeen. Обучающий бой."
+  },
+  "rock-wall-1v1": {
+   "id": "rock-wall-1v1",
+   "name": "The Rock Wall",
+   "blurb": "A tough arok that shrugs off small hits.",
+   "enemies": [
+    {
+     "species": "arok",
+     "level": 3
+    }
+   ],
+   "nameRu": "Каменная стена",
+   "blurbRu": "Крепкий arok, которому мелкие удары нипочём."
+  },
+  "garden-2v2": {
+   "id": "garden-2v2",
+   "name": "Garden Patrol",
+   "blurb": "A grass-and-water pair - type matchups matter.",
+   "enemies": [
+    {
+     "species": "spudling",
+     "level": 2
+    },
+    {
+     "species": "waddla",
+     "level": 2
+    }
+   ],
+   "nameRu": "Садовый патруль",
+   "blurbRu": "Пара типов Трава и Вода - сочетания типов имеют значение."
+  },
+  "bug-rush-2v2": {
+   "id": "bug-rush-2v2",
+   "name": "Bug Rush",
+   "blurb": "Two kidna that dig in before you settle.",
+   "enemies": [
+    {
+     "species": "spidillo",
+     "level": 3
+    },
+    {
+     "species": "spidillo",
+     "level": 2
+    }
+   ],
+   "nameRu": "Натиск жуков",
+   "blurbRu": "Два kidna, которые окопаются раньше, чем ты успеешь освоиться."
+  },
+  "balanced-3v3": {
+   "id": "balanced-3v3",
+   "name": "Full House",
+   "blurb": "A balanced trio - the standard 3v3.",
+   "enemies": [
+    {
+     "species": "waddla",
+     "level": 2
+    },
+    {
+     "species": "spudling",
+     "level": 2
+    },
+    {
+     "species": "arok",
+     "level": 2
+    }
+   ],
+   "nameRu": "Полный состав",
+   "blurbRu": "Сбалансированное трио - обычный бой 3 на 3."
+  },
+  "overgrowth-3v3": {
+   "id": "overgrowth-3v3",
+   "name": "Overgrowth",
+   "blurb": "Three conkerino stacking Root Guard on each other.",
+   "enemies": [
+    {
+     "species": "spudling",
+     "level": 3
+    },
+    {
+     "species": "spudling",
+     "level": 3
+    },
+    {
+     "species": "spudling",
+     "level": 3
+    }
+   ],
+   "nameRu": "Буйный рост",
+   "blurbRu": "Три conkerino накладывают друг на друга Корневую защиту."
+  },
+  "stampede-3v3": {
+   "id": "stampede-3v3",
+   "name": "Stampede",
+   "blurb": "Three arok trading stuns - survive the headbutts.",
+   "enemies": [
+    {
+     "species": "arok",
+     "level": 2
+    },
+    {
+     "species": "arok",
+     "level": 2
+    },
+    {
+     "species": "arok",
+     "level": 2
+    }
+   ],
+   "nameRu": "Табун",
+   "blurbRu": "Три arok по очереди оглушают друг друга - переживи удары головой."
+  },
+  "swarm-3v3": {
+   "id": "swarm-3v3",
+   "name": "The Swarm",
+   "blurb": "Three sturdy kidna. Break the line before it breaks you.",
+   "enemies": [
+    {
+     "species": "spidillo",
+     "level": 4
+    },
+    {
+     "species": "spidillo",
+     "level": 4
+    },
+    {
+     "species": "spidillo",
+     "level": 4
+    }
+   ],
+   "nameRu": "Рой",
+   "blurbRu": "Три крепких kidna. Сломай их строй, пока они не сломали твой."
+  },
+  "elite-1v1": {
+   "id": "elite-1v1",
+   "name": "The Champion",
+   "blurb": "One lv 8 arok. Bring everything you have.",
+   "enemies": [
+    {
+     "species": "arok",
+     "level": 8
+    }
+   ],
+   "nameRu": "Чемпион",
+   "blurbRu": "Один arok 8-го ур. Бери всё, что есть."
+  },
+  "gauntlet-3v3": {
+   "id": "gauntlet-3v3",
+   "name": "The Gauntlet",
+   "blurb": "A hardened lv 5 trio - the wall before real content.",
+   "enemies": [
+    {
+     "species": "arok",
+     "level": 5
+    },
+    {
+     "species": "waddla",
+     "level": 5
+    },
+    {
+     "species": "spidillo",
+     "level": 5
+    }
+   ],
+   "nameRu": "Испытание",
+   "blurbRu": "Закалённое трио 5 ур. - преграда перед настоящими испытаниями."
+  },
+  "reserve-6v6": {
+   "id": "reserve-6v6",
+   "name": "Six a Side",
+   "blurb": "Three lv 5 on the board and three more in reserve.",
+   "enemies": [
+    {
+     "species": "arok",
+     "level": 5
+    },
+    {
+     "species": "waddla",
+     "level": 5
+    },
+    {
+     "species": "spidillo",
+     "level": 5
+    },
+    {
+     "species": "blazhos",
+     "level": 5
+    },
+    {
+     "species": "abab",
+     "level": 5
+    },
+    {
+     "species": "woogett",
+     "level": 5
+    }
+   ],
+   "nameRu": "Шесть на шесть",
+   "blurbRu": "Три бойца 5-го ур. на поле и ещё три в резерве."
+  }
+ }
+}

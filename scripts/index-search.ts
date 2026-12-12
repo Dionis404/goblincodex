@@ -13,7 +13,7 @@
 import "dotenv/config";
 import { getEmbedding } from "../src/lib/routerai";
 import { upsertSearchEmbedding } from "../src/lib/db";
-import { loadCollection, stripMarkdown, REFERENCE_ENTRIES } from "../src/lib/search-content";
+import { loadCollection, stripMarkdown, REFERENCE_ENTRIES, YAKKAMON_REFERENCE_ENTRIES } from "../src/lib/search-content";
 
 const MAX_CHARS = 6000; // грубый бюджет на эмбеддинг-модель, статьи справочника короче
 
@@ -63,7 +63,27 @@ async function main() {
     }
   }
 
+  // Страницы справочника /yakkamon/* индексируются в ту же коллекцию
+  // "yakkamon", что и markdown-гайды раздела: SearchWidget строит ссылку
+  // /yakkamon/{id} для обоих, а гайды теперь в архиве.
+  console.log(`Найдено страниц справочника Yakkamon для индексации: ${YAKKAMON_REFERENCE_ENTRIES.length}`);
+
+  for (const ref of YAKKAMON_REFERENCE_ENTRIES) {
+    const text = `${ref.title}\n${ref.summary}`;
+
+    try {
+      const embedding = await getEmbedding(text);
+      await upsertSearchEmbedding("yakkamon", ref.id, ref.title, embedding);
+      ok++;
+      console.log(`  ✓ [yakkamon] ${ref.id}`);
+    } catch (e) {
+      failed++;
+      console.error(`  ✗ [yakkamon] ${ref.id}:`, e instanceof Error ? e.message : e);
+    }
+  }
+
   console.log(`\nГотово: ${ok} проиндексировано, ${failed} с ошибкой.`);
+
   process.exit(failed > 0 ? 1 : 0);
 }
 

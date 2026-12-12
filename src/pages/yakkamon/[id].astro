@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getEntry, render } from 'astro:content';
+import GuideSkillPreview from '../../components/yakkamon/GuideSkillPreview.astro';
 
 const { id } = Astro.params;
 const guide = await getEntry('yakkamon', id!);
@@ -11,6 +12,9 @@ if (!guide || guide.data.draft) {
 }
 
 const { Content } = await render(guide);
+const skillIds = [...new Set(
+  [...(guide.body ?? '').matchAll(/\]\(\/yakkamon\/navyki\?skill=([\w-]+)\)/g)].map((match) => match[1]),
+)];
 ---
 
 <BaseLayout
@@ -44,6 +48,7 @@ const { Content } = await render(guide);
         <article class="gc-guide-article">
           <Content />
         </article>
+        {skillIds.length > 0 && <GuideSkillPreview ids={skillIds} />}
 
       </div>
     </div>

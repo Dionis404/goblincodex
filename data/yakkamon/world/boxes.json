@@ -1,0 +1,52 @@
+{
+ "note": "Наградные боксы четырёх семейств. Уровень в префиксе задаёт редкость; награды выдаются по старшему доступному боксу.",
+ "unlockLevel": 10,
+ "tiers": [
+  "platinum",
+  "gold",
+  "silver",
+  "bronze"
+ ],
+ "boxes": {
+  "food": [
+   "bronze-food-box",
+   "silver-food-box",
+   "gold-food-box",
+   "platinum-food-box"
+  ],
+  "standard": [
+   "bronze-box",
+   "silver-box",
+   "gold-box",
+   "platinum-box"
+  ],
+  "resource": [
+   "bronze-resource-box",
+   "silver-resource-box",
+   "gold-resource-box",
+   "platinum-resource-box"
+  ],
+  "referral": [
+   "bronze-referral-box",
+   "silver-referral-box",
+   "gold-referral-box"
+  ]
+ },
+ "all": [
+  "bronze-food-box",
+  "silver-food-box",
+  "gold-food-box",
+  "platinum-food-box",
+  "bronze-box",
+  "silver-box",
+  "gold-box",
+  "platinum-box",
+  "bronze-resource-box",
+  "silver-resource-box",
+  "gold-resource-box",
+  "platinum-resource-box",
+  "bronze-referral-box",
+  "silver-referral-box",
+  "gold-referral-box"
+ ]
+}

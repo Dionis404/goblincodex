@@ -1,0 +1,359 @@
+{
+ "xp": {
+  "note": "XP для шага с уровня (lv-1) на lv: baseXp * multiplier^(lv-2), округление вверх до roundTo.",
+  "constants": {
+   "baseXp": 150,
+   "multiplier": 1.2,
+   "roundTo": 5
+  },
+  "maxLevel": 20,
+  "perLevel": {
+   "1": 0,
+   "2": 150,
+   "3": 180,
+   "4": 215,
+   "5": 260,
+   "6": 310,
+   "7": 375,
+   "8": 450,
+   "9": 535,
+   "10": 645,
+   "11": 775,
+   "12": 930,
+   "13": 1115,
+   "14": 1335,
+   "15": 1605,
+   "16": 1925,
+   "17": 2310,
+   "18": 2775,
+   "19": 3330,
+   "20": 3995
+  },
+  "cumulative": {
+   "1": 0,
+   "2": 150,
+   "3": 330,
+   "4": 545,
+   "5": 805,
+   "6": 1115,
+   "7": 1490,
+   "8": 1940,
+   "9": 2475,
+   "10": 3120,
+   "11": 3895,
+   "12": 4825,
+   "13": 5940,
+   "14": 7275,
+   "15": 8880,
+   "16": 10805,
+   "17": 13115,
+   "18": 15890,
+   "19": 19220,
+   "20": 23215
+  }
+ },
+ "growthTiers": {
+  "S": {
+   "min": 0.95,
+   "max": 1,
+   "chance": 2.5
+  },
+  "A": {
+   "min": 0.85,
+   "max": 0.94,
+   "chance": 5
+  },
+  "B": {
+   "min": 0.75,
+   "max": 0.84,
+   "chance": 15
+  },
+  "C": {
+   "min": 0.65,
+   "max": 0.74,
+   "chance": 22.5
+  },
+  "D": {
+   "min": 0.55,
+   "max": 0.64,
+   "chance": 30
+  },
+  "E": {
+   "min": 0.45,
+   "max": 0.54,
+   "chance": 15
+  },
+  "F": {
+   "min": 0.35,
+   "max": 0.44,
+   "chance": 10
+  }
+ },
+ "archetypes": {
+  "balanced": {
+   "hp": 0.5,
+   "atk": 0.5,
+   "def": 0.5,
+   "spd": 0.5
+  },
+  "bruiser": {
+   "hp": 0.6,
+   "atk": 0.7,
+   "def": 0.45,
+   "spd": 0.4
+  },
+  "tank": {
+   "hp": 0.75,
+   "atk": 0.35,
+   "def": 0.75,
+   "spd": 0.35
+  },
+  "swift": {
+   "hp": 0.35,
+   "atk": 0.75,
+   "def": 0.35,
+   "spd": 0.85
+  },
+  "glassCannon": {
+   "hp": 0.35,
+   "atk": 0.85,
+   "def": 0.3,
+   "spd": 0.7
+  },
+  "support": {
+   "hp": 0.5,
+   "atk": 0.3,
+   "def": 0.4,
+   "spd": 0.6
+  }
+ },
+ "rarityRanks": {
+  "common": 1,
+  "uncommon": 2,
+  "exotic": 3
+ },
+ "rarityOrder": [
+  "common",
+  "uncommon",
+  "exotic",
+  "rare",
+  "legendary"
+ ],
+ "monsterLevelMilestones": [
+  {
+   "level": 10,
+   "statPercent": 10
+  },
+  {
+   "level": 20,
+   "statPercent": 10
+  }
+ ],
+ "workMilestones": [
+  {
+   "level": 5,
+   "workSpeedPercent": 10,
+   "restBonusSlots": 1
+  }
+ ],
+ "jobStaminaLimits": {
+  "fighter": 60,
+  "farmer": 10
+ },
+ "skillSlots": {
+  "fighter": [
+   1,
+   4,
+   8
+  ],
+  "farmer": 1
+ },
+ "poolSizes": {
+  "battle": 8,
+  "work": 3
+ },
+ "timeConfig": {
+  "timeScale": 7.5,
+  "dayStartMinutes": 360,
+  "nightStartMinutes": 1080,
+  "tutorialStartMinutes": 720,
+  "startLevel": 12,
+  "devScales": [
+   7.5,
+   96,
+   480
+  ]
+ },
+ "cropMutations": {
+  "rockfruit": {
+   "fire": "firefruit"
+  },
+  "grass": {
+   "fire": "chargrass"
+  },
+  "psycrop": {
+   "rock": "crystalcrop",
+   "fire": "embercrop"
+  }
+ },
+ "starterBuilds": [
+  {
+   "species": "blazhos",
+   "level": 4,
+   "role": "farmer",
+   "tiers": [
+    "C"
+   ]
+  },
+  {
+   "species": "spudling",
+   "level": 4,
+   "role": "fighter",
+   "identity": {
+    "role": "fighter",
+    "archetype": "tank",
+    "growthTier": "C",
+    "tierPercent": 0.7,
+    "usablePool": [
+     "headbutt",
+     "vine-blade",
+     "brace",
+     "shove",
+     "sleep-spore",
+     "healing-ray",
+     "seed-throw",
+     "enhance"
+    ],
+    "skillLevels": [
+     1,
+     1,
+     1,
+     5,
+     9,
+     12,
+     15,
+     48
+    ],
+    "skillSlots": [
+     "starting",
+     "starting",
+     "starting",
+     "shown",
+     "shown",
+     "shown",
+     "shown",
+     "shown"
+    ]
+   }
+  }
+ ],
+ "starterFarmerBuild": {
+  "role": "farmer",
+  "archetype": "tank",
+  "growthTier": "F",
+  "tierPercent": 0.542,
+  "tierRank": 0.4,
+  "usablePool": [
+   "photosynthesis",
+   "enthusiast",
+   "hardy-gatherer"
+  ],
+  "skillLevels": [
+   1,
+   4,
+   8
+  ],
+  "skillSlots": [
+   "starting",
+   "shown",
+   "shown"
+  ]
+ },
+ "starterFighterBuild": {
+  "role": "fighter",
+  "archetype": "bruiser",
+  "growthTier": "C",
+  "tierPercent": 0.7,
+  "usablePool": [
+   "fire-strike",
+   "horn-attack",
+   "inflame",
+   "backstep",
+   "overheat",
+   "ignition-burst",
+   "flaming-flail",
+   "carbonize"
+  ],
+  "skillLevels": [
+   1,
+   1,
+   5,
+   7,
+   9,
+   13,
+   42,
+   58
+  ],
+  "skillSlots": [
+   "starting",
+   "starting",
+   "shown",
+   "shown",
+   "shown",
+   "shown",
+   "shown",
+   "shown"
+  ]
+ },
+ "labels": {
+  "rarity": {
+   "common": {
+    "en": "Common",
+    "ru": "Обычный"
+   },
+   "uncommon": {
+    "en": "Uncommon",
+    "ru": "Необычный"
+   },
+   "exotic": {
+    "en": "Exotic",
+    "ru": "Экзотический"
+   },
+   "rare": {
+    "en": "Rare",
+    "ru": "Редкий"
+   },
+   "legendary": {
+    "en": "Legendary",
+    "ru": "Легендарный"
+   }
+  },
+  "archetype": {
+   "balanced": {
+    "en": "Balanced",
+    "ru": "Сбалансированный"
+   },
+   "bruiser": {
+    "en": "Bruiser",
+    "ru": "Громила"
+   },
+   "tank": {
+    "en": "Tank",
+    "ru": "Танк"
+   },
+   "swift": {
+    "en": "Swift",
+    "ru": "Скоростной"
+   },
+   "glassCannon": {
+    "en": "Glass Cannon",
+    "ru": "Стеклянная пушка"
+   },
+   "support": {
+    "en": "Support",
+    "ru": "Поддержка"
+   }
+  },
+  "time": {}
+ }
+}

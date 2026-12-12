@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import SkillsCatalog, { type SkillsSpeciesRef } from '../../components/yakkamon/SkillsCatalog.tsx';
+import type { DuelSkillPosition } from '../../components/yakkamon/SkillPosition';
+import { ykData, type YkSpecies, type YkSkill } from '../../lib/yakkamon';
+
+const { bySpecies, byType, skillOverrides } = ykData<{
+  bySpecies: Record<string, string[]>;
+  byType: Record<string, { generic: string[]; type: string[] }>;
+  skillOverrides: Record<string, Pick<YkSkill, 'description' | 'descriptionRu' | 'power'>>;
+}>('skill-pools.json');
+const skills = ykData<YkSkill[]>('skills.json').map((skill) => {
+  const override = skillOverrides[skill.id];
+  return override ? { ...skill, ...override, workSummary: null, battleSummary: null } : skill;
+});
+const initialSkill = skills.find(({ id }) => id === Astro.url.searchParams.get('skill'))?.id;
+const { bySkill: positions } = ykData<{ bySkill: Record<string, DuelSkillPosition> }>('world/duel-skill-positions.json');
+const catalogue = ykData<{
+  types: Record<string, { en: string; ru: string | null }>;
+  rarities: Record<string, { en: string; ru: string | null }>;
+}>('i18n/ru.json');
+
+const species: Record<string, SkillsSpeciesRef> = {};
+const recipients: Record<string, string[]> = {};
+for (const { id, name, nameRu, dexId, type, ability } of ykData<YkSpecies[]>('species.json')) {
+  species[id] = { name, nameRu, dexId };
+  const pools = byType[type];
+  const ids = new Set([...(pools?.generic ?? []), ...(pools?.type ?? []), ...(bySpecies[id] ?? [])]);
+  if (ability) ids.add(ability);
+  for (const skill of ids) (recipients[skill] ??= []).push(id);
+}
+const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean }[] }>('world/sprites.json')
+  .sprites.filter(({ ok }) => ok).map(({ id }) => [id, true]));
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Навыки Yakkamon — поиск, эффекты и пулы | GoblinCodex"
+  description="Боевые и рабочие навыки Yakkamon. Ряды применения в дуэли, цели и эффекты. Поиск по Яккамону, стихии, пулу и редкости."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Навыки"
+      lede="Найдите навык по названию или эффекту. Выберите Яккамона, чтобы посмотреть доступные ему навыки."
+      current="navyki"
+    />
+
+    <SkillsCatalog client:load {skills} {species} {recipients} {spriteMap} {positions} {initialSkill}
+      typeLabels={catalogue.types} rarityLabels={catalogue.rarities} />
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+
+  .yk-skill-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .yk-skill-filters .yk-select { max-width: 100%; }
+  .yk-skill-options { margin: 10px 0 0; }
+  .yk-skill-options summary, .yk-skill-recipients summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .yk-skill-options .yk-skill-filters { margin-top: 8px; }
+  .yk-skill-results { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+  .yk-skill-results .yk-count { margin: 0; }
+  .yk-skills .yk-skgrid { grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); }
+  .yk-skgrid .yk-skcard { gap: 9px; padding: 14px; }
+  .yk-skcard .yk-skcard-name { font-size: 16px; }
+  .yk-skcard-desc { font-size: 13px; line-height: 1.45; color: var(--text-sec); }
+  .yk-skcard-condition { font-size: 12px; color: var(--text-sec); }
+  dialog.yk-skill-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(680px, calc(100% - 32px));
+    height: fit-content;
+    box-sizing: border-box;
+    margin: auto;
+    padding: 0;
+    box-shadow: 0 16px 48px rgba(8, 14, 16, 0.24);
+  }
+  .yk-skill-dialog::backdrop { background: transparent; }
+  .yk-skill-dialog-content { padding: 22px; }
+  .yk-skill-dialog-content .yk-modal-title { padding-right: 36px; }
+  .yk-skill-power { margin: 0 0 12px; font-size: 13px; }
+  .yk-skill-power b { margin-right: 5px; }
+  .yk-skill-mechanics { margin: 0 0 14px; }
+  .yk-skill-mechanics h3 { margin: 0 0 6px; font-size: 14px; }
+  .yk-skill-recipients .yk-splist { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+  .yk-skill-recipients .yk-splist-name { color: var(--text); text-underline-offset: 3px; }
+
+  @media (max-width: 640px) {
+    .yk-skill-dialog-content { padding: 16px; }
+  }
+</style>

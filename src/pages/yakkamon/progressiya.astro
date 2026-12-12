@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import ProgressionTables, { type ProgressionProps } from '../../components/yakkamon/ProgressionTables.tsx';
+import { ykData } from '../../lib/yakkamon';
+
+const { xp } = ykData<{ xp: ProgressionProps['xp'] }>('world/progression.json');
+const { upgradeCosts, upgradeDurationsMs } = ykData<{
+  upgradeCosts: Record<string, Record<string, number>>;
+  upgradeDurationsMs: Record<string, number>;
+}>('world/land.json');
+const { steps } = ykData<{ steps: { level: number; plots: number; gymId?: string }[] }>('world/farm-expansions.json');
+const { gyms } = ykData<{ gyms: Record<string, { name: string; nameRu?: string }> }>('world/gyms.json');
+const { labels: resourceLabels } = ykData<{ labels: ProgressionProps['resourceLabels'] }>('world/resources.json');
+const expansions: ProgressionProps['expansions'] = steps.map(({ level, plots, gymId }) => ({
+  level,
+  plots,
+  cost: upgradeCosts[level] ?? {},
+  durationMs: gymId ? 0 : upgradeDurationsMs[level] ?? 0,
+  gym: gymId ? { en: gyms[gymId]?.name ?? gymId, ru: gyms[gymId]?.nameRu ?? null } : undefined,
+}));
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Прогрессия: уровень игрока и расширения фермы — Yakkamon | GoblinCodex"
+  description="Сколько опыта нужно для уровня игрока и как расширять ферму в Yakkamon."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Прогрессия"
+      lede="Опыт между уровнями игрока и условия расширения фермы."
+      current="progressiya"
+    />
+
+    <ProgressionTables client:visible {xp} {expansions} {resourceLabels} />
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+</style>

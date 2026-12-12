@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import ContractsCatalog from '../../components/yakkamon/ContractsCatalog.tsx';
+import { ykData } from '../../lib/yakkamon';
+
+const data = ykData<any>('world/contracts.json');
+const catalogue = ykData<any>('i18n/ru.json');
+const resources = ykData<any>('world/resources.json');
+const crafting = ykData<any>('world/crafting.json');
+
+const contracts = Object.values<any>(data.contracts);
+
+// Feed labels come from the crafting table (each feed is a recipe), so the
+// contract view can name a `food` ask without a second dataset.
+const foodLabels: Record<string, { en: string; ru: string | null }> = {};
+const recipeInputs: Record<string, Record<string, number>> = {};
+for (const [id, r] of Object.entries<any>(crafting.recipes)) {
+  recipeInputs[id] = r.inputs ?? {};
+  if (r.output?.kind === 'food' || r.output?.food) {
+    foodLabels[id] = { en: r.name ?? id, ru: r.nameRu ?? null };
+  }
+}
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Контракты — Yakkamon | GoblinCodex"
+  description="Все 219 контрактов Yakkamon: что просят жители, сколько платят и как меняется ассортимент по неделям."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Контракты"
+      lede={`Жители просят ресурсы, корм и амулеты, а платят монетами. Всего ${contracts.length} контрактов; ассортимент обновляется по неделям.`}
+      note="Амулет в требованиях — это пара «тип + редкость», а не конкретный предмет. Награда от 20 до 3495 монет."
+      current="kontrakty"
+    />
+
+    <ContractsCatalog
+      client:visible
+      contracts={contracts}
+      rotation={data.rotation}
+      resourceLabels={resources.labels}
+      foodLabels={foodLabels}
+      rarityLabels={catalogue.rarities}
+      typeLabels={catalogue.types}
+      recipeInputs={recipeInputs}
+    />
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+</style>
+
+<style>
+  .yk-contract-desc {
+    display: block;
+    margin-top: 3px;
+    max-width: 420px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-sec);
+  }
+</style>

@@ -1,0 +1,191 @@
+{
+ "note": "Официальный русский перевод из клиента игры. Источник — locales/ru-*.js, загружается лениво и не попадал в общий обход ассетов.",
+ "source": "locales/ru-*.js",
+ "dictEntries": 3495,
+ "types": {
+  "dragon": {
+   "en": "Dragon",
+   "ru": "Дракон"
+  },
+  "water": {
+   "en": "Water",
+   "ru": "Вода"
+  },
+  "grass": {
+   "en": "Grass",
+   "ru": "Трава"
+  },
+  "fire": {
+   "en": "Fire",
+   "ru": "Огонь"
+  },
+  "rock": {
+   "en": "Rock",
+   "ru": "Камень"
+  },
+  "wind": {
+   "en": "Wind",
+   "ru": "Ветер"
+  },
+  "electric": {
+   "en": "Electric",
+   "ru": "Электро"
+  },
+  "dark": {
+   "en": "Dark",
+   "ru": "Тьма"
+  },
+  "psychic": {
+   "en": "Psychic",
+   "ru": "Психо"
+  },
+  "spirit": {
+   "en": "Spirit",
+   "ru": "Дух"
+  },
+  "normal": {
+   "en": "Normal",
+   "ru": "Обычный"
+  },
+  "ice": {
+   "en": "Ice",
+   "ru": "Лёд"
+  },
+  "bug": {
+   "en": "Bug",
+   "ru": "Жук"
+  }
+ },
+ "rarities": {
+  "common": {
+   "en": "Common",
+   "ru": "Обычный"
+  },
+  "uncommon": {
+   "en": "Uncommon",
+   "ru": "Необычный"
+  },
+  "exotic": {
+   "en": "Exotic",
+   "ru": "Экзотический"
+  },
+  "rare": {
+   "en": "Rare",
+   "ru": "Редкий"
+  },
+  "legendary": {
+   "en": "Legendary",
+   "ru": "Легендарный"
+  }
+ },
+ "archetypes": {
+  "balanced": {
+   "en": "Balanced",
+   "ru": "Сбалансированный"
+  },
+  "bruiser": {
+   "en": "Bruiser",
+   "ru": "Громила"
+  },
+  "tank": {
+   "en": "Tank",
+   "ru": "Танк"
+  },
+  "swift": {
+   "en": "Swift",
+   "ru": "Скоростной"
+  },
+  "glassCannon": {
+   "en": "Glass Cannon",
+   "ru": "Стеклянная пушка"
+  },
+  "support": {
+   "en": "Support",
+   "ru": "Поддержка"
+  }
+ },
+ "resources": {
+  "wood": {
+   "en": "Wood",
+   "ru": "Древесина"
+  },
+  "berry": {
+   "en": "Berry",
+   "ru": "Ягода"
+  },
+  "stone": {
+   "en": "Stone",
+   "ru": "Камень"
+  },
+  "lumber": {
+   "en": "Lumber",
+   "ru": "Пиломатериалы"
+  },
+  "ore": {
+   "en": "Ore",
+   "ru": "Руда"
+  },
+  "grass": {
+   "en": "Grass",
+   "ru": "Трава"
+  },
+  "psycrop": {
+   "en": "Psycrops",
+   "ru": "Псикультуры"
+  },
+  "firefruit": {
+   "en": "Firefruit",
+   "ru": "Огнеплод"
+  },
+  "water": {
+   "en": "Water",
+   "ru": "Вода"
+  },
+  "clay": {
+   "en": "Clay",
+   "ru": "Глина"
+  },
+  "chargrass": {
+   "en": "Chargrass",
+   "ru": "Жгучая трава"
+  },
+  "clayBrick": {
+   "en": "Clay Brick",
+   "ru": "Глиняный кирпич"
+  },
+  "rockfruit": {
+   "en": "Rockfruit",
+   "ru": "Камнеплод"
+  },
+  "crystalcrop": {
+   "en": "Crystal Crops",
+   "ru": "Кристальные злаки"
+  },
+  "embercrop": {
+   "en": "Embercrop",
+   "ru": "Тлеющий злак"
+  }
+ },
+ "jobs": {
+  "regen": {
+   "en": "Regenerate",
+   "ru": "Восстановить"
+  },
+  "dig": {
+   "en": "Dig Seam",
+   "ru": "Раскопать пласт"
+  },
+  "cook": {
+   "en": "Cooking",
+   "ru": "Готовка"
+  },
+  "haul": {
+   "en": "Hauling",
+   "ru": "Доставка"
+  },
+  "social": {
+   "en": "Socialise",
+   "ru": "Общаться"
+  }
+ }
+}

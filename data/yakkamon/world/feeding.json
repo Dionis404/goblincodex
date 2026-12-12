@@ -1,0 +1,132 @@
+{
+ "note": "Корм: какой корм ест какой тип, сколько HP он восстанавливает и во что улучшается на кормушке.",
+ "healPerFeed": 80,
+ "berryHeal": 10,
+ "diet": {
+  "plant-feed": [
+   "normal",
+   "grass",
+   "bug",
+   "wind",
+   "fire"
+  ],
+  "mineral-feed": [
+   "water",
+   "rock",
+   "electric",
+   "ice"
+  ],
+  "energy-feed": [
+   "dark",
+   "psychic",
+   "spirit",
+   "dragon"
+  ]
+ },
+ "byType": {
+  "normal": [
+   "plant-feed"
+  ],
+  "grass": [
+   "plant-feed"
+  ],
+  "bug": [
+   "plant-feed"
+  ],
+  "wind": [
+   "plant-feed"
+  ],
+  "fire": [
+   "plant-feed"
+  ],
+  "water": [
+   "mineral-feed"
+  ],
+  "rock": [
+   "mineral-feed"
+  ],
+  "electric": [
+   "mineral-feed"
+  ],
+  "ice": [
+   "mineral-feed"
+  ],
+  "dark": [
+   "energy-feed"
+  ],
+  "psychic": [
+   "energy-feed"
+  ],
+  "spirit": [
+   "energy-feed"
+  ],
+  "dragon": [
+   "energy-feed"
+  ]
+ },
+ "trayUpgrades": {
+  "plant-feed": "chargrass-feed",
+  "mineral-feed": "firefruit-feed",
+  "energy-feed": "embercrop-feed"
+ },
+ "freeGrants": {
+  "2": {
+   "food": "plant-feed",
+   "amount": 2
+  },
+  "6": {
+   "food": "mineral-feed",
+   "amount": 2
+  }
+ },
+ "foods": {
+  "plant-feed": {
+   "id": "plant-feed",
+   "name": "Plant Feed",
+   "nameRu": "Растительный корм"
+  },
+  "mineral-feed": {
+   "id": "mineral-feed",
+   "name": "Mineral Feed",
+   "nameRu": "Минеральный корм"
+  },
+  "energy-feed": {
+   "id": "energy-feed",
+   "name": "Energy Feed",
+   "nameRu": "Энергетический корм"
+  },
+  "health-potion": {
+   "id": "health-potion",
+   "name": "Healing Pot",
+   "nameRu": "Лечебное зелье"
+  },
+  "charging-pot": {
+   "id": "charging-pot",
+   "name": "Charging Pot",
+   "nameRu": "Зелье заряда"
+  },
+  "bulky-pot": {
+   "id": "bulky-pot",
+   "name": "Bulky Pot",
+   "nameRu": "Увесистое зелье"
+  },
+  "chargrass-feed": {
+   "id": "chargrass-feed",
+   "name": "Chargrass Feed",
+   "base": "plant-feed",
+   "nameRu": "Корм из жгучей травы"
+  },
+  "firefruit-feed": {
+   "id": "firefruit-feed",
+   "name": "Firefruit Feed",
+   "base": "mineral-feed",
+   "nameRu": "Корм из огнеплода"
+  },
+  "embercrop-feed": {
+   "id": "embercrop-feed",
+   "name": "Embercrop Feed",
+   "base": "energy-feed",
+   "nameRu": "Корм из тлеющего злака"
+  }
+ }
+}

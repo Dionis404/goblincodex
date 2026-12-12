@@ -1,0 +1,105 @@
+.yk-leveling-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.yk-leveling-guide section, .yk-leveling-calculator {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+}
+.yk-leveling-guide h2, .yk-leveling-calculator h2 { margin: 0 0 10px; font-size: 16px; }
+.yk-leveling-guide h2 { display: flex; align-items: center; gap: 7px; }
+.yk-leveling-guide h2 svg { color: var(--yk-accent); }
+.yk-leveling-guide p { margin: 0 0 8px; line-height: 1.5; }
+.yk-leveling-guide p:last-child { margin-bottom: 0; }
+.yk-leveling-guide a { color: var(--yk-accent); text-decoration: underline; }
+.yk-leveling-calculator { margin: 14px 0 26px; scroll-margin-top: 85px; }
+.yk-leveling-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.yk-leveling-controls label { display: grid; min-width: 0; gap: 5px; font-size: 13px; }
+.yk-leveling-controls label > span { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.yk-leveling-controls label .yk-icon { color: var(--yk-accent); }
+.yk-leveling-species { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 9px; }
+.yk-leveling-controls .yk-select { width: 100%; }
+.yk-leveling-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 16px 0 10px;
+  padding: 9px 13px;
+  border: 1px solid var(--yk-accent-line);
+  border-radius: 10px;
+  background: var(--yk-accent-pale);
+  font-size: 14px;
+}
+.yk-leveling-total-range, .yk-leveling-total-amount { display: flex; align-items: center; gap: 7px; }
+.yk-leveling-total .yk-icon, .yk-leveling-total strong { color: var(--yk-accent); }
+.yk-leveling-total strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.yk-leveling-costs, .yk-leveling-sources { margin: 0; padding: 0; list-style: none; }
+.yk-leveling-costs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 10px; align-items: start; }
+.yk-leveling-costs > li { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 11px; }
+.yk-leveling-cost-head { display: flex; align-items: center; gap: 10px; }
+.yk-leveling-charm {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 42%, var(--card-bg));
+}
+.yk-leveling-charm img { display: block; object-fit: contain; }
+.yk-leveling-charm-name { display: grid; justify-items: start; gap: 4px; }
+.yk-leveling-charm-name h3 { margin: 0; font-size: 14px; }
+.yk-leveling-cost-count {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--yk-accent-pale);
+  color: var(--yk-accent);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.yk-leveling-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  gap: 7px;
+  margin-top: 11px;
+}
+.yk-leveling-sources li { display: flex; min-width: 0; }
+.yk-leveling-sources a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg) 42%, var(--card-bg));
+  color: var(--text);
+  text-decoration: none;
+}
+.yk-leveling-sources a:hover { border-color: var(--yk-accent); }
+.yk-leveling-sources a:focus-visible { outline: 2px solid var(--yk-accent); outline-offset: 2px; }
+.yk-leveling-source-info { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.yk-leveling-source-info strong { font-size: 13px; }
+.yk-leveling-source-info > span { display: flex; align-items: center; gap: 4px; }
+.yk-leveling-source-info > span, .yk-leveling-no-source { color: var(--text-sec); font-size: 12px; }
+.yk-leveling-sources .yk-icon { flex: none; color: var(--yk-accent); }
+.yk-leveling-no-source { margin: 10px 0 0; }
+
+@media (max-width: 700px) {
+  .yk-leveling-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 440px) {
+  .yk-leveling-controls { gap: 9px; }
+  .yk-leveling-species, .yk-leveling-controls > label:first-of-type { grid-column: 1 / -1; }
+  .yk-leveling-calculator { padding: 12px; }
+}

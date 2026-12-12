@@ -1,0 +1,622 @@
+{
+ "note": "Спрайты статичных Яккамонов, скачанные из клиента игры. Есть только у вышедших видов; у неанонсированных слотов арта нет — интерфейс показывает силуэт.",
+ "source": "https://yakkamon.com/images/monsters/static/",
+ "withArt": 39,
+ "withoutArt": 21,
+ "sprites": [
+  {
+   "id": "waddla",
+   "file": "waddla.webp",
+   "ok": true,
+   "bytes": 370,
+   "cached": true
+  },
+  {
+   "id": "spudling",
+   "file": "spudling.webp",
+   "ok": true,
+   "bytes": 362,
+   "cached": true
+  },
+  {
+   "id": "abab",
+   "file": "abab.webp",
+   "ok": true,
+   "bytes": 382,
+   "cached": true
+  },
+  {
+   "id": "blazhos",
+   "file": "blazhos.webp",
+   "ok": true,
+   "bytes": 374,
+   "cached": true
+  },
+  {
+   "id": "arok",
+   "file": "arok.webp",
+   "ok": true,
+   "bytes": 364,
+   "cached": true
+  },
+  {
+   "id": "woogett",
+   "file": "woogett.webp",
+   "ok": true,
+   "bytes": 394,
+   "cached": true
+  },
+  {
+   "id": "bruin",
+   "file": "bruin.webp",
+   "ok": true,
+   "bytes": 468,
+   "cached": true
+  },
+  {
+   "id": "slolie",
+   "file": "slolie.webp",
+   "ok": true,
+   "bytes": 398,
+   "cached": true
+  },
+  {
+   "id": "soggog",
+   "file": "soggog.webp",
+   "ok": true,
+   "bytes": 406,
+   "cached": true
+  },
+  {
+   "id": "burrivul",
+   "file": "burrivul.webp",
+   "ok": true,
+   "bytes": 456,
+   "cached": true
+  },
+  {
+   "id": "pebbail",
+   "file": "pebbail.webp",
+   "ok": true,
+   "bytes": 368,
+   "cached": true
+  },
+  {
+   "id": "placeholder6",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder7",
+   "file": "placeholder7.webp",
+   "ok": true,
+   "bytes": 348,
+   "cached": true
+  },
+  {
+   "id": "aratapata",
+   "file": "aratapata.webp",
+   "ok": true,
+   "bytes": 412,
+   "cached": true
+  },
+  {
+   "id": "woolix",
+   "file": "woolix.webp",
+   "ok": true,
+   "bytes": 408,
+   "cached": true
+  },
+  {
+   "id": "spidillo",
+   "file": "spidillo.webp",
+   "ok": true,
+   "bytes": 448,
+   "cached": true
+  },
+  {
+   "id": "buiqs",
+   "file": "buiqs.webp",
+   "ok": true,
+   "bytes": 426,
+   "cached": true
+  },
+  {
+   "id": "orodoron",
+   "file": "orodoron.webp",
+   "ok": true,
+   "bytes": 300,
+   "cached": true
+  },
+  {
+   "id": "placeholder13",
+   "file": "placeholder13.webp",
+   "ok": true,
+   "bytes": 362,
+   "cached": true
+  },
+  {
+   "id": "placeholder14",
+   "file": "placeholder14.webp",
+   "ok": true,
+   "bytes": 378,
+   "cached": true
+  },
+  {
+   "id": "placeholder15",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "aratabota",
+   "file": "aratabota.webp",
+   "ok": true,
+   "bytes": 430,
+   "cached": true
+  },
+  {
+   "id": "pandore",
+   "file": "pandore.webp",
+   "ok": true,
+   "bytes": 362,
+   "cached": true
+  },
+  {
+   "id": "bandore",
+   "file": "bandore.webp",
+   "ok": true,
+   "bytes": 456,
+   "cached": true
+  },
+  {
+   "id": "chubbo",
+   "file": "chubbo.webp",
+   "ok": true,
+   "bytes": 420,
+   "cached": true
+  },
+  {
+   "id": "placeholder20",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "squimol",
+   "file": "squimol.webp",
+   "ok": true,
+   "bytes": 440,
+   "cached": true
+  },
+  {
+   "id": "placeholder22",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder23",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder24",
+   "file": "placeholder24.webp",
+   "ok": true,
+   "bytes": 328,
+   "cached": true
+  },
+  {
+   "id": "placeholder25",
+   "file": "placeholder25.webp",
+   "ok": true,
+   "bytes": 388,
+   "cached": true
+  },
+  {
+   "id": "placeholder26",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder27",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder28",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder29",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder30",
+   "file": "placeholder30.webp",
+   "ok": true,
+   "bytes": 488,
+   "cached": true
+  },
+  {
+   "id": "placeholder31",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder32",
+   "file": "placeholder32.webp",
+   "ok": true,
+   "bytes": 392,
+   "cached": true
+  },
+  {
+   "id": "placeholder33",
+   "file": "placeholder33.webp",
+   "ok": true,
+   "bytes": 390,
+   "cached": true
+  },
+  {
+   "id": "placeholder34",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder35",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder36",
+   "file": "placeholder36.webp",
+   "ok": true,
+   "bytes": 342,
+   "cached": true
+  },
+  {
+   "id": "placeholder37",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder38",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder39",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder40",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder41",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder42",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder43",
+   "file": "placeholder43.webp",
+   "ok": true,
+   "bytes": 538,
+   "cached": true
+  },
+  {
+   "id": "placeholder44",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder45",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "placeholder46",
+   "ok": false,
+   "reason": "no art (200 text/html)"
+  },
+  {
+   "id": "sassoon",
+   "file": "sassoon.webp",
+   "ok": true,
+   "bytes": 478,
+   "cached": true
+  },
+  {
+   "id": "placeholder48",
+   "file": "placeholder48.webp",
+   "ok": true,
+   "bytes": 404,
+   "cached": true
+  },
+  {
+   "id": "placeholder49",
+   "file": "placeholder49.webp",
+   "ok": true,
+   "bytes": 360,
+   "cached": true
+  },
+  {
+   "id": "placeholder50",
+   "file": "placeholder50.webp",
+   "ok": true,
+   "bytes": 474,
+   "cached": true
+  },
+  {
+   "id": "placeholder51",
+   "file": "placeholder51.webp",
+   "ok": true,
+   "bytes": 598,
+   "cached": true
+  },
+  {
+   "id": "placeholder52",
+   "file": "placeholder52.webp",
+   "ok": true,
+   "bytes": 660,
+   "cached": true
+  },
+  {
+   "id": "thundyra",
+   "file": "thundyra.webp",
+   "ok": true,
+   "bytes": 600,
+   "cached": true
+  },
+  {
+   "id": "bloomyra",
+   "file": "bloomyra.webp",
+   "ok": true,
+   "bytes": 674,
+   "cached": true
+  }
+ ],
+ "variants": {
+  "waddla": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "spudling": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "abab": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "blazhos": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "arok": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "woogett": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "bruin": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "slolie": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "soggog": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "burrivul": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "pebbail": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder7": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "aratapata": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "woolix": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "spidillo": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "buiqs": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "orodoron": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder13": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder14": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "aratabota": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "pandore": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "bandore": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "chubbo": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "squimol": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder24": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder25": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder30": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder32": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder33": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder36": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder43": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "sassoon": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder48": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder49": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder50": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder51": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "placeholder52": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "thundyra": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "bloomyra": [
+   2,
+   3,
+   4,
+   5
+  ]
+ }
+}

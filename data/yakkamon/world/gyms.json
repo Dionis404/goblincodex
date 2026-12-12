@@ -1,0 +1,1473 @@
+{
+ "zoneOrder": [
+  "clover-west",
+  "clover-east",
+  "clover-farWest",
+  "clover-farEast",
+  "bramble-west",
+  "bramble-east",
+  "bramble-farWest",
+  "bramble-farEast",
+  "mistmere-west",
+  "mistmere-east",
+  "mistmere-farWest",
+  "mistmere-farEast"
+ ],
+ "safariZones": [
+  "meadow",
+  "swampy",
+  "cavern",
+  "volcanic"
+ ],
+ "arena": {
+  "version": 6,
+  "teamSize": 3
+ },
+ "gyms": {
+  "land7": {
+   "id": "land7",
+   "name": "Rocko's Gym",
+   "place": {
+    "kind": "land",
+    "level": 7
+   },
+   "rare": null,
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "spudling",
+       "level": 6,
+       "build": {
+        "archetype": "tank",
+        "tierPercent": 0.8,
+        "skills": [
+         "headbutt",
+         "vine-blade"
+        ]
+       },
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 275,
+      "trainerXp": 85
+     }
+    }
+   ],
+   "nameRu": "Арена Роко"
+  },
+  "land9": {
+   "id": "land9",
+   "name": "Big Wave Gym",
+   "place": {
+    "kind": "land",
+    "level": 9
+   },
+   "rare": null,
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "slolie",
+       "level": 4,
+       "speciesRu": null
+      },
+      {
+       "species": "aratapata",
+       "level": 3,
+       "speciesRu": "Aratapata"
+      }
+     ],
+     "reward": {
+      "coins": 25,
+      "trainerXp": 20
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "abab",
+       "level": 3,
+       "nickname": "The Wave",
+       "build": {
+        "archetype": "bruiser",
+        "tierPercent": 0.85,
+        "skills": [
+         "bog-slog",
+         "deluge"
+        ],
+        "stats": {
+         "hp": 240,
+         "atk": 17,
+         "def": 6,
+         "spd": 8
+        }
+       },
+       "speciesRu": null
+      },
+      {
+       "species": "buiqs",
+       "level": 4,
+       "build": {
+        "archetype": "swift",
+        "tierPercent": 0.8,
+        "skills": [
+         "charge",
+         "headbutt"
+        ],
+        "stats": {
+         "hp": 60,
+         "atk": 12,
+         "def": 27,
+         "spd": 14
+        }
+       },
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 135,
+      "trainerXp": 130
+     }
+    }
+   ],
+   "nameRu": "Арена большой волны"
+  },
+  "land15": {
+   "id": "land15",
+   "name": "Wildfire Gym",
+   "place": {
+    "kind": "land",
+    "level": 15
+   },
+   "rare": null,
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "slolie",
+       "level": 7,
+       "speciesRu": null
+      },
+      {
+       "species": "aratapata",
+       "level": 6,
+       "speciesRu": "Aratapata"
+      }
+     ],
+     "reward": {
+      "coins": 40,
+      "trainerXp": 35
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "pebbail",
+       "level": 8,
+       "speciesRu": null
+      },
+      {
+       "species": "woolix",
+       "level": 7,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 40,
+      "trainerXp": 35
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "squimol",
+       "level": 8,
+       "speciesRu": null
+      },
+      {
+       "species": "burrivul",
+       "level": 7,
+       "speciesRu": null
+      },
+      {
+       "species": "aratabota",
+       "level": 7,
+       "reserve": true,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "arok",
+       "level": 9,
+       "speciesRu": "Arok"
+      },
+      {
+       "species": "abab",
+       "level": 8,
+       "speciesRu": null
+      },
+      {
+       "species": "blazhos",
+       "level": 8,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "blazhos",
+       "level": 8,
+       "build": {
+        "archetype": "tank",
+        "tierPercent": 0.8,
+        "skills": [
+         "fire-strike",
+         "brace"
+        ]
+       },
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 10,
+       "build": {
+        "archetype": "swift",
+        "tierPercent": 0.9,
+        "skills": [
+         "charge",
+         "fire-strike",
+         "headbutt"
+        ]
+       },
+       "speciesRu": "Orodoron"
+      }
+     ],
+     "reward": {
+      "coins": 155,
+      "trainerXp": 145
+     }
+    }
+   ],
+   "nameRu": "Арена бушующего пламени"
+  },
+  "land20": {
+   "id": "land20",
+   "name": "Encore Gym",
+   "place": {
+    "kind": "land",
+    "level": 20
+   },
+   "rare": null,
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "blazhos",
+       "level": 9,
+       "speciesRu": null
+      },
+      {
+       "species": "slolie",
+       "level": 8,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "aratapata",
+       "level": 10,
+       "speciesRu": "Aratapata"
+      },
+      {
+       "species": "pebbail",
+       "level": 9,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "burrivul",
+       "level": 10,
+       "speciesRu": null
+      },
+      {
+       "species": "aratabota",
+       "level": 9,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "bandore",
+       "level": 9,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "waddla",
+       "level": 11,
+       "speciesRu": null
+      },
+      {
+       "species": "arok",
+       "level": 10,
+       "speciesRu": "Arok"
+      },
+      {
+       "species": "abab",
+       "level": 10,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "woolix",
+       "level": 12,
+       "nickname": "The Conductor",
+       "build": {
+        "archetype": "support",
+        "tierPercent": 0.9,
+        "skills": [
+         "rally",
+         "illuminate",
+         "water-bubble"
+        ],
+        "stats": {
+         "hp": 110,
+         "atk": 10,
+         "def": 14,
+         "spd": 16
+        }
+       },
+       "speciesRu": null
+      },
+      {
+       "species": "bruin",
+       "level": 13,
+       "build": {
+        "archetype": "balanced",
+        "tierPercent": 0.9,
+        "skills": [
+         "headbutt"
+        ],
+        "stats": {
+         "hp": 245,
+         "atk": 10,
+         "def": 18,
+         "spd": 10
+        }
+       },
+       "ai": {
+        "healBelowPercent": 0.5,
+        "itemBudget": 2
+       },
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 145,
+      "trainerXp": 130
+     }
+    }
+   ],
+   "nameRu": "Арена на бис"
+  },
+  "clover-west": {
+   "id": "clover-west",
+   "name": "Clover West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "clover",
+    "section": "west"
+   },
+   "rare": "pandore",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "spudling",
+       "level": 2,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 25,
+      "trainerXp": 20
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "pandore",
+       "level": 2,
+       "speciesRu": null
+      },
+      {
+       "species": "burrivul",
+       "level": 2,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 70,
+      "trainerXp": 65
+     }
+    }
+   ],
+   "nameRu": "Западная арена Клевера"
+  },
+  "clover-east": {
+   "id": "clover-east",
+   "name": "Clover East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "clover",
+    "section": "east"
+   },
+   "rare": "burrivul",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratapata",
+       "level": 4,
+       "speciesRu": "Aratapata"
+      },
+      {
+       "species": "slolie",
+       "level": 3,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 45,
+      "trainerXp": 40
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "waddla",
+       "level": 2,
+       "speciesRu": null
+      },
+      {
+       "species": "woolix",
+       "level": 3,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 90,
+      "trainerXp": 85
+     }
+    }
+   ],
+   "nameRu": "Восточная арена Клевера"
+  },
+  "clover-farWest": {
+   "id": "clover-farWest",
+   "name": "Clover Far West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "clover",
+    "section": "farWest"
+   },
+   "rare": "woolix",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "woolix",
+       "level": 4,
+       "speciesRu": null
+      },
+      {
+       "species": "slolie",
+       "level": 4,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 25,
+      "trainerXp": 20
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "aratapata",
+       "level": 5,
+       "speciesRu": "Aratapata"
+      },
+      {
+       "species": "blazhos",
+       "level": 5,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 45,
+      "trainerXp": 40
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "woolix",
+       "level": 6,
+       "speciesRu": null
+      },
+      {
+       "species": "spudling",
+       "level": 5,
+       "speciesRu": null
+      },
+      {
+       "species": "abab",
+       "level": 5,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 45,
+      "trainerXp": 40
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "woolix",
+       "level": 7,
+       "speciesRu": null
+      },
+      {
+       "species": "pandore",
+       "level": 6,
+       "speciesRu": null
+      },
+      {
+       "species": "burrivul",
+       "level": 6,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 90,
+      "trainerXp": 85
+     }
+    }
+   ],
+   "nameRu": "Дальняя западная арена Клевера"
+  },
+  "clover-farEast": {
+   "id": "clover-farEast",
+   "name": "Clover Far East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "clover",
+    "section": "farEast"
+   },
+   "rare": "aratabota",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 5,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "waddla",
+       "level": 5,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 25,
+      "trainerXp": 20
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "burrivul",
+       "level": 6,
+       "speciesRu": null
+      },
+      {
+       "species": "aratapata",
+       "level": 6,
+       "speciesRu": "Aratapata"
+      }
+     ],
+     "reward": {
+      "coins": 45,
+      "trainerXp": 40
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 7,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "woolix",
+       "level": 6,
+       "speciesRu": null
+      },
+      {
+       "species": "slolie",
+       "level": 6,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 45,
+      "trainerXp": 40
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 8,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "burrivul",
+       "level": 7,
+       "speciesRu": null
+      },
+      {
+       "species": "waddla",
+       "level": 7,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 90,
+      "trainerXp": 85
+     }
+    }
+   ],
+   "nameRu": "Дальняя восточная арена Клевера"
+  },
+  "bramble-west": {
+   "id": "bramble-west",
+   "name": "Bramble West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "bramble",
+    "section": "west"
+   },
+   "rare": "spidillo",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 8,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "slolie",
+       "level": 8,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 40,
+      "trainerXp": 35
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "pebbail",
+       "level": 9,
+       "speciesRu": null
+      },
+      {
+       "species": "aratabota",
+       "level": 9,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "spidillo",
+       "level": 10,
+       "speciesRu": null
+      },
+      {
+       "species": "squimol",
+       "level": 9,
+       "speciesRu": null
+      },
+      {
+       "species": "slolie",
+       "level": 9,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "spidillo",
+       "level": 11,
+       "speciesRu": null
+      },
+      {
+       "species": "squimol",
+       "level": 10,
+       "speciesRu": null
+      },
+      {
+       "species": "arok",
+       "level": 10,
+       "speciesRu": "Arok"
+      }
+     ],
+     "reward": {
+      "coins": 115,
+      "trainerXp": 105
+     }
+    }
+   ],
+   "nameRu": "Западная арена Брамбла"
+  },
+  "bramble-east": {
+   "id": "bramble-east",
+   "name": "Bramble East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "bramble",
+    "section": "east"
+   },
+   "rare": "orodoron",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "orodoron",
+       "level": 10,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 10,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "blazhos",
+       "level": 11,
+       "speciesRu": null
+      },
+      {
+       "species": "burrivul",
+       "level": 11,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 12,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 11,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "blazhos",
+       "level": 11,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "orodoron",
+       "level": 13,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 12,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "blazhos",
+       "level": 12,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 130,
+      "trainerXp": 120
+     }
+    }
+   ],
+   "nameRu": "Восточная арена Брамбла"
+  },
+  "bramble-farWest": {
+   "id": "bramble-farWest",
+   "name": "Bramble Far West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "bramble",
+    "section": "farWest"
+   },
+   "rare": "squimol",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "squimol",
+       "level": 11,
+       "speciesRu": null
+      },
+      {
+       "species": "pebbail",
+       "level": 11,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "arok",
+       "level": 12,
+       "speciesRu": "Arok"
+      },
+      {
+       "species": "spidillo",
+       "level": 12,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "squimol",
+       "level": 13,
+       "speciesRu": null
+      },
+      {
+       "species": "arok",
+       "level": 12,
+       "speciesRu": "Arok"
+      },
+      {
+       "species": "pebbail",
+       "level": 12,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "squimol",
+       "level": 14,
+       "speciesRu": null
+      },
+      {
+       "species": "spidillo",
+       "level": 13,
+       "speciesRu": null
+      },
+      {
+       "species": "arok",
+       "level": 13,
+       "speciesRu": "Arok"
+      }
+     ],
+     "reward": {
+      "coins": 130,
+      "trainerXp": 120
+     }
+    }
+   ],
+   "nameRu": "Дальняя западная арена Брамбла"
+  },
+  "bramble-farEast": {
+   "id": "bramble-farEast",
+   "name": "Bramble Far East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "bramble",
+    "section": "farEast"
+   },
+   "rare": "bruin",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "orodoron",
+       "level": 12,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 12,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 13,
+       "speciesRu": null
+      },
+      {
+       "species": "blazhos",
+       "level": 13,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 14,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 13,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 13,
+       "reserve": true,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 55,
+      "trainerXp": 50
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 15,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 14,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "burrivul",
+       "level": 14,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 130,
+      "trainerXp": 120
+     }
+    }
+   ],
+   "nameRu": "Дальняя восточная арена Брамбла"
+  },
+  "mistmere-west": {
+   "id": "mistmere-west",
+   "name": "Mistmere West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "mistmere",
+    "section": "west"
+   },
+   "rare": "buiqs",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 15,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "slolie",
+       "level": 15,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bandore",
+       "level": 16,
+       "speciesRu": null
+      },
+      {
+       "species": "waddla",
+       "level": 16,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "buiqs",
+       "level": 17,
+       "speciesRu": null
+      },
+      {
+       "species": "abab",
+       "level": 16,
+       "speciesRu": null
+      },
+      {
+       "species": "bandore",
+       "level": 16,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "buiqs",
+       "level": 18,
+       "speciesRu": null
+      },
+      {
+       "species": "chubbo",
+       "level": 17,
+       "speciesRu": null
+      },
+      {
+       "species": "bandore",
+       "level": 17,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 135,
+      "trainerXp": 125
+     }
+    }
+   ],
+   "nameRu": "Западная арена Мистмира"
+  },
+  "mistmere-east": {
+   "id": "mistmere-east",
+   "name": "Mistmere East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "mistmere",
+    "section": "east"
+   },
+   "rare": "placeholder7",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 19,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "woolix",
+       "level": 19,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "orodoron",
+       "level": 20,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "blazhos",
+       "level": 20,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 21,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 20,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 20,
+       "reserve": true,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 65,
+      "trainerXp": 60
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "placeholder7",
+       "level": 20,
+       "speciesRu": null
+      },
+      {
+       "species": "bruin",
+       "level": 19,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 19,
+       "speciesRu": "Orodoron"
+      }
+     ],
+     "reward": {
+      "coins": 130,
+      "trainerXp": 110
+     }
+    }
+   ],
+   "nameRu": "Восточная арена Мистмира"
+  },
+  "mistmere-farWest": {
+   "id": "mistmere-farWest",
+   "name": "Mistmere Far West Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "mistmere",
+    "section": "farWest"
+   },
+   "rare": "soggog",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "bandore",
+       "level": 20,
+       "speciesRu": null
+      },
+      {
+       "species": "slolie",
+       "level": 20,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "buiqs",
+       "level": 21,
+       "speciesRu": null
+      },
+      {
+       "species": "abab",
+       "level": 21,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "soggog",
+       "level": 22,
+       "speciesRu": null
+      },
+      {
+       "species": "buiqs",
+       "level": 21,
+       "speciesRu": null
+      },
+      {
+       "species": "bandore",
+       "level": 21,
+       "reserve": true,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "soggog",
+       "level": 23,
+       "speciesRu": null
+      },
+      {
+       "species": "chubbo",
+       "level": 22,
+       "speciesRu": null
+      },
+      {
+       "species": "buiqs",
+       "level": 22,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 135,
+      "trainerXp": 125
+     }
+    }
+   ],
+   "nameRu": "Дальнезападная арена Мистмира"
+  },
+  "mistmere-farEast": {
+   "id": "mistmere-farEast",
+   "name": "Mistmere Far East Gym",
+   "place": {
+    "kind": "safari",
+    "zone": "mistmere",
+    "section": "farEast"
+   },
+   "rare": "woogett",
+   "battles": [
+    {
+     "team": [
+      {
+       "species": "aratabota",
+       "level": 21,
+       "speciesRu": "Aratabota"
+      },
+      {
+       "species": "woolix",
+       "level": 21,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 35,
+      "trainerXp": 30
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "orodoron",
+       "level": 22,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "blazhos",
+       "level": 22,
+       "speciesRu": null
+      }
+     ],
+     "reward": {
+      "coins": 50,
+      "trainerXp": 45
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "bruin",
+       "level": 23,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 22,
+       "speciesRu": "Orodoron"
+      },
+      {
+       "species": "aratabota",
+       "level": 22,
+       "reserve": true,
+       "speciesRu": "Aratabota"
+      }
+     ],
+     "reward": {
+      "coins": 65,
+      "trainerXp": 60
+     }
+    },
+    {
+     "team": [
+      {
+       "species": "woogett",
+       "level": 25,
+       "speciesRu": "Woogett"
+      },
+      {
+       "species": "bruin",
+       "level": 24,
+       "speciesRu": null
+      },
+      {
+       "species": "orodoron",
+       "level": 24,
+       "speciesRu": "Orodoron"
+      }
+     ],
+     "reward": {
+      "coins": 130,
+      "trainerXp": 110
+     }
+    }
+   ],
+   "nameRu": "Дальневосточная арена Мистмира"
+  }
+ },
+ "totals": {
+  "coins": 3955,
+  "trainerXp": 3410
+ }
+}

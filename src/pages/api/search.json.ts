@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getEmbedding } from '../../lib/routerai';
 import { searchByEmbedding } from '../../lib/db';
 import { errorJsonResponse } from '../../lib/cache';
+import { isRemovedYakkamonResult } from '../../lib/yakkamon-slugs';
 
 export const prerender = false;
 
@@ -23,7 +24,9 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const embedding = await getEmbedding(query);
-    const results = await searchByEmbedding(embedding, limit);
+    const results = (await searchByEmbedding(embedding, limit + 1))
+      .filter((result) => !isRemovedYakkamonResult(result))
+      .slice(0, limit);
     return new Response(JSON.stringify({ query, results }), {
       status: 200,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },

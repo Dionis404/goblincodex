@@ -1,0 +1,58 @@
+---
+// Shared chrome for every Yakkamon справочник page: breadcrumb, title, the
+// section nav, and the RU/EN notice. Kept as a component so the eight section
+// pages stay short and the nav can never drift between them.
+import SectionNav from './SectionNav.astro';
+
+interface Props {
+  title: string;
+  lede: string;
+  /** Slug of the current page, so the nav marks it. */
+  current: string;
+  /** Optional line rendered under the lede (counts, source note, etc). */
+  note?: string;
+}
+
+const { title, lede, current, note } = Astro.props;
+---
+
+<div class="yk-page-head">
+  <nav class="yk-breadcrumb" aria-label="Хлебные крошки">
+    <a href="/yakkamon">Справочник Yakkamon</a>
+    <span aria-hidden="true">›</span>
+    <span>{title}</span>
+  </nav>
+
+  <h1 class="yk-page-title">{title}</h1>
+  <p class="yk-lede">{lede}</p>
+  {note && <p class="yk-note">{note}</p>}
+
+  <SectionNav {current} />
+</div>
+
+<style>
+  .yk-page-head { margin: 20px 0 22px; }
+  .yk-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-sec);
+    margin-bottom: 12px;
+  }
+  .yk-breadcrumb a { color: var(--yk-accent); text-decoration: none; }
+  .yk-breadcrumb a:hover { text-decoration: underline; }
+  .yk-page-title {
+    margin: 0 0 8px;
+    font-family: var(--font-head);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .yk-lede { margin: 0 0 6px; max-width: 680px; color: var(--text-sec); font-size: 14px; line-height: 1.55; }
+  .yk-note { margin: 0 0 14px; max-width: 680px; font-size: 12px; color: var(--text-ter, var(--text-sec)); }
+
+  @media (max-width: 640px) {
+    .yk-page-title { font-size: 23px; }
+  }
+</style>

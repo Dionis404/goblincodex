@@ -1,0 +1,97 @@
+{
+  "source": "selectionRingPlan-CWfgY383.js and config-Cxqk1eCF.js",
+  "steps": [
+    {
+      "level": 1,
+      "plots": 2
+    },
+    {
+      "level": 2,
+      "plots": 1
+    },
+    {
+      "level": 3,
+      "plots": 1
+    },
+    {
+      "level": 4,
+      "plots": 1
+    },
+    {
+      "level": 5,
+      "plots": 1
+    },
+    {
+      "level": 6,
+      "plots": 1
+    },
+    {
+      "level": 7,
+      "plots": 2,
+      "gymId": "land7"
+    },
+    {
+      "level": 8,
+      "plots": 1
+    },
+    {
+      "level": 9,
+      "plots": 1,
+      "gymId": "land9"
+    },
+    {
+      "level": 10,
+      "plots": 1
+    },
+    {
+      "level": 11,
+      "plots": 1
+    },
+    {
+      "level": 12,
+      "plots": 1
+    },
+    {
+      "level": 13,
+      "plots": 1
+    },
+    {
+      "level": 14,
+      "plots": 1
+    },
+    {
+      "level": 15,
+      "plots": 1,
+      "gymId": "land15"
+    },
+    {
+      "level": 16,
+      "plots": 1
+    },
+    {
+      "level": 17,
+      "plots": 1
+    },
+    {
+      "level": 18,
+      "plots": 1
+    },
+    {
+      "level": 19,
+      "plots": 1
+    },
+    {
+      "level": 20,
+      "plots": 1,
+      "gymId": "land20"
+    },
+    {
+      "level": 21,
+      "plots": 1
+    },
+    {
+      "level": 22,
+      "plots": 1
+    }
+  ]
+}

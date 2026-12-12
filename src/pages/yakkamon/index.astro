@@ -1,0 +1,203 @@
+---
+// Яккамон — справочник. The section root: a nav grid of the nine reference
+// pages plus the dex itself, which is the entry point most players want.
+//
+// All data is read at build time from data/yakkamon/ and handed to the island as
+// props, matching the codex catalog pattern. The pages stay useful without JS.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DexCatalog, { type DexProps } from '../../components/yakkamon/DexCatalog.tsx';
+import SectionNav from '../../components/yakkamon/SectionNav.astro';
+import { YkIcon } from '../../components/yakkamon/icons';
+import type { LiveEncounters } from '../../components/yakkamon/hunt-labels';
+import type { DuelSkillPosition } from '../../components/yakkamon/SkillPosition';
+import { ykData, type YkSpecies, type YkSkill } from '../../lib/yakkamon';
+import type { YkStatProgression, YkVariant } from '../../lib/yakkamon-stats';
+
+const species = ykData<YkSpecies[]>('species.json');
+const skills = ykData<(YkSkill & { duel: { fx: { fx: string; power?: number }[] } | null })[]>('skills.json');
+const { bySkill: positions } = ykData<{ bySkill: Record<string, DuelSkillPosition> }>('world/duel-skill-positions.json');
+const { growthTiers, archetypes, monsterLevelMilestones } = ykData<YkStatProgression>('world/progression.json');
+const { zones, bySpecies, farmArrivals } = ykData<LiveEncounters>('world/encounters.json');
+const { bySpecies: speciesSkillPools, byType: typeSkillPools, skillOverrides } = ykData<DexProps['skillPools'] & {
+  skillOverrides: Partial<Record<string, Pick<YkSkill, 'description' | 'descriptionRu' | 'power'>>>;
+}>('skill-pools.json');
+const spriteManifest = ykData<{ sprites: { id: string; ok: boolean }[]; variants?: Record<string, YkVariant[]> }>('world/sprites.json');
+const catalogue = ykData<{
+  types: Record<string, { en: string; ru: string | null }>;
+  rarities: Record<string, { en: string; ru: string | null }>;
+  archetypes: Record<string, { en: string; ru: string | null }>;
+  jobs: Record<string, { en: string; ru: string | null }>;
+}>('i18n/ru.json');
+
+const spriteMap: Record<string, boolean> = {};
+for (const s of spriteManifest.sprites) if (s.ok) spriteMap[s.id] = true;
+
+// The dex modal lists each species' learnset, so it needs the skill labels.
+const skillMap: DexProps['skills'] = {};
+for (const { id, name, nameRu, usage, rarity, description, descriptionRu, power, duel } of skills) {
+  const hasHitFormula = duel?.fx.some((effect) => effect.fx === 'hit' && typeof effect.power === 'number');
+  const displayedPower = power && (/^[\d\s×]+$/.test(power) || hasHitFormula) ? power : null;
+  skillMap[id] = { name, nameRu, usage, rarity, description, descriptionRu, power: displayedPower, ...skillOverrides[id], position: positions[id] };
+}
+
+const abilityNames: Record<string, { en: string; ru: string | null }> = {};
+for (const s of species) {
+  if (!s.ability) continue;
+  const sk = skills.find((k) => k.id === s.ability);
+  if (sk) abilityNames[s.ability] = { en: sk.name, ru: sk.nameRu };
+}
+
+const released = species.filter((s) => spriteMap[s.id]).length;
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Яккамон-декс — справочник по Yakkamon | GoblinCodex"
+  description="Справочник по Yakkamon: характеристики видов, каталог навыков, таблица стихий, охота, ферма и контракты."
+>
+  <div class="gc-content gc-page-enter yk-section">
+
+    <header class="yk-hero">
+      <h1 class="yk-hero-title">Справочник Yakkamon</h1>
+      <p class="yk-hero-desc">
+        Справочник собран по данным клиента раннего доступа. Часть механик и чисел ещё
+        сверяем с текущей версией игры. Названия можно переключать между русским и английским.
+      </p>
+      <ul class="yk-hero-stats">
+        <li><b>{released}</b> с артом</li>
+        <li><b>{species.length}</b> записей</li>
+        <li><b>{skills.length}</b> навыков</li>
+        <li><b>13</b> стихий</li>
+      </ul>
+    </header>
+
+    <SectionNav current="dex" />
+
+    <div class="yk-dex-heading">
+      <h2 id="yakkamon-dex" class="yk-h2">Яккамон-декс</h2>
+      <a class="yk-nav-link" href="/yakkamon/kak-vybrat-yakkamona"><YkIcon name="dex" size={16} /> Как выбрать Яккамона</a>
+    </div>
+
+    <DexCatalog
+      client:visible
+      species={species}
+      spriteMap={spriteMap}
+      variantsBySpecies={spriteManifest.variants ?? {}}
+      abilityNames={abilityNames}
+      skills={skillMap}
+      skillPools={{ bySpecies: speciesSkillPools, byType: typeSkillPools }}
+      jobNames={catalogue.jobs}
+      typeLabels={catalogue.types}
+      rarityLabels={catalogue.rarities}
+      archetypeLabels={catalogue.archetypes}
+      statProgression={{ growthTiers, archetypes, monsterLevelMilestones }}
+      encounters={{ zones, bySpecies, farmArrivals }}
+    />
+
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+
+  dialog.yk-dex-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(680px, calc(100% - 32px));
+    height: fit-content;
+    box-sizing: border-box;
+    padding: 0;
+    margin: auto;
+    box-shadow: 0 16px 48px rgba(8, 14, 16, 0.24);
+  }
+  .yk-dex-dialog::backdrop { background: transparent; }
+  .yk-dex-dialog-content { padding: 22px; }
+  .yk-dex-stats-title { margin: 0 0 6px; font-size: 13px; }
+  .yk-dex-variants { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+  .yk-dex-variants legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+  .yk-dex-variant-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .yk-dex-variant-options button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .yk-dex-variant-options button:hover { border-color: var(--yk-accent); }
+  .yk-dex-variant-options button[aria-pressed='true'] {
+    border-color: var(--yk-accent);
+    background: var(--yk-accent);
+    color: #fff;
+  }
+  .yk-dex-hunt { margin-bottom: 16px; }
+  .yk-dex-hunt-spots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 6px;
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+  }
+  .yk-dex-hunt-spots li { display: grid; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+  .yk-dex-hunt-spots span { color: var(--text-sec); }
+  .yk-dex-hunt .yk-dex-note { margin: 0 0 4px; }
+  .yk-dex-hunt-link { font-size: 12px; color: var(--yk-accent); text-decoration: underline; }
+  .yk-dex-skill-pool { margin-bottom: 6px; border: 1px solid var(--border); border-radius: 8px; }
+  .yk-dex-skill-pool summary { padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .yk-dex-skill-pool ul { padding: 0 8px 8px; }
+  .yk-dex-skill-pool .yk-learn-name { flex-wrap: wrap; }
+  .yk-dex-dialog .yk-stats { margin-bottom: 8px; }
+  .yk-dex-dialog .yk-stats--farmer { grid-template-columns: minmax(0, 1fr); }
+  .yk-dex-note {
+    margin: 0 0 14px;
+    color: var(--text-sec);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .yk-dex-note--after { margin: 8px 0 0; }
+  .yk-dex-dialog .yk-unlocks b { min-width: 90px; }
+  .yk-stat-controls { display: grid; grid-template-columns: 1fr 0.65fr 1.4fr 0.7fr; gap: 8px; }
+  .yk-stat-controls label { display: grid; min-width: 0; gap: 4px; font-size: 12px; }
+  .yk-stat-controls .yk-select { width: 100%; min-width: 0; }
+  .yk-stat-growth { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; }
+  .yk-stat-growth span { min-width: 85px; }
+  .yk-stat-growth input { flex: 1; min-width: 0; accent-color: var(--yk-accent); }
+  .yk-stat-growth-caption { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .yk-stat-total { font-size: 12px; color: var(--text-sec); }
+  .yk-stat-compare { margin: 0 0 12px; }
+  .yk-stat-compare summary { width: fit-content; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .yk-stat-compare .yk-tablewrap { margin: 8px 0; }
+  .yk-stat-compare th[scope="row"] { white-space: nowrap; }
+  .yk-stat-selected { background: var(--yk-accent-pale); }
+
+  @media (max-width: 640px) {
+    .yk-dex-dialog-content { padding: 16px; }
+    .yk-stat-controls { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+
+<style>
+  .yk-hero { margin: 24px 0 28px; }
+  .yk-hero-title {
+    margin: 0 0 8px;
+    font-family: var(--font-head);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .yk-hero-desc { margin: 0 0 14px; max-width: 640px; color: var(--text-sec); font-size: 14px; line-height: 1.55; }
+  .yk-hero-stats { list-style: none; display: flex; gap: 18px; flex-wrap: wrap; margin: 0; padding: 0; font-size: 13px; color: var(--text-sec); }
+  .yk-hero-stats b { color: var(--yk-accent); font-size: 16px; }
+  .yk-dex-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 28px 0 14px; }
+  .yk-h2 { margin: 0; font-family: var(--font-head); font-size: 20px; font-weight: 700; scroll-margin-top: 85px; }
+
+  @media (max-width: 640px) {
+    .yk-hero-title { font-size: 25px; }
+  }
+</style>

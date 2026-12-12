@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import HuntTables, { type SafariCatchRecipes } from '../../components/yakkamon/HuntTables.tsx';
+import type { LiveEncounters } from '../../components/yakkamon/hunt-labels';
+import { ykData, type YkSpecies } from '../../lib/yakkamon';
+
+const { zones, bySpecies, farmArrivals } = ykData<LiveEncounters>('world/encounters.json');
+const catchRecipes = ykData<SafariCatchRecipes>('world/catch-recipes.json');
+const { labels: resourceLabels } = ykData<{ labels: Record<string, { en: string; ru: string | null }> }>('world/resources.json');
+const ids = new Set([...Object.keys(bySpecies), ...Object.keys(farmArrivals)]);
+const species = Object.fromEntries(ykData<YkSpecies[]>('species.json')
+  .filter(({ id }) => ids.has(id))
+  .map(({ id, name, nameRu, type, rarity }) => [id, { id, name, nameRu, type, rarity }]));
+const { types, rarities } = ykData<{
+  types: Record<string, { en: string; ru: string | null }>;
+  rarities: Record<string, { en: string; ru: string | null }>;
+}>('i18n/ru.json');
+const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean }[] }>('world/sprites.json')
+  .sprites.filter(({ id, ok }) => ok && ids.has(id)).map(({ id }) => [id, true]));
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="Охота в Yakkamon — зоны сафари и приручение | GoblinCodex"
+  description="Где и когда искать Яккамонов в сафари, сколько ресурсов нужно для кормления и успокоения и как появляются гости на ферме."
+>
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead
+      title="Охота"
+      lede="Зоны сафари, время встреч и рецепты ловли Яккамонов."
+      current="ohota"
+    />
+
+    <nav class="yk-hunt-nav" aria-label="На странице">
+      <a href="#safari">Сафари</a>
+      <a href="#farm-arrivals">Гости на ферме</a>
+      <a href="#taming">Приручение</a>
+      <a href="#calling">Призыв</a>
+      <a href="#events">Особые события</a>
+    </nav>
+
+    <HuntTables client:visible encounters={{ zones, bySpecies, farmArrivals }} {species} {spriteMap} {types} {rarities} {catchRecipes} {resourceLabels} />
+
+    <section class="yk-hunt-section" id="taming">
+      <h2 class="yk-h3">Приручение и поимка</h2>
+      <ol class="yk-hunt-steps">
+        <li>Найдите Яккамона в <a href="#safari">таблице сафари</a> и посмотрите, какой ресурс понадобится для кормления.</li>
+        <li>Посмотрите прибавку рядом с угощением и выберите, чем угостить. Если встреча требует печати, игра показывает её после выполнения условия кормления.</li>
+        <li>Ориентируйтесь на подсказку шанса поимки в карточке конкретной встречи. Баллы меняются по ходу приручения.</li>
+      </ol>
+    </section>
+
+    <section class="yk-hunt-section" id="calling">
+      <h2 class="yk-h3">Как призвать Яккамона</h2>
+      <dl class="yk-hunt-methods">
+        <div>
+          <dt>Колодцы призыва</dt>
+          <dd>Доступны в каждой зоне сафари. Начните с зоны, в которой встречается нужный вид.</dd>
+        </div>
+        <div>
+          <dt>Призывной колокол</dt>
+          <dd>Подбирается по типу и редкости. Круг возможных видов зависит от зоны, где звонит колокол.</dd>
+        </div>
+        <div>
+          <dt>Колокол зала</dt>
+          <dd>После победы в подходящем зале можно позвонить в его колокол в сафари и вызвать связанную с залом встречу.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="yk-hunt-section" id="events">
+      <h2 class="yk-h3">Особые события</h2>
+      <p class="yk-muted-p">
+        У событий бывают свои условия. Salu появлялся в рейде, а Sleeping Malandrix разыгрывали среди участников общего кормления.
+        Историю встреч и доступные события можно посмотреть в Центре тренера.
+      </p>
+    </section>
+
+    <p class="yk-hunt-sources">
+      <a href="https://yakkamon.com/play">Клиент игры</a>
+      <a href="https://www.xitter.gq/yakkamon_game/status/2130171053666406584">Обновления раннего доступа</a>
+      <a href="https://docs.yakkamon.com/content/yakkapedia">Yakkapedia</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @import '../../components/yakkamon/yakkamon.css';
+
+  .yk-hunt-section { margin: 28px 0; scroll-margin-top: 85px; }
+  .yk-hunt-section .yk-h3 { margin-top: 0; }
+  .yk-hunt-nav { display: flex; flex-wrap: wrap; row-gap: 8px; column-gap: 18px; }
+  .yk-hunt-nav a, .yk-hunt-sources a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
+  .yk-hunt-zones { margin-bottom: 12px; }
+  .yk-hunt-zones .yk-type-btn { --chip: var(--yk-accent); }
+  .yk-hunt-zones .yk-type-btn.is-on { background: var(--yk-accent-pale); color: var(--text); }
+  .yk-hunt-species-link { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; color: var(--text); text-underline-offset: 3px; }
+  .yk-hunt-species-meta { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0 44px; }
+  .yk-hunt-encounters .yk-sub { display: block; margin-top: 3px; }
+  .yk-hunt-cost { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+  .yk-hunt-cost img { flex: none; object-fit: contain; image-rendering: pixelated; }
+  .yk-hunt-steps { padding-left: 22px; color: var(--text-sec); font-size: 14px; line-height: 1.55; }
+  .yk-hunt-steps li + li { margin-top: 5px; }
+  .yk-hunt-methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .yk-hunt-methods > div { padding: 12px; border: 1px solid var(--border); border-radius: 9px; }
+  .yk-hunt-methods dt { font-weight: 700; font-size: 14px; }
+  .yk-hunt-methods dd { margin: 5px 0 0; color: var(--text-sec); font-size: 13px; line-height: 1.45; }
+  .yk-hunt-sources { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+
+  @media (max-width: 640px) {
+    .yk-hunt-species-meta { margin-left: 0; }
+    .yk-hunt-encounters th, .yk-hunt-encounters td { padding-inline: 8px; }
+  }
+</style>

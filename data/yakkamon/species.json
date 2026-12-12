@@ -1,0 +1,3131 @@
+[
+ {
+  "id": "waddla",
+  "name": "Pudge",
+  "placeholder": false,
+  "dexId": "#001",
+  "dex": 1,
+  "type": "normal",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 270,
+  "baseDef": 160,
+  "baseHp": 500,
+  "baseSpd": 90,
+  "archetypes": [
+   "balanced",
+   "swift",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "gnaw"
+  ],
+  "learnset": [
+   "gnaw",
+   "chase-me",
+   "wiggle-nose",
+   "berry-blast",
+   "dexterous"
+  ],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 15,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 29,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 43,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Pudge",
+  "typeRu": "Обычный",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "spudling",
+  "name": "Conkar",
+  "placeholder": false,
+  "dexId": "#002",
+  "dex": 2,
+  "type": "grass",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 160,
+  "baseDef": 200,
+  "baseHp": 417,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "support"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "seed-throw"
+  ],
+  "learnset": [
+   "seed-throw",
+   "healing-ray",
+   "bramble-snare",
+   "invigorate",
+   "helpful-farmer",
+   "natural-seed"
+  ],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 13,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   },
+   {
+    "level": 36,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 48,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Conkar",
+  "typeRu": "трава",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "abab",
+  "name": "Pipclaw",
+  "placeholder": false,
+  "dexId": "#003",
+  "dex": 3,
+  "type": "water",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 250,
+  "baseDef": 220,
+  "baseHp": 600,
+  "baseSpd": 80,
+  "archetypes": [
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "carcinise"
+  ],
+  "learnset": [
+   "carcinise",
+   "pincer-pierce",
+   "crab-walk",
+   "molting",
+   "delve",
+   "wood-chopper",
+   "crabby-farmer"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 18,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   },
+   {
+    "level": 22,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 27,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 33,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Pipclaw",
+  "typeRu": "вода",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "blazhos",
+  "name": "Moogma",
+  "placeholder": false,
+  "dexId": "#004",
+  "dex": 4,
+  "type": "fire",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 220,
+  "baseHp": 650,
+  "baseSpd": 70,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "ignition-burst"
+  ],
+  "learnset": [
+   "ignition-burst",
+   "horn-attack",
+   "bull-rush",
+   "aggressive",
+   "blazing-fur",
+   "grazing"
+  ],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 22,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 38,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 65,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Moogma",
+  "typeRu": "Огонь",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "arok",
+  "name": "Arok",
+  "placeholder": false,
+  "dexId": "#005",
+  "dex": 5,
+  "type": "rock",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 150,
+  "baseDef": 300,
+  "baseHp": 690,
+  "baseSpd": 50,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "rocky-shell"
+  ],
+  "learnset": [
+   "rocky-shell",
+   "smash",
+   "aggravate",
+   "shell-smash"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 8,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 27,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 34,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 40,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Arok",
+  "typeRu": "Камень",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "woogett",
+  "name": "Woogett",
+  "placeholder": false,
+  "dexId": "#006",
+  "dex": 6,
+  "type": "wind",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 100,
+  "baseHp": 700,
+  "baseSpd": 100,
+  "archetypes": [
+   "support",
+   "swift",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "peck"
+  ],
+  "learnset": [
+   "wing-swipe",
+   "peck",
+   "feather-rain",
+   "nester",
+   "bird-berries",
+   "social-bird"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 7,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 18,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 22,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 35,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Woogett",
+  "typeRu": "Ветер",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "bruin",
+  "name": "Melpaw",
+  "placeholder": false,
+  "dexId": "#007",
+  "dex": 7,
+  "type": "normal",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 260,
+  "baseDef": 220,
+  "baseHp": 500,
+  "baseSpd": 80,
+  "archetypes": [
+   "balanced",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "bear-hug"
+  ],
+  "learnset": [
+   "bear-hug",
+   "furry-swipes",
+   "tunnel",
+   "bruinous",
+   "playful",
+   "strong-sniffer"
+  ],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 11,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 23,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Melpaw",
+  "typeRu": "Обычный",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "slolie",
+  "name": "Slowth",
+  "placeholder": false,
+  "dexId": "#008",
+  "dex": 8,
+  "type": "grass",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 300,
+  "baseDef": 220,
+  "baseHp": 400,
+  "baseSpd": 50,
+  "archetypes": [
+   "support",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "tri-claw"
+  ],
+  "learnset": [
+   "tri-claw",
+   "snore",
+   "hold-tight",
+   "grassy-takeover",
+   "bask",
+   "sap-strength",
+   "sleepy"
+  ],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 16,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 22,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 37,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Slowth",
+  "typeRu": "трава",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "soggog",
+  "name": "Soggle",
+  "placeholder": false,
+  "dexId": "#009",
+  "dex": 9,
+  "type": "water",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 300,
+  "baseHp": 450,
+  "baseSpd": 100,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "downpour"
+  ],
+  "learnset": [
+   "downpour",
+   "loyal",
+   "regenerative",
+   "drench",
+   "whirlpool",
+   "absorbent"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 21,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 43,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 55,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Soggle",
+  "typeRu": "вода",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "burrivul",
+  "name": "Fumafox",
+  "placeholder": false,
+  "dexId": "#010",
+  "dex": 10,
+  "type": "fire",
+  "rarity": "uncommon",
+  "activityPattern": "diurnal",
+  "baseAtk": 220,
+  "baseDef": 250,
+  "baseHp": 500,
+  "baseSpd": 80,
+  "archetypes": [
+   "support",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "snatch"
+  ],
+  "learnset": [
+   "blazing-fur",
+   "snatch",
+   "kleptomania",
+   "obfuscate",
+   "blazing-pounce",
+   "machiavellic"
+  ],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Fumafox",
+  "typeRu": "Огонь",
+  "rarityRu": "Необычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "pebbail",
+  "name": "Pebbler",
+  "placeholder": false,
+  "dexId": "#011",
+  "dex": 11,
+  "type": "rock",
+  "rarity": "common",
+  "activityPattern": "nocturnal",
+  "baseAtk": 280,
+  "baseDef": 220,
+  "baseHp": 450,
+  "baseSpd": 60,
+  "archetypes": [
+   "balanced",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "goo-spit"
+  ],
+  "learnset": [
+   "huddle",
+   "gooey",
+   "goo-spit",
+   "erosion",
+   "smush",
+   "earthy-friend"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 19,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 25,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 40,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 52,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Pebbler",
+  "typeRu": "Камень",
+  "rarityRu": "Обычный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder6",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#012",
+  "dex": 12,
+  "type": "wind",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 320,
+  "baseDef": 200,
+  "baseHp": 460,
+  "baseSpd": 70,
+  "archetypes": [
+   "balanced",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Ветер",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder7",
+  "name": "Zapig",
+  "placeholder": true,
+  "dexId": "#013",
+  "dex": 13,
+  "type": "electric",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 250,
+  "baseDef": 180,
+  "baseHp": 550,
+  "baseSpd": 90,
+  "archetypes": [
+   "balanced",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "pig-prowess"
+  ],
+  "learnset": [
+   "galvanize",
+   "signal-beam",
+   "metal-hide",
+   "pig-prowess",
+   "zap-charge",
+   "signal-sense",
+   "glutton"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Zapig",
+  "typeRu": "Электро",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "aratapata",
+  "name": "Aratapata",
+  "placeholder": false,
+  "dexId": "#014",
+  "dex": 14,
+  "type": "bug",
+  "rarity": "common",
+  "activityPattern": "nocturnal",
+  "baseAtk": 90,
+  "baseDef": 260,
+  "baseHp": 650,
+  "baseSpd": 70,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "chitanic"
+  ],
+  "learnset": [
+   "chitanic",
+   "venomous-jaws",
+   "scuttler",
+   "flower-field",
+   "flourish",
+   "gardener",
+   "termiteish"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 20,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 33,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 55,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Aratapata",
+  "typeRu": "Жук",
+  "rarityRu": "Обычный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "woolix",
+  "name": "Catuccino",
+  "placeholder": false,
+  "dexId": "#015",
+  "dex": 15,
+  "type": "normal",
+  "rarity": "uncommon",
+  "activityPattern": "nocturnal",
+  "baseAtk": 200,
+  "baseDef": 170,
+  "baseHp": 580,
+  "baseSpd": 120,
+  "archetypes": [
+   "support",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "self-groom"
+  ],
+  "learnset": [
+   "self-groom",
+   "pounce",
+   "static-fur",
+   "sugar-rush",
+   "lazy-cat"
+  ],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 8,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 18,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 40,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Catuccino",
+  "typeRu": "Обычный",
+  "rarityRu": "Необычный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "spidillo",
+  "name": "Kidna",
+  "placeholder": false,
+  "dexId": "#016",
+  "dex": 16,
+  "type": "grass",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 250,
+  "baseDef": 300,
+  "baseHp": 450,
+  "baseSpd": 70,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "tactical-roll"
+  ],
+  "learnset": [
+   "prickle",
+   "circle-up",
+   "tactical-roll",
+   "scute-missile",
+   "shredder",
+   "weed-eater"
+  ],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 19,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 35,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 55,
+    "pools": {
+     "type": 95,
+     "species": 5
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Kidna",
+  "typeRu": "трава",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "buiqs",
+  "name": "Calamar",
+  "placeholder": false,
+  "dexId": "#017",
+  "dex": 17,
+  "type": "water",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 300,
+  "baseDef": 150,
+  "baseHp": 500,
+  "baseSpd": 80,
+  "archetypes": [
+   "glassCannon",
+   "swift",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "buoyant"
+  ],
+  "learnset": [
+   "ink-jet",
+   "entangle",
+   "buoyant",
+   "propulsion-jet",
+   "glare",
+   "divers-dance"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 8,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 30,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 44,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 52,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Calamar",
+  "typeRu": "вода",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "orodoron",
+  "name": "Orodoron",
+  "placeholder": false,
+  "dexId": "#018",
+  "dex": 18,
+  "type": "fire",
+  "rarity": "uncommon",
+  "activityPattern": "diurnal",
+  "baseAtk": 270,
+  "baseDef": 160,
+  "baseHp": 500,
+  "baseSpd": 120,
+  "archetypes": [
+   "balanced",
+   "swift",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "blood-burning"
+  ],
+  "learnset": [
+   "blaze-up",
+   "fire-spit",
+   "scorch",
+   "reckless-charge",
+   "reckless-abandon",
+   "connoisseur",
+   "fruity-friend"
+  ],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 12,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 23,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 34,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 47,
+    "pools": {
+     "generic": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Orodoron",
+  "typeRu": "Огонь",
+  "rarityRu": "Необычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder13",
+  "name": "Mudsnap",
+  "placeholder": true,
+  "dexId": "#019",
+  "dex": 19,
+  "type": "rock",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 250,
+  "baseDef": 250,
+  "baseHp": 500,
+  "baseSpd": 90,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "death-roll"
+  ],
+  "learnset": [
+   "death-roll",
+   "sand-dive",
+   "mud-slide",
+   "chomp",
+   "dig-in",
+   "stalker"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 19,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 27,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 41,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Mudsnap",
+  "typeRu": "Камень",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder14",
+  "name": "Lunasaw",
+  "placeholder": true,
+  "dexId": "#020",
+  "dex": 20,
+  "type": "bug",
+  "rarity": "rare",
+  "activityPattern": "nocturnal",
+  "baseAtk": 300,
+  "baseDef": 280,
+  "baseHp": 700,
+  "baseSpd": 160,
+  "archetypes": [
+   "swift",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Lunasaw",
+  "typeRu": "Жук",
+  "rarityRu": "Редкий",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder15",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#021",
+  "dex": 21,
+  "type": "electric",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 320,
+  "baseDef": 220,
+  "baseHp": 450,
+  "baseSpd": 70,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Электро",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "aratabota",
+  "name": "Aratabota",
+  "placeholder": false,
+  "dexId": "#022",
+  "dex": 22,
+  "type": "bug",
+  "rarity": "uncommon",
+  "activityPattern": "nocturnal",
+  "baseAtk": 150,
+  "baseDef": 150,
+  "baseHp": 700,
+  "baseSpd": 100,
+  "archetypes": [
+   "swift",
+   "balanced",
+   "support"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "crown-charge"
+  ],
+  "learnset": [
+   "pitter-patter",
+   "crown-charge",
+   "nibble",
+   "critter-union",
+   "natural-sawblade",
+   "night-crawler"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 18,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 25,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 37,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Aratabota",
+  "typeRu": "Жук",
+  "rarityRu": "Необычный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "pandore",
+  "name": "Bambu",
+  "placeholder": false,
+  "dexId": "#023",
+  "dex": 23,
+  "type": "normal",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 270,
+  "baseDef": 280,
+  "baseHp": 450,
+  "baseSpd": 70,
+  "archetypes": [
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "snarky"
+  ],
+  "learnset": [
+   "invigorate",
+   "flower-field",
+   "snarky",
+   "scraps",
+   "belly-flop",
+   "heroic-entry",
+   "super-strike"
+  ],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Bambu",
+  "typeRu": "Обычный",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "bandore",
+  "name": "Bambore",
+  "placeholder": false,
+  "dexId": "#024",
+  "dex": 24,
+  "type": "grass",
+  "rarity": "uncommon",
+  "activityPattern": "diurnal",
+  "baseAtk": 280,
+  "baseDef": 150,
+  "baseHp": 500,
+  "baseSpd": 90,
+  "archetypes": [
+   "glassCannon",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "ransack"
+  ],
+  "learnset": [
+   "ransack",
+   "dumpster-dive",
+   "body-thief"
+  ],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 12,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 27,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 38,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 46,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Bambore",
+  "typeRu": "трава",
+  "rarityRu": "Необычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "chubbo",
+  "name": "Chompin",
+  "placeholder": false,
+  "dexId": "#025",
+  "dex": 25,
+  "type": "water",
+  "rarity": "uncommon",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 180,
+  "baseHp": 590,
+  "baseSpd": 110,
+  "archetypes": [
+   "balanced",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "bog-slog"
+  ],
+  "learnset": [
+   "cooperate",
+   "flabby-armour",
+   "slippy-slide",
+   "bog-slog",
+   "hangry",
+   "lurk",
+   "natural-fisherman",
+   "spa-day"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 17,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 29,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 49,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Chompin",
+  "typeRu": "вода",
+  "rarityRu": "Необычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder20",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#026",
+  "dex": 26,
+  "type": "fire",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 170,
+  "baseDef": 150,
+  "baseHp": 650,
+  "baseSpd": 100,
+  "archetypes": [
+   "bruiser",
+   "balanced",
+   "support"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Огонь",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "squimol",
+  "name": "Wakamol",
+  "placeholder": false,
+  "dexId": "#027",
+  "dex": 27,
+  "type": "rock",
+  "rarity": "uncommon",
+  "activityPattern": "diurnal",
+  "baseAtk": 100,
+  "baseDef": 200,
+  "baseHp": 650,
+  "baseSpd": 100,
+  "archetypes": [
+   "support",
+   "bruiser",
+   "tank"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "burrow"
+  ],
+  "learnset": [
+   "burrow",
+   "shatter",
+   "tunnel-trap",
+   "mine-master",
+   "insomniac"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Wakamol",
+  "typeRu": "Камень",
+  "rarityRu": "Необычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder22",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#028",
+  "dex": 28,
+  "type": "wind",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 300,
+  "baseDef": 250,
+  "baseHp": 450,
+  "baseSpd": 120,
+  "archetypes": [
+   "glassCannon",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Ветер",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder23",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#029",
+  "dex": 29,
+  "type": "electric",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 280,
+  "baseDef": 150,
+  "baseHp": 520,
+  "baseSpd": 120,
+  "archetypes": [
+   "swift",
+   "glassCannon",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Электро",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder24",
+  "name": "Araknit",
+  "placeholder": true,
+  "dexId": "#030",
+  "dex": 30,
+  "type": "bug",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 330,
+  "baseDef": 170,
+  "baseHp": 400,
+  "baseSpd": 70,
+  "archetypes": [
+   "glassCannon",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "web-whip"
+  ],
+  "learnset": [
+   "web-whip",
+   "venomous-bite",
+   "silky-swing",
+   "naturally-handy",
+   "silk-show"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 17,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 22,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 56,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Araknit",
+  "typeRu": "Жук",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder25",
+  "name": "Kodikub",
+  "placeholder": true,
+  "dexId": "#031",
+  "dex": 31,
+  "type": "normal",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 230,
+  "baseHp": 500,
+  "baseSpd": 60,
+  "archetypes": [
+   "glassCannon",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "rollabout"
+  ],
+  "learnset": [
+   "rollabout",
+   "peace-keeper",
+   "wobble",
+   "hopalong",
+   "chillax",
+   "storage-pouch",
+   "stockpile"
+  ],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 9,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 24,
+    "pools": {
+     "generic": 50,
+     "type": 30,
+     "species": 20
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 31,
+    "pools": {
+     "generic": 50,
+     "type": 30,
+     "species": 20
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 37,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Kodikub",
+  "typeRu": "Обычный",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder26",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#032",
+  "dex": 32,
+  "type": "grass",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 300,
+  "baseDef": 230,
+  "baseHp": 470,
+  "baseSpd": 90,
+  "archetypes": [
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "трава",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder27",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#033",
+  "dex": 33,
+  "type": "water",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 150,
+  "baseHp": 650,
+  "baseSpd": 120,
+  "archetypes": [
+   "balanced",
+   "support"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "вода",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder28",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#034",
+  "dex": 34,
+  "type": "normal",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 270,
+  "baseDef": 200,
+  "baseHp": 530,
+  "baseSpd": 100,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Обычный",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder29",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#035",
+  "dex": 35,
+  "type": "ice",
+  "rarity": "common",
+  "activityPattern": "diurnal",
+  "baseAtk": 230,
+  "baseDef": 150,
+  "baseHp": 500,
+  "baseSpd": 200,
+  "archetypes": [
+   "balanced",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Лёд",
+  "rarityRu": "Обычный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder30",
+  "name": "Brazito",
+  "placeholder": true,
+  "dexId": "#036",
+  "dex": 36,
+  "type": "fire",
+  "rarity": "rare",
+  "activityPattern": "diurnal",
+  "baseAtk": 380,
+  "baseDef": 200,
+  "baseHp": 625,
+  "baseSpd": 130,
+  "archetypes": [
+   "glassCannon",
+   "swift",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "chop-off"
+  ],
+  "learnset": [
+   "chop-off",
+   "vicious-bite",
+   "legion",
+   "humid-breath",
+   "smelter",
+   "exothermic"
+  ],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 10,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 35,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 38,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 43,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Brazito",
+  "typeRu": "Огонь",
+  "rarityRu": "Редкий",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder31",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#037",
+  "dex": 37,
+  "type": "water",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 180,
+  "baseDef": 300,
+  "baseHp": 720,
+  "baseSpd": 80,
+  "archetypes": [
+   "tank",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "вода",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder32",
+  "name": "Treesail",
+  "placeholder": true,
+  "dexId": "#038",
+  "dex": 38,
+  "type": "grass",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 380,
+  "baseDef": 260,
+  "baseHp": 540,
+  "baseSpd": 140,
+  "archetypes": [
+   "support",
+   "swift",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "bandit"
+  ],
+  "learnset": [
+   "root-rush",
+   "sky-dive",
+   "bandit",
+   "gust",
+   "gang-up",
+   "cheerleader"
+  ],
+  "jobs": [
+   {
+    "id": "regen",
+    "name": "Regenerate",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 12,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 25,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 30,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 37,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Treesail",
+  "typeRu": "трава",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder33",
+  "name": "Casgator",
+  "placeholder": true,
+  "dexId": "#039",
+  "dex": 39,
+  "type": "rock",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 250,
+  "baseDef": 200,
+  "baseHp": 750,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "rebound"
+  ],
+  "learnset": [
+   "rebound",
+   "baiting",
+   "shell-shattering",
+   "rock-fruit-enthusiast"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 16,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 23,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 31,
+    "pools": {
+     "type": 50,
+     "generic": 50
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Casgator",
+  "typeRu": "Камень",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder34",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#040",
+  "dex": 40,
+  "type": "wind",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 230,
+  "baseDef": 320,
+  "baseHp": 650,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "support"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Ветер",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder35",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#041",
+  "dex": 41,
+  "type": "electric",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 280,
+  "baseDef": 370,
+  "baseHp": 550,
+  "baseSpd": 70,
+  "archetypes": [
+   "support",
+   "tank"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Электро",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder36",
+  "name": "Bugabuzz",
+  "placeholder": true,
+  "dexId": "#042",
+  "dex": 42,
+  "type": "bug",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 300,
+  "baseDef": 280,
+  "baseHp": 600,
+  "baseSpd": 150,
+  "archetypes": [
+   "balanced",
+   "support",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "infestation"
+  ],
+  "learnset": [
+   "infestation",
+   "illuminate",
+   "frazzle",
+   "toxic-blood",
+   "starlight",
+   "lightshow"
+  ],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [
+   {
+    "level": 9,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 17,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 24,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Bugabuzz",
+  "typeRu": "Жук",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder37",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#043",
+  "dex": 43,
+  "type": "normal",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 330,
+  "baseDef": 250,
+  "baseHp": 620,
+  "baseSpd": 70,
+  "archetypes": [
+   "support",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "haul",
+    "name": "Hauling",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Обычный",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder38",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#044",
+  "dex": 44,
+  "type": "fire",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 280,
+  "baseHp": 720,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "cook",
+    "name": "Cooking",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Огонь",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder39",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#045",
+  "dex": 45,
+  "type": "rock",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 300,
+  "baseDef": 200,
+  "baseHp": 700,
+  "baseSpd": 80,
+  "archetypes": [
+   "support",
+   "balanced",
+   "tank"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [
+   {
+    "id": "dig",
+    "name": "Dig Seam",
+    "opensBy": "type",
+    "level": 3
+   }
+  ],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Камень",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder40",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#046",
+  "dex": 46,
+  "type": "electric",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 450,
+  "baseDef": 250,
+  "baseHp": 470,
+  "baseSpd": 220,
+  "archetypes": [
+   "glassCannon",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Электро",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder41",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#047",
+  "dex": 47,
+  "type": "ice",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 400,
+  "baseDef": 250,
+  "baseHp": 520,
+  "baseSpd": 60,
+  "archetypes": [
+   "swift",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Лёд",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder42",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#048",
+  "dex": 48,
+  "type": "dark",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 280,
+  "baseDef": 300,
+  "baseHp": 620,
+  "baseSpd": 180,
+  "archetypes": [
+   "swift",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Тьма",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder43",
+  "name": "Follish",
+  "placeholder": true,
+  "dexId": "#049",
+  "dex": 49,
+  "type": "psychic",
+  "rarity": "common",
+  "activityPattern": "nocturnal",
+  "baseAtk": 400,
+  "baseDef": 230,
+  "baseHp": 520,
+  "baseSpd": 200,
+  "archetypes": [
+   "glassCannon",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "implicate"
+  ],
+  "learnset": [
+   "implicate",
+   "ponder",
+   "dream-dust",
+   "gambit",
+   "light-seeker",
+   "psycrop-maker"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 8,
+    "pools": {
+     "generic": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 13,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 25,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 37,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Follish",
+  "typeRu": "Психо",
+  "rarityRu": "Обычный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder44",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#050",
+  "dex": 50,
+  "type": "spirit",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 430,
+  "baseDef": 220,
+  "baseHp": 550,
+  "baseSpd": 90,
+  "archetypes": [
+   "swift",
+   "glassCannon"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Дух",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder45",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#051",
+  "dex": 51,
+  "type": "ice",
+  "rarity": "exotic",
+  "activityPattern": "diurnal",
+  "baseAtk": 340,
+  "baseDef": 280,
+  "baseHp": 580,
+  "baseSpd": 60,
+  "archetypes": [
+   "glassCannon",
+   "support",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Лёд",
+  "rarityRu": "Экзотический",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder46",
+  "name": null,
+  "placeholder": true,
+  "dexId": "#052",
+  "dex": 52,
+  "type": "dark",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 300,
+  "baseDef": 280,
+  "baseHp": 620,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [],
+  "learnset": [],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": null,
+  "typeRu": "Тьма",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "sassoon",
+  "name": "Malandrix",
+  "placeholder": false,
+  "dexId": "#053",
+  "dex": 53,
+  "type": "psychic",
+  "rarity": "rare",
+  "activityPattern": "nocturnal",
+  "baseAtk": 350,
+  "baseDef": 200,
+  "baseHp": 650,
+  "baseSpd": 100,
+  "archetypes": [
+   "bruiser",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "reversal"
+  ],
+  "learnset": [
+   "reversal",
+   "psychic-claws",
+   "teleport",
+   "regal",
+   "feline-grace",
+   "monomania"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 15,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 22,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 33,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 52,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Malandrix",
+  "typeRu": "Психо",
+  "rarityRu": "Редкий",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder48",
+  "name": "Capamori",
+  "placeholder": true,
+  "dexId": "#054",
+  "dex": 54,
+  "type": "spirit",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 200,
+  "baseDef": 180,
+  "baseHp": 820,
+  "baseSpd": 120,
+  "archetypes": [
+   "support",
+   "balanced"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "hex"
+  ],
+  "learnset": [
+   "hex",
+   "reform",
+   "phase-through",
+   "spell-tag",
+   "between-two-worlds"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 14,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 19,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 28,
+    "pools": {
+     "species": 100
+    },
+    "usage": "work"
+   },
+   {
+    "level": 42,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Capamori",
+  "typeRu": "Дух",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder49",
+  "name": "Insomnowl",
+  "placeholder": true,
+  "dexId": "#055",
+  "dex": 55,
+  "type": "dark",
+  "rarity": "exotic",
+  "activityPattern": "nocturnal",
+  "baseAtk": 200,
+  "baseDef": 280,
+  "baseHp": 720,
+  "baseSpd": 90,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "prowl"
+  ],
+  "learnset": [
+   "shadow-swoop",
+   "prowl",
+   "ambush",
+   "night-owl"
+  ],
+  "jobs": [],
+  "skillUnlocks": [
+   {
+    "level": 13,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 21,
+    "pools": {
+     "type": 100
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 32,
+    "pools": {
+     "species": 50,
+     "type": 50
+    },
+    "usage": "battle"
+   },
+   {
+    "level": 43,
+    "pools": {
+     "species": 100
+    },
+    "usage": "battle"
+   }
+  ],
+  "ability": null,
+  "nameRu": "Insomnowl",
+  "typeRu": "Тьма",
+  "rarityRu": "Экзотический",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder50",
+  "name": "Sassoon",
+  "placeholder": true,
+  "dexId": "#056",
+  "dex": 56,
+  "type": "psychic",
+  "rarity": "legendary",
+  "activityPattern": "nocturnal",
+  "baseAtk": 250,
+  "baseDef": 300,
+  "baseHp": 720,
+  "baseSpd": 270,
+  "archetypes": [
+   "support",
+   "swift"
+  ],
+  "supply": null,
+  "startingSkills": [
+   "psionic-leech"
+  ],
+  "learnset": [
+   "psionic-leech",
+   "harmonize",
+   "mind-shuffle",
+   "queens-slap",
+   "narcissism",
+   "solitary",
+   "quick-study"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": null,
+  "nameRu": "Sassoon",
+  "typeRu": "Психо",
+  "rarityRu": "Легендарный",
+  "activityRu": "Ночной"
+ },
+ {
+  "id": "placeholder51",
+  "name": "Kova",
+  "placeholder": true,
+  "dexId": "#057",
+  "dex": 57,
+  "type": "dragon",
+  "rarity": "legendary",
+  "activityPattern": "diurnal",
+  "baseAtk": 280,
+  "baseDef": 350,
+  "baseHp": 720,
+  "baseSpd": 90,
+  "archetypes": [
+   "bruiser",
+   "tank"
+  ],
+  "supply": 400,
+  "startingSkills": [
+   "arrogance"
+  ],
+  "learnset": [
+   "arrogance",
+   "forced-link",
+   "presence",
+   "dragon-mark",
+   "unsleeping"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": "unsleeping",
+  "nameRu": "Kova",
+  "typeRu": "Дракон",
+  "rarityRu": "Легендарный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "placeholder52",
+  "name": "Ondi",
+  "placeholder": true,
+  "dexId": "#058",
+  "dex": 58,
+  "type": "dragon",
+  "rarity": "legendary",
+  "activityPattern": "diurnal",
+  "baseAtk": 450,
+  "baseDef": 280,
+  "baseHp": 620,
+  "baseSpd": 110,
+  "archetypes": [
+   "balanced",
+   "bruiser"
+  ],
+  "supply": 275,
+  "startingSkills": [
+   "maelstrom",
+   "tidal-cataclysm",
+   "typhoon"
+  ],
+  "learnset": [
+   "dragon-duel",
+   "tidal-maw",
+   "maelstrom",
+   "tidal-cataclysm",
+   "reef-stream",
+   "tidecaller",
+   "resonance"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": "resonance",
+  "nameRu": "Ondi",
+  "typeRu": "Дракон",
+  "rarityRu": "Легендарный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "thundyra",
+  "name": "Raigo",
+  "placeholder": false,
+  "dexId": "#059",
+  "dex": 59,
+  "type": "dragon",
+  "rarity": "legendary",
+  "activityPattern": "diurnal",
+  "baseAtk": 500,
+  "baseDef": 300,
+  "baseHp": 550,
+  "baseSpd": 150,
+  "archetypes": [
+   "glassCannon",
+   "support"
+  ],
+  "supply": 75,
+  "startingSkills": [
+   "thunder-crash",
+   "railgun"
+  ],
+  "learnset": [
+   "thunder-crash",
+   "static-cloud",
+   "storm-conduit",
+   "storm-blast",
+   "overcharged-core",
+   "static-charge",
+   "thunderous-pace",
+   "storm-charged"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": "storm-charged",
+  "nameRu": "Raigo",
+  "typeRu": "Дракон",
+  "rarityRu": "Легендарный",
+  "activityRu": "Дневной"
+ },
+ {
+  "id": "bloomyra",
+  "name": "Salu",
+  "placeholder": false,
+  "dexId": "#060",
+  "dex": 60,
+  "type": "dragon",
+  "rarity": "legendary",
+  "activityPattern": "diurnal",
+  "baseAtk": 200,
+  "baseDef": 390,
+  "baseHp": 760,
+  "baseSpd": 60,
+  "archetypes": [
+   "tank",
+   "support"
+  ],
+  "supply": 2000,
+  "startingSkills": [
+   "regrowth",
+   "solar-flare"
+  ],
+  "learnset": [
+   "regrowth",
+   "thorned-crown",
+   "final-blossom",
+   "sanctuary",
+   "growth-surge",
+   "pollen-storm",
+   "verdant-touch",
+   "bountiful-bloom"
+  ],
+  "jobs": [],
+  "skillUnlocks": [],
+  "ability": "regrowth",
+  "nameRu": "Salu",
+  "typeRu": "Дракон",
+  "rarityRu": "Легендарный",
+  "activityRu": "Дневной"
+ }
+]

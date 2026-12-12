@@ -1,0 +1,1632 @@
+{
+ "areas": {
+  "meadow": [
+   {
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   }
+  ],
+  "swampy": [
+   {
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   }
+  ],
+  "cavern": [
+   {
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   }
+  ],
+  "volcanic": [
+   {
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ]
+ },
+ "grounds": {
+  "safari": [
+   {
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ],
+  "bramble": [
+   {
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ],
+  "mistmere": [
+   {
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ]
+ },
+ "bySpecies": {
+  "spudling": [
+   {
+    "where": "meadow",
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "safari",
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "bramble",
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "mistmere",
+    "species": "spudling",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 2
+   }
+  ],
+  "waddla": [
+   {
+    "where": "meadow",
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "safari",
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "bramble",
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "mistmere",
+    "species": "waddla",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 2
+   }
+  ],
+  "blazhos": [
+   {
+    "where": "meadow",
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "safari",
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "bramble",
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   },
+   {
+    "where": "mistmere",
+    "species": "blazhos",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 2
+   }
+  ],
+  "abab": [
+   {
+    "where": "meadow",
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "where": "safari",
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "where": "bramble",
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   },
+   {
+    "where": "mistmere",
+    "species": "abab",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 7
+   }
+  ],
+  "pebbail": [
+   {
+    "where": "meadow",
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "safari",
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "bramble",
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "mistmere",
+    "species": "pebbail",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   }
+  ],
+  "aratabota": [
+   {
+    "where": "meadow",
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "safari",
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "bramble",
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "mistmere",
+    "species": "aratabota",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   }
+  ],
+  "bruin": [
+   {
+    "where": "meadow",
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "where": "safari",
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "where": "bramble",
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   },
+   {
+    "where": "mistmere",
+    "species": "bruin",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 11
+   }
+  ],
+  "woolix": [
+   {
+    "where": "meadow",
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "safari",
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "bramble",
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   },
+   {
+    "where": "mistmere",
+    "species": "woolix",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 12
+   }
+  ],
+  "burrivul": [
+   {
+    "where": "meadow",
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "where": "safari",
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "where": "bramble",
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   },
+   {
+    "where": "mistmere",
+    "species": "burrivul",
+    "weight": 2,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 15
+   }
+  ],
+  "slolie": [
+   {
+    "where": "swampy",
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "safari",
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "bramble",
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "mistmere",
+    "species": "slolie",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   }
+  ],
+  "buiqs": [
+   {
+    "where": "swampy",
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "safari",
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "bramble",
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "mistmere",
+    "species": "buiqs",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 17
+   }
+  ],
+  "spidillo": [
+   {
+    "where": "swampy",
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "safari",
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "bramble",
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "mistmere",
+    "species": "spidillo",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 17
+   }
+  ],
+  "pandore": [
+   {
+    "where": "swampy",
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "safari",
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "bramble",
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "mistmere",
+    "species": "pandore",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 17
+   }
+  ],
+  "chubbo": [
+   {
+    "where": "swampy",
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "safari",
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "bramble",
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   },
+   {
+    "where": "mistmere",
+    "species": "chubbo",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 17
+   }
+  ],
+  "squimol": [
+   {
+    "where": "cavern",
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "safari",
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "bramble",
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "mistmere",
+    "species": "squimol",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   }
+  ],
+  "bandore": [
+   {
+    "where": "cavern",
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "safari",
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "bramble",
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "mistmere",
+    "species": "bandore",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 22
+   }
+  ],
+  "placeholder43": [
+   {
+    "where": "cavern",
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "safari",
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "bramble",
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "mistmere",
+    "species": "placeholder43",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 22
+   }
+  ],
+  "sassoon": [
+   {
+    "where": "cavern",
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "safari",
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "bramble",
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   },
+   {
+    "where": "mistmere",
+    "species": "sassoon",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 22
+   }
+  ],
+  "orodoron": [
+   {
+    "where": "volcanic",
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "safari",
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "bramble",
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "mistmere",
+    "species": "orodoron",
+    "weight": 4,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "any",
+    "eligibleFrom": 27
+   }
+  ],
+  "placeholder25": [
+   {
+    "where": "volcanic",
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "safari",
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "bramble",
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "mistmere",
+    "species": "placeholder25",
+    "weight": 3,
+    "rarity": "common",
+    "disposition": "passive",
+    "time": "day",
+    "eligibleFrom": 27
+   }
+  ],
+  "placeholder30": [
+   {
+    "where": "volcanic",
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "safari",
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "bramble",
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "mistmere",
+    "species": "placeholder30",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ],
+  "placeholder33": [
+   {
+    "where": "volcanic",
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "safari",
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "bramble",
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "mistmere",
+    "species": "placeholder33",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "aggressive",
+    "time": "day",
+    "eligibleFrom": 27
+   }
+  ],
+  "placeholder36": [
+   {
+    "where": "volcanic",
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "safari",
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "bramble",
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   },
+   {
+    "where": "mistmere",
+    "species": "placeholder36",
+    "weight": 1,
+    "rarity": "rare",
+    "disposition": "passive",
+    "time": "night",
+    "eligibleFrom": 27
+   }
+  ]
+ }
+}

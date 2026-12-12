@@ -1,0 +1,34 @@
+{
+ "note": "Легендарная охота: кормите цель каждый день до порога, но не больше дневного лимита. Открывается в указанную дату.",
+ "target": {
+  "id": "malandrix-2",
+  "species": "sassoon",
+  "zone": "clover",
+  "section": "east",
+  "feed": {
+   "resource": "berry",
+   "amount": 75
+  },
+  "target": 8000,
+  "dailyCap": 10,
+  "opensAt": "2026-12-03T00:00:00.000Z"
+ },
+ "prerequisites": [
+  "malandrix-1"
+ ],
+ "feedMultiplier": 2,
+ "bands": [
+  {
+   "band": "caught",
+   "last": 1
+  },
+  {
+   "band": "nearly",
+   "last": 5
+  },
+  {
+   "band": "close",
+   "last": 25
+  }
+ ]
+}

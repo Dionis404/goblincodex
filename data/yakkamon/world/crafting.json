@@ -1,0 +1,460 @@
+{
+ "note": "Рецепты крафта: что, в какой постройке, из чего и сколько делается.",
+ "count": 20,
+ "recipes": {
+  "lumber": {
+   "id": "lumber",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "wood": 3
+   },
+   "coins": 10,
+   "craftMs": 25500,
+   "staminaCost": 2,
+   "output": {
+    "kind": "resource",
+    "resource": "lumber",
+    "item": null,
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Lumber",
+   "description": "Saw wood into building lumber.",
+   "nameRu": "Пиломатериалы",
+   "descriptionRu": "Распили древесину на пиломатериалы для строительства."
+  },
+  "ore": {
+   "id": "ore",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "stone": 2
+   },
+   "coins": 30,
+   "craftMs": 25500,
+   "staminaCost": 1,
+   "output": {
+    "kind": "resource",
+    "resource": "ore",
+    "item": null,
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Ore",
+   "description": "Refine stone into ore.",
+   "nameRu": "Руда",
+   "descriptionRu": "Переработай камень в руду."
+  },
+  "clay-brick": {
+   "id": "clay-brick",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "clay": 2,
+    "water": 2
+   },
+   "coins": 50,
+   "craftMs": 25500,
+   "staminaCost": 1,
+   "output": {
+    "kind": "resource",
+    "resource": "clayBrick",
+    "item": null,
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Clay Brick",
+   "description": "Fire clay into bricks.",
+   "nameRu": "Глиняный кирпич",
+   "descriptionRu": "Обожги глину, чтобы сделать кирпичи."
+  },
+  "bed": {
+   "id": "bed",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "wood": 100
+   },
+   "coins": 500,
+   "craftMs": 30000,
+   "staminaCost": 4,
+   "output": {
+    "kind": "furniture",
+    "resource": null,
+    "item": "bed",
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Hot Spring",
+   "description": "A spare hot spring. Place it anywhere on your land and it joins the rotation.",
+   "nameRu": "Горячий источник",
+   "descriptionRu": "Запасной горячий источник. Поставь его в любом месте на своей земле, и он войдёт в чередование."
+  },
+  "feeder": {
+   "id": "feeder",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 1
+   },
+   "coins": 60,
+   "craftMs": 30000,
+   "staminaCost": 4,
+   "output": {
+    "kind": "furniture",
+    "resource": null,
+    "item": "feeder",
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Feeder",
+   "description": "A trough for meals. Stock it with feed and a Yakkamon running low at work helps itself.",
+   "nameRu": "Кормушка",
+   "descriptionRu": "Кормушка для еды. Наполни её кормом, и Yakkamon с низкой выносливостью во время работы сам поест."
+  },
+  "health-potion": {
+   "id": "health-potion",
+   "building": "potionWorkshop",
+   "inputs": {
+    "berry": 5,
+    "water": 20
+   },
+   "coins": 0,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "health-potion",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Healing Pot",
+   "description": null,
+   "nameRu": "Лечебное зелье",
+   "descriptionRu": null
+  },
+  "charging-pot": {
+   "id": "charging-pot",
+   "building": "potionWorkshop",
+   "inputs": {
+    "firefruit": 5,
+    "water": 20
+   },
+   "coins": 0,
+   "craftMs": 30000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "charging-pot",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Charging Pot",
+   "description": null,
+   "nameRu": "Зелье заряда",
+   "descriptionRu": null
+  },
+  "bulky-pot": {
+   "id": "bulky-pot",
+   "building": "potionWorkshop",
+   "inputs": {
+    "rockfruit": 5,
+    "water": 20
+   },
+   "coins": 0,
+   "craftMs": 30000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "bulky-pot",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Bulky Pot",
+   "description": null,
+   "nameRu": "Увесистое зелье",
+   "descriptionRu": null
+  },
+  "storage-upgrade-1": {
+   "id": "storage-upgrade-1",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "wood": 50,
+    "stone": 5
+   },
+   "coins": 200,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 1,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 1",
+   "description": "Adds 50 to a storage bin's capacity. Use it on a bin that has no upgrade yet.",
+   "nameRu": "Улучшение хранилища 1",
+   "descriptionRu": "Увеличивает вместимость ящика на 50. Используй на ящике без улучшений."
+  },
+  "storage-upgrade-2": {
+   "id": "storage-upgrade-2",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 8,
+    "ore": 3
+   },
+   "coins": 400,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 2,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 2",
+   "description": "Adds 100 to a storage bin's capacity. Use it on a bin with Storage Upgrade 1.",
+   "nameRu": "Улучшение хранилища 2",
+   "descriptionRu": "Увеличивает вместимость ящика на 100. Используй на ящике с Улучшением хранилища 1."
+  },
+  "storage-upgrade-3": {
+   "id": "storage-upgrade-3",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 12,
+    "clayBrick": 2
+   },
+   "coins": 800,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 3,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 3",
+   "description": "Adds 200 to a storage bin's capacity. Use it on a bin with Storage Upgrade 2.",
+   "nameRu": "Улучшение хранилища 3",
+   "descriptionRu": "Увеличивает вместимость ящика на 200. Используй для ящика с улучшением хранилища 2."
+  },
+  "storage-upgrade-4": {
+   "id": "storage-upgrade-4",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 30,
+    "ore": 10,
+    "clayBrick": 2
+   },
+   "coins": 1000,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 4,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 4",
+   "description": "Adds 1,200 to a storage bin's capacity. Use it on a bin with Storage Upgrade 3.",
+   "nameRu": "Улучшение хранилища 4",
+   "descriptionRu": "Увеличивает вместимость ящика на 1 200. Используй для ящика с улучшением хранилища 3."
+  },
+  "storage-upgrade-5": {
+   "id": "storage-upgrade-5",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 80,
+    "ore": 30,
+    "clayBrick": 5
+   },
+   "coins": 1500,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 5,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 5",
+   "description": "Adds 4,800 to a storage bin's capacity. Use it on a bin with Storage Upgrade 4.",
+   "nameRu": "Улучшение хранилища 5",
+   "descriptionRu": "Увеличивает вместимость ящика на 4 800. Используй для ящика с улучшением хранилища 4."
+  },
+  "storage-upgrade-6": {
+   "id": "storage-upgrade-6",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 200,
+    "ore": 60,
+    "clayBrick": 10,
+    "crystalcrop": 5
+   },
+   "coins": 2000,
+   "craftMs": 20000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "storageUpgrade",
+    "resource": null,
+    "item": null,
+    "food": null,
+    "tier": 6,
+    "amount": 1
+   },
+   "name": "Storage Upgrade 6",
+   "description": "Adds 9,600 to a storage bin's capacity, up to 16,000. Use it on a bin with Storage Upgrade 5.",
+   "nameRu": "Улучшение хранилища 6",
+   "descriptionRu": "Увеличивает вместимость ящика на 9 600, до 16 000. Используй для ящика с улучшением хранилища 5."
+  },
+  "plant-feed": {
+   "id": "plant-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "grass": 2
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "plant-feed",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Plant Feed",
+   "description": null,
+   "nameRu": "Растительный корм",
+   "descriptionRu": null
+  },
+  "mineral-feed": {
+   "id": "mineral-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "rockfruit": 2
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "mineral-feed",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Mineral Feed",
+   "description": null,
+   "nameRu": "Минеральный корм",
+   "descriptionRu": null
+  },
+  "energy-feed": {
+   "id": "energy-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "psycrop": 1
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "energy-feed",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Energy Feed",
+   "description": null,
+   "nameRu": "Энергетический корм",
+   "descriptionRu": null
+  },
+  "chargrass-feed": {
+   "id": "chargrass-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "chargrass": 2
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "chargrass-feed",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Chargrass Feed",
+   "description": null,
+   "nameRu": "Корм из жгучей травы",
+   "descriptionRu": null
+  },
+  "firefruit-feed": {
+   "id": "firefruit-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "firefruit": 2
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "firefruit-feed",
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Firefruit Feed",
+   "description": null,
+   "nameRu": "Корм из огнеплода",
+   "descriptionRu": null
+  },
+  "embercrop-feed": {
+   "id": "embercrop-feed",
+   "building": "cookingPot",
+   "inputs": {
+    "embercrop": 1
+   },
+   "coins": 0,
+   "craftMs": 10000,
+   "staminaCost": 2,
+   "output": {
+    "kind": "food",
+    "resource": null,
+    "item": null,
+    "food": "embercrop-feed",
+    "tier": null,
+    "amount": 3
+   },
+   "name": "Embercrop Feed",
+   "description": null,
+   "nameRu": "Корм из тлеющего злака",
+   "descriptionRu": null
+  }
+ }
+}

@@ -1,0 +1,255 @@
+{
+ "resources": [
+  "wood",
+  "berry",
+  "stone",
+  "lumber",
+  "ore",
+  "grass",
+  "psycrop",
+  "firefruit",
+  "water",
+  "clay",
+  "chargrass",
+  "clayBrick",
+  "rockfruit",
+  "crystalcrop",
+  "embercrop"
+ ],
+ "crops": {
+  "rockfruit": {
+   "resource": "rockfruit",
+   "noun": "rockfruit",
+   "name": "Rockfruit",
+   "cycleMs": 19800,
+   "budget": {
+    "grower": 25
+   },
+   "yield": 1,
+   "nameRu": "Камнеплод"
+  },
+  "grass": {
+   "resource": "grass",
+   "noun": "grass",
+   "name": "Grass|crop",
+   "cycleMs": 30000,
+   "budget": {
+    "grower": 25
+   },
+   "yield": 1,
+   "nameRu": "Трава"
+  },
+  "psycrop": {
+   "resource": "psycrop",
+   "noun": "psycrops",
+   "name": "Psycrops",
+   "cycleMs": 135000,
+   "budget": {
+    "grower": 25
+   },
+   "yield": 1,
+   "nameRu": "Псикультуры"
+  },
+  "firefruit": {
+   "resource": "firefruit",
+   "noun": "firefruit",
+   "name": "Firefruit",
+   "cycleMs": 26000,
+   "budget": {
+    "grower": 25,
+    "partner": 25
+   },
+   "yield": 1,
+   "base": "rockfruit",
+   "nameRu": "Огнеплод"
+  },
+  "chargrass": {
+   "resource": "chargrass",
+   "noun": "chargrass",
+   "name": "Chargrass",
+   "cycleMs": 30000,
+   "budget": {
+    "grower": 25,
+    "partner": 25
+   },
+   "yield": 1,
+   "base": "grass",
+   "nameRu": "Жгучая трава"
+  },
+  "crystalcrop": {
+   "resource": "crystalcrop",
+   "noun": "crystal crops",
+   "name": "Crystal Crops",
+   "cycleMs": 1260000,
+   "budget": {
+    "grower": 25,
+    "partner": 25
+   },
+   "yield": 1,
+   "base": "psycrop",
+   "nameRu": "Кристальные злаки"
+  },
+  "embercrop": {
+   "resource": "embercrop",
+   "noun": "ember crops",
+   "name": "Ember Crops",
+   "cycleMs": 810000,
+   "budget": {
+    "grower": 25,
+    "partner": 25
+   },
+   "yield": 1,
+   "base": "psycrop",
+   "nameRu": "Тлеющий злак"
+  }
+ },
+ "cropResources": [
+  "rockfruit",
+  "grass",
+  "psycrop",
+  "firefruit",
+  "chargrass",
+  "embercrop",
+  "crystalcrop"
+ ],
+ "resourceNodes": {
+  "tree": {
+   "resource": "wood",
+   "walkingTo": "Walking to tree",
+   "drawsIn": "Turns up on its own, drawn to your tree",
+   "name": "Oak Tree",
+   "full": 1,
+   "regenMs": 360000,
+   "regrowAmount": 1,
+   "staminaCost": 25,
+   "yield": 1,
+   "tickMs": 2000,
+   "regen": {
+    "label": "Regenerating the tree"
+   }
+  },
+  "bush": {
+   "resource": "berry",
+   "walkingTo": "Walking to bush",
+   "drawsIn": "Turns up on its own, drawn to your bush",
+   "name": "Berry Bush",
+   "full": 1,
+   "regenMs": 48000,
+   "regrowAmount": 1,
+   "staminaCost": 25,
+   "yield": 1,
+   "tickMs": 2000,
+   "regen": {
+    "label": "Regenerating the bush"
+   }
+  },
+  "stone": {
+   "resource": "stone",
+   "walkingTo": "Walking to rock",
+   "drawsIn": "Turns up on its own, drawn to your rock",
+   "name": "Boulder",
+   "full": 1,
+   "regenMs": 720000,
+   "regrowAmount": 1,
+   "staminaCost": 25,
+   "yield": 1,
+   "tickMs": 240000,
+   "requiresType": "rock",
+   "bottomless": true
+  },
+  "water": {
+   "resource": "water",
+   "walkingTo": "Walking to spring",
+   "drawsIn": "Turns up on its own, drawn to your spring",
+   "name": "Water Spring",
+   "full": 1,
+   "regenMs": 6000,
+   "regrowAmount": 1,
+   "staminaCost": 25,
+   "yield": 1,
+   "tickMs": 6000,
+   "requiresType": "water",
+   "bottomless": true
+  },
+  "clay": {
+   "resource": "clay",
+   "walkingTo": "Walking to clay pit",
+   "drawsIn": "Turns up on its own, drawn to your clay pit",
+   "name": "Clay Pit",
+   "full": 1,
+   "regenMs": null,
+   "regrowAmount": 0,
+   "staminaCost": 25,
+   "yield": 1,
+   "tickMs": 3000
+  }
+ },
+ "nodeConstants": {
+  "staminaCost": 25,
+  "fullAmount": 20000,
+  "tickMs": 10,
+  "workChunk": 25
+ },
+ "labels": {
+  "wood": {
+   "en": "Wood",
+   "ru": "Древесина"
+  },
+  "berry": {
+   "en": "Berry",
+   "ru": "Ягода"
+  },
+  "stone": {
+   "en": "Stone",
+   "ru": "Камень"
+  },
+  "lumber": {
+   "en": "Lumber",
+   "ru": "Пиломатериалы"
+  },
+  "ore": {
+   "en": "Ore",
+   "ru": "Руда"
+  },
+  "grass": {
+   "en": "Grass",
+   "ru": "Трава"
+  },
+  "psycrop": {
+   "en": "Psycrops",
+   "ru": "Псикультуры"
+  },
+  "firefruit": {
+   "en": "Firefruit",
+   "ru": "Огнеплод"
+  },
+  "water": {
+   "en": "Water",
+   "ru": "Вода"
+  },
+  "clay": {
+   "en": "Clay",
+   "ru": "Глина"
+  },
+  "chargrass": {
+   "en": "Chargrass",
+   "ru": "Жгучая трава"
+  },
+  "clayBrick": {
+   "en": "Clay Brick",
+   "ru": "Глиняный кирпич"
+  },
+  "rockfruit": {
+   "en": "Rockfruit",
+   "ru": "Камнеплод"
+  },
+  "crystalcrop": {
+   "en": "Crystal Crops",
+   "ru": "Кристальные злаки"
+  },
+  "embercrop": {
+   "en": "Embercrop",
+   "ru": "Тлеющий злак"
+  }
+ }
+}
