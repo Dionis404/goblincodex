@@ -50,10 +50,15 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang }
     type: skill.type,
     generic: skill.pool === 'generic',
     compatibleSpecies: skill.compatibleSpecies,
-    rules: skill.work?.rules.filter(({ effect, when, reach }) =>
-      effect.kind === 'speed' && (effect.percent ?? 0) > 0
-      && (when?.job === 'work' || when?.job === 'farm')
-      && (!reach || reach.who === 'self' || reach.who === 'others')) ?? [],
+    rules: skill.work?.rules
+      .map((rule, index) => ({
+        ...rule,
+        auraKey: rule.reach?.who === 'others' ? `${skill.id}:${index}` : undefined,
+      }))
+      .filter(({ effect, when, reach }) =>
+        effect.kind === 'speed' && (effect.percent ?? 0) > 0
+        && (when?.job === 'work' || when?.job === 'farm')
+        && (!reach || reach.who === 'self' || reach.who === 'others')) ?? [],
   }));
   const [skillIds, setSkillIds] = useState<Record<string, Partial<Record<CropRole, string[]>>>>({});
   const toggleSkill = (cropId: string, role: CropRole, skillId: string, checked: boolean) => {
@@ -115,10 +120,18 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang }
                 const selected = eligible.filter((bonus) => skillIds[id]?.[worker.role]?.includes(bonus.id));
                 return { ...worker, eligible, selected };
               });
-              // The client adds positive speed bonuses from both workers to the shared growth step.
-              const speedBonus = workers.flatMap((worker) => worker.selected)
-                .flatMap((bonus) => bonus.rules)
-                .reduce((total, { effect }) => total + (effect.percent ?? 0), 0);
+              const appliedAuras = new Set<string>();
+              let hasDuplicateAura = false;
+              let speedBonus = 0;
+              const selectedRules = workers.flatMap(({ selected }) => selected.flatMap(({ rules }) => rules));
+              for (const { effect, auraKey } of selectedRules) {
+                if (auraKey && appliedAuras.has(auraKey)) {
+                  hasDuplicateAura = true;
+                  continue;
+                }
+                if (auraKey) appliedAuras.add(auraKey);
+                speedBonus += effect.percent ?? 0;
+              }
               const dryMs = growthTime(crop.cycleMs, speedBonus);
               const adjustedMs = growthTime(crop.cycleMs, speedBonus, watered);
               return (
@@ -168,6 +181,9 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang }
                   </dl>
                   {speedBonus > 0 && <p className="yk-production-effect">
                     {ru ? `Навыки экономят ${formatFarmTime(baseMs - dryMs, lang)}` : `Skills save ${formatFarmTime(baseMs - dryMs, lang)}`}
+                  </p>}
+                  {hasDuplicateAura && <p className="yk-production-effect">
+                    {ru ? 'Повторяющаяся аура учтена один раз.' : 'Each repeated aura is counted once.'}
                   </p>}
                   {watered && <p className="yk-production-effect">
                     {adjustedMs < dryMs
