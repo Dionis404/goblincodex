@@ -20,15 +20,15 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
   .sprites.filter(({ id, ok }) => ok && ids.has(id)).map(({ id }) => [id, true]));
 const huntGuides = [
   {
-    href: '/yakkamon/redkie-yakkamony',
-    title: 'Как поймать редких и уникальных Яккамонов',
-    description: 'Колокола арен, броски по Kova, кормление Malandrix и значки для Lunasaw.',
+    href: '/yakkamon/sobytiya',
+    title: 'События и результаты',
+    description: 'Расписание, условия особых встреч и итоги прошедших событий.',
     sprite: 'placeholder51',
   },
   {
     href: '/yakkamon/reidy',
     title: 'Рейды на легендарных Яккамонов',
-    description: 'Как отправить бойцов, нанести урон и получить шанс поймать босса.',
+    description: 'Как подготовить отряд, подобрать бойцов и участвовать в рейде.',
     sprite: 'bloomyra',
   },
 ];
@@ -37,25 +37,25 @@ const huntGuides = [
 <BaseLayout
   currentPage="yakkamon"
   title="Охота в Yakkamon — зоны сафари и приручение | GoblinCodex"
-  description="Где искать Яккамонов в сафари, как ловить редкие виды, участвовать в рейдах и приручать гостей на ферме."
+  description="Где искать Яккамонов в сафари, чем их кормить, как призывать и приручать гостей на ферме."
 >
   <div class="gc-content gc-page-enter yk-section">
     <PageHead
       title="Охота"
-      lede="Зоны сафари, рецепты ловли и гайды по редким встречам и рейдам."
+      lede="Зоны сафари, время встреч, рецепты ловли и способы призыва."
       current="ohota"
     />
 
     <nav class="yk-hunt-nav" aria-label="На странице">
-      <a href="#events">Гайды по охоте</a>
       <a href="#safari">Сафари</a>
       <a href="#farm-arrivals">Гости на ферме</a>
       <a href="#taming">Приручение</a>
       <a href="#calling">Призыв</a>
+      <a href="#events">Особые встречи и рейды</a>
     </nav>
 
     <section class="yk-hunt-section" id="events" aria-labelledby="hunt-guides-title">
-      <h2 class="yk-h3" id="hunt-guides-title">Гайды по охоте</h2>
+      <h2 class="yk-h3" id="hunt-guides-title">Особые встречи и рейды</h2>
       <ul class="yk-hunt-guides">
         {huntGuides.map(({ href, title, description, sprite }) => (
           <li>
@@ -102,11 +102,6 @@ const huntGuides = [
       </dl>
     </section>
 
-    <p class="yk-hunt-sources">
-      <a href="https://yakkamon.com/play">Клиент игры</a>
-      <a href="https://www.xitter.gq/yakkamon_game/status/2130171053666406584">Обновления раннего доступа</a>
-      <a href="https://docs.yakkamon.com/content/yakkapedia">Yakkapedia</a>
-    </p>
   </div>
 </BaseLayout>
 
@@ -116,7 +111,7 @@ const huntGuides = [
   .yk-hunt-section { margin: 28px 0; scroll-margin-top: 85px; }
   .yk-hunt-section .yk-h3 { margin-top: 0; }
   .yk-hunt-nav { display: flex; flex-wrap: wrap; row-gap: 8px; column-gap: 18px; }
-  .yk-hunt-nav a, .yk-hunt-sources a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
+  .yk-hunt-nav a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
   .yk-hunt-guides {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -162,7 +157,6 @@ const huntGuides = [
   .yk-hunt-methods > div { padding: 12px; border: 1px solid var(--border); border-radius: 9px; }
   .yk-hunt-methods dt { font-weight: 700; font-size: 14px; }
   .yk-hunt-methods dd { margin: 5px 0 0; color: var(--text-sec); font-size: 13px; line-height: 1.45; }
-  .yk-hunt-sources { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 
   @media (max-width: 640px) {
     .yk-hunt-species-meta { margin-left: 0; }

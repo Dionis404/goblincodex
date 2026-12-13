@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import { YkIcon } from '../../components/yakkamon/icons';
+import { RarityChip, Sprite, TypeChip } from '../../components/yakkamon/ui';
+import { eventResults, kovaHunt, malandrixFeeding, saluRaid, ykEventsCheckedAt } from '../../lib/yakkamon-events';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/events.css';
+
+const date = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+const number = new Intl.NumberFormat('ru-RU');
+const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.format(new Date(iso))} UTC`;
+---
+
+<BaseLayout
+  currentPage="yakkamon"
+  title="События Yakkamon — Salu, Kova и Sleeping Malandrix | GoblinCodex"
+  description="Расписание особых встреч Yakkamon, условия поимки Kova, кормление Malandrix, награды рейда и архив результатов."
+>
+  <div class="gc-content gc-page-enter yk-section" data-ap-blacklist="">
+    <PageHead
+      title="События Yakkamon"
+      lede="Места и время особых встреч, условия участия и результаты прошедших событий."
+      current="sobytiya"
+    />
+
+    <nav class="yk-events-navigation" aria-label="На странице">
+      <a class="yk-nav-link" href="#appearances"><YkIcon name="clock" size={16} /> Появления</a>
+      <a class="yk-nav-link" href="#results"><YkIcon name="progress" size={16} /> Архив результатов</a>
+    </nav>
+
+    <section class="yk-events-section" id="appearances" aria-labelledby="appearances-title">
+      <h2 class="yk-h3" id="appearances-title">Последние появления по расписанию</h2>
+      <p class="yk-events-note">Параметры сверены с клиентом <time datetime={ykEventsCheckedAt}>{date.format(new Date(ykEventsCheckedAt))}</time>. Статус встречи и её текущий прогресс смотри в Центре тренера.</p>
+
+      <div class="yk-event-list">
+        <article class="yk-event-card yk-event-card--hunt" id="kova">
+          <div class="yk-event-summary">
+            <header class="yk-event-heading">
+              <a class="yk-event-portrait" href="/yakkamon?species=placeholder51#yakkamon-dex" aria-label="Kova в Дексе">
+                <Sprite id="placeholder51" has name="" size={64} />
+              </a>
+              <div>
+                <span class="yk-event-kind"><YkIcon name="hunting" size={15} /> Уникальная поимка</span>
+                <h3>Kova</h3>
+                <TypeChip type="dragon" label="Дракон" small />
+                <RarityChip rarity="legendary" label="Легендарный" />
+              </div>
+            </header>
+            <div class="yk-event-location">
+              <span><YkIcon name="pin" size={15} /> Клеверный луг, дальняя западная арена</span>
+              <time datetime={kovaHunt.opensAt}><YkIcon name="clock" size={15} /> Старт · {eventDate(kovaHunt.opensAt)}</time>
+            </div>
+            <p>Открой дальнюю западную часть луга и найди Kova рядом с ареной. У каждого тренера один бросок за окно. Промах прибавляет <strong>{kovaHunt.oddsPerMiss} шанс из {number.format(kovaHunt.oddsOutOf)}</strong> к следующей попытке до указанного максимума. После первой поимки событие заканчивается.</p>
+          </div>
+          <div class="yk-event-facts">
+            <dl class="yk-event-metrics">
+              <div><dt>Окно поимки</dt><dd>{kovaHunt.hoursPerWindow} ч</dd></div>
+              <div><dt>Огнефруктов за бросок</dt><dd>{kovaHunt.firefruitPerThrow}</dd></div>
+              <div><dt>Шанс первого броска</dt><dd>{kovaHunt.firstOdds} из {number.format(kovaHunt.oddsOutOf)}</dd></div>
+              <div><dt>Максимальный шанс</dt><dd>{kovaHunt.maxOdds} из {number.format(kovaHunt.oddsOutOf)}</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="yk-event-card yk-event-card--raid" id="salu">
+          <div class="yk-event-summary">
+            <header class="yk-event-heading">
+              <a class="yk-event-portrait" href="/yakkamon?species=bloomyra#yakkamon-dex" aria-label="Salu в Дексе">
+                <Sprite id="bloomyra" has name="" size={64} />
+              </a>
+              <div>
+                <span class="yk-event-kind"><YkIcon name="battle" size={15} /> Рейд</span>
+                <h3>Salu</h3>
+                <TypeChip type="dragon" label="Дракон" small />
+                <RarityChip rarity="legendary" label="Легендарный" />
+              </div>
+            </header>
+            <div class="yk-event-location">
+              <span><YkIcon name="pin" size={15} /> Клеверный луг</span>
+              <time datetime={saluRaid.opensAt}><YkIcon name="clock" size={15} /> Старт · {eventDate(saluRaid.opensAt)}</time>
+            </div>
+            <p>Урон всех тренеров вычитается из одной шкалы HP. После победы рейтинг определяет призовые места, а поимку разыгрывают среди участников.</p>
+            <a class="yk-event-guide-link" href="/yakkamon/reidy">Гайд по рейдам <YkIcon name="arrow-right" size={14} /></a>
+          </div>
+          <div class="yk-event-facts">
+            <dl class="yk-event-metrics">
+              <div><dt>Общее HP босса</dt><dd>{number.format(saluRaid.health)}</dd></div>
+              <div><dt>Бойцов от тренера</dt><dd>До {saluRaid.partySize}</dd></div>
+            </dl>
+            <h4>Награды за урон</h4>
+            <ol class="yk-event-prizes">
+              {saluRaid.gemsByPlace.map((gems, index) => (
+                <li><span>{index + 1}-е место</span><strong>{number.format(gems)} самоцветов</strong></li>
+              ))}
+            </ol>
+          </div>
+        </article>
+
+        <article class="yk-event-card yk-event-card--feed" id="malandrix">
+          <div class="yk-event-summary">
+            <header class="yk-event-heading">
+              <a class="yk-event-portrait" href="/yakkamon?species=sassoon#yakkamon-dex" aria-label="Malandrix в Дексе">
+                <Sprite id="sassoon" has name="" size={64} />
+              </a>
+              <div>
+                <span class="yk-event-kind"><YkIcon name="farm" size={15} /> Общее кормление</span>
+                <h3>Sleeping Malandrix</h3>
+                <TypeChip type="psychic" label="Психо" small />
+                <RarityChip rarity="rare" label="Редкий" />
+              </div>
+            </header>
+            <div class="yk-event-location">
+              <span><YkIcon name="pin" size={15} /> Восточная часть Клеверного луга</span>
+              <time datetime={malandrixFeeding.opensAt}><YkIcon name="clock" size={15} /> Старт · {eventDate(malandrixFeeding.opensAt)}</time>
+            </div>
+            <p>Покорми Malandrix во время встречи и проверь результат после пробуждения. Чем больше угощений ты отдал, тем выше твой вес в розыгрыше. VIP даёт вес ×{malandrixFeeding.vipWeightMultiplier}. Прогресс пробуждения и дневной лимит считают по фактически отданным угощениям.</p>
+          </div>
+          <div class="yk-event-facts">
+            <dl class="yk-event-metrics">
+              <div><dt>Ягод за угощение</dt><dd>{malandrixFeeding.berriesPerSnack}</dd></div>
+              <div><dt>Угощений на тренера в сутки</dt><dd>До {malandrixFeeding.dailyCap}</dd></div>
+              <div><dt>Угощений до пробуждения</dt><dd>{number.format(malandrixFeeding.target)}</dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+
+      <aside class="yk-event-related" id="lunasaw" aria-labelledby="lunasaw-title">
+        <Sprite id="placeholder14" has name="" size={42} />
+        <div>
+          <h3 id="lunasaw-title"><a class="yk-event-guide-link" href="/yakkamon?species=placeholder14#yakkamon-dex">Lunasaw <YkIcon name="arrow-right" size={14} /></a></h3>
+          <p>Заработай значки раннего доступа на аренах сафари и найди Lunasaw возле западной арены Клеверного луга. Бросок стоит один значок. Каждый промах повышает шанс следующей попытки. Поймать Lunasaw так можно один раз на аккаунт.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="yk-events-section" id="results" aria-labelledby="event-results-title">
+      <h2 class="yk-h3" id="event-results-title">Архив результатов</h2>
+      <p class="yk-events-note">Опубликованные итоги отдельных событий раннего доступа.</p>
+      <ul class="yk-event-results">
+        {eventResults.map(({ name, species, format, endedAt, trainers, winner, detail, podium }) => (
+          <li>
+            <div class="yk-event-result-top">
+              <Sprite id={species} has name="" size={44} />
+              <div>
+                <span>{format}</span>
+                <a href={`/yakkamon?species=${species}#yakkamon-dex`}>{name}</a>
+                <time datetime={endedAt}>{eventDate(endedAt)}</time>
+              </div>
+            </div>
+            <dl class="yk-event-result-facts">
+              <div><dt>Поймал</dt><dd>{winner}</dd></div>
+              <div><dt>Тренеров</dt><dd>{number.format(trainers)}</dd></div>
+              <div><dt>{detail.label}</dt><dd>{detail.value}</dd></div>
+            </dl>
+            {podium && (
+              <details class="yk-event-podium">
+                <summary>Топ-3 по урону</summary>
+                <ol>
+                  {podium.map(({ trainer, damage }) => (
+                    <li>{trainer} · {number.format(damage)}</li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

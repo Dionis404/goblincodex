@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getEntry, render } from 'astro:content';
 import GuideSkillPreview from '../../components/yakkamon/GuideSkillPreview.astro';
+import GuideSpeciesCards from '../../components/yakkamon/GuideSpeciesCards.astro';
 import FarmGuideCards from '../../components/yakkamon/FarmGuideCards.astro';
 
 const { id } = Astro.params;
@@ -16,6 +17,9 @@ const { Content } = await render(guide);
 const skillIds = [...new Set(
   [...(guide.body ?? '').matchAll(/\]\(\/yakkamon\/navyki\?skill=([\w-]+)\)/g)].map((match) => match[1]),
 )];
+const speciesIds = id === 'reidy'
+  ? [...new Set(Array.from((guide.body ?? '').matchAll(/\]\(\/yakkamon\?species=([\w-]+)#yakkamon-dex\)/g), (match) => match[1]))]
+  : [];
 ---
 
 <BaseLayout
@@ -46,6 +50,7 @@ const skillIds = [...new Set(
 
         <hr class="gc-guide-divider" />
 
+        {speciesIds.length > 0 && <GuideSpeciesCards ids={speciesIds} />}
         <article class="gc-guide-article">
           <Content />
         </article>

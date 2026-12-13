@@ -24,6 +24,7 @@ const YAKKAMON_REFERENCE = [
   'navyki',
   'stikhii',
   'ohota',
+  'sobytiya',
   'ferma',
   'prokachka',
   'progressiya',
