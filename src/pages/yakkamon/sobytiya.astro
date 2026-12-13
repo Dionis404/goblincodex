@@ -52,7 +52,7 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
               <span><YkIcon name="pin" size={15} /> Клеверный луг, дальняя западная арена</span>
               <time datetime={kovaHunt.opensAt}><YkIcon name="clock" size={15} /> Старт · {eventDate(kovaHunt.opensAt)}</time>
             </div>
-            <p>Открой дальнюю западную часть луга и найди Kova рядом с ареной. У каждого тренера один бросок за окно. Промах прибавляет <strong>{kovaHunt.oddsPerMiss} шанс из {number.format(kovaHunt.oddsOutOf)}</strong> к следующей попытке до указанного максимума. После первой поимки событие заканчивается.</p>
+            <p>Открой дальнюю западную часть луга и найди Kova рядом с ареной. У каждого тренера один бросок за окно. Промах прибавляет <strong>{kovaHunt.oddsPerMiss} шанс из {number.format(kovaHunt.oddsOutOf)}</strong> к следующей попытке до указанного максимума. Если Kova поймает другой игрок, событие завершится и ты больше не сможешь сделать бросок.</p>
           </div>
           <div class="yk-event-facts">
             <dl class="yk-event-metrics">
