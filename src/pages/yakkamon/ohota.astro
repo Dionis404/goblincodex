@@ -18,27 +18,60 @@ const { types, rarities } = ykData<{
 }>('i18n/ru.json');
 const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean }[] }>('world/sprites.json')
   .sprites.filter(({ id, ok }) => ok && ids.has(id)).map(({ id }) => [id, true]));
+const huntGuides = [
+  {
+    href: '/yakkamon/redkie-yakkamony',
+    title: 'Как поймать редких и уникальных Яккамонов',
+    description: 'Колокола арен, броски по Kova, кормление Malandrix и значки для Lunasaw.',
+    sprite: 'placeholder51',
+  },
+  {
+    href: '/yakkamon/reidy',
+    title: 'Рейды на легендарных Яккамонов',
+    description: 'Как отправить бойцов, нанести урон и получить шанс поймать босса.',
+    sprite: 'bloomyra',
+  },
+];
 ---
 
 <BaseLayout
   currentPage="yakkamon"
   title="Охота в Yakkamon — зоны сафари и приручение | GoblinCodex"
-  description="Где и когда искать Яккамонов в сафари, сколько ресурсов нужно для кормления и успокоения и как появляются гости на ферме."
+  description="Где искать Яккамонов в сафари, как ловить редкие виды, участвовать в рейдах и приручать гостей на ферме."
 >
   <div class="gc-content gc-page-enter yk-section">
     <PageHead
       title="Охота"
-      lede="Зоны сафари, время встреч и рецепты ловли Яккамонов."
+      lede="Зоны сафари, рецепты ловли и гайды по редким встречам и рейдам."
       current="ohota"
     />
 
     <nav class="yk-hunt-nav" aria-label="На странице">
+      <a href="#events">Гайды по охоте</a>
       <a href="#safari">Сафари</a>
       <a href="#farm-arrivals">Гости на ферме</a>
       <a href="#taming">Приручение</a>
       <a href="#calling">Призыв</a>
-      <a href="#events">Особые события</a>
     </nav>
+
+    <section class="yk-hunt-section" id="events" aria-labelledby="hunt-guides-title">
+      <h2 class="yk-h3" id="hunt-guides-title">Гайды по охоте</h2>
+      <ul class="yk-hunt-guides">
+        {huntGuides.map(({ href, title, description, sprite }) => (
+          <li>
+            <a href={href}>
+              <span class="yk-hunt-guide-art">
+                <img src={`/sprites/yakkamon/species/${sprite}.webp`} alt="" width="44" height="44" />
+              </span>
+              <span class="yk-hunt-guide-text">
+                <strong>{title}</strong>
+                <span>{description}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
     <HuntTables client:visible encounters={{ zones, bySpecies, farmArrivals }} {species} {spriteMap} {types} {rarities} {catchRecipes} {resourceLabels} />
 
@@ -69,14 +102,6 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
       </dl>
     </section>
 
-    <section class="yk-hunt-section" id="events">
-      <h2 class="yk-h3">Особые события</h2>
-      <p class="yk-muted-p">
-        У событий бывают свои условия. Salu появлялся в рейде, а Sleeping Malandrix разыгрывали среди участников общего кормления.
-        Историю встреч и доступные события можно посмотреть в Центре тренера.
-      </p>
-    </section>
-
     <p class="yk-hunt-sources">
       <a href="https://yakkamon.com/play">Клиент игры</a>
       <a href="https://www.xitter.gq/yakkamon_game/status/2130171053666406584">Обновления раннего доступа</a>
@@ -92,6 +117,32 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
   .yk-hunt-section .yk-h3 { margin-top: 0; }
   .yk-hunt-nav { display: flex; flex-wrap: wrap; row-gap: 8px; column-gap: 18px; }
   .yk-hunt-nav a, .yk-hunt-sources a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
+  .yk-hunt-guides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .yk-hunt-guides a {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .yk-hunt-guides a:hover { border-color: var(--yk-accent); }
+  .yk-hunt-guides a:focus-visible { outline: 2px solid var(--yk-accent); outline-offset: 2px; }
+  .yk-hunt-guide-art { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 9px; background: var(--yk-accent-pale); }
+  .yk-hunt-guide-art img { object-fit: contain; image-rendering: pixelated; }
+  .yk-hunt-guide-text { display: grid; gap: 4px; font-size: 14px; }
+  .yk-hunt-guide-text > span { color: var(--text-sec); font-size: 13px; line-height: 1.4; }
   .yk-hunt-zones { margin-bottom: 12px; }
   .yk-hunt-zones .yk-type-btn { --chip: var(--yk-accent); }
   .yk-hunt-zones .yk-type-btn.is-on { background: var(--yk-accent-pale); color: var(--text); }
