@@ -845,6 +845,10 @@
   },
   "catalog": "catalog-2G4Btqas.js",
   "skillOverrides": {
+    "chipper": {
+      "description": "Choose Socialise for a tired Yakkamon with this skill. The game picks another Yakkamon on the farm that is neither working nor resting, prioritising tired partners. Each minute of socialising normally restores 1 stamina chunk to both. The job ends when the initiating Yakkamon is fully recovered.",
+      "descriptionRu": "Выбери действие «Общаться» для уставшего Яккамона с этим навыком. Игра сама подберёт свободного напарника на ферме без назначенной работы или отдыха и отдаст приоритет уставшему. За минуту общения оба обычно восстанавливают по 1 делению выносливости. Когда носитель навыка полностью восстановится, общение закончится."
+    },
     "helpful-farmer": {
       "description": "While the holder is growing a crop, other Yakkamon growing crops get +15% work speed, even on different plots. Two holders still give the same recipient +15%.",
       "descriptionRu": "Пока носитель выращивает культуру, другие Яккамоны на грядках получают +15% к скорости работы. Бонус действует и на других грядках. Два носителя дают одному получателю те же +15%.",

@@ -95,7 +95,7 @@ function ruleDetails({ effect, when, reach }: YkWorkRule, lang: YkLang, types: L
     case 'social_gain': result = [stamina, partner && text(
       `выносливость напарника ${signed(partner)} дел.`, `partner stamina ${signed(partner)} chunks`)].filter(Boolean).join(' · '); break;
     case 'fed_stacks': result = text(`До ${max} зарядов эффекта «Сыт»`, `Up to ${max} Well Fed stacks`); break;
-    case 'social_job': result = text('Позволяет общаться во время работы', 'Can socialise while working'); break;
+    case 'social_job': result = text('Открывает работу «Общение»', 'Unlocks the Socialise job'); break;
     case 'snack': result = text(`Можно использовать как перекус · ${resource(effect.resource ?? '')}`,
       `Can snack on ${resource(effect.resource ?? '')}`); break;
     case 'meal_slots': result = text(`Подходящий корм даёт +${slots} к делениям выносливости`,
@@ -110,6 +110,9 @@ function ruleDetails({ effect, when, reach }: YkWorkRule, lang: YkLang, types: L
 function workExample({ kind, percent, times, every, count }: YkWorkRule['effect'], lang: YkLang) {
   const ru = lang === 'ru';
   const clock = (ms: number) => formatFarmTime(ms, lang);
+  if (kind === 'social_job') return ru
+    ? 'Для общения нужен свободный Яккамон. Игра выбирает уставшего партнёра в первую очередь. Один цикл общения длится 1 минуту.'
+    : 'Socialising requires an idle Yakkamon. The game prioritises a tired partner. Each cycle takes 1 minute.';
   if ((kind === 'speed' && percent) || ((kind === 'speed_multiplier' || kind === 'node_recharge') && times)) {
     const baseTime = 60_000;
     const multiplier = kind === 'speed' ? 1 + (percent ?? 0) / 100 : times ?? 1;
