@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/yakkamon/PageHead.astro';
-import LevelingCalculator, { type LevelingCalculatorProps } from '../../components/yakkamon/LevelingCalculator.tsx';
+import LevelingTools, { type LevelingCalculatorProps } from '../../components/yakkamon/LevelingCalculator.tsx';
 import { YkIcon } from '../../components/yakkamon/icons';
 import { ykData, type YkSpecies } from '../../lib/yakkamon';
 import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
@@ -48,13 +48,13 @@ const { types: typeLabels, rarities: rarityLabels } = ykData<{
         <p>За поимку в сафари или приручение гостя на ферме начисляется один амулет стихии и редкости пойманного Яккамона. Амулеты дают обычные, необычные и экзотические виды.</p>
         <p>Если отпустить прокачанного Яккамона, вернётся четверть амулетов, потраченных на его уровни, с округлением вниз отдельно для каждого вида амулета.</p>
         <p>С 8 декабря 2026 года отпускание само по себе больше не даёт амулет.</p>
-        <a href="/yakkamon/ohota#safari">Зоны охоты и условия поимки</a>
+        <div class="yk-leveling-guide-links">
+          <a href="#charm-sources">Выбрать амулет</a>
+          <a href="/yakkamon/ohota#safari">Зоны охоты и условия поимки</a>
+        </div>
       </section>
     </div>
 
-    <section class="yk-leveling-calculator" id="charm-calculator" aria-labelledby="charm-calculator-title">
-      <h2 id="charm-calculator-title">Сколько амулетов нужно</h2>
-      <LevelingCalculator client:load {species} {initialSpecies} {encounters} {typeLabels} {rarityLabels} />
-    </section>
+    <LevelingTools client:load {species} {initialSpecies} {encounters} {typeLabels} {rarityLabels} />
   </div>
 </BaseLayout>

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ykLevelingCost, ykRoleUpgradeCap, type CharmRarity } from '../../lib/yakkamon-leveling';
+import { charmRarities, ykLevelingCost, ykRoleUpgradeCap, type CharmRarity } from '../../lib/yakkamon-leveling';
 import type { YkRole } from '../../lib/yakkamon-stats';
 import type { YkSpecies } from '../../lib/yakkamon';
 import { huntTimeLabel, huntZoneLabel, type LiveEncounters } from './hunt-labels';
 import { YkIcon } from './icons';
-import { RarityChip, Sprite } from './ui';
+import { RarityChip, Sprite, TypeIcon } from './ui';
 
 type LevelingSpecies = Pick<YkSpecies, 'id' | 'name' | 'dexId' | 'type' | 'rarity'>;
 
@@ -16,7 +16,111 @@ export interface LevelingCalculatorProps {
   rarityLabels: Record<string, { en: string; ru: string | null }>;
 }
 
-export default function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, rarityLabels }: LevelingCalculatorProps) {
+function CharmSources({ type, rarity, species, encounters }: Pick<LevelingCalculatorProps, 'species' | 'encounters'> & {
+  type: string;
+  rarity: CharmRarity;
+}) {
+  const sources = species.filter((mon) => mon.type === type && mon.rarity === rarity
+    && (encounters.bySpecies[mon.id] || encounters.farmArrivals[mon.id]));
+
+  if (sources.length === 0) {
+    return <p className="yk-leveling-no-source">В справочнике пока нет подтверждённых способов получить этот амулет.</p>;
+  }
+
+  return (
+    <ul className="yk-leveling-sources" aria-label="Источники амулета">
+      {sources.map((mon) => {
+        const spot = encounters.bySpecies[mon.id];
+        const arrival = encounters.farmArrivals[mon.id];
+        return (
+          <li key={mon.id}>
+            <a href={`/yakkamon?species=${encodeURIComponent(mon.id)}#yakkamon-dex`}>
+              <Sprite id={mon.id} has name="" size={42} />
+              <div className="yk-leveling-source-info">
+                <strong>{mon.name ?? mon.id}</strong>
+                {spot && (
+                  <>
+                    <span><YkIcon name="pin" size={13} /> Сафари · {huntZoneLabel('ru', spot.zone, encounters.zones)}</span>
+                    <span><YkIcon name="clock" size={13} /> {huntTimeLabel('ru', spot.time)}</span>
+                    {spot.firstEncounterTime && spot.firstEncounterTime !== spot.time && (
+                      <span>Первая встреча · {huntTimeLabel('ru', spot.firstEncounterTime)}</span>
+                    )}
+                  </>
+                )}
+                {arrival && (
+                  <span><YkIcon name="farm" size={13} /> {'farmLevel' in arrival
+                    ? `Гость на ферме с ${arrival.farmLevel}-го уровня`
+                    : 'Гость на ферме после ночной работы Яккамона'}</span>
+                )}
+              </div>
+              <YkIcon name="arrow-right" size={15} />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CharmHeading({ type, rarity, typeLabels, rarityLabels, count }: Pick<LevelingCalculatorProps, 'typeLabels' | 'rarityLabels'> & {
+  type: string;
+  rarity: CharmRarity;
+  count?: number;
+}) {
+  return (
+    <div className="yk-leveling-cost-head">
+      <span className="yk-leveling-charm">
+        <img src={`/sprites/yakkamon/charms/${type}.${rarity}.svg`} alt="" width={28} height={30} />
+      </span>
+      <div className="yk-leveling-charm-name">
+        <h3>{type === 'normal' ? 'Обычная стихия' : typeLabels[type]?.ru ?? type}</h3>
+        <RarityChip rarity={rarity} label={rarityLabels[rarity]?.ru ?? rarity} />
+      </div>
+      {count !== undefined && <strong className="yk-leveling-cost-count">×{count}</strong>}
+    </div>
+  );
+}
+
+function CharmFinder({ species, encounters, typeLabels, rarityLabels }: LevelingCalculatorProps) {
+  const [type, setType] = useState('normal');
+  const [rarity, setRarity] = useState<CharmRarity>('common');
+
+  return (
+    <section className="yk-leveling-calculator" id="charm-sources" aria-labelledby="charm-sources-title">
+      <h2 id="charm-sources-title">Найти амулет</h2>
+      <div className="yk-charm-picker">
+        <fieldset>
+          <legend>Стихия</legend>
+          <div className="yk-charm-options">
+            {Object.entries(typeLabels).map(([id, label]) => (
+              <button key={id} type="button" className="yk-type-btn" aria-pressed={type === id} onClick={() => setType(id)}>
+                <TypeIcon type={id} size={16} />
+                {id === 'normal' ? 'Обычная' : label.ru ?? label.en}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Редкость</legend>
+          <div className="yk-charm-options">
+            {charmRarities.map((id) => (
+              <button key={id} type="button" className="yk-type-btn" aria-pressed={rarity === id} onClick={() => setRarity(id)}>
+                <img src={`/sprites/yakkamon/charms/${type}.${id}.svg`} alt="" width={18} height={20} />
+                {rarityLabels[id]?.ru ?? id}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <div className="yk-charm-result" aria-live="polite">
+        <CharmHeading {...{ type, rarity, typeLabels, rarityLabels }} />
+        <CharmSources {...{ type, rarity, species, encounters }} />
+      </div>
+    </section>
+  );
+}
+
+function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, rarityLabels }: LevelingCalculatorProps) {
   const [speciesId, setSpeciesId] = useState(initialSpecies ?? species[0].id);
   const [role, setRole] = useState<YkRole>('fighter');
   const [current, setCurrent] = useState(1);
@@ -27,7 +131,8 @@ export default function LevelingCalculator({ species, initialSpecies, encounters
   const cost = ykLevelingCost(selectedSpecies, role, current, target);
 
   return (
-    <>
+    <section className="yk-leveling-calculator" id="charm-calculator" aria-labelledby="charm-calculator-title">
+      <h2 id="charm-calculator-title">Сколько амулетов нужно</h2>
       <div className="yk-leveling-controls">
         <div className="yk-leveling-species">
           <Sprite id={selectedSpecies.id} has name="" size={52} />
@@ -84,46 +189,23 @@ export default function LevelingCalculator({ species, initialSpecies, encounters
         {cost.map(([charm, count]) => {
           const [type, rarityId] = charm.split('.');
           const rarity = rarityId as CharmRarity;
-          const sources = species.filter((mon) => mon.type === type && mon.rarity === rarity
-            && (encounters.bySpecies[mon.id] || encounters.farmArrivals[mon.id]));
           return (
             <li key={charm}>
-              <div className="yk-leveling-cost-head">
-                <span className="yk-leveling-charm">
-                  <img src={`/sprites/yakkamon/charms/${charm}.svg`} alt="" width={28} height={30} />
-                </span>
-                <div className="yk-leveling-charm-name">
-                  <h3>{type === 'normal' ? 'Обычная стихия' : typeLabels[type]?.ru ?? type}</h3>
-                  <RarityChip rarity={rarity} label={rarityLabels[rarity]?.ru ?? rarity} />
-                </div>
-                <strong className="yk-leveling-cost-count">×{count}</strong>
-              </div>
-              {sources.length > 0 ? (
-                <ul className="yk-leveling-sources" aria-label="Где поймать">
-                  {sources.map((mon) => {
-                    const spot = encounters.bySpecies[mon.id];
-                    return (
-                      <li key={mon.id}>
-                        <a href={`/yakkamon?species=${encodeURIComponent(mon.id)}#yakkamon-dex`}>
-                          <Sprite id={mon.id} has name="" size={42} />
-                          <div className="yk-leveling-source-info">
-                            <strong>{mon.name ?? mon.id}</strong>
-                            <span><YkIcon name={spot ? 'pin' : 'farm'} size={13} />
-                              {spot ? huntZoneLabel('ru', spot.zone, encounters.zones) : 'Гость на ферме'}
-                            </span>
-                            {spot && <span><YkIcon name="clock" size={13} /> {huntTimeLabel('ru', spot.time)}</span>}
-                          </div>
-                          <YkIcon name="arrow-right" size={15} />
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : <p className="yk-leveling-no-source">В справочнике пока нет подтверждённой зоны для этого амулета.</p>}
+              <CharmHeading {...{ type, rarity, typeLabels, rarityLabels, count }} />
+              <CharmSources {...{ type, rarity, species, encounters }} />
             </li>
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+export default function LevelingTools(props: LevelingCalculatorProps) {
+  return (
+    <>
+      <LevelingCalculator {...props} />
+      <CharmFinder {...props} />
     </>
   );
 }
