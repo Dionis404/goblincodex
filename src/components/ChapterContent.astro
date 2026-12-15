@@ -139,6 +139,9 @@ const MECHANIC_CARDS = [
 <!-- ── Лидерборд билетов с пометками о выигранных предметах ── -->
 <section class="gc-chapter-section">
   <ChapterTicketLeaderboard client:visible />
+  <a href="/codex/community/tickets-leaderboard" class="gc-btn-secondary gc-chapter-leaderboard-link">
+    Открыть полный лидерборд и архив →
+  </a>
 </section>
 
 {upcomingChapter && (
@@ -246,6 +249,7 @@ const MECHANIC_CARDS = [
 </details>
 
 <style>
+.gc-chapter-leaderboard-link { display: inline-flex; margin-top: 12px; }
 .gc-chapter-section { margin-bottom: 40px; }
 /* Центр аукционов — в рамке-карточке, как лидерборд билетов */
 .gc-auctions-card {

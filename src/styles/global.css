@@ -1333,7 +1333,7 @@ input[type='number']::-webkit-inner-spin-button {
 
 @media (max-width: 700px) {
   .gc-lp-row {
-    grid-template-columns: 32px 1fr 100px;
+    grid-template-columns: 32px minmax(0, 1fr) 100px;
     grid-template-areas:
       "rank owner change"
       ".    value positions";
@@ -1349,13 +1349,34 @@ input[type='number']::-webkit-inner-spin-button {
 
 /* ─── TICKETS LEADERBOARD ─── */
 .gc-tickets-row {
-  grid-template-columns: 48px 1fr 120px 110px;
+  grid-template-columns: 48px minmax(0, 1fr) 120px;
 }
 .gc-tickets-row.gc-tickets-row--compare {
-  grid-template-columns: 48px 1fr 120px 140px 110px;
+  grid-template-columns: 48px minmax(0, 1fr) 120px 140px 110px;
 }
 .gc-tickets-row .gc-lp-col-owner {
   font-family: inherit;
+}
+.gc-tickets-owner-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gc-tickets-row .ctl-wins {
+  justify-content: flex-start;
+  max-width: none;
+  margin-top: 4px;
+}
+.gc-tickets-row .ctl-win {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gc-tickets-compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  font-size: 13px;
 }
 .gc-lp-col-was {
   color: var(--text-sec);
@@ -1364,19 +1385,17 @@ input[type='number']::-webkit-inner-spin-button {
 }
 @media (max-width: 700px) {
   .gc-tickets-row {
-    grid-template-columns: 32px 1fr 100px;
-    grid-template-areas:
-      "rank owner change"
-      ".    value value";
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas: "rank owner value";
   }
   .gc-tickets-row.gc-tickets-row--compare {
-    grid-template-columns: 32px 1fr 100px;
+    grid-template-columns: 32px minmax(0, 1fr) 100px;
     grid-template-areas:
       "rank owner change"
       ".    value value"
       ".    was   was";
   }
-  .gc-tickets-row .gc-lp-col-value { text-align: left; }
+  .gc-tickets-row--compare .gc-lp-col-value { text-align: left; }
   .gc-tickets-row .gc-lp-col-was { grid-area: was; text-align: left; }
 }
 

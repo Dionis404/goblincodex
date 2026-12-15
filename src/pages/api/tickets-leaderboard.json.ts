@@ -1,27 +1,19 @@
 import type { APIRoute } from 'astro';
-import { SFL_API_BASE, fetchWithTimeout } from '../../lib/sflApi';
+import { loadTicketsLeaderboard } from '../../lib/ticketsLeaderboard';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
-  const json = (data: unknown, status = 200) =>
-    new Response(JSON.stringify(data), {
-      status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
-
-  const at = url.searchParams.get('at');
-  // Без кэша: ?at=<дата> — произвольный пользовательский ввод, не для ключа кэша.
-  const target = new URL(`${SFL_API_BASE}/api/tickets/top500`);
-  if (at) target.searchParams.set('at', at);
+  const rawAt = url.searchParams.get('at');
+  const at = rawAt === null ? undefined : new Date(rawAt);
+  if (at && (!Number.isFinite(at.getTime()) || at.getTime() > Date.now())) {
+    return Response.json({ error: 'Invalid snapshot date' }, { status: 400 });
+  }
 
   try {
-    const res = await fetchWithTimeout(target.toString());
-    if (!res.ok) return json({ updated_at: null, leaderboard: [] }, 502);
-    const data = await res.json();
-    return json(data);
+    return Response.json(await loadTicketsLeaderboard(at));
   } catch (e) {
     console.error('Tickets leaderboard API error:', e);
-    return json({ updated_at: null, leaderboard: [] }, 502);
+    return Response.json({ updated_at: null, leaderboard: [] }, { status: 502 });
   }
 };

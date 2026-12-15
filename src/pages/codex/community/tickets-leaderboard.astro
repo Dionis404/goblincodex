@@ -2,18 +2,12 @@
 export const prerender = false;
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import TicketsLeaderboardPage from '../../../components/TicketsLeaderboardPage.jsx';
-import { fetchSflJsonCached } from '../../../lib/sflApi';
+import { loadTicketsLeaderboard } from '../../../lib/ticketsLeaderboard';
 
-let leaderboard: any[] = [];
-let updatedAt: string | null = null;
-let apiError = false;
-
+let snapshot;
 try {
-  const json = await fetchSflJsonCached('/api/tickets/top500');
-  leaderboard = json.leaderboard ?? [];
-  updatedAt = json.updated_at ?? null;
+  snapshot = await loadTicketsLeaderboard();
 } catch (e) {
-  apiError = true;
   console.error('Tickets leaderboard API error:', e);
 }
 ---
@@ -25,7 +19,7 @@ try {
 >
   <div class="gc-content gc-page-enter">
 
-    <a href="/codex?tab=community" class="gc-btn-secondary gc-lp-back">← Рейтинги</a>
+    <a href="/codex?tab=chapter" class="gc-btn-secondary gc-lp-back">← Глава</a>
 
     <div class="gc-community-header">
       <h1 class="gc-page-title gc-page-title-icon">
@@ -37,17 +31,7 @@ try {
       </p>
     </div>
 
-    {apiError ? (
-      <div class="gc-community-error gc-card">
-        ⚠️ Данные временно недоступны. Попробуйте позже.
-      </div>
-    ) : (
-      <TicketsLeaderboardPage
-        client:load
-        initialLeaderboard={leaderboard}
-        initialUpdatedAt={updatedAt}
-      />
-    )}
+    <TicketsLeaderboardPage client:load initialSnapshot={snapshot} />
 
   </div>
 </BaseLayout>

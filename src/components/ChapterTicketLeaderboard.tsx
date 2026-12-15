@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { AuctionWin } from '../lib/ticketsLeaderboard';
+import AuctionWinBadges from './AuctionWinBadges';
 import './ChapterTicketLeaderboard.css';
-
-interface Win {
-  item_name: string;
-  currency: string; // "flower" | "gems" | ингредиент | "tickets"
-  amount: number;
-}
 
 interface LeaderboardEntry {
   rank: number;
   farm_id: number;
   username: string | null;
   tickets: number;
-  wins: Win[];
+  wins: AuctionWin[];
 }
 
 interface DroppedEntry {
@@ -46,50 +42,8 @@ type State =
 
 const INITIAL_ROWS = 20;
 
-// Иконки валют — те же спрайты игры, что в ChapterAuctions.
-const CURRENCY_ICON: Record<string, string> = {
-  flower: '/sprites/icons/flower_token.webp',
-  gems: '/sprites/icons/gem.webp',
-};
-
-const CURRENCY_LABEL: Record<string, string> = {
-  flower: 'Flower',
-  gems: 'гемы',
-  tickets: 'тикеты',
-};
-
 function displayName(username: string | null, farmId: number): string {
   return username || `Farm #${farmId}`;
-}
-
-function formatAmount(n: number): string {
-  return n % 1 === 0 ? String(n) : n.toFixed(1);
-}
-
-function WinBadges({ wins }: { wins: Win[] }) {
-  if (wins.length === 0) return null;
-  // Один предмет мог быть выигран в нескольких дропах — схлопываем по имени.
-  const byItem = new Map<string, { count: number; currencies: Set<string>; title: string[] }>();
-  wins.forEach((w) => {
-    const agg = byItem.get(w.item_name) ?? { count: 0, currencies: new Set<string>(), title: [] };
-    agg.count += 1;
-    agg.currencies.add(w.currency);
-    agg.title.push(`${w.item_name} — ${formatAmount(w.amount)} ${CURRENCY_LABEL[w.currency] ?? w.currency}`);
-    byItem.set(w.item_name, agg);
-  });
-  return (
-    <span className="ctl-wins">
-      {[...byItem.entries()].map(([item, agg]) => {
-        const icon = CURRENCY_ICON[[...agg.currencies][0]];
-        return (
-          <span key={item} className="ctl-win" title={agg.title.join('\n')}>
-            {icon && <img src={icon} alt="" className="ctl-win-icon" />}
-            {item}{agg.count > 1 ? ` ×${agg.count}` : ''}
-          </span>
-        );
-      })}
-    </span>
-  );
 }
 
 interface DayInfo {
@@ -220,7 +174,7 @@ export default function ChapterTicketLeaderboard() {
           <div key={e.farm_id} className={`ctl-row${e.wins.length > 0 ? ' ctl-row--winner' : ''}`}>
             <span className="ctl-rank">#{e.rank}</span>
             <span className="ctl-name">{displayName(e.username, e.farm_id)}</span>
-            <WinBadges wins={e.wins} />
+            <AuctionWinBadges wins={e.wins} />
             <span className="ctl-tickets">{e.tickets} 🎫</span>
           </div>
         ))}

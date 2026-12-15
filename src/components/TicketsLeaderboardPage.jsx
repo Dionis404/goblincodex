@@ -1,30 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AuctionWinBadges from './AuctionWinBadges';
 
 const fmtNum = (n) => n.toLocaleString('ru-RU');
 
-function formatUpdatedAt(iso) {
-  const date = new Date(iso);
-  const diffMs = Date.now() - date.getTime();
-  const diffMin = Math.round(diffMs / 60000);
-
-  let relative;
-  if (diffMin < 1) relative = 'только что';
-  else if (diffMin < 60) relative = `${diffMin} мин назад`;
-  else if (diffMin < 60 * 24) relative = `${Math.round(diffMin / 60)} ч назад`;
-  else relative = `${Math.round(diffMin / (60 * 24))} дн назад`;
-
-  const absolute = date.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+function formatSnapshotTime(iso) {
+  return new Date(iso).toLocaleString('ru-RU', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'UTC',
   });
-
-  return { relative, absolute };
 }
 
-// Presets: how far back to look for the comparison snapshot
 const PRESETS = [
   { key: 'now', label: 'Сейчас', hoursAgo: 0 },
   { key: '1d', label: '1 день назад', hoursAgo: 24 },
@@ -44,16 +30,6 @@ function RankChange({ rank, prevRank }) {
     return <span className="gc-lp-rank-badge gc-lp-rank-down">▼ {Math.abs(delta)}</span>;
   }
   return <span className="gc-lp-rank-badge gc-lp-rank-same">—</span>;
-}
-
-function timezoneLabel() {
-  const offsetMin = -new Date().getTimezoneOffset();
-  const sign = offsetMin >= 0 ? '+' : '-';
-  const abs = Math.abs(offsetMin);
-  const hours = Math.floor(abs / 60);
-  const minutes = abs % 60;
-  const utc = minutes ? `UTC${sign}${hours}:${String(minutes).padStart(2, '0')}` : `UTC${sign}${hours}`;
-  return `по вашему местному времени (${utc})`;
 }
 
 const WEEKDAY_LABELS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -141,7 +117,7 @@ function DateTimePicker({ value, onChange, disabled }) {
           <div className="gc-datepicker-nav">
             <button type="button" className="gc-datepicker-nav-btn" onClick={() => shiftMonth(-1)} aria-label="Предыдущий месяц">‹</button>
             <span className="gc-datepicker-nav-label">{MONTH_LABELS[viewMonth]} {viewYear}</span>
-            <button type="button" className="gc-datepicker-nav-btn" onClick={() => shiftMonth(1)} aria-label="Следующий месяц">›</button>
+            <button type="button" className="gc-datepicker-nav-btn" onClick={() => shiftMonth(1)} disabled={new Date(viewYear, viewMonth + 1, 1) > today} aria-label="Следующий месяц">›</button>
           </div>
 
           <div className="gc-datepicker-weekdays">
@@ -166,6 +142,7 @@ function DateTimePicker({ value, onChange, disabled }) {
                   type="button"
                   key={day}
                   className={`gc-datepicker-day${isSelected ? ' gc-datepicker-day--selected' : ''}${isToday && !isSelected ? ' gc-datepicker-day--today' : ''}`}
+                  disabled={new Date(viewYear, viewMonth, day, Number(hour), Number(minute)) > today}
                   onClick={() => commit(day)}
                 >
                   {day}
@@ -200,73 +177,53 @@ function DateTimePicker({ value, onChange, disabled }) {
   );
 }
 
-/** @param {{ initialLeaderboard?: any[]; initialUpdatedAt?: string | null }} props */
-export default function TicketsLeaderboardPage({ initialLeaderboard = [], initialUpdatedAt }) {
-  const [leaderboard, setLeaderboard] = useState(initialLeaderboard);
-  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
-  const [compareLeaderboard, setCompareLeaderboard] = useState(null);
+/** @param {{ initialSnapshot?: Awaited<ReturnType<typeof import('../lib/ticketsLeaderboard').loadTicketsLeaderboard>> }} props */
+export default function TicketsLeaderboardPage({ initialSnapshot }) {
+  const [current, setCurrent] = useState(initialSnapshot);
+  const [past, setPast] = useState(null);
+  const [compare, setCompare] = useState(false);
   const [activePreset, setActivePreset] = useState('now');
   const [customDate, setCustomDate] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(!initialSnapshot);
   const [search, setSearch] = useState('');
 
+  const compareLeaderboard = compare && past?.leaderboard.length && current?.leaderboard.length
+    ? past.leaderboard
+    : null;
+  const snapshot = compareLeaderboard ? current : past ?? current;
+  const leaderboard = snapshot?.leaderboard ?? [];
+  const updated = snapshot?.updated_at ? formatSnapshotTime(snapshot.updated_at) : null;
+
   const prevEntryByFarmId = useMemo(() => {
-    if (!compareLeaderboard) return null;
-    const map = new Map();
-    for (const entry of compareLeaderboard) map.set(entry.farm_id, entry);
-    return map;
+    return new Map(compareLeaderboard?.map((entry) => [entry.farm_id, entry]));
   }, [compareLeaderboard]);
 
-  const filteredLeaderboard = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return leaderboard;
-    return leaderboard.filter((entry) => {
-      const name = entry.game_username ?? `Ферма #${entry.farm_id}`;
-      return name.toLowerCase().includes(query);
-    });
-  }, [leaderboard, search]);
+  const query = search.trim().toLowerCase();
+  const filteredLeaderboard = leaderboard.filter((entry) => {
+    const name = entry.game_username ?? `Ферма #${entry.farm_id}`;
+    return name.toLowerCase().includes(query) || String(entry.farm_id).includes(query);
+  });
 
-  async function fetchSnapshot(atIso) {
-    const target = atIso
-      ? `/api/tickets-leaderboard.json?at=${encodeURIComponent(atIso)}`
-      : '/api/tickets-leaderboard.json';
-    const res = await fetch(target);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  }
-
-  async function selectPreset(preset) {
-    setActivePreset(preset.key);
-    setCustomDate('');
+  async function loadSnapshot(at, presetKey, date = '') {
+    setLoading(true);
     setError(false);
-
-    if (preset.hoursAgo === 0) {
-      setLoading(true);
-      try {
-        const json = await fetchSnapshot(null);
-        setLeaderboard(json.leaderboard ?? []);
-        setUpdatedAt(json.updated_at ?? null);
-        setCompareLeaderboard(null);
-      } catch (e) {
-        console.error('Tickets leaderboard fetch error:', e);
-        setError(true);
-      } finally {
-        setLoading(false);
+    try {
+      const target = at
+        ? `/api/tickets-leaderboard.json?at=${encodeURIComponent(at.toISOString())}`
+        : '/api/tickets-leaderboard.json';
+      const res = await fetch(target);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (at) {
+        setPast(data);
+      } else {
+        setCurrent(data);
+        setPast(null);
       }
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const atIso = new Date(Date.now() - preset.hoursAgo * 3600_000).toISOString();
-      const [current, past] = await Promise.all([
-        fetchSnapshot(null),
-        fetchSnapshot(atIso),
-      ]);
-      setLeaderboard(current.leaderboard ?? []);
-      setUpdatedAt(current.updated_at ?? null);
-      setCompareLeaderboard(past.leaderboard ?? []);
+      setCompare(false);
+      setActivePreset(presetKey);
+      setCustomDate(date);
     } catch (e) {
       console.error('Tickets leaderboard fetch error:', e);
       setError(true);
@@ -275,41 +232,9 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
     }
   }
 
-  async function selectCustomDate(value) {
-    setCustomDate(value);
-    setActivePreset(null);
-    setError(false);
-    if (!value) return;
-
-    setLoading(true);
-    try {
-      const atIso = new Date(value).toISOString();
-      const [current, past] = await Promise.all([
-        fetchSnapshot(null),
-        fetchSnapshot(atIso),
-      ]);
-      setLeaderboard(current.leaderboard ?? []);
-      setUpdatedAt(current.updated_at ?? null);
-      setCompareLeaderboard(past.leaderboard ?? []);
-    } catch (e) {
-      console.error('Tickets leaderboard fetch error:', e);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const updated = updatedAt ? formatUpdatedAt(updatedAt) : null;
-
-  if (!initialLeaderboard.length && !leaderboard.length) {
-    return (
-      <div className="gc-community-empty gc-card">
-        <img className="gc-community-empty-icon" src="/sprites/icons/ticket.png" alt="" width="40" height="40" />
-        <p className="gc-community-empty-text">
-          Лидерборд пока пуст. Данные обновляются раз в час — загляните позже.
-        </p>
-      </div>
-    );
+  function selectPreset(preset) {
+    const at = preset.hoursAgo ? new Date(Date.now() - preset.hoursAgo * 3600_000) : null;
+    return loadSnapshot(at, preset.key);
   }
 
   return (
@@ -317,7 +242,7 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
       <div className="gc-lp-meta gc-card">
         <div className="gc-lp-meta-stat">
           <div className="gc-lp-meta-val">{leaderboard.length}</div>
-          <div className="gc-lp-meta-label">В борде</div>
+          <div className="gc-lp-meta-label">Игроков</div>
         </div>
         {leaderboard[0] && (
           <div className="gc-lp-meta-stat">
@@ -327,18 +252,20 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
         )}
         {updated && (
           <div className="gc-lp-meta-stat">
-            <div className="gc-lp-meta-val" title={updated.absolute}>{updated.relative}</div>
-            <div className="gc-lp-meta-label">Снэпшот от</div>
+            <div className="gc-lp-meta-val">{updated}</div>
+            <div className="gc-lp-meta-label">Снимок от (UTC)</div>
           </div>
         )}
       </div>
 
       <div className="gc-tickets-history gc-card">
-        <div className="gc-tickets-history-label">Сравнить с:</div>
+        <div className="gc-tickets-history-label">Дата лидерборда</div>
         <div className="gc-tickets-history-presets">
           {PRESETS.map((preset) => (
             <button
+              type="button"
               key={preset.key}
+              aria-pressed={activePreset === preset.key}
               className={`gc-btn-secondary gc-tickets-preset-btn${activePreset === preset.key ? ' gc-tickets-preset-active' : ''}`}
               onClick={() => selectPreset(preset)}
               disabled={loading}
@@ -348,23 +275,34 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
           ))}
           <DateTimePicker
             value={customDate}
-            onChange={selectCustomDate}
+            onChange={(value) => loadSnapshot(new Date(value), null, value)}
             disabled={loading}
           />
-          <span className="gc-tickets-tz-hint">{timezoneLabel()}</span>
+          <span className="gc-tickets-tz-hint">Выбор по местному времени</span>
         </div>
-        {compareLeaderboard && updated && (
+        {past?.leaderboard.length > 0 && current?.leaderboard.length > 0 && (
+          <label className="gc-tickets-compare-toggle">
+            <input type="checkbox" checked={compare} disabled={loading} onChange={(e) => setCompare(e.target.checked)} />
+            Сравнить с текущим топом
+          </label>
+        )}
+        {compareLeaderboard && past.updated_at && (
           <div className="gc-tickets-history-hint">
-            Столбец «Было» показывает место и тикеты на выбранную дату, «Изменение» — разницу мест относительно текущего снэпшота от {updated.absolute}.
+            Столбец «Было» показывает место и тикеты по снимку от {formatSnapshotTime(past.updated_at)} UTC.
           </div>
         )}
       </div>
 
       {error && (
         <div className="gc-community-error gc-card">
-          ⚠️ Не удалось загрузить снэпшот. Попробуйте позже.
+          ⚠️ Не удалось загрузить лидерборд. Попробуйте позже.
         </div>
       )}
+
+      {snapshot?.winsUnavailable && (
+        <div className="gc-community-error gc-card">Данные о выигранных предметах временно недоступны.</div>
+      )}
+      {loading && <p className="gc-tickets-history-hint" role="status">Загрузка лидерборда…</p>}
 
       <div className="gc-tickets-search">
         <svg className="gc-tickets-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -374,7 +312,8 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
         <input
           type="text"
           className="gc-tickets-search-input"
-          placeholder="Поиск игрока по имени…"
+          placeholder="Имя игрока или ID фермы…"
+          aria-label="Поиск игрока по имени или ID фермы"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -390,38 +329,40 @@ export default function TicketsLeaderboardPage({ initialLeaderboard = [], initia
         )}
       </div>
 
-      <div className="gc-lp-table gc-card" style={loading ? { opacity: 0.5, pointerEvents: 'none' } : undefined}>
+      <div className="gc-lp-table gc-card" aria-busy={loading} style={loading ? { opacity: 0.5 } : undefined}>
         <div className={`gc-lp-row gc-lp-row-head gc-tickets-row${compareLeaderboard ? ' gc-tickets-row--compare' : ''}`}>
           <span className="gc-lp-col-rank">#</span>
           <span className="gc-lp-col-owner">Игрок</span>
           <span className="gc-lp-col-value">Тикеты</span>
           {compareLeaderboard && <span className="gc-lp-col-was">Было</span>}
-          <span className="gc-lp-col-change">Изменение</span>
+          {compareLeaderboard && <span className="gc-lp-col-change">Изменение</span>}
         </div>
-        {filteredLeaderboard.length === 0 && (
-          <div className="gc-tickets-no-results">Игроки не найдены</div>
+        {!loading && snapshot && filteredLeaderboard.length === 0 && (
+          <div className="gc-tickets-no-results">
+            {leaderboard.length > 0 ? 'Игроки не найдены' : past ? 'За выбранную дату нет снимка.' : 'Лидерборд пока пуст.'}
+          </div>
         )}
         {filteredLeaderboard.map((entry) => {
-          const prevEntry = compareLeaderboard ? prevEntryByFarmId.get(entry.farm_id) : null;
+          const prevEntry = prevEntryByFarmId.get(entry.farm_id);
+          const name = entry.game_username ?? `Ферма #${entry.farm_id}`;
           return (
             <div className={`gc-lp-row gc-tickets-row${compareLeaderboard ? ' gc-tickets-row--compare' : ''}`} key={entry.farm_id}>
               <span className="gc-lp-col-rank">{entry.rank}</span>
-              <span className="gc-lp-col-owner" title={entry.game_username ?? `Ферма #${entry.farm_id}`}>
-                {entry.game_username ?? `Ферма #${entry.farm_id}`}
-              </span>
+              <div className="gc-lp-col-owner">
+                <span className="gc-tickets-owner-name" title={name}>{name}</span>
+                <AuctionWinBadges wins={entry.wins ?? []} />
+              </div>
               <span className="gc-lp-col-value">{fmtNum(entry.tickets)}</span>
               {compareLeaderboard && (
                 <span className="gc-lp-col-was">
                   {prevEntry ? `#${prevEntry.rank} • ${fmtNum(prevEntry.tickets)}` : '—'}
                 </span>
               )}
-              <span className="gc-lp-col-change">
-                {compareLeaderboard ? (
+              {compareLeaderboard && (
+                <span className="gc-lp-col-change">
                   <RankChange rank={entry.rank} prevRank={prevEntry?.rank} />
-                ) : (
-                  <span className="gc-lp-rank-badge gc-lp-rank-same">—</span>
-                )}
-              </span>
+                </span>
+              )}
             </div>
           );
         })}
