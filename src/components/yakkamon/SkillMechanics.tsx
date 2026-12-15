@@ -174,8 +174,8 @@ export default function SkillMechanics({ skill, lang, position, typeLabels, reso
         <p className="yk-skill-example">
           {hitCount && (ru ? `Базовая сила каждого из ${hitCount} попаданий — ${hitPower}. `
             : `Each of the ${hitCount} hits has base power ${hitPower}. `)}
-          {ru ? 'Фактический урон зависит от атаки бойца, защиты цели и стихий.'
-            : 'Actual damage depends on the attacker’s attack, the target’s defence and the types involved.'}
+          {ru ? 'Фактический урон зависит от характеристик бойцов, стихий и эффектов навыка.'
+            : 'Actual damage depends on the fighters’ stats, the types involved and the skill’s effects.'}
         </p>
       )}
       {battleEffects && battleEffects.length > 0 && <ul className="yk-sum">{battleEffects.map((part, index) => <li key={index}>{part}</li>)}</ul>}

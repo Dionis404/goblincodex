@@ -3229,7 +3229,7 @@
   "id": "scatter",
   "dex": "#074",
   "name": "Scatter",
-  "description": "Deal low damage. Shift to the back slot.",
+  "description": "Deal medium Bug damage. Shift to the back slot.",
   "usage": "battle",
   "type": "bug",
   "pool": "type",
@@ -3238,7 +3238,7 @@
    "attack"
   ],
   "condition": null,
-  "power": "25",
+  "power": "50",
   "levelBand": [
    1,
    10
@@ -3251,7 +3251,8 @@
    "fx": [
     {
      "fx": "hit",
-     "power": 25
+     "power": 50,
+     "type": "bug"
     },
     {
      "fx": "shift",
@@ -3265,9 +3266,9 @@
   "species": [],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "25 урона; сдвиг back",
+  "battleSummary": "50 урона Жуком; перемещение в задний ряд",
   "nameRu": "Рассеивание",
-  "descriptionRu": "Нанеси малый урон. Сдвинься в задний ряд.",
+  "descriptionRu": "Наносит средний урон Жуком и перемещается в задний ряд.",
   "typeRu": "Жук",
   "rarityRu": "Обычный"
  },
@@ -4447,7 +4448,7 @@
    "attack"
   ],
   "condition": null,
-  "power": "25",
+  "power": "3",
   "levelBand": [
    1,
    1
@@ -4461,7 +4462,7 @@
    "fx": [
     {
      "fx": "hit",
-     "power": 25,
+     "power": 3,
      "type": "spirit"
     }
    ]
@@ -4471,7 +4472,7 @@
   "species": [],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "25 урона",
+  "battleSummary": "3 урона; игнорирует ЗАЩ цели",
   "nameRu": "Удар духа",
   "descriptionRu": "Нанеси малый урон Духом.",
   "typeRu": "Дух",
@@ -4582,7 +4583,7 @@
   "id": "spirit-guardian",
   "dex": "#128",
   "name": "Spirit Guardian",
-  "description": "Target ally becomes Spirit type and its autoattacks deal Spirit damage while you are in combat.",
+  "description": "Target ally deals additional low Spirit damage with its autoattacks while you are in combat.",
   "usage": "battle",
   "type": "spirit",
   "pool": "type",
@@ -4591,7 +4592,7 @@
    "buff"
   ],
   "condition": null,
-  "power": null,
+  "power": "+20 Spirit damage per auto hit",
   "levelBand": [
    10,
    20
@@ -4605,8 +4606,13 @@
     {
      "fx": "aura",
      "aura": {
-      "kind": "type_change",
-      "type": "spirit"
+      "kind": "auto_rider",
+      "components": [
+       {
+        "flat": 20,
+        "type": "spirit"
+       }
+      ]
      },
      "to": "target",
      "for": "while_caster_active"
@@ -4618,9 +4624,9 @@
   "species": [],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "аура: type_change",
+  "battleSummary": "+20 базового урона Духом к автоатакам выбранного союзника, пока носитель в бою",
   "nameRu": "Дух-хранитель",
-  "descriptionRu": "Выбранный союзник получает тип Дух, а его автоатаки наносят урон типа Дух, пока ты в бою.",
+  "descriptionRu": "Пока носитель навыка в бою, автоатаки выбранного союзника наносят дополнительный малый урон Духом.",
   "typeRu": "Дух",
   "rarityRu": "Обычный"
  },
@@ -6779,6 +6785,7 @@
    "fx": [
     {
      "fx": "hit",
+     "power": 25,
      "powerFrom": "current_def",
      "type": "rock"
     },
@@ -6799,9 +6806,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "урон от текущая ЗАЩ; def -30 (сам)",
+  "battleSummary": "сила 25, текущая ЗАЩ вместо АТК; −30 к своей ЗАЩ",
   "nameRu": "Разгром панциря",
-  "descriptionRu": "Наносит урон типа «Камень», равный текущей ЗАЩ. Затем теряет 30 ЗАЩ.",
+  "descriptionRu": "Бьёт врага Камнем с силой 25, используя текущую ЗАЩ бойца вместо АТК. Затем снижает свою ЗАЩ на 30.",
   "typeRu": "Камень",
   "rarityRu": "Редкий"
  },
@@ -9158,6 +9165,7 @@
    "fx": [
     {
      "fx": "hit",
+     "power": 25,
      "powerFrom": "current_def",
      "type": "bug",
      "to": "enemies"
@@ -9179,9 +9187,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "урон от текущая ЗАЩ; def = def (сам)",
+  "battleSummary": "сила 25, текущая ЗАЩ вместо АТК; теряет всю свою ЗАЩ",
   "nameRu": "Панцирная ракета",
-  "descriptionRu": "Наносит всем врагам урон типа «Жук», равный текущей ЗАЩ. Затем теряет всю ЗАЩ.",
+  "descriptionRu": "Бьёт всех врагов Жуком с силой 25, используя текущую ЗАЩ бойца вместо АТК. Затем теряет всю свою ЗАЩ.",
   "typeRu": "Жук",
   "rarityRu": "Редкий"
  },
@@ -12439,7 +12447,7 @@
   "id": "dream-dust",
   "dex": "#338",
   "name": "Dream Dust",
-  "description": "For 12s, all allies deal additional low Spirit damage with their autoattacks.",
+  "description": "For 12s, all allies deal additional very low Spirit damage with their autoattacks.",
   "usage": "battle",
   "type": "spirit",
   "pool": "species",
@@ -12449,7 +12457,7 @@
    "buff"
   ],
   "condition": null,
-  "power": "+25 Spirit Power per auto hit",
+  "power": "+10 Spirit damage per auto hit",
   "levelBand": [
    20,
    35
@@ -12466,7 +12474,7 @@
       "kind": "auto_rider",
       "components": [
        {
-        "power": 25,
+        "flat": 10,
         "type": "spirit"
        }
       ]
@@ -12485,9 +12493,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "аура: auto_rider",
+  "battleSummary": "+10 базового урона Духом к автоатакам союзников на 12 с",
   "nameRu": "Пыль сновидений",
-  "descriptionRu": "На 12 с автоатаки всех союзников наносят дополнительный небольшой урон типа Дух.",
+  "descriptionRu": "На 12 с автоатаки всех союзников наносят дополнительный очень малый урон Духом.",
   "typeRu": "Дух",
   "rarityRu": "Редкий"
  },
@@ -14170,6 +14178,7 @@
    "fx": [
     {
      "fx": "hit",
+     "power": 25,
      "powerFrom": "current_def",
      "type": "dragon"
     }
@@ -14184,9 +14193,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "урон от текущая ЗАЩ",
+  "battleSummary": "сила 25, текущая ЗАЩ вместо АТК",
   "nameRu": "Терновый венец",
-  "descriptionRu": "Наносит выбранному врагу урон типа «Дракон», равный текущей ЗАЩ.",
+  "descriptionRu": "Бьёт выбранного врага Драконом с силой 25, используя текущую ЗАЩ бойца вместо АТК.",
   "typeRu": "трава",
   "rarityRu": "Необычный"
  },
@@ -15798,7 +15807,7 @@
   "id": "nester",
   "dex": "#424",
   "name": "Nester",
-  "description": "Every 60s, 50% chance to find 1 Wood, Grass or Berry.",
+  "description": "Find 1 Wood, Grass or Berry.",
   "usage": "work",
   "type": "wind",
   "pool": "species",
@@ -15806,7 +15815,7 @@
   "classes": [
    "other"
   ],
-  "condition": "Resting",
+  "condition": "After resting",
   "power": null,
   "levelBand": [
    1,
@@ -15817,17 +15826,13 @@
    "rules": [
     {
      "effect": {
-      "kind": "pulse_find",
-      "everyMs": 60000,
-      "percent": 50,
+      "kind": "rest_find",
       "finds": [
        "wood",
        "grass",
        "berry"
-      ]
-     },
-     "when": {
-      "job": "rest"
+      ],
+      "amount": 1
      }
     }
    ]
@@ -15841,10 +15846,10 @@
    "woogett"
   ],
   "isAbility": false,
-  "workSummary": "отдых: 50% найти wood/grass/berry каждые 1 мин",
+  "workSummary": "после отдыха: 1 древесина, трава или ягода",
   "battleSummary": null,
   "nameRu": "Гнездовик",
-  "descriptionRu": "Каждые 60 с с шансом 50% находит 1 древесину, траву или ягоду.",
+  "descriptionRu": "После завершения отдыха находит 1 древесину, траву или ягоду.",
   "typeRu": "Ветер",
   "rarityRu": "Обычный"
  },

@@ -21,6 +21,7 @@ interface Props {
   skills: YkSkill[];
   species: Record<string, SkillsSpeciesRef>;
   recipients: Record<string, string[]>;
+  autoattackUsers: Record<string, string[]>;
   spriteMap: Record<string, boolean>;
   typeLabels: LabelMap;
   rarityLabels: LabelMap;
@@ -34,7 +35,8 @@ const POOLS = {
   type: ['Типовой пул', 'Type pool'],
   species: ['Видовой пул', 'Species pool'],
 } as const;
-const CLASSES: Record<string, [string, string]> = {
+const TAGS: Record<string, [string, string]> = {
+  autoattack: ['Автоатака', 'Auto-attack'],
   attack: ['Атака', 'Attack'], buff: ['Усиление', 'Buff'], debuff: ['Ослабление', 'Debuff'],
   aoe: ['По области', 'Area'], reposition: ['Перемещение', 'Reposition'], other: ['Прочее', 'Other'],
 };
@@ -63,7 +65,7 @@ function pickLang(lang: YkLang) {
   window.dispatchEvent(new CustomEvent('gc:yk-lang-change', { detail: lang }));
 }
 
-export default function SkillsCatalog({ skills, species, recipients, spriteMap, typeLabels, rarityLabels, resourceLabels, positions, initialSkill }: Props) {
+export default function SkillsCatalog({ skills, species, recipients, autoattackUsers, spriteMap, typeLabels, rarityLabels, resourceLabels, positions, initialSkill }: Props) {
   const lang = useYkLang();
   const ru = lang === 'ru';
   const [query, setQuery] = useState('');
@@ -72,6 +74,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
   const [learner, setLearner] = useState('');
   const [pool, setPool] = useState('');
   const [rarity, setRarity] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>('match');
   const [openId, setOpenId] = useState<string | null>(initialSkill ?? null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -87,8 +90,8 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
   const speciesName = (id: string) => yk(lang, species[id]?.nameRu, species[id]?.name) || id;
   const label = (labels: LabelMap, key: string) => yk(lang, labels[key]?.ru, labels[key]?.en ?? key);
   const poolLabel = (key: string) => POOLS[key as keyof typeof POOLS]?.[ru ? 0 : 1] ?? key;
-  const classLabels = (keys: string[]) => keys.filter((key) => key in CLASSES && key !== 'other')
-    .map((key) => CLASSES[key][ru ? 0 : 1]);
+  const tagLabel = (key: string) => TAGS[key]?.[ru ? 0 : 1] ?? key;
+  const renderTag = (key: string) => <span className={key === 'autoattack' ? 'yk-tag yk-tag--autoattack' : 'yk-tag'} key={key}>{tagLabel(key)}</span>;
   const typeOptions = [...new Set(skills.map((skill) => skill.type))]
     .sort((a, b) => label(typeLabels, a).localeCompare(label(typeLabels, b), lang));
   const learnerOptions = Object.keys(species).filter((id) => species[id].name || species[id].nameRu)
@@ -96,22 +99,27 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
 
   const searchIndex = useMemo(() => skills.map((skill) => {
     const names = [skill.name, skill.nameRu, skill.id, skill.dex].flatMap((text) => text ? [normalize(text)] : []);
-    const learnerNames = (recipients[skill.id] ?? []).flatMap((id) => [species[id]?.name, species[id]?.nameRu]);
-    const classWords = skill.classes.flatMap((id) => CLASSES[id] ?? [id]);
+    const learners = [...new Set([...(recipients[skill.id] ?? []), ...(autoattackUsers[skill.id] ?? [])])];
+    const learnerNames = learners.flatMap((id) => [species[id]?.name, species[id]?.nameRu]);
+    const tags = autoattackUsers[skill.id]?.length ? ['autoattack', ...skill.classes] : skill.classes;
+    const tagWords = tags.flatMap((id) => [id, ...(TAGS[id] ?? [])]);
     const hay = normalize([...names, skill.description, skill.descriptionRu, skill.condition,
       skill.condition && WORK_CONDITIONS[skill.condition],
-      skill.workSummary, skill.battleSummary, skill.power, ...learnerNames, ...classWords,
+      skill.workSummary, skill.battleSummary, skill.power, ...learnerNames, ...tagWords,
       typeLabels[skill.type]?.ru, typeLabels[skill.type]?.en,
     ].filter(Boolean).join(' '));
-    return { skill, names, hay };
-  }), [skills, recipients, species, typeLabels]);
+    return { skill, names, hay, tags, learners };
+  }), [skills, recipients, autoattackUsers, species, typeLabels]);
+  const availableTags = new Set(searchIndex.flatMap(({ tags }) => tags));
+  const openTags = searchIndex.find(({ skill }) => skill.id === openId)?.tags ?? [];
 
   const normalizedQuery = normalize(query);
   const words = normalizedQuery ? normalizedQuery.split(' ') : [];
-  const visible = searchIndex.filter(({ skill, hay }) =>
+  const visible = searchIndex.filter(({ skill, hay, tags, learners }) =>
     (!usage || skill.usage === usage) && (!type || skill.type === type)
-    && (!learner || recipients[skill.id]?.includes(learner)) && (!pool || skill.pool === pool)
-    && (!rarity || skill.rarity === rarity) && words.every((word) => hay.includes(word)),
+    && (!learner || learners.includes(learner)) && (!pool || skill.pool === pool)
+    && (!rarity || skill.rarity === rarity) && words.every((word) => hay.includes(word))
+    && selectedTags.every((tag) => tags.includes(tag)),
   );
   const relevance = (names: string[]) => {
     if (!normalizedQuery) return 0;
@@ -127,11 +135,11 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
     return relevance(b.names) - relevance(a.names) || dexNumber(a.skill.dex) - dexNumber(b.skill.dex) || byName;
   });
 
-  const filterKey = JSON.stringify([query, usage, type, learner, pool, rarity, sort]);
+  const filterKey = JSON.stringify([query, usage, type, learner, pool, rarity, sort, selectedTags]);
   const [page, setPage] = useState({ key: '', limit: PAGE_SIZE });
   const limit = page.key === filterKey ? page.limit : PAGE_SIZE;
   const shown = visible.slice(0, limit);
-  const dirty = Boolean(query || usage || type || learner || pool || rarity || sort !== 'match');
+  const dirty = Boolean(query || usage || type || learner || pool || rarity || sort !== 'match' || selectedTags.length);
   const extraFilters = Number(Boolean(pool)) + Number(Boolean(rarity)) + Number(sort !== 'match');
   const openRecipients = open ? recipients[open.id] ?? [] : [];
   const conditionLabel = (condition: string) => ru ? WORK_CONDITIONS[condition] ?? condition : condition;
@@ -142,7 +150,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
         <label className="yk-search">
           <YkIcon name="search" size={16} />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-            placeholder={ru ? 'Название, номер или эффект' : 'Name, number or effect'}
+            placeholder={ru ? 'Название, номер, эффект или тег' : 'Name, number, effect or tag'}
             aria-label={ru ? 'Поиск навыка' : 'Search skills'} />
         </label>
         <LangToggle lang={lang} onPick={pickLang} />
@@ -168,6 +176,18 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
           <option value="">{ru ? 'Все Яккамоны' : 'All Yakkamon'}</option>
           {learnerOptions.map((id) => <option key={id} value={id}>{speciesName(id)}</option>)}
         </select>
+      </div>
+      <div className="yk-skill-tags" role="group" aria-labelledby="yk-skill-tags-label">
+        <span className="yk-skill-tags-label" id="yk-skill-tags-label">{ru ? 'Теги' : 'Tags'}</span>
+        <div className="yk-skill-tag-options">
+          {[...Object.keys(TAGS), ...[...availableTags].filter((tag) => !(tag in TAGS))]
+            .filter((tag) => availableTags.has(tag)).map((tag) => (
+              <button key={tag} type="button" className="yk-skill-tag-option" aria-pressed={selectedTags.includes(tag)}
+                onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag])}>
+                {tagLabel(tag)}
+              </button>
+            ))}
+        </div>
       </div>
       <details className="yk-skill-options">
         <summary>{ru ? 'Пул, редкость и сортировка' : 'Pool, rarity and sorting'}{extraFilters > 0 && ` · ${extraFilters}`}</summary>
@@ -198,6 +218,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
         {dirty && (
           <button type="button" className="yk-clear" onClick={() => {
             setQuery(''); setUsage(''); setType(''); setLearner(''); setPool(''); setRarity(''); setSort('match');
+            setSelectedTags([]);
             setPage({ key: '', limit: PAGE_SIZE });
           }}>{ru ? 'Сбросить фильтры' : 'Clear filters'}</button>
         )}
@@ -205,7 +226,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
 
       {shown.length > 0 ? (
         <ul className="yk-skgrid">
-          {shown.map(({ skill }) => {
+          {shown.map(({ skill, tags }) => {
             const power = fixedPower(skill.power);
             const position = positions[skill.id];
             return (
@@ -222,6 +243,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
                       ? (ru ? 'Рабочий' : 'Work') : (ru ? 'Боевой' : 'Battle')}</span>
                     <TypeChip type={skill.type} label={label(typeLabels, skill.type)} small />
                     <RarityChip rarity={skill.rarity} label={label(rarityLabels, skill.rarity)} />
+                    {tags.map(renderTag)}
                     {power && <span className="yk-power">{ru ? 'Сила' : 'Power'} {power}</span>}
                     {position && <SkillPositionBadge position={position} lang={lang} />}
                     {skill.pending && <span className="yk-tag yk-tag--pending">{ru ? 'Механика уточняется' : 'Mechanics pending'}</span>}
@@ -254,7 +276,7 @@ export default function SkillsCatalog({ skills, species, recipients, spriteMap, 
                   <TypeChip type={open.type} label={label(typeLabels, open.type)} />
                   <RarityChip rarity={open.rarity} label={label(rarityLabels, open.rarity)} />
                   <span className="yk-tag">{open.isAbility ? (ru ? 'Способность' : 'Ability') : poolLabel(open.pool)}</span>
-                  {classLabels(open.classes).map((item) => <span className="yk-tag" key={item}>{item}</span>)}
+                  {openTags.map(renderTag)}
                 </div>
               </div>
             </header>

@@ -843,11 +843,19 @@
       "pollen-storm"
     ]
   },
-  "catalog": "catalog-2G4Btqas.js",
+  "catalog": "catalog-_BWn6jn3.js",
   "skillOverrides": {
     "chipper": {
       "description": "Choose Socialise for a tired Yakkamon with this skill. The game picks another Yakkamon on the farm that is neither working nor resting, prioritising tired partners. Each minute of socialising normally restores 1 stamina chunk to both. The job ends when the initiating Yakkamon is fully recovered.",
       "descriptionRu": "Выбери действие «Общаться» для уставшего Яккамона с этим навыком. Игра сама подберёт свободного напарника на ферме без назначенной работы или отдыха и отдаст приоритет уставшему. За минуту общения оба обычно восстанавливают по 1 делению выносливости. Когда носитель навыка полностью восстановится, общение закончится."
+    },
+    "social-bird": {
+      "description": "Unlocks the Socialise job. With the default recovery, the Yakkamon and its partner each regain 1 stamina chunk per completed cycle.",
+      "descriptionRu": "Открывает работу «Общение». За завершённый цикл Яккамон и его партнёр восстанавливают по 1 делению выносливости, если другие навыки не меняют эффект."
+    },
+    "machiavellic": {
+      "description": "Unlocks the Socialise job. Per completed cycle, the holder normally regains 2 stamina chunks and the partner loses 1.",
+      "descriptionRu": "Открывает работу «Общение». За завершённый цикл носитель обычно восстанавливает 2 деления выносливости, а партнёр теряет 1 деление."
     },
     "helpful-farmer": {
       "description": "While the holder is growing a crop, other Yakkamon growing crops get +15% work speed, even on different plots. Two holders still give the same recipient +15%.",
@@ -859,13 +867,23 @@
     },
     "spirit-guardian": {
       "description": "While this Yakkamon is in combat, the target ally's autoattacks deal extra Spirit damage with a base value of 20.",
-      "descriptionRu": "Пока этот Яккамон в бою, автоатаки выбранного союзника наносят дополнительный урон типа Дух с базовым значением 20.",
-      "power": null
+      "descriptionRu": "Пока этот Яккамон в бою, автоатаки выбранного союзника наносят дополнительный урон типа Дух с базовым значением 20."
     },
     "dream-dust": {
       "description": "For 12s, all allies' autoattacks deal extra Spirit damage with a base value of 10.",
-      "descriptionRu": "В течение 12 с автоатаки всех союзников наносят дополнительный урон типа Дух с базовым значением 10.",
-      "power": null
+      "descriptionRu": "В течение 12 с автоатаки всех союзников наносят дополнительный урон типа Дух с базовым значением 10."
+    },
+    "shell-smash": {
+      "description": "Hit an enemy with a Rock attack of power 25, using your current DEF in place of ATK. Then lose 30 DEF.",
+      "power": "25"
+    },
+    "scute-missile": {
+      "description": "Hit all enemies with a Bug attack of power 25, using your current DEF in place of ATK. Then lose all your DEF.",
+      "power": "25"
+    },
+    "thorned-crown": {
+      "description": "Hit the target enemy with a Dragon attack of power 25, using your current DEF in place of ATK.",
+      "power": "25"
     },
     "connoisseur": {
       "description": "Stacks Well Fed up to 3 times. Each qualifying meal adds one stack and resets the shared 4-hour timer. Work speed increases by 5% per stack: +5%, +10%, or +15%. Regular berries restore stamina without adding a stack.",
@@ -873,15 +891,7 @@
       "power": null
     },
     "nester": {
-      "description": "Find 1 Wood, Grass or Berry after finishing a rest.",
-      "descriptionRu": "После завершения отдыха находит 1 древесину, траву или ягоду.",
-      "condition": "After resting",
-      "work": {
-        "rules": [
-          { "effect": { "kind": "rest_find", "finds": ["wood", "grass", "berry"], "amount": 1 } }
-        ]
-      },
-      "power": null
+      "description": "Find 1 Wood, Grass or Berry after finishing a rest."
     }
   }
 }
