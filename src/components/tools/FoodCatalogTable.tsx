@@ -23,7 +23,7 @@ import {
   type XpBoosts,
 } from '../../lib/food';
 import { FISH_RECORDS } from '../../lib/fishData.generated';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import { Check, RankSelect, TimeBoostsPanel, XpBoostsPanel } from './FoodBoostPanels';
 
 /**
@@ -194,6 +194,10 @@ function BuildingTable({
   const [sortKey, setSortKey] = useState<SortKey>('experience');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const mobilePrimary = sortKey === 'name' ? 'experience' : sortKey;
+
   function toggleSort(key: SortKey) {
     if (key === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else {
@@ -216,7 +220,8 @@ function BuildingTable({
   }, [recipes, timeBoosts, xpBoosts, prices]);
 
   const sortedRows = useMemo(() => {
-    const copy = [...rows];
+    const term = query.trim().toLocaleLowerCase();
+    const copy = rows.filter(r => r.name.toLocaleLowerCase().includes(term));
     copy.sort((a, b) => {
       // Блюда без цены всегда внизу, в любом направлении сортировки.
       if (sortKey === 'cost' || sortKey === 'xpPerFlower') {
@@ -244,21 +249,21 @@ function BuildingTable({
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return copy;
-  }, [rows, sortKey, sortDir]);
+  }, [rows, sortKey, sortDir, query]);
 
   return (
     <div>
-      <MobileSortSelect
-        columns={COLUMNS}
-        sortKey={sortKey}
-        sortDir={sortDir}
-        onChange={(key, dir) => {
-          setSortKey(key);
-          setSortDir(dir);
-        }}
-      />
+      <div className="gc-ref-fields">
+        <label>Поиск в этой кухне<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Название блюда" /></label>
+        <label>Сравнить по
+          <select aria-label="Сравнить по" value={sortKey} onChange={e => { setSortKey(e.target.value as SortKey); setSortDir(e.target.value === 'name' || e.target.value === 'cost' || e.target.value === 'cookingSeconds' ? 'asc' : 'desc'); }}>
+            {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>
+        </label>
+      </div>
+      {sortedRows.length === 0 && <p role="status">Блюда не найдены.</p>}
       <div className="gc-sortable-wrap">
-        <table className="gc-sortable-table">
+        <table className="gc-sortable-table gc-ref-compact-table">
         <thead>
           <tr>
             {COLUMNS.map((col) => (
@@ -276,31 +281,33 @@ function BuildingTable({
         </thead>
         <tbody>
           {sortedRows.map((r) => (
-            <tr key={r.name}>
+            <tr key={r.name} data-expanded={expanded === r.name}>
               <td className="gc-sortable-name" data-label="Блюдо">
                 <FoodIcon name={r.name} />
                 {r.name}
+                <button type="button" className="gc-ref-row-toggle" aria-label={`Подробности: ${r.name}`} aria-expanded={expanded === r.name}
+                  onClick={() => setExpanded(expanded === r.name ? null : r.name)}>{expanded === r.name ? 'Свернуть' : 'Детали'}</button>
               </td>
               <td
-                data-label="Опыт"
+                data-label="Опыт" data-mobile-primary={mobilePrimary === 'experience'}
                 className={r.boostedXp !== r.experience ? 'ref-marvel-odds ref-marvel-odds--boosted' : undefined}
               >
                 {Math.round(r.boostedXp)}
                 {r.boostedXp !== r.experience && <BoostBadge />}
               </td>
               <td
-                data-label="Время"
+                data-label="Время" data-mobile-primary={mobilePrimary === 'cookingSeconds'}
                 className={r.boostedSeconds !== r.cookingSeconds ? 'ref-marvel-odds ref-marvel-odds--boosted' : undefined}
               >
                 {formatDuration(r.boostedSeconds)}
                 {r.boostedSeconds !== r.cookingSeconds && <BoostBadge />}
               </td>
-              <td data-label="XP/час">{r.xpPerHour === Infinity ? '—' : Math.round(r.xpPerHour).toLocaleString('ru-RU')}</td>
-              <td data-label="Цена">
+              <td data-label="XP/час" data-mobile-primary={mobilePrimary === 'xpPerHour'}>{r.xpPerHour === Infinity ? '—' : Math.round(r.xpPerHour).toLocaleString('ru-RU')}</td>
+              <td data-label="Цена" data-mobile-primary={mobilePrimary === 'cost'}>
                 {prices == null ? '…' : r.cost != null ? <FlowerAmount compact value={r.cost} /> : '—'}
                 {r.cost != null && <PartialPriceInfo missing={r.missing} />}
               </td>
-              <td data-label="XP/Flower">
+              <td data-label="XP/Flower" data-mobile-primary={mobilePrimary === 'xpPerFlower'}>
                 {prices == null ? '…' : r.xpPerFlower != null
                   ? Math.round(r.xpPerFlower).toLocaleString('ru-RU')
                   : '—'}
@@ -439,7 +446,7 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
 
   return (
     <div>
-      <BoostPanel title="Бусты шанса Prime Aged">
+      <BoostPanel title="Бусты шанса Prime Aged" count={countSelectedBoosts(primeBoosts)}>
         <div className="ref-marvel-boost-widget">
           <div className="ref-food-boost-checks">
             <Check
@@ -557,6 +564,62 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
   );
 }
 
+const CUISINE_ICONS: Record<Building, string> = {
+  'Fire Pit': '/sprites/buildings/fire_pit.png',
+  Kitchen: '/sprites/buildings/kitchen.png',
+  Bakery: '/sprites/buildings/bakery.png',
+  Deli: '/sprites/buildings/icons/deli_icon.png',
+  'Smoothie Shack': '/sprites/buildings/icons/smoothie_shack_icon.png',
+};
+
+const FISH_XP_KEYS: (keyof XpBoosts)[] = [
+  'munchingMasteryRank', 'goldenSpatula', 'pan', 'vip', 'observatory', 'blossombeard',
+  'factionPetRank', 'fishyFeastRank', 'luminousAnglerfishTopper', 'skillShrimpy',
+];
+const FISH_ONLY_XP_KEYS: (keyof XpBoosts)[] = ['fishyFeastRank', 'luminousAnglerfishTopper', 'skillShrimpy'];
+
+function FoodSettings({ mode, time, xp, onTimeChange, onXpChange }: {
+  mode: Building | 'Fish';
+  time: TimeBoosts;
+  xp: XpBoosts;
+  onTimeChange: (value: TimeBoosts) => void;
+  onXpChange: (value: XpBoosts) => void;
+}) {
+  const [tab, setTab] = useState<'time' | 'xp'>('time');
+  const fish = mode === 'Fish';
+  const visibleTab = fish ? 'xp' : tab;
+  const visibleXpKeys = fish ? FISH_XP_KEYS : (Object.keys(xp) as (keyof XpBoosts)[]).filter((key) => !FISH_ONLY_XP_KEYS.includes(key));
+  const timeCount = fish ? 0 : Object.values(time).filter(Boolean).length;
+  const xpCount = visibleXpKeys.filter((key) => Boolean(xp[key])).length;
+  function reset() {
+    if (!fish) onTimeChange(NO_TIME_BOOSTS);
+    onXpChange({ ...NO_XP_BOOSTS, ...Object.fromEntries(
+      (Object.keys(xp) as (keyof XpBoosts)[]).filter((key) => !visibleXpKeys.includes(key)).map((key) => [key, xp[key]]),
+    ) });
+  }
+
+  return (
+    <BoostPanel
+      title="Настройки бустов"
+      triggerLabel="Настроить бусты"
+      subtitle={fish ? 'Рыба' : mode}
+      count={timeCount + xpCount}
+      footer={<button type="button" disabled={timeCount + xpCount === 0} onClick={reset}>Сбросить бусты</button>}
+      controls={<>
+        {!fish && <div className="gc-boost-tabs" role="group" aria-label="Тип бустов">
+          <button type="button" aria-pressed={visibleTab === 'time'} onClick={() => setTab('time')}>Скорость <span>{timeCount}</span></button>
+          <button type="button" aria-pressed={visibleTab === 'xp'} onClick={() => setTab('xp')}>Опыт <span>{xpCount}</span></button>
+        </div>}
+        <p className="gc-boost-hint">{fish ? 'Только бусты, которые работают на рыбу.' : 'Таблица пересчитывается сразу. К каждому блюду применяются только подходящие бусты.'}</p>
+      </>}
+    >
+      {visibleTab === 'time'
+        ? <TimeBoostsPanel boosts={time} onChange={onTimeChange} inline />
+        : <XpBoostsPanel boosts={xp} onChange={onXpChange} inline mode={fish ? 'fish' : 'food'} />}
+    </BoostPanel>
+  );
+}
+
 export default function FoodCatalogTable() {
   const marketPrices = useItemPrices([...FOOD_ALL_PRICE_NAMES, ...FISH_PRICE_NAMES]);
   const { rate: coinRate } = useCoinRate();
@@ -574,35 +637,35 @@ export default function FoodCatalogTable() {
 
   return (
     <div>
-      <TimeBoostsPanel boosts={timeBoosts} onChange={setTimeBoosts} />
-
-      <XpBoostsPanel boosts={xpBoosts} onChange={setXpBoosts} />
-
-      <div className="ref-food-tabs">
+      <div className="ref-food-tabs gc-cuisine-switch" data-sfl-glide="" role="group" aria-label="Кухня">
         {BUILDINGS.map((b) => (
           <button
             key={b.key}
             type="button"
             className={`ref-food-tab${b.key === activeTab ? ' ref-food-tab--active' : ''}`}
+            aria-pressed={b.key === activeTab}
             onClick={() => setActiveTab(b.key)}
           >
-            <span aria-hidden="true">{b.icon}</span> {b.label}
+            <img src={CUISINE_ICONS[b.key]} alt="" className="gc-cuisine-icon" /> <span className="gc-cuisine-name">{b.label}</span>
             <span className="ref-accordion-count">{b.recipes.length}</span>
           </button>
         ))}
         <button
           type="button"
           className={`ref-food-tab${activeTab === 'Fish' ? ' ref-food-tab--active' : ''}`}
+          aria-pressed={activeTab === 'Fish'}
           onClick={() => setActiveTab('Fish')}
         >
-          <span aria-hidden="true">🐟</span> Рыба
+          <img src="/sprites/fish/anchovy.png" alt="" className="gc-cuisine-icon" /> <span className="gc-cuisine-name">Рыба</span>
           <span className="ref-accordion-count">{FISH_ROWS.length}</span>
         </button>
       </div>
 
+      <FoodSettings mode={activeTab} time={timeBoosts} xp={xpBoosts} onTimeChange={setTimeBoosts} onXpChange={setXpBoosts} />
+
       {activeGroup ? (
         <>
-          <BuildingTable recipes={activeGroup.recipes} timeBoosts={timeBoosts} xpBoosts={xpBoosts} prices={prices} />
+          <BuildingTable key={activeGroup.key} recipes={activeGroup.recipes} timeBoosts={timeBoosts} xpBoosts={xpBoosts} prices={prices} />
           <p className="ref-section-desc ref-section-desc--spaced">
             Цена — сумма ингредиентов по текущему floor на маркете (промежуточные блюда раскрыты до
             сырых ингредиентов). Рыбные наживки (Fish Flake, Fish Stick, Fish Oil, Crab Stick) на

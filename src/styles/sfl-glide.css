@@ -1,0 +1,75 @@
+[data-sfl-glide] {
+  --glide-surface: #eeeee3;
+  --glide-stroke: #d3dac3;
+  --glide-rest: #4a5740;
+  --glide-selected: #294313;
+  --glide-fill: #dce9c7;
+  --glide-edge: #8ca66d;
+  position: relative;
+  isolation: isolate;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--glide-stroke);
+  border-radius: 12px;
+  background: var(--glide-surface);
+  max-width: 100%;
+}
+[data-theme="dark"] [data-sfl-glide] {
+  --glide-surface: #181c19;
+  --glide-stroke: #3b463b;
+  --glide-rest: #b7c1b2;
+  --glide-selected: #e7f2ce;
+  --glide-fill: #3b4b30;
+  --glide-edge: #667d50;
+}
+[data-sfl-glide]::before {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  top: 0;
+  left: 0;
+  width: var(--glide-w, 0);
+  height: var(--glide-h, 0);
+  transform: translate(var(--glide-x, 0), var(--glide-y, 0));
+  border: 1px solid var(--glide-edge);
+  border-radius: 8px;
+  background: var(--glide-fill);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 245ms cubic-bezier(.22,.82,.22,1), width 245ms cubic-bezier(.22,.82,.22,1), height 245ms cubic-bezier(.22,.82,.22,1);
+}
+[data-sfl-glide][data-glide-ready]::before { opacity: 1 }
+[data-sfl-glide] > :is(button,a) {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-weight: 650;
+  transition: color 140ms ease, transform 110ms ease;
+}
+[data-sfl-glide] > :is(button,a),
+[data-sfl-glide] > :is(button,a):hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--glide-rest) !important;
+  box-shadow: none !important;
+}
+[data-sfl-glide] > :is(button,a):is(:hover,.active,[aria-pressed="true"],[aria-current="page"]) {
+  color: var(--glide-selected) !important;
+}
+[data-sfl-glide]:not([data-glide-ready]) > :is(button,a):is(.active,[aria-pressed="true"],[aria-current="page"]) {
+  background: var(--glide-fill) !important;
+  border-color: var(--glide-edge) !important;
+}
+[data-sfl-glide] > :is(button,a):focus-visible {
+  outline: 2px solid var(--glide-edge);
+  outline-offset: -2px;
+}
+[data-sfl-glide] > :is(button,a):active { transform: translateY(1px) }
+@media (prefers-reduced-motion: reduce) {
+  [data-sfl-glide]::before, [data-sfl-glide] > :is(button,a) { transition: none }
+}
+
+.ca-segmented[data-sfl-glide] .ca-segment-indicator { display: none; }

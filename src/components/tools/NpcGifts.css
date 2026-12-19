@@ -59,13 +59,7 @@
   scroll-margin-top: 90px;
 }
 .ref-npc-details > .ref-comp-head {
-  justify-content: space-between;
   flex-wrap: wrap;
-}
-.ref-npc-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .ref-npc-flower-row {
   cursor: pointer;
@@ -175,4 +169,122 @@
 .ref-npc-avatar--lg {
   width: 64px;
   height: 64px;
+}
+
+.ref-npc-details > .ref-npc-controls { margin-top: 10px; }
+.ref-npc-next { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 7px; margin: 0 0 10px; }
+.ref-npc-next > div { min-width: 0; display: grid; gap: 3px; align-content: start; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); }
+.ref-npc-next > div:first-child { background: var(--green-pale); border-color: var(--green-mid); }
+.ref-npc-next small { font-size: 11px; color: var(--text-sec); }
+.ref-npc-next strong { font-size: 13px; overflow-wrap: anywhere; }
+.ref-npc-gift-pick { min-width: 0; min-height: 36px; border: 0; padding: 2px 3px; border-radius: 5px; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; white-space: normal; }
+.ref-npc-gift-pick[aria-pressed=true] { box-shadow: inset 0 -2px var(--green-mid); }
+.ref-npc-gift-pick:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+.ref-npc-flower-row { cursor: auto; }
+@container (max-width: 500px) {
+  .ref-npc-next { grid-template-columns: 1fr; }
+  .ref-npc-calc .ref-npc-flowers td:first-child::before { display: none; }
+  .ref-npc-gift-pick { min-height: 44px; width: 100%; }
+}
+.ref-npc-avatar-fallback { display: grid; place-items: center; border: 1px solid var(--border); border-radius: 9px; background: var(--green-pale); color: var(--text); font-family: var(--font-head); font-weight: 750; }
+.ref-npc-avatar--lg.ref-npc-avatar-fallback { width: 44px; height: 44px; font-size: 19px; }
+
+.ref-npc-picker { margin-inline-start: auto; }
+.ref-npc-change, .ref-npc-close, .ref-npc-choice {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.ref-npc-change, .ref-npc-choice[aria-pressed=true] {
+  border-color: var(--green-mid);
+  background: var(--green-pale);
+}
+.ref-npc-change:hover, .ref-npc-close:hover, .ref-npc-choice:hover { border-color: var(--green-dark); }
+.ref-npc-picker :is(button,input):focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+.ref-npc-dialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(560px, calc(100dvh - 28px));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: 0 16px 64px #0006;
+}
+.ref-npc-dialog::backdrop { background: #101017ab; }
+html:has(.ref-npc-dialog[open]) { overflow: hidden; }
+.ref-npc-dialog[open] { animation: npc-picker-in .16s ease-out both; }
+@keyframes npc-picker-in {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+.ref-npc-dialog-inner {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-height: min(558px, calc(100dvh - 30px));
+  gap: 12px;
+  padding: 14px;
+}
+.ref-npc-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ref-npc-dialog-head h2 { margin: 0; font-size: 20px; }
+.ref-npc-close { width: 44px; padding: 0; flex-shrink: 0; font-size: 22px; }
+.ref-npc-search { display: grid; gap: 4px; color: var(--text-sec); font-size: 12px; }
+.ref-npc-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.ref-npc-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin: -3px;
+}
+.ref-npc-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ref-npc-choice > .ref-npc-avatar { width: 25px; height: 25px; border-radius: 6px; }
+.ref-npc-choice small { margin-inline-start: auto; color: var(--green-dark); }
+.ref-npc-options p { grid-column: 1 / -1; margin: 6px 0; color: var(--text-sec); font-size: 13px; }
+@container (max-width: 500px) {
+  .ref-npc-picker { width: 100%; margin-inline-start: 0; }
+  .ref-npc-change { width: 100%; }
+}
+@media (max-width: 540px) {
+  .ref-npc-dialog { width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .ref-npc-dialog-inner { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ref-npc-dialog[open], .ref-npc-picker button { animation: none; transition: none; }
 }

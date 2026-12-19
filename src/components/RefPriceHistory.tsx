@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PriceChart } from './PriceHistory';
+import RefPriceChart from './RefPriceChart';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
 import { isTradeResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
 import { WEARABLE_NAMES } from '../lib/wearableNames';
-import type { PricePoint, PriceResource } from '../lib/sflApi';
+import type { PriceResource } from '../lib/sflApi';
 import './PriceHistory.css';
 import './RefPriceHistory.css';
 
@@ -122,6 +122,7 @@ interface ChartResponse {
     last: number | null;
     min: number | null;
     max: number | null;
+    average?: number | null;
     change: number | null;
     changePct: number | null;
   } | null;
@@ -200,7 +201,8 @@ function ResourcesGrid({ onSelect, selectedName }: {
     <>
       <div className="rph-toolbar">
         <input
-          type="text"
+          type="search"
+          aria-label="Поиск ресурса"
           className="ph-search rph-search-sm"
           placeholder="Найти ресурс..."
           value={search}
@@ -208,11 +210,13 @@ function ResourcesGrid({ onSelect, selectedName }: {
           autoComplete="off"
         />
       </div>
-      <div className="rph-grid">
+      {entries.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
+      <div className="rph-grid" role="group" aria-label="Ресурсы">
         {entries.map((e) => (
           <button
             key={e.name}
             type="button"
+            aria-pressed={selectedName === e.name}
             className={`rph-card${selectedName === e.name ? ' active' : ''}`}
             onClick={() => onSelect({ key: e.key, name: e.name, icon: e.icon })}
           >
@@ -289,43 +293,35 @@ function ItemsBlock({ onSelect, selected }: {
   const selectedName = selected?.name ?? null;
   useEffect(() => {
     if (listState.status !== 'ready') return;
-    if (selectedName && visible.some((r) => r.item_name === selectedName)) return;
+    if (selectedName) return;
     if (visible[0]) onSelect({ key: visible[0].item_key, name: visible[0].item_name });
   }, [visible, selectedName, onSelect, listState]);
 
   return (
-    <div className="rph-toolbar">
-      <input
-        type="text"
-        className="ph-search"
-        placeholder="Найти предмет..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        autoComplete="off"
-        disabled={listState.status !== 'ready'}
-      />
-      {listState.status === 'loading' && <span className="ph-select-status">Загрузка списка...</span>}
-      {listState.status === 'error' && <span className="ph-select-status ph-select-status--error">Не удалось загрузить список предметов</span>}
+    <>
+      <div className="rph-toolbar">
+        <input type="search" aria-label="Поиск предмета" className="ph-search" placeholder="Найти предмет..."
+          value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" disabled={listState.status !== 'ready'} />
+      </div>
+      {listState.status === 'loading' && <span className="ph-select-status" role="status">Загрузка списка…</span>}
+      {listState.status === 'error' && <span className="ph-select-status ph-select-status--error" role="status">Не удалось загрузить список предметов</span>}
       {listState.status === 'ready' && (
-        <select
-          className="ph-select rph-select"
-          value={visible.some((r) => r.item_name === selectedName) ? selectedName ?? '' : ''}
-          onChange={(e) => {
-            const r = visible.find((v) => v.item_name === e.target.value);
-            if (r) onSelect({ key: r.item_key, name: r.item_name });
-          }}
-        >
-          {visible.length === 0 && <option value="">Ничего не найдено</option>}
-          {visible.map((r) => (
-            <option key={r.item_name} value={r.item_name}>
-              {r.item_name}{r.item_key === '' ? ' (нет данных)' : ''}
-            </option>
-          ))}
-        </select>
+        <>
+          {visible.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
+          <div className="rph-grid" role="group" aria-label="NFT предметы">
+            {visible.map(r => <button key={r.item_name} type="button" aria-pressed={selectedName === r.item_name}
+              className={`rph-card${selectedName === r.item_name ? ' active' : ''}`}
+              onClick={() => onSelect({ key: r.item_key, name: r.item_name })}>
+              <span className="rph-card-emoji" aria-hidden="true">◈</span>
+              <span className="rph-card-title">{r.item_name}</span>
+              <span className="rph-card-price">{!r.item_key && 'Нет сделок'}</span>
+            </button>)}
+          </div>
+        </>
       )}
-      {listState.status === 'ready' && <span className="rph-progress rph-progress--done">Скрыты предметы, закрытые для торговли в коде игры</span>}
-    </div>
+    </>
   );
+
 }
 
 // ─── Питомцы / Buds: сетка минт-NFT с картинками из нашей БД ────────────────
@@ -429,7 +425,8 @@ function NftGrid({ category, onSelect, selectedKey }: {
     <>
       <div className="rph-toolbar">
         <input
-          type="text"
+          type="search"
+          aria-label={category === 'pets' ? 'Поиск питомца' : 'Поиск Bud'}
           className="ph-search"
           placeholder={category === 'pets' ? 'Номер питомца или порода...' : 'Номер Bud или тип...'}
           value={filter}
@@ -445,9 +442,10 @@ function NftGrid({ category, onSelect, selectedKey }: {
 
       {idLookup.status === 'found' && (
         <div className="rph-id-result">
-          <span className="rph-progress">Номер есть в игре, сделок на маркетплейсе не было — всё равно можно посмотреть:</span>
+          <span className="rph-progress">Предмет найден, сделок пока нет.</span>
           <button
             type="button"
+            aria-pressed={selectedKey === `${category}-${idLookup.item.id}`}
             className={`rph-card rph-card--nft${selectedKey === `${category}-${idLookup.item.id}` ? ' active' : ''}`}
             onClick={() => onSelect({ key: `${category}-${idLookup.item.id}`, name: `${idLookup.item.title} · ${idLookup.item.subtitle}`, icon: idLookup.item.image_url })}
           >
@@ -475,6 +473,7 @@ function NftGrid({ category, onSelect, selectedKey }: {
             <button
               key={i.id}
               type="button"
+              aria-pressed={selectedKey === `${category}-${i.id}`}
               className={`rph-card rph-card--nft${selectedKey === `${category}-${i.id}` ? ' active' : ''}`}
               onClick={() => onSelect({ key: `${category}-${i.id}`, name: `${i.title} · ${i.subtitle}`, icon: i.image_url })}
             >
@@ -528,6 +527,7 @@ export default function RefPriceHistory() {
   }, []);
 
   useEffect(() => {
+    const id = ++requestId.current;
     if (!selected) return;
     // Ключ пустой = предмет торгуется по коду игры, но price-service его не
     // знает (сделок не было) — сразу показываем «мёртв на рынке», без запроса.
@@ -535,7 +535,6 @@ export default function RefPriceHistory() {
       setState({ status: 'ready', chart: { points: [], summary: null, totalPoints: 0 } });
       return;
     }
-    const id = ++requestId.current;
     setState({ status: 'loading' });
     fetch(`/api/prices/${encodeURIComponent(selected.key)}/chart.json?hours=${hours}`)
       .then((res) => {
@@ -552,44 +551,16 @@ export default function RefPriceHistory() {
       });
   }, [selected, hours]);
 
-  // PriceChart ждёт PricePoint[] — маппим slim-точки на лету.
-  const chartPoints = useMemo<PricePoint[]>(() => {
-    if (state.status !== 'ready') return [];
-    return state.chart.points.map((p) => ({
-      item_key: '',
-      item_name: '',
-      captured_at: p.t,
-      snapshot_date: '',
-      floor: p.f,
-      low: null,
-      high: null,
-      latest_sale: p.s,
-      best_offer: null,
-      volume: null,
-      trades: null,
-      quantity: null,
-      listing_count: null,
-      offer_count: null,
-      flower_price: null,
-      floor_usd: null,
-      latest_sale_usd: null,
-    }));
-  }, [state]);
-
   return (
     <section className="ref-section">
-      <p className="ref-section-desc">
-        Рыночные цены маркетплейса по данным sfl-price-service: ресурсы (включая Obsidian), NFT предметы,
-        питомцы и Buds. Список строится по коду самой игры: не открытые для торговли предметы и питомцы до
-        даты открытия скрыты; торгующиеся, но без сделок на рынке, показаны с пометкой.
-      </p>
-
+      <div className="gc-ref-price-workspace">
       <div className="ph-panel">
         <div className="ph-toolbar">
-          <div className="ph-segmented">
+          <div className="ph-segmented" data-sfl-glide="" role="group" aria-label="Категория предметов">
             {BLOCKS.map((b) => (
               <button
                 key={b.id}
+                aria-pressed={block === b.id}
                 type="button"
                 className={`ph-segment${block === b.id ? ' active' : ''}`}
                 onClick={() => { setBlock(b.id); setSelected(null); }}
@@ -598,18 +569,7 @@ export default function RefPriceHistory() {
               </button>
             ))}
           </div>
-          <div className="ph-segmented">
-            {RANGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.hours}
-                type="button"
-                className={`ph-segment${hours === opt.hours ? ' active' : ''}`}
-                onClick={() => setHours(opt.hours)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+
         </div>
 
         {block === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} />}
@@ -618,8 +578,21 @@ export default function RefPriceHistory() {
         {block === 'buds' && <NftGrid category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} />}
       </div>
 
-      <div className="ph-card">
-        {!selected && <div className="ph-status">Выберите предмет выше — здесь появится график цены.</div>}
+      <div className="ph-card" id="gc-ref-price-chart">
+        <div className="ph-segmented" data-sfl-glide="" role="group" aria-label="Период графика">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.hours}
+                aria-pressed={hours === opt.hours}
+                type="button"
+                className={`ph-segment${hours === opt.hours ? ' active' : ''}`}
+                onClick={() => setHours(opt.hours)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        {!selected && <div className="ph-status">Выберите предмет, чтобы открыть его график.</div>}
         {selected && (
           <>
             <div className="ph-card-title rph-card-title-row">
@@ -635,15 +608,24 @@ export default function RefPriceHistory() {
               <div className="ph-status">
                 {selected.key
                   ? 'История цены за этот период не найдена — предмет мог не торговаться.'
-                  : 'Предмет торгуется, но сделок на маркетплейсе по нему ещё не было — мёртв на рынке.'}
+                  : 'Нет сделок на маркетплейсе по этому предмету.'}
               </div>
             )}
             {state.status === 'ready' && state.chart.points.length > 0 && (
-              <PriceChart points={chartPoints} />
+              <RefPriceChart key={`${selected.key}:${hours}`} points={state.chart.points} average={state.chart.summary?.average} />
             )}
           </>
         )}
       </div>
+      </div>
+      <details className="gc-ref-explainer"><summary>Источник и доступность цен</summary>
+      <p className="ref-section-desc">
+        Рыночные цены маркетплейса по данным sfl-price-service: ресурсы (включая Obsidian), NFT предметы,
+        питомцы и Buds. Список строится по коду самой игры: не открытые для торговли предметы и питомцы до
+        даты открытия скрыты; торгующиеся, но без сделок на рынке, показаны с пометкой.
+      </p>
+
+      </details>
     </section>
   );
 }

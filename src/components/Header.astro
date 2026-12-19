@@ -1,11 +1,14 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
+import SflHeaderControls from './SflHeaderControls.astro';
 import { sectionForHost, resolveNavHref, type NavLink } from '../lib/subdomains';
 
 interface Props {
   currentPage?: string;
 }
 const { currentPage = 'home' } = Astro.props;
+const useSflGlide = Astro.url.pathname.replace(/\/$/, '') === '/codex';
+const sflTheme = Astro.cookies.get('gc_theme')?.value;
 
 const host = Astro.request.headers.get('host');
 // На поддомене раздела (sfl./yakk./blog.) подсвечиваем активный пункт по
@@ -51,7 +54,7 @@ const mobileLinks = mobileLinkDefs.map(link => ({
 }));
 ---
 
-<header class="gc-header">
+<header class:list={["gc-header", {"gc-header--sfl": useSflGlide}]}>
   <div class="gc-header-inner">
 
     <a href={logoHref} class="gc-logo">
@@ -77,12 +80,12 @@ const mobileLinks = mobileLinkDefs.map(link => ({
       <a href="/donate" class="gc-btn-donate">
         <img class="gc-pixel-icon gc-donate-heart" src="/images/brand/heart.svg" alt="" /> Поддержать
       </a>
-      <ThemeToggle />
+      {useSflGlide ? <SflHeaderControls cookieTheme={sflTheme} /> : <ThemeToggle />}
     </div>
 
     <!-- Мобильный хедер: кнопка темы + гамбургер -->
     <div class="gc-mobile-controls">
-      <ThemeToggle />
+      {useSflGlide ? <SflHeaderControls cookieTheme={sflTheme} /> : <ThemeToggle />}
       <button class="gc-hamburger" id="hamburger" aria-label="Меню">
         <span></span>
         <span></span>
@@ -147,3 +150,11 @@ const mobileLinks = mobileLinkDefs.map(link => ({
     }
   });
 </script>
+<style>
+  @media(max-width: 355px) {
+    .gc-header--sfl .gc-header-inner { gap: 4px; }
+    .gc-header--sfl .gc-logo { gap: 5px; }
+    .gc-header--sfl .gc-logo-icon { width: 28px; height: 28px; }
+    .gc-header--sfl .gc-mobile-controls { gap: 4px; }
+  }
+</style>

@@ -1,13 +1,75 @@
-/* Сворачиваемая панель бустов (src/components/BoostPanel.tsx). Внутри лежит
-   прежняя карточка бустов со своими стилями (.ref-marvel-boost-widget и др.). */
-.ref-boost-panel {
+.ref-boost-panel { margin: 8px 0 12px; max-width: 100%; }
+.gc-boost-trigger, .gc-boost-dialog button {
+  min-height: 41px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg);
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.gc-boost-trigger { display: inline-flex; align-items: center; gap: 7px; }
+.gc-boost-trigger span, .gc-boost-tabs button span { color: var(--text-sec); font-size: 11px; }
+.gc-boost-trigger:hover { border-color: var(--green-mid); }
+.gc-boost-trigger:focus-visible, .gc-boost-dialog :is(button,input,select):focus-visible {
+  outline: 2px solid var(--green-mid); outline-offset: 2px;
+}
+.gc-boost-dialog {
+  box-sizing: border-box; width: min(650px, calc(100vw - 28px)); max-width: none; max-height: calc(100dvh - 30px);
+  margin: auto; padding: 0; overflow: hidden; color: var(--text); background: var(--card-bg);
+  border: 1px solid var(--border); border-radius: 15px; box-shadow: 0 14px 60px #0007;
+}
+.gc-boost-dialog::backdrop { background: #101017ab; }
+html:has(.gc-boost-dialog[open]) { overflow: hidden; }
+.gc-boost-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px; max-height: calc(100dvh - 32px); padding: 13px; }
+.gc-boost-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+.gc-boost-head h2 { margin: 2px 0 0; font-size: 20px; }
+.gc-boost-head small, .gc-boost-hint { color: var(--text-sec); font-size: 12px; }
+.gc-boost-dialog .gc-boost-close { width: 44px; height: 44px; padding: 0; font-size: 21px; }
+.gc-boost-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.gc-boost-tabs button[aria-pressed=true], .gc-boost-dialog .gc-boost-done { border-color: var(--green-mid); background: var(--green-pale); }
+.gc-boost-controls { grid-row: 2; display: grid; gap: 7px; }
+.gc-boost-hint { margin: 0; }
+.gc-boost-body { grid-row: 3; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.gc-boost-body .ref-marvel-boost-widget { border: 0; background: none; padding: 0; margin: 0; gap: 8px; }
+.gc-boost-body :is(.ref-food-boost-checks,.ref-food-boost-selects) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 4px; }
+.gc-boost-body .ref-food-boost-selects { margin-top: 0; padding-top: 8px; }
+.gc-boost-body .ref-marvel-boost-check { display: flex; min-width: 0; min-height: 41px; gap: 5px; padding: 4px 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; font-size: 12px; white-space: normal; }
+.gc-boost-body .ref-marvel-boost-check:has(input:checked) { border-color: var(--green-mid); background: var(--green-pale); }
+.gc-boost-body .ref-marvel-boost-check > span { min-width: 0; overflow-wrap: anywhere; }
+.gc-boost-body .ref-marvel-boost-check select { margin-inline-start: auto; max-width: 46%; }
+.gc-boost-footer { grid-row: 4; display: flex; justify-content: space-between; gap: 5px; }
+.gc-boost-done { margin-inline-start: auto; }
+.gc-boost-footer button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 540px) {
+  .gc-boost-dialog { width: 100%; max-height: calc(100dvh - 18px); margin: auto 0 0; border-radius: 15px 15px 0 0; }
+  .gc-boost-shell { max-height: calc(100dvh - 20px); padding: 10px 10px max(10px, env(safe-area-inset-bottom)); }
+  .gc-boost-body :is(.ref-food-boost-checks,.ref-food-boost-selects) { grid-template-columns: minmax(0, 1fr); }
+  .gc-boost-trigger, .gc-boost-dialog button, .gc-boost-body .ref-marvel-boost-check { min-height: 44px; }
+}
+
+.gc-boost-trigger { max-width: 100%; flex-wrap: wrap; text-align: start; }
+.gc-boost-dialog .gc-boost-close { flex: 0 0 44px; }
+.gc-boost-body .ref-boost-toggles {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
+  margin: 0; padding: 0; border: 0; background: none;
+}
+.gc-boost-body .ref-boost-toggle {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  min-height: 42px; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg);
+}
+.gc-boost-body .ref-boost-toggle:has(input:checked) { border-color: var(--green-mid); background: var(--green-pale); }
+.gc-boost-body .ref-boost-toggle > span { min-width: 0; overflow-wrap: anywhere; }
+.gc-boost-body .ref-marvel-boost-check:has(select) { flex-wrap: wrap; }
+.gc-boost-body .ref-marvel-boost-check select { max-width: 100%; }
+@media (max-width: 540px) {
+  .gc-boost-body .ref-boost-toggles { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Non-boost recipe helper stays an inline disclosure. */
+.ref-boost-disclosure {
   margin: 12px 0 20px;
 }
-.ref-boost-panel > :not(summary) {
+.ref-boost-disclosure > :not(summary) {
   margin-top: 8px;
   margin-bottom: 0;
 }
-.ref-boost-panel-summary {
+.ref-boost-disclosure-summary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -19,21 +81,21 @@
   padding: 4px 2px;
   user-select: none;
 }
-.ref-boost-panel-summary::-webkit-details-marker {
+.ref-boost-disclosure-summary::-webkit-details-marker {
   display: none;
 }
-.ref-boost-panel-summary::before {
+.ref-boost-disclosure-summary::before {
   content: '▸';
   display: inline-block;
   transition: transform 0.15s ease;
 }
-.ref-boost-panel[open] > .ref-boost-panel-summary::before {
+.ref-boost-disclosure[open] > .ref-boost-disclosure-summary::before {
   transform: rotate(90deg);
 }
-.ref-boost-panel-summary:hover {
+.ref-boost-disclosure-summary:hover {
   color: var(--text);
 }
-.ref-boost-panel-summary:focus-visible {
+.ref-boost-disclosure-summary:focus-visible {
   outline: 2px solid var(--accent, currentColor);
   outline-offset: 2px;
   border-radius: 4px;

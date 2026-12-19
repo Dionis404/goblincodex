@@ -1,0 +1,21 @@
+<dialog id="gc-sfl-farm-dialog" aria-labelledby="gc-sfl-farm-title">
+  <div class="gc-sfl-farm-top">
+    <div><p class="gc-sfl-kicker">Раздел в разработке</p><h2 id="gc-sfl-farm-title">Моя ферма</h2></div>
+    <form method="dialog"><button class="gc-btn-secondary" autofocus>Закрыть</button></form>
+  </div>
+  <p>Здесь появятся ваши билеты, место в рейтинге, цель главы и избранное.</p>
+  <p>Авторизация и данные фермы пока не подключены.</p>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#gc-sfl-farm-dialog');
+  document.querySelectorAll('[data-sfl-farm-open]').forEach(button => {
+    button.addEventListener('click', () => dialog?.showModal());
+  });
+</script>
+<style>
+dialog { box-sizing: border-box; max-width: min(460px, calc(100% - 24px)); border: 1px solid var(--border); border-radius: 14px; padding: 18px; color: var(--text); background: var(--card-bg); }
+dialog::backdrop { background: #101413b0; }
+.gc-sfl-farm-top { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+.gc-sfl-kicker { color:var(--text-sec); font-size:11px; }
+p { margin: 8px 0; }
+</style>

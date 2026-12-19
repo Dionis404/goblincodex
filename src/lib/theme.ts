@@ -30,6 +30,8 @@ export function initThemeToggle(): void {
 
   const toggles = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
 
+  const choices = document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]');
+
   const applyTheme = () => {
     html.setAttribute('data-theme', isDark ? 'dark' : '');
     const label = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
@@ -37,10 +39,16 @@ export function initThemeToggle(): void {
       btn.setAttribute('aria-label', label);
       btn.title = label;
     });
+    choices.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === (isDark ? 'dark' : 'light'))));
     writeThemeCookie(isDark ? 'dark' : 'light');
   };
 
   applyTheme();
+
+  choices.forEach(btn => btn.addEventListener('click', () => {
+    isDark = btn.dataset.themeChoice === 'dark';
+    applyTheme();
+  }));
 
   toggles.forEach(btn => {
     btn.addEventListener('click', () => {

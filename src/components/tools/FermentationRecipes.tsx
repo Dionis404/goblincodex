@@ -2,7 +2,7 @@ import { useState } from 'react';
 import './FishCatalog.css';
 import './FermentationRecipes.css';
 import { FlowerAmount } from '../ResourceIcon';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import { Check, RankSelect } from './FoodBoostPanels';
 import { useItemPrices } from '../../lib/useItemPrices';
 import { SELLABLES } from '../../lib/coinRate';
@@ -90,6 +90,7 @@ function RecipeCard({ row }: { row: RecipeRow }) {
         ))}
       </span>
       <span className="ref-ferm-price">
+        <small>За запуск</small>
         <strong>
           <Price value={cost.total} />
         </strong>
@@ -144,6 +145,7 @@ function BaitCard({ row }: { row: BaitRow }) {
         </span>
       </span>
       <span className="ref-ferm-price">
+        <small>За запуск</small>
         <strong>
           <Price value={row.jobTotal} />
         </strong>
@@ -169,6 +171,8 @@ const rankHint = (skill: string, fmt: (v: number) => string) =>
     .join(' / ');
 
 export default function FermentationRecipes() {
+  const [rack, setRack] = useState<'fermentation' | 'spice'>('fermentation');
+  const [queries, setQueries] = useState({ fermentation: '', spice: '' });
   const prices = useItemPrices(FERMENTATION_PRICE_NAMES);
   const { rate } = useCoinRate();
   const [boosts, setBoosts] = useState<AgingBoosts>(NO_AGING_BOOSTS);
@@ -176,9 +180,13 @@ export default function FermentationRecipes() {
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_AGING_BOOSTS);
 
   const p = prices != null && rate !== undefined ? prices : null;
-  const ferm = recipeRows('fermentation', p, rate, boosts);
-  const spice = recipeRows('spice', p, rate, boosts);
-  const baits = baitRows(p, rate, boosts);
+  const query = queries[rack].trim().toLocaleLowerCase();
+  const matches = (values: string[]) => !query || values.some((name) => name.toLocaleLowerCase().includes(query));
+  const recipeMatches = (row: RecipeRow) => matches([row.recipe.name, row.output, ...Object.keys(row.recipe.ingredients)]);
+  const ferm = recipeRows('fermentation', p, rate, boosts).filter(recipeMatches);
+  const spice = recipeRows('spice', p, rate, boosts).filter(recipeMatches);
+  const baits = baitRows(p, rate, boosts).filter((row) => matches([row.bait, row.pickle, row.fish]));
+  const count = rack === 'spice' ? spice.length : ferm.length + baits.length;
   const groups: { title: string; rows: RecipeRow[] }[] = [
     { title: 'Маринады', rows: ferm.filter((r) => r.recipe.name.startsWith('Pickled')) },
     { title: 'Теплица: Greenhouse Glow и Goodie', rows: ferm.filter((r) => r.recipe.name.startsWith('Greenhouse')) },
@@ -188,7 +196,21 @@ export default function FermentationRecipes() {
 
   return (
     <div className="ref-ferm">
-      <BoostPanel title="Бусты сарая выдержки">
+      <div className="gc-ref-switch-row" data-sfl-glide="" role="group" aria-label="Стойка">
+        <button type="button" aria-pressed={rack === 'fermentation'} onClick={() => setRack('fermentation')}>Ферментация</button>
+        <button type="button" aria-pressed={rack === 'spice'} onClick={() => setRack('spice')}>Специи</button>
+      </div>
+      <div className="gc-ref-fields ref-ferm-search">
+        <label>Поиск рецепта
+          <input type="search" value={queries[rack]} placeholder="Название или ингредиент"
+            onChange={(event) => {
+              const value = event.target.value;
+              setQueries((current) => ({ ...current, [rack]: value }));
+            }} />
+        </label>
+        {query && <span role="status">Найдено: {count}</span>}
+      </div>
+      <BoostPanel title="Бусты сарая выдержки" count={countSelectedBoosts(boosts)}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
             <Check
@@ -234,7 +256,8 @@ export default function FermentationRecipes() {
         </div>
       </BoostPanel>
 
-      {groups.map((g) => (
+      {count === 0 && <p className="ref-section-desc">Подходящих рецептов нет.</p>}
+      {rack === 'fermentation' && groups.filter((g) => g.rows.length > 0).map((g) => (
         <section key={g.title}>
           <h3>{g.title}</h3>
           <ul className="ref-ferm-list">
@@ -245,23 +268,23 @@ export default function FermentationRecipes() {
         </section>
       ))}
 
-      <section>
+      {rack === 'fermentation' && baits.length > 0 && <section>
         <h3>Наживки из выдержанной рыбы</h3>
         <ul className="ref-ferm-list">
           {baits.map((r) => (
             <BaitCard key={`${r.bait}-${r.pickle}`} row={r} />
           ))}
         </ul>
-      </section>
+      </section>}
 
-      <section>
+      {rack === 'spice' && spice.length > 0 && <section>
         <h3>Стойка специй</h3>
         <ul className="ref-ferm-list">
           {spice.map((r) => (
             <RecipeCard key={r.recipe.name} row={r} />
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }

@@ -21,6 +21,10 @@ import {
   getCachedCatalogItems,
 } from '../../lib/catalog-cache';
 import { fetchSflJsonCached } from '../../lib/sflApi';
+import '../../styles/sfl-glide.css';
+import '../../styles/sfl-reference.css';
+import { groups, topics } from '../../lib/sfl-reference-topics';
+import SflFarmPlaceholder from '../../components/SflFarmPlaceholder.astro';
 import { getCurrentChapter } from '../../lib/chapters';
 
 let budTraits: Awaited<ReturnType<typeof getBudTraits>> = [];
@@ -147,40 +151,31 @@ const mechanicsRendered = await Promise.all(
 // соление рыбы, апгрейд нод и т.д.) — раньше "Механики" и "Справочник"
 // было не отличить по названию, теперь это одна понятная вкладка.
 
-// Подписи табличных пунктов общего сайдбара механик — держим в
-// синхроне вручную с REF_SECTIONS в ReferenceCatalog.tsx (там же сами
-// компоненты таблиц; здесь нужны только id/icon/label для сайдбара).
-const REF_TABLE_SECTIONS = [
-  { id: 'skills',     icon: '🎓', label: 'Навыки' },
-  { id: 'expansions', icon: '🌋', label: 'Стоимость расширений' },
-  { id: 'tools',      icon: '🪓', label: 'Стоимость инструментов' },
-  { id: 'coins',      icon: '🪙', label: 'Курс монет' },
-  { id: 'prices',     icon: '📈', label: 'История цен' },
-  { id: 'levels',     icon: '⭐', label: 'Опыт и Возвышение' },
-  { id: 'bait',       icon: '🎣', label: 'Рыбалка' },
-  { id: 'crustaceans', icon: '🦀', label: 'Раки' },
-  { id: 'compost',    icon: '🪱', label: 'Компостер' },
-  { id: 'fermentation', icon: '🫙', label: 'Ферментация и специи' },
-  { id: 'animals',    icon: '🐔', label: 'Животные' },
-  { id: 'flowers',    icon: '🌸', label: 'Цветы' },
-  { id: 'npcgifts',   icon: '🎁', label: 'Подарки NPC' },
-  { id: 'upgrades',   icon: '⛏️', label: 'Улучшение ресурсных нод' },
-  { id: 'obsidian',   icon: '🌋', label: 'Обсидиан (Lava Pit)' },
-  { id: 'marvels',    icon: '🐋', label: 'Морские марвелы' },
-  { id: 'food',       icon: '🍳', label: 'Еда и готовка' },
-];
-
-// Порядок и подписи вкладок: id остаются прежними (используются в URL
-// ?tab=... и в JS-логике переключения), меняются только label — "Механики"
-// → "Справочник" (данные/формулы), "Сообщество" → "Рейтинги" (соц. таблицы).
 const sections = [
-  { id: 'guides',    label: 'Гайды',        icon: '📗', sub: 'Как играть'       },
-  { id: 'mechanics', label: 'Справочник',   icon: '⚙️', sub: 'Механики и рецепты' },
-  { id: 'chapter',   label: 'Главы',         icon: '🗓️', sub: 'Текущая и прошлые' },
-  { id: 'community', label: 'Рейтинги',     icon: '👥', sub: 'Фермеры и таблицы' },
-  { id: 'nft',       label: 'NFT Предметы',  icon: '💎', sub: 'Предметы, бады, питомцы' },
+  { id: 'chapter', label: 'Главы', glyph: 'calendar' },
+  { id: 'mechanics', label: 'Справочник', glyph: 'book' },
+  { id: 'guides', label: 'Гайды', glyph: 'scroll' },
+  { id: 'nft', label: 'NFT', glyph: 'gem' },
+  { id: 'community', label: 'Рейтинги', glyph: 'cup' },
 ];
-
+const tabPaths: Record<string, string> = {
+  calendar: 'M3 2h2v1h6V2h2v1h2v11H1V3h2Zm0 5v5h10V7Zm2 1h2v2H5Zm4 0h2v2H9Z',
+  book: 'M2 2h5v1h2V2h5v1h1v10h-5v1H6v-1H1V3h1Zm1 2v7h4v1h2v-1h4V4h-3v1H6V4Zm4 1h2v6H7Z',
+  scroll: 'M3 2h8v1h2v10h1v1H4v-1H2V3h1Zm1 2v7h7V4Zm1 1h5v1H5Zm0 3h4v1H5Z',
+  gem: 'M4 3h8v1h2v2h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V6h1V4h2Zm0 2v2h8V5Zm1 4v1h1v1h1v1h2v-1h1v-1h1V9Z',
+  cup: 'M4 2h8v1h3v5h-1v1h-2v1h-2v2h2v2H4v-2h2v-2H4V9H2V8H1V3h3Zm-1 3v2h1V5Zm9 0v2h1V5Z',
+};
+const refParams = Astro.url.searchParams;
+const isReference = ['mechanics', 'reference'].includes(refParams.get('tab') ?? '');
+const requestedRef = refParams.get('mech') === 'update-nodes' ? 'upgrades' : refParams.get('mech') ?? refParams.get('ref');
+const refItems = [
+  ...topics,
+  ...mechanicsRendered.filter(m => !topics.some(t => t.id === m.entry.id)).map(m => ({
+    id: m.entry.id, group: 'farm', label: m.entry.data.title, icon: m.entry.data.icon, hint: '', article: true,
+  })),
+].filter(t => !('article' in t) || mechanicsRendered.some(m => m.entry.id === t.id));
+const refInitial = refItems.find(t => t.id === requestedRef) ?? refItems.find(t => t.id === 'skills')!;
+const refInitialGroup = groups.find(g => g.id === refInitial.group)!;
 // Точные цвета категорий из дизайн-системы — см. gc-cat-tag--* в <style>
 // ниже. Не путать с общими .gc-tag--blue/green/amber/purple, которые
 // используются на /news для совсем других тегов (GitHub/Стримы/Бродкаст).
@@ -225,64 +220,47 @@ function formatUpdatedAgo(iso: string | null): string | null {
   title="Гайды по Sunflower Land — GoblinCodex"
   description="Актуальные гайды для новичков и продвинутых игроков: механики, ресурсы, животные, рыбалка."
 >
-  <div class="gc-content gc-page-enter">
+  <div class="gc-content gc-page-enter" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : undefined}>
 
-    <!-- Баннер текущей главы -->
-    <div class="gc-codex-chapter-block">
-      <a href="/codex?tab=chapter" class="gc-codex-chapter-banner">
-        {currentChapter?.banner ? (
-          <img src={currentChapter.banner} alt={`${currentChapter.name} — Chapter ${currentChapter.order}`} class="gc-codex-chapter-img" />
-        ) : (
-          <span class="gc-codex-chapter-text">
-            <span class="gc-codex-chapter-text-num">{currentChapter ? `Глава ${currentChapter.order}` : 'Межсезонье'}</span>
-            <span class="gc-codex-chapter-text-name">{currentChapter?.name ?? 'Новая глава скоро'}</span>
-          </span>
-        )}
-      </a>
-      <div class="gc-codex-chapter-timer">
-        <ChapterTimer client:load />
+    <SflFarmPlaceholder />
+    <div class="gc-sfl-intro">
+      <div>
+        <h1 class="gc-page-title">Кодекс фермера</h1>
+        <p class="gc-codex-nav-tagline">Главы, гайды и предметы Sunflower Land</p>
       </div>
+      <SearchWidget client:load />
     </div>
 
-    <!-- Заголовок + поиск + вкладки-плитки — единый блок навигации по кодексу -->
+    <section class="gc-sfl-hero" aria-label="Текущая глава">
+      {currentChapter?.slug === 'cave-dwellers' ? (
+        <img class="gc-sfl-hero-art" src="/images/brand/sfl-cave-dwellers.webp" width="1800" height="600" alt="" fetchpriority="high" />
+      ) : currentChapter?.banner ? <img class="gc-sfl-hero-art" src={currentChapter.banner} alt="" /> : null}
+      <div class="gc-sfl-hero-copy">
+        <p>{currentChapter ? `SUNFLOWER LAND · ГЛАВА ${currentChapter.order}` : 'SUNFLOWER LAND · МЕЖСЕЗОНЬЕ'}</p>
+        <h2>{currentChapter?.name ?? 'Новая глава скоро'}</h2>
+      </div>
+      {currentChapter && <div class="gc-sfl-hero-timer"><ChapterTimer client:load /></div>}
+      <nav class="gc-sfl-hero-actions" aria-label="Быстрые ссылки главы">
+        <a href="/codex?tab=chapter#chapter-auctions" data-chapter-jump="chapter-auctions">Аукционы</a>
+        <a href="/codex?tab=chapter#chapter-rewards" data-chapter-jump="chapter-rewards">Награды</a>
+        <a href="/codex?tab=chapter#chapter-ranking" data-chapter-jump="chapter-ranking">Рейтинг</a>
+      </nav>
+    </section>
+
     <div class="gc-codex-nav-block">
-      <div class="gc-guides-header">
-        <h1 class="gc-page-title"><img class="gc-pixel-icon" src="/images/brand/book.svg" alt="" /> Кодекс</h1>
-        <p class="gc-codex-nav-tagline">Справочник по Sunflower Land</p>
-      </div>
-
-      <SearchWidget client:load />
-
-      <!-- Вкладки секций: квадратные плитки-иконки. На мобильном — горизонтальная
-           snap-карусель (см. media query ниже), на десктопе — обычная сетка. -->
-      <div class="gc-section-tabs" id="sectionTabs">
-        {sections.map((sec, i) => (
-          <a
-            href={`/codex?tab=${sec.id}`}
-            class={`gc-section-tab${i === 0 ? ' active' : ''}`}
-            data-section={sec.id}
-          >
-            <span class="gc-section-tab-icon">{sec.icon}</span>
-            <span class="gc-section-tab-text">
-              <span class="gc-section-tab-label">{sec.label}</span>
-              <span class="gc-section-tab-sub">{sec.sub}</span>
-            </span>
-          </a>
+      <nav class="gc-section-tabs" id="sectionTabs" data-sfl-glide aria-label="Разделы Кодекса">
+        {sections.map(sec => (
+          <a href={`/codex?tab=${sec.id}`}
+            class={`gc-section-tab${sec.id === 'guides' ? ' active' : ''}`}
+            aria-current={sec.id === 'guides' ? 'page' : undefined}
+            data-section={sec.id}><span class="gc-sfl-tab-glyph" data-glyph={sec.glyph} aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d={tabPaths[sec.glyph]} /></svg></span><span>{sec.label}</span></a>
         ))}
-      </div>
-
-      <!-- Точки-индикаторы позиции карусели — только на мобильном, чисто
-           визуальные (не кликабельны), см. .gc-section-tabs-dots ниже -->
-      <div class="gc-section-tabs-dots" id="sectionTabsDots">
-        {sections.map((_, i) => (
-          <span class={`gc-section-tabs-dot${i === 0 ? ' active' : ''}`}></span>
-        ))}
-      </div>
+      </nav>
     </div>
 
     <!-- Фильтр категорий (только для гайдов) -->
-    <div class="gc-tag-filter" id="categoryFilter">
-      <button class="gc-tag-btn active" data-cat="all">⚡ Все</button>
+    <div class="gc-tag-filter" id="categoryFilter" data-sfl-glide role="group" aria-label="Категории гайдов">
+      <button class="gc-tag-btn active" type="button" aria-pressed="true" data-cat="all">Все</button>
     </div>
 
     <!-- Счётчик (только для гайдов) -->
@@ -331,48 +309,50 @@ function formatUpdatedAgo(iso: string | null): string | null {
          переключение табличных пунктов долетает до ReferenceCatalog через
          CustomEvent 'gc:ref-select' (см. его исходник).
          ═══════════════════════════════════════════════ -->
-    <div id="mechanicsPanel" class="gc-ref-layout" style="display:none">
-      <aside class="ref-sidebar gc-ref-sidebar">
-        {REF_TABLE_SECTIONS.map((s, i) => (
-          <a
-            href={`/codex?tab=mechanics&ref=${s.id}`}
-            class={`ref-nav-item gc-ref-nav-item${i === 0 ? ' active' : ''}`}
-            data-ref-kind="table"
-            data-ref-id={s.id}
-          >
-            <span class="ref-nav-icon">{s.icon}</span>
-            <span class="ref-nav-label">{s.label}</span>
-          </a>
-        ))}
-        {mechanicsRendered.map((m) => (
-          <a
-            href={`/codex?tab=mechanics&mech=${m.entry.id}`}
-            class="ref-nav-item gc-ref-nav-item"
-            data-ref-kind="article"
-            data-ref-id={m.entry.id}
-          >
-            <span class="ref-nav-icon">{m.entry.data.icon}</span>
-            <span class="ref-nav-label">{m.entry.data.title}</span>
-          </a>
-        ))}
-      </aside>
+    <div id="mechanicsPanel" class="gc-ref-layout" style={isReference ? 'display:flex' : 'display:none'}>
+      <details class="gc-ref-menu" id="gc-ref-menu" open>
+        <summary>Темы справочника <span id="gc-ref-mobile-title">{refInitial.label}</span></summary>
+        <nav class="gc-ref-sidebar" aria-label="Темы справочника">
+          <div class="gc-ref-nav-title">Разделы</div>
+          {groups.map(g => (
+            <details class="gc-ref-nav-group" open={g.id === refInitial.group} data-ref-group={g.id}>
+              <summary><span aria-hidden="true">{g.glyph}</span> {g.label}</summary>
+              {refItems.filter(t => t.group === g.id).map(t => (
+                <a href={`/codex?tab=mechanics&${'article' in t ? 'mech' : 'ref'}=${t.id}`}
+                  class={`ref-nav-item gc-ref-nav-item${t.id === refInitial.id ? ' active' : ''}`}
+                  aria-current={t.id === refInitial.id ? 'page' : undefined}
+                  data-ref-kind={'article' in t ? 'article' : 'table'}
+                  data-ref-id={t.id}
+                  data-ref-label={t.label}
+                  data-ref-hint={t.hint}
+                  data-ref-category={g.label}
+                ><span class="ref-nav-icon" aria-hidden="true">{t.icon}</span><span class="ref-nav-label">{t.label}</span></a>
+              ))}
+            </details>
+          ))}
+        </nav>
+      </details>
 
-      <div class="gc-ref-content-wrap">
-        <div class="gc-boosts-hint">
-          <span class="gc-boosts-hint-icon">🚧</span>
-          <span><strong>Раздел в разработке:</strong> таблиц пока немного, но список будет пополняться.</span>
-        </div>
-
-        <div id="gc-ref-tables-wrap">
-          <ReferenceCatalog client:visible initialRef={Astro.url.searchParams.get('ref')} />
+      <div class="gc-ref-content-wrap" data-ref-topic={refInitial.id}>
+        <header class="gc-ref-page-head">
+          <p>Справочник <span aria-hidden="true">·</span> <span id="gc-ref-category">{refInitialGroup.label}</span></p>
+          <h2 tabindex="-1" id="gc-ref-heading">{refInitial.label}</h2>
+          <p id="gc-ref-hint">{refInitial.hint}</p>
+        </header>
+        <div id="gc-ref-tables-wrap" style={'article' in refInitial ? 'display:none' : undefined}>
+          <ReferenceCatalog client:visible initialRef={refInitial.id} />
         </div>
 
         {mechanicsRendered.map((m) => {
           const MechContent = m.Content;
           return (
-            <article id={`mech-article-${m.entry.id}`} class="gc-guide-article gc-mech-standalone-article" style="display:none">
-              <MechContent />
-              {m.entry.id === 'fish-aging' && <FishAgingTable client:visible />}
+            <article id={`mech-article-${m.entry.id}`} class="gc-guide-article gc-mech-standalone-article" style={m.entry.id !== refInitial.id ? 'display:none' : undefined}>
+              {m.entry.id === 'fish-aging' ? (
+                <>
+                  <FishAgingTable client:visible />
+                  <details class="gc-ref-explainer"><summary>Формулы и пояснения к солению</summary><MechContent /></details>
+                </>
+              ) : <MechContent />}
             </article>
           );
         })}
@@ -385,10 +365,10 @@ function formatUpdatedAgo(iso: string | null): string | null {
     <div id="nftPanel" style="display:none">
 
       <div class="gc-nft-topbar">
-        <div class="gc-nft-subtabs" id="nftSubtabs">
-          <button type="button" class="gc-nft-subtab active" data-nft-sub="items">Предметы</button>
-          <button type="button" class="gc-nft-subtab" data-nft-sub="buds">Бады</button>
-          <button type="button" class="gc-nft-subtab" data-nft-sub="pets">Питомцы</button>
+        <div class="gc-nft-subtabs" id="nftSubtabs" data-sfl-glide role="group" aria-label="Каталог NFT">
+          <button type="button" class="gc-nft-subtab active" aria-pressed="true" data-nft-sub="items">Предметы</button>
+          <button type="button" class="gc-nft-subtab" aria-pressed="false" data-nft-sub="buds">Бады</button>
+          <button type="button" class="gc-nft-subtab" aria-pressed="false" data-nft-sub="pets">Питомцы</button>
         </div>
         <div class="gc-lang-toggle" id="langToggle" role="group" aria-label="Язык названий бонусов">
           <button type="button" class="gc-lang-btn active" data-lang="ru">RU</button>
@@ -472,9 +452,9 @@ function formatUpdatedAgo(iso: string | null): string | null {
 </BaseLayout>
 
 <script>
+  import { initSflGlide } from "../../lib/sfl-glide";
+  initSflGlide();
   const sectionBtns    = document.querySelectorAll<HTMLAnchorElement>('.gc-section-tab');
-  const sectionTabsEl  = document.getElementById('sectionTabs');
-  const sectionDots    = document.querySelectorAll<HTMLSpanElement>('.gc-section-tabs-dot');
   const cards          = document.querySelectorAll<HTMLElement>('.gc-guide-card');
   const countEl        = document.getElementById('guidesCount');
   const noResults      = document.getElementById('noResults');
@@ -495,8 +475,10 @@ function formatUpdatedAgo(iso: string | null): string | null {
   nftSubtabs.forEach(btn => {
     btn.addEventListener('click', () => {
       const sub = btn.dataset.nftSub;
-      nftSubtabs.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      nftSubtabs.forEach(b => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
 
       if (nftSubItems) nftSubItems.style.display = sub === 'items' ? '' : 'none';
       if (nftSubBuds)  nftSubBuds.style.display  = sub === 'buds' ? '' : 'none';
@@ -515,16 +497,35 @@ function formatUpdatedAgo(iso: string | null): string | null {
   const refTablesWrap = document.getElementById('gc-ref-tables-wrap');
   const refArticles   = document.querySelectorAll<HTMLElement>('[id^="mech-article-"]');
 
-  refNavItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
+  const refMenu = document.querySelector<HTMLDetailsElement>('#gc-ref-menu');
+  const refShell = document.querySelector<HTMLElement>('.gc-ref-content-wrap');
+  const refMobile = matchMedia('(max-width: 760px)');
+  function adjustRefMenu() { if (refMenu) refMenu.open = !refMobile.matches; }
+  adjustRefMenu();
+  refMobile.addEventListener('change', adjustRefMenu);
+  function openRefItem(item: HTMLAnchorElement, userAction = false) {
 
       const kind = item.dataset.refKind;
       const id = item.dataset.refId;
 
-      refNavItems.forEach(b => b.classList.remove('active'));
-      item.classList.add('active');
+      refNavItems.forEach(b => {
+        b.classList.toggle('active', b === item);
+        if (b === item) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      const group = item.closest<HTMLDetailsElement>('.gc-ref-nav-group');
+      if (group) group.open = true;
+      for (const [selector, value] of [
+        ['#gc-ref-heading', item.dataset.refLabel],
+        ['#gc-ref-hint', item.dataset.refHint],
+        ['#gc-ref-category', item.dataset.refCategory],
+        ['#gc-ref-mobile-title', item.dataset.refLabel],
+      ]) {
+        const node = document.querySelector(selector ?? '');
+        if (node) node.textContent = value ?? '';
+      }
+      if (refShell) refShell.dataset.refTopic = id ?? '';
+      if (userAction && refMobile.matches && refMenu) refMenu.open = false;
 
       if (kind === 'table') {
         if (refTablesWrap) refTablesWrap.style.display = '';
@@ -548,8 +549,17 @@ function formatUpdatedAgo(iso: string | null): string | null {
         url.searchParams.delete('ref');
         history.replaceState(null, '', url);
       }
-    });
-  });
+      if (userAction) {
+        const heading = document.querySelector<HTMLElement>('#gc-ref-heading');
+        heading?.focus({ preventScroll: true });
+        heading?.scrollIntoView({ block: 'nearest' });
+      }
+  }
+  refNavItems.forEach(item => item.addEventListener('click', e => {
+    if (!isPlainLeftClick(e)) return;
+    e.preventDefault();
+    openRefItem(item, true);
+  }));
 
   // Переключатель RU/EN для названий бонусов — общий для всех трёх вкладок
   // NFT-раздела (Предметы/Бады/Питомцы). Они гидрируются как отдельные React-
@@ -579,6 +589,8 @@ function formatUpdatedAgo(iso: string | null): string | null {
   let activeCategory = 'all';
 
   function showSection(section: string) {
+    const shell = document.getElementById('gc-codex-main');
+    if (shell) shell.dataset.codexView = section;
     const isGuides    = section === 'guides';
     const isMechanics = section === 'mechanics';
     const isNft       = section === 'nft';
@@ -604,24 +616,32 @@ function formatUpdatedAgo(iso: string | null): string | null {
     return [...cats].filter(Boolean);
   }
 
+  function setCategoryPressed(cat: string) {
+    categoryFilter?.querySelectorAll<HTMLButtonElement>('.gc-tag-btn').forEach(button => {
+      const active = button.dataset.cat === cat;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function updateCategoryButtons(section: string) {
     const btns = categoryFilter?.querySelectorAll('.gc-tag-btn:not([data-cat="all"])');
     btns?.forEach(b => b.remove());
     getCategories(section).forEach(cat => {
       const btn = document.createElement('button');
       btn.className = 'gc-tag-btn';
+      btn.type = 'button';
       btn.dataset.cat = cat;
       btn.textContent = cat;
       btn.addEventListener('click', () => {
         activeCategory = cat;
-        categoryFilter?.querySelectorAll('.gc-tag-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        setCategoryPressed(cat);
         filterCards();
       });
       categoryFilter?.appendChild(btn);
     });
     activeCategory = 'all';
-    categoryFilter?.querySelector('[data-cat="all"]')?.classList.add('active');
+    setCategoryPressed('all');
   }
 
   function filterCards() {
@@ -640,25 +660,23 @@ function formatUpdatedAgo(iso: string | null): string | null {
     if (emptySection) emptySection.style.display = totalInSection === 0 ? 'block' : 'none';
   }
 
-  function setActiveDot(index: number) {
-    sectionDots.forEach((d, i) => d.classList.toggle('active', i === index));
-  }
-
-  sectionBtns.forEach((btn, index) => {
+  sectionBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
       if (!isPlainLeftClick(e)) return;
       e.preventDefault();
 
       activeSection = btn.dataset.section ?? 'guides';
-      sectionBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      setActiveDot(index);
-      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      sectionBtns.forEach(b => {
+        b.classList.toggle('active', b === btn);
+        if (b === btn) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
 
       showSection(activeSection);
 
       const url = new URL(window.location.href);
       url.searchParams.set('tab', activeSection);
+      if (activeSection !== 'chapter' && /^#chapter-(auctions|rewards|ranking)$/.test(url.hash)) url.hash = '';
       if (activeSection !== 'mechanics') url.searchParams.delete('mech');
       history.replaceState(null, '', url);
 
@@ -669,32 +687,9 @@ function formatUpdatedAgo(iso: string | null): string | null {
     });
   });
 
-  // Мобильный горизонтальный скролл вкладок: полоски-индикаторы под ним —
-  // чисто визуальная подсказка позиции при свайпе, обновляются по ближайшей
-  // к центру видимой области плитке (не переключают саму вкладку — для
-  // этого нужен клик/тап по плитке).
-  if (sectionTabsEl) {
-    let scrollRaf = 0;
-    sectionTabsEl.addEventListener('scroll', () => {
-      if (scrollRaf) cancelAnimationFrame(scrollRaf);
-      scrollRaf = requestAnimationFrame(() => {
-        const containerCenter = sectionTabsEl.getBoundingClientRect().left + sectionTabsEl.clientWidth / 2;
-        let closestIndex = 0;
-        let closestDist = Infinity;
-        sectionBtns.forEach((btn, i) => {
-          const btnCenter = btn.getBoundingClientRect().left + btn.clientWidth / 2;
-          const dist = Math.abs(btnCenter - containerCenter);
-          if (dist < closestDist) { closestDist = dist; closestIndex = i; }
-        });
-        setActiveDot(closestIndex);
-      });
-    }, { passive: true });
-  }
-
   categoryFilter?.querySelector('[data-cat="all"]')?.addEventListener('click', () => {
     activeCategory = 'all';
-    categoryFilter?.querySelectorAll('.gc-tag-btn').forEach(b => b.classList.remove('active'));
-    categoryFilter?.querySelector('[data-cat="all"]')?.classList.add('active');
+    setCategoryPressed('all');
     filterCards();
   });
 
@@ -702,7 +697,7 @@ function formatUpdatedAgo(iso: string | null): string | null {
   // ?tab=reference — старый путь (вкладка "Справочник" до объединения с
   // "Механики"); маппим на "Механики".
   const initialParams = new URLSearchParams(window.location.search);
-  let urlTab      = initialParams.get('tab');
+  let urlTab      = initialParams.get('tab') ?? (document.querySelector('.gc-sfl-hero-timer') ? 'chapter' : 'guides');
   const urlMech   = initialParams.get('mech');
   const urlRef    = initialParams.get('ref');
   const urlNftSub = initialParams.get('nftSub');
@@ -724,6 +719,30 @@ function formatUpdatedAgo(iso: string | null): string | null {
     filterCards();
   }
 
+  const chapterTargets = ['chapter-auctions', 'chapter-rewards', 'chapter-ranking'];
+  function scrollToChapterTarget(target: string, smooth = false) {
+    if (!chapterTargets.includes(target)) return;
+    if (activeSection !== 'chapter') [...sectionBtns].find(b => b.dataset.section === 'chapter')?.click();
+    document.getElementById(target)?.scrollIntoView({
+      block: 'start',
+      behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
+    });
+  }
+  document.querySelectorAll<HTMLAnchorElement>('[data-chapter-jump]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (!isPlainLeftClick(event)) return;
+      event.preventDefault();
+      const target = link.dataset.chapterJump ?? '';
+      if (!chapterTargets.includes(target)) return;
+      const url = new URL(location.href);
+      url.searchParams.set('tab', 'chapter');
+      url.hash = target;
+      history.replaceState(null, '', url);
+      scrollToChapterTarget(target, true);
+    });
+  });
+  if (location.hash) requestAnimationFrame(() => scrollToChapterTarget(location.hash.slice(1)));
+
   if (urlTab === 'nft' && urlNftSub) {
     const targetSub = [...nftSubtabs].find(b => b.dataset.nftSub === urlNftSub);
     targetSub?.click();
@@ -737,10 +756,10 @@ function formatUpdatedAgo(iso: string | null): string | null {
   const effectiveRef = urlMech === 'update-nodes' ? 'upgrades' : urlRef;
   if (urlTab === 'mechanics' && urlMech && urlMech !== 'update-nodes') {
     const targetItem = [...refNavItems].find(b => b.dataset.refKind === 'article' && b.dataset.refId === urlMech);
-    targetItem?.click();
+    if (targetItem) openRefItem(targetItem);
   } else if (urlTab === 'mechanics' && effectiveRef) {
     const targetItem = [...refNavItems].find(b => b.dataset.refKind === 'table' && b.dataset.refId === effectiveRef);
-    targetItem?.click();
+    if (targetItem) openRefItem(targetItem);
   }
 </script>
 
@@ -753,163 +772,29 @@ function formatUpdatedAgo(iso: string | null): string | null {
   margin: 32px 0 16px;
 }
 
-/* ── Единый блок навигации по кодексу: заголовок + поиск + вкладки-плитки ── */
-.gc-codex-nav-block {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px 28px 28px;
-  margin-bottom: 32px;
-}
-.gc-guides-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 0 0 16px;
-}
-.gc-codex-nav-tagline { font-size: 13px; color: var(--text-sec); }
-/* Поле нейро-поиска SearchWidget здесь тоже на тон темнее (--bg) — читается
-   как вложенный слой внутри .gc-codex-nav-block, как и плитки вкладок ниже. */
-.gc-codex-nav-block :global(.gc-search-widget) { margin-bottom: 20px; }
-.gc-codex-nav-block :global(.gc-search-input-wrap) { background: var(--bg); }
-
-/* ── Баннер главы ── */
-.gc-codex-chapter-block {
-  position: relative;
-  max-width: 640px;
-  margin: 24px auto 40px;
-}
-.gc-codex-chapter-banner {
-  display: block;
-  width: 100%;
-  line-height: 0;
-  filter: drop-shadow(0 8px 24px rgba(0,0,0,0.25));
-  position: relative;
-  z-index: 2;
-  border-radius: 14px;
-  overflow: hidden;
-}
-:global(.gc-codex-chapter-img) {
-  width: 100%;
-  height: auto;
-  display: block;
-  image-rendering: pixelated;
-}
-/* Текстовый баннер для главы, у которой ещё нет арта (см. banner в src/lib/chapters.ts) */
-.gc-codex-chapter-text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 40px 24px 56px;
-  line-height: 1.2;
-  background: linear-gradient(135deg, #3B2A1A, #6B4A2B);
-  color: #FFF4E0;
-  text-align: center;
-}
-.gc-codex-chapter-text-num {
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.8;
-}
-.gc-codex-chapter-text-name {
-  font-family: var(--font-head);
-  font-size: 30px;
-  font-weight: 700;
-}
-
-.gc-codex-chapter-timer {
-  background: #5C3D1E;
-  border-radius: 14px;
-  padding: 14px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  max-width: 75%;
-  margin: -16px auto 0;
-  position: relative;
-  z-index: 1;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-}
-:global(.gc-timer-row) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-}
-:global(.gc-timer-label) {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: rgba(255,255,255,0.5);
-  text-align: center;
-  font-family: 'Press Start 2P', monospace;
-}
-:global(.gc-timer-digits) {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  justify-content: center;
-}
-:global(.gc-timer-value) {
-  font-family: 'Press Start 2P', monospace;
-  font-size: 20px;
-  color: #e8ece3;
-  letter-spacing: 2px;
-}
-@media (max-width: 700px) {
-  .gc-codex-chapter-timer { max-width: 100%; flex-direction: column; padding: 18px 20px; }
-}
-
-/* ── Вкладки: квадратные плитки-иконки с подписью снизу (не строки-полоски) —
-   активная плитка крупнее и подсвечена акцентным фоном ── */
-.gc-section-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 10px;
-}
-.gc-section-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  text-align: center;
-  text-decoration: none;
-  color: var(--text);
-  font-family: var(--font-body);
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
-}
-.gc-section-tab:hover:not(.active) { background: var(--green-pale); border-color: var(--green-mid); }
-.gc-section-tab.active {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
-  color: var(--green-pale);
-  padding-top: 20px;
-  padding-bottom: 20px;
-  transform: scale(1.04);
-}
-.gc-section-tab.active .gc-section-tab-sub { color: var(--green-pale); opacity: 0.75; }
-/* display:contents — обёртка вокруг label/sub существует в DOM (нужна для
-   мобильной раскладки "иконка слева, текст справа" у активной плитки, см.
-   media query ниже), но на десктопе ведёт себя так, будто её нет. */
-.gc-section-tab-text { display: contents; }
-.gc-section-tab-icon { font-size: 24px; }
-.gc-section-tab-label { font-size: 13px; font-weight: 600; line-height: 1.3; }
-.gc-section-tab-sub { font-size: 10.5px; color: var(--text-sec); line-height: 1.3; }
-
-/* Точки-индикаторы карусели — видны только на мобильном (см. media query) */
-.gc-section-tabs-dots { display: none; }
+/* Header, chapter and compact navigation share the same control palette. */
+.gc-sfl-intro { display:grid; grid-template-columns:1fr minmax(220px, 360px); align-items:center; gap:14px; margin:20px 0 16px; }
+.gc-sfl-intro .gc-page-title { margin:0 0 5px; }
+.gc-codex-nav-tagline { font-size:13px; color:var(--text-sec); margin:0; }
+.gc-sfl-intro :global(.gc-search-widget) { margin:0; min-width:0; }
+.gc-sfl-hero { position:relative; isolation:isolate; display:grid; grid-template-columns:1fr auto; align-items:start; align-content:space-between; gap:14px; min-height:252px; margin:0 0 18px; padding:24px; border:1px solid #718069; border-radius:16px; overflow:hidden; background:#162116; color:#fff5e3; }
+.gc-sfl-hero-art { position:absolute; z-index:-2; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:60% 50%; }
+.gc-sfl-hero::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#121911f2 0%,#121911a0 33%,#12191115 73%); }
+.gc-sfl-hero-copy p { margin:0 0 4px; color:#dce9c8; font-size:11px; font-weight:700; letter-spacing:.1em; }
+.gc-sfl-hero-copy h2 { margin:0; font-size:clamp(23px,3.8vw,40px); line-height:1.13; }
+.gc-sfl-hero-actions { display:flex; flex-wrap:wrap; grid-column:1/-1; gap:6px; }
+.gc-sfl-hero-actions a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; color:#f8fae8; border:1px solid #b7c89280; border-radius:9px; background:#182418e8; font-weight:650; font-size:13px; text-decoration:none; transition:background .16s ease,color .16s ease; }
+.gc-sfl-hero-actions a:hover,.gc-sfl-hero-actions a:focus-visible { background:#dcebb8; color:#233018; }
+.gc-sfl-hero-timer { background:#172016eb; padding:9px 12px; border:1px solid #abb38875; border-radius:10px; white-space:nowrap; }
+.gc-sfl-hero-timer :global(.gc-timer-row) { display:grid; gap:3px; }
+.gc-sfl-hero-timer :global(.gc-timer-label) { font-size:11px; color:#e6eece; }
+.gc-sfl-hero-timer :global(.gc-timer-digits) { display:flex; align-items:baseline; gap:5px; justify-content:center; color:#f3f8e6; font-size:18px; font-variant-numeric:tabular-nums; font-weight:750; }
+.gc-codex-nav-block { margin-bottom:18px; }
+.gc-section-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
+.gc-tag-filter[data-sfl-glide] { width:fit-content; }
+#chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }
+@media (prefers-reduced-motion: reduce) { .gc-sfl-hero-actions a { transition:none; } }
 
 /* ── Фильтр категорий ── */
 .gc-tag-filter {
@@ -1190,59 +1075,15 @@ function formatUpdatedAgo(iso: string | null): string | null {
 }
 @media (max-width: 640px) {
   .gc-guides-grid { grid-template-columns: 1fr !important; }
-  .gc-codex-nav-block { padding: 20px 16px 16px; }
-  .gc-guides-header { padding: 0 0 16px; }
-
-  /* Вкладки на мобильном — узкий ряд плиток с горизонтальным скроллом
-     (overflow-x: auto, скроллбар скрыт). Все плитки одного размера и
-     формата (иконка сверху, текст снизу) — активная выделяется только
-     градиентным фоном, не размером; последняя видимая плитка обрезается
-     краем контейнера как визуальный намёк на скролл. */
-  .gc-section-tabs {
-    display: flex;
-    grid-template-columns: none;
-    gap: 8px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .gc-section-tabs::-webkit-scrollbar { display: none; }
-  .gc-section-tab {
-    flex: 0 0 auto;
-    width: 84px;
-    padding: 12px 6px;
-    transform: none;
-  }
-  .gc-section-tab.active {
-    padding: 12px 6px;
-    background: linear-gradient(160deg, var(--green-light), var(--green-mid));
-    border-color: transparent;
-    color: var(--text);
-    transform: none;
-  }
-  /* Подпись (sub) скрыта — при ширине 84px длинные подписи ("Таблицы и
-     формулы") переносились на 2 строки и через flex stretch тянули весь
-     ряд плиток по высоте. На мобильном под иконкой только название вкладки. */
-  .gc-section-tab-sub { display: none; }
-  .gc-section-tab-icon { font-size: 18px; }
-
-  /* Индикатор прогресса скролла — полоски, активная шире. Чисто визуальная
-     подсказка (не кликабельны), обновляются по ближайшей к центру плитке. */
-  .gc-section-tabs-dots {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
-    margin-top: 14px;
-  }
-  .gc-section-tabs-dot {
-    width: 5px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--border);
-    transition: background 0.15s, width 0.15s;
-  }
-  .gc-section-tabs-dot.active { width: 14px; background: var(--green-mid); }
-
+  .gc-sfl-intro { grid-template-columns:1fr; gap:9px; margin-top:12px; }
+  .gc-sfl-hero { padding:14px; min-height:216px; grid-template-columns:1fr; gap:8px; }
+  .gc-sfl-hero-art { object-position:63% center; }
+  .gc-sfl-hero-timer { justify-self:start; padding:5px 8px; }
+  .gc-sfl-hero-timer :global(.gc-timer-row) { display:flex; align-items:center; gap:7px; }
+  .gc-sfl-hero-timer :global(.gc-timer-digits) { font-size:14px; }
+  .gc-sfl-hero-actions a { padding-inline:8px; }
+  .gc-section-tabs { display:flex; overflow-x:auto; scrollbar-width:thin; }
+  .gc-section-tab { flex:1 0 auto; padding:4px 8px; font-size:12px; }
   .gc-mech-standalone-article :global(.gc-guide-article) { padding: 20px; }
   .gc-codex-leaderboards { grid-template-columns: 1fr !important; }
 }

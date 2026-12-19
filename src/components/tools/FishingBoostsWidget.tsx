@@ -10,7 +10,7 @@ import {
   type FishingBoosts,
 } from '../../lib/fishYield';
 import type { SkillRank } from '../../lib/toolCosts';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 
 type FlagKey = {
   [K in keyof FishingBoosts]: FishingBoosts[K] extends boolean ? K : never;
@@ -61,7 +61,7 @@ export default function FishingBoostsWidget({
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_FISHING_BOOSTS);
 
   return (
-    <BoostPanel title="Бусты рыбалки">
+    <BoostPanel title="Бусты рыбалки" count={countSelectedBoosts(boosts)}>
       <div className="ref-marvel-boost-widget ref-fishing-boosts">
         <div className="ref-food-boost-checks">
           {ITEM_BOOSTS.map((o) => (

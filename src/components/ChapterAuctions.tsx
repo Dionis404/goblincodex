@@ -550,10 +550,11 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
           </div>
         </div>
         {chapterBounds && (
-          <div className="ca-view-toggle">
+          <div className="ca-view-toggle" data-sfl-glide="" role="group" aria-label="Вид расписания">
             <button
               type="button"
               className={`ca-view-btn${showCalendar ? ' active' : ''}`}
+              aria-pressed={showCalendar}
               onClick={() => setView('calendar')}
             >
               📅 Календарь
@@ -561,6 +562,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
             <button
               type="button"
               className={`ca-view-btn${!showCalendar ? ' active' : ''}`}
+              aria-pressed={!showCalendar}
               onClick={() => setView('list')}
             >
               📋 Список
@@ -589,7 +591,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
 
         <div className="ca-toolbar">
           {showStatusFilter && (
-            <div className="ca-segmented" ref={segmentedRef}>
+            <div className="ca-segmented" ref={segmentedRef} data-sfl-glide="" role="group" aria-label="Статус аукциона">
               <div
                 className="ca-segment-indicator"
                 style={{ transform: `translateX(${indicatorStyle.left}px)`, width: `${indicatorStyle.width}px` }}
@@ -598,6 +600,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
                 <button
                   key={f.id}
                   ref={el => { segRefs.current[f.id] = el; }}
+                  aria-pressed={statusFilter === f.id}
                   className={`ca-segment${statusFilter === f.id ? ' active' : ''}`}
                   onClick={() => setStatusFilter(f.id)}
                   type="button"

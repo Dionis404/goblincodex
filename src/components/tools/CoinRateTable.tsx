@@ -40,7 +40,24 @@ export default function CoinRateTable() {
 
   return (
     <div className="ref-coin-calc">
-      <BoostPanel title="Бусты курса">
+      <div className="gc-ref-stat-grid" aria-label="Сравнение курса монет">
+        <div className="gc-ref-stat gc-ref-stat--primary">
+          <span>Купить на рынке, продать Бетти</span>
+          <strong>{summary == null ? '…' : summary.rate == null ? '—' : `≈ ${formatCoins(summary.rate)}`}</strong>
+          <small>{summary == null ? 'Загружаем цены' : summary.rate == null ? 'Нет рыночных данных' : 'Монет за 1 Flower · до комиссии'}</small>
+        </div>
+        <div className="gc-ref-stat"><span>Обмен в игре</span><strong>до {formatCoins(bestOfficialRate)}</strong><small>Монет за 1 Flower · лучший пакет</small></div>
+      </div>
+      {!!summary?.top.length && <section className="gc-ref-top">
+        <h3>На чём считается курс</h3>
+        <ol>{summary.top.map(r => <li key={r.item.name}>
+          <img src={r.item.icon} alt="" /><span>{r.item.name}</span><b>{formatCoins(r.coinsPerFlower!)}</b>
+        </li>)}</ol>
+      </section>}
+      <details className="gc-ref-explainer"><summary>Пакеты обменника</summary><p>
+        {OFFICIAL_COIN_PACKAGES.map(p => `${p.flower} Flower за ${formatCoins(p.coins)} монет`).join(' · ')}
+      </p></details>
+      <BoostPanel title="Бусты курса" status={[boosts.coinSwindler ? `Coin Swindler, ранг ${boosts.coinSwindler}` : '', boosts.greenThumbLegacy ? 'Green Thumb' : ''].filter(Boolean).join(', ') || 'выкл.'}>
         <div className="ref-marvel-boost-widget">
           <div className="ref-food-boost-checks">
             <label className="ref-marvel-boost-check">
@@ -77,46 +94,6 @@ export default function CoinRateTable() {
           </div>
         </div>
       </BoostPanel>
-
-      <div className="ref-marvel-boost-widget ref-coin-summary">
-        {summary == null ? (
-          <p className="ref-section-desc">Загружаем цены маркетплейса…</p>
-        ) : summary.rate == null ? (
-          <p className="ref-section-desc">Цены маркетплейса сейчас недоступны — курс посчитать не из чего.</p>
-        ) : (
-          <>
-            <p className="ref-coin-rate-main">
-              <span className="ref-coin-rate-label">Курс (среднее по {summary.top.length} самым выгодным из {summary.priced}):</span>
-              <span className="ref-coin-rate-value">
-                <strong>1</strong>
-                <img className="ref-recipe-icon" src="/sprites/icons/flower_token.webp" alt="Flower" />
-                <span>≈</span>
-                <span className="ref-resource-chip">
-                  <CoinsIcon />
-                  <strong>{formatCoins(summary.rate)}</strong>
-                </span>
-              </span>
-            </p>
-            <p className="ref-tool-summary-line">
-              <span>Курс по:</span>
-              {summary.top.map((r) => (
-                <span key={r.item.name} className="ref-resource-chip">
-                  <img src={r.item.icon} alt="" className="gc-res-icon" />
-                  <strong>{r.item.name}</strong> {formatCoins(r.coinsPerFlower!)}
-                </span>
-              ))}
-              <span className="ref-price-hint">— монет за 1 Flower: купить на рынке, продать Бетти</span>
-            </p>
-            <p className="ref-tool-summary-line ref-price-hint">
-              Обмен в игре (Flower → монеты):{' '}
-              {OFFICIAL_COIN_PACKAGES.map((p) => `${p.flower} → ${p.coins.toLocaleString('ru-RU')}`).join(', ')} —
-              не больше {bestOfficialRate.toLocaleString('ru-RU')} монет за 1 Flower.
-              {summary.rate > bestOfficialRate &&
-                ` Через урожай выходит в ${(summary.rate / bestOfficialRate).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} раза выгоднее.`}
-            </p>
-          </>
-        )}
-      </div>
 
       <div className="ref-table-wrap">
         <table className="ref-table ref-coin-table">

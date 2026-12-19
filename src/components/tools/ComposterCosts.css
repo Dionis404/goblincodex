@@ -84,3 +84,41 @@
     max-width: 100%;
   }
 }
+
+.ref-comp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+.ref-comp-metrics > div { min-width: 0; padding: 5px 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
+.ref-comp-metrics dt { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-sec); }
+.ref-comp-metrics dt img { width: 15px; height: 15px; object-fit: contain; image-rendering: pixelated; }
+.ref-comp-metrics dd { margin: 2px 0 0; font-size: 14px; font-weight: 750; }
+.ref-comp-metrics dd small { display: block; font-size: 10px; font-weight: 500; color: var(--text-sec); overflow-wrap: anywhere; }
+.ref-comp-info { border-top: 1px solid var(--border); margin-top: 7px; font-size: 12px; color: var(--text-sec); }
+.ref-comp-info summary { min-height: 34px; cursor: pointer; align-content: center; }
+.ref-comp-info p { margin: 2px 0 7px; }
+.ref-comp-cost { white-space: normal; }
+@container (min-width: 720px) {
+  .ref-comp-list[data-single-season=true] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .ref-comp-list[data-single-season=true] .ref-comp-row { grid-template-columns: 1fr; }
+  .ref-comp-list[data-single-season=true] .ref-comp-cost { align-items: flex-start; text-align: start; }
+}
+@container (max-width: 560px) {
+  .ref-comp-info summary { min-height: 44px; }
+}
+
+.ref-comp-season-picker { margin-bottom: 8px; }
+.ref-comp-season-picker > p { margin: 0 0 3px; color: var(--text-sec); font-size: 12px; }
+.ref-comp-season-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 580px;
+}
+.ref-comp-season-buttons button {
+  display: inline-flex; min-width: 0; align-items: center; justify-content: center; gap: 4px;
+  min-height: 42px; padding: 4px; font-size: 13px; white-space: normal; cursor: pointer;
+}
+.ref-comp-season-buttons button img { width: 23px; height: 23px; object-fit: contain; image-rendering: pixelated; flex: 0 0 23px; }
+@container (max-width: 420px) {
+  .ref-comp-season-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ref-comp-season-buttons .ref-comp-season-all { grid-column: 1 / -1; }
+  .ref-comp-season-buttons button { min-height: 44px; }
+}

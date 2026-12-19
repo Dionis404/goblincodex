@@ -8,7 +8,7 @@ import { SEASON_INFO } from '../../lib/fishCatalog';
 import { FLOWER_SEEDS } from '../../lib/flowerData.generated';
 import { SKILL_ICONS } from '../../lib/skills';
 import type { SkillRank } from '../../lib/toolCosts';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import FlowerHelper from './FlowerHelper';
 import {
   FLOWER_PRICE_NAMES,
@@ -186,7 +186,7 @@ function BoostsPanel({ boosts, onChange }: { boosts: FlowerBoosts; onChange: (b:
     </div>
   );
   return (
-    <BoostPanel title="Бусты цветов">
+    <BoostPanel title="Бусты цветов" count={countSelectedBoosts(boosts)}>
       <div className="ref-marvel-boost-widget ref-fishing-boosts">
         {checks(YIELD_BOOSTS)}
         {checks(COST_BOOSTS)}
@@ -273,8 +273,8 @@ export default function FlowerRecipes() {
   const times = useMemo(() => flowerTimes(boosts), [boosts]);
   return (
     <div className="ref-flower-calc">
-      <BoostsPanel boosts={boosts} onChange={setBoosts} />
       <FlowerHelper prices={prices} coinRate={rate} boosts={boosts} onJump={jumpTo} />
+      <BoostsPanel boosts={boosts} onChange={setBoosts} />
       <div className="ref-flower-sort" role="group" aria-label="Порядок рецептов">
         <span className="ref-price-hint">Порядок рецептов:</span>
         {SORTS.map((o) => (

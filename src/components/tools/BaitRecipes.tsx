@@ -4,13 +4,14 @@ import { useItemPrices } from '../../lib/useItemPrices';
 import { useCoinRate } from '../../lib/useCoinRate';
 import { TOOL_PRICE_NAMES } from '../../lib/toolCosts';
 import { CHUM_PRICE_NAMES, crustaceanIcon } from '../../lib/crustaceans';
-import { SEASON_INFO, fishIcon, GUARANTEED_INFO } from '../../lib/fishCatalog';
+import { SEASON_INFO, fishIcon } from '../../lib/fishCatalog';
 import { BAIT_RECIPES } from '../../lib/fishData.generated';
 import {
-  BAITS,
+  CRUSTACEAN_POT,
   SEASON_NAMES,
   baitCosts,
   type BaitCost,
+  type BaitName,
   type IngredientCost,
 } from '../../lib/baitCosts';
 import type { FishingBoosts } from '../../lib/fishYield';
@@ -64,39 +65,41 @@ function SeasonRow({ cost }: { cost: BaitCost }) {
 }
 
 export default function BaitRecipes({
+  bait,
   fishing,
   onFishingChange,
 }: {
+  bait: BaitName;
   fishing: FishingBoosts;
   onFishingChange: (next: FishingBoosts) => void;
 }) {
   const prices = useItemPrices(BAIT_RECIPE_PRICE_NAMES);
   const { rate: coinRate } = useCoinRate();
-  const costs = prices ? baitCosts(prices, coinRate, fishing) : null;
+  const recipe = BAIT_RECIPES[bait];
+  const hasRodCost = fishing.ancientRod || (coinRate != null && prices?.Wood != null && prices?.Stone != null);
+  const hasTrapCost = bait !== 'Crab Stick' || (coinRate != null &&
+    ['Feather', 'Wool', 'Merino Wool'].every((name) => prices?.[name] != null));
+  const costs = prices && hasRodCost && hasTrapCost ? baitCosts(prices, coinRate, fishing)[bait] : null;
+  const seasonCost = (season: BaitCost['season']): BaitCost => {
+    if (costs) return costs[season];
+    const ingredients = Object.entries({ ...recipe.base, ...recipe.seasonal[season] }).map(([name, amount]): IngredientCost => ({
+      name, amount, unit: null, total: null,
+      kind: CRUSTACEAN_POT.has(name) ? 'crustacean' : name === 'Crab' ? 'treasure' : 'fish',
+    }));
+    return { bait, season, seconds: recipe.seconds, ingredients, total: null, missing: ingredients.map(i => i.name) };
+  };
 
   return (
     <div className="ref-bait-recipes-wrap">
       <FishingBoostsWidget boosts={fishing} onChange={onFishingChange} prices={prices} coinRate={coinRate} />
-      <div className="ref-bait-recipes">
-        {BAITS.map((bait) => (
-          <div className="ref-bait-card ref-bait-recipe" key={bait}>
-            <div className="ref-bait-header">
-              <span className="ref-bait-name">
-                <img src={GUARANTEED_INFO[bait].icon} alt="" className="gc-res-icon" /> {bait}
-              </span>
-              <span className="ref-bait-tier">изготовление {formatTime(BAIT_RECIPES[bait].seconds)}</span>
-            </div>
-            <ul className="ref-bait-season-list">
-              {SEASON_NAMES.map((s) =>
-                costs ? (
-                  <SeasonRow key={s} cost={costs[bait][s]} />
-                ) : (
-                  <li className="ref-bait-season-row" key={s}>…</li>
-                ),
-              )}
-            </ul>
-          </div>
-        ))}
+      <div className="ref-bait-card ref-bait-recipe">
+        <div className="ref-bait-header">
+          <h3 className="ref-bait-name">Рецепт {bait}</h3>
+          <span className="ref-bait-tier">изготовление {formatTime(recipe.seconds)}</span>
+        </div>
+        <ul className="ref-bait-season-list">
+          {SEASON_NAMES.map((season) => <SeasonRow key={season} cost={seasonCost(season)} />)}
+        </ul>
       </div>
       <p className="ref-section-desc">
         Рыба на маркетплейсе не торгуется, поэтому её цена — себестоимость: один заброс удочки

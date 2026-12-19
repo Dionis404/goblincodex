@@ -64,3 +64,15 @@
     grid-row: 2;
   }
 }
+
+.ref-ferm { container-type: inline-size; }
+.ref-ferm-search { align-items: end; }
+.ref-ferm-search > span { padding-bottom: 8px; color: var(--text-sec); font-size: 11px; }
+.ref-ferm-price > small { color: var(--text-sec); font-size: 10px; }
+.ref-ferm-row { background: var(--card-bg); }
+.ref-ferm-sub { overflow-wrap: anywhere; }
+@container (max-width: 420px) {
+  .ref-ferm-search label { flex: 1 1 180px; }
+  .ref-ferm-row { padding: 8px; gap: 6px; }
+  .ref-ferm-price { white-space: normal; }
+}

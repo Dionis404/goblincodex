@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import NumberStepper from '../NumberStepper';
+import '../../styles/calculator.css';
+import './ExpansionPlanner.css';
 import ResourceIcon, { CoinsIcon, NodeIcon, FlowerAmount } from '../ResourceIcon';
 import CoinRateNote from '../CoinRateNote';
 import { useCoinRate } from '../../lib/useCoinRate';
@@ -26,6 +27,10 @@ import {
   resourcesPrice,
   NODE_LABELS,
   NODE_ORDER,
+  nodeGainsForStage,
+  ASCENSION_STARTING_EXPANSIONS,
+  ascensionIslandName,
+  type NodeKey,
   type IslandGroup,
   type Stage,
 } from '../../lib/expansions';
@@ -67,134 +72,152 @@ function rangeOptions(min: number, max: number): number[] {
   return opts;
 }
 
-/** Две формы выбора: остров (Базовый/Лепестковый рай/Пустыня/Вулкан) или Возвышение — вместо одного гигантского списка. */
-function StagePicker({
-  label,
-  value,
-  onChange,
-  allowStart,
-}: {
+function StagePicker({ label, value, onChange, allowStart }: {
   label: string;
   value: Selection;
-  onChange: (v: Selection) => void;
+  onChange: (selection: Selection) => void;
   allowStart?: boolean;
 }) {
-  const mode: 'start' | 'island' | 'ascension' = value.kind;
-
-  const island = value.kind === 'island' ? value.island : 'basic';
-  const islandNumber =
-    value.kind === 'island' ? value.number : islandRange('basic').min - (allowStart ? 1 : 0);
-  const ascensionLevel = value.kind === 'ascension' ? value.level : 1;
-  const ascensionNumber = value.kind === 'ascension' ? value.number : (allowStart ? 0 : 1);
-
-  function switchMode(next: 'start' | 'island' | 'ascension') {
-    if (next === 'start') onChange({ kind: 'start' });
-    else if (next === 'island') onChange({ kind: 'island', island, number: islandNumber });
-    else onChange({ kind: 'ascension', level: ascensionLevel, number: ascensionNumber });
+  const group = value.kind === 'island' ? value.island : value.kind;
+  const level = value.kind === 'ascension' ? value.level : 1;
+  const number = value.kind === 'start' ? 0 : value.number;
+  const range = value.kind === 'ascension' ? { min: 1, max: EXPANSIONS_PER_ASCENSION }
+    : islandRange(value.kind === 'island' ? value.island : 'basic');
+  const min = range.min - (allowStart ? 1 : 0);
+  function setGroup(next: IslandGroup | 'start') {
+    if (next === 'start') return onChange({ kind: 'start' });
+    if (next === 'ascension') return onChange({ kind: 'ascension', level: 1, number: allowStart ? 0 : 1 });
+    onChange({ kind: 'island', island: next, number: islandRange(next).min - (allowStart ? 1 : 0) });
   }
-
   return (
-    <div className="gc-calc-field gc-exp-picker">
-      <span>{label}</span>
-      <div className="gc-exp-picker-tabs">
-        {allowStart && (
-          <button
-            type="button"
-            className="gc-exp-picker-tab"
-            data-active={mode === 'start'}
-            onClick={() => switchMode('start')}
-          >
-            С нуля
-          </button>
-        )}
-        <button
-          type="button"
-          className="gc-exp-picker-tab"
-          data-active={mode === 'island'}
-          onClick={() => switchMode('island')}
-        >
-          Базовый / Лепестковый рай / Пустыня / Вулкан
-        </button>
-        <button
-          type="button"
-          className="gc-exp-picker-tab"
-          data-active={mode === 'ascension'}
-          onClick={() => switchMode('ascension')}
-        >
-          Возвышение
-        </button>
-      </div>
-
-      {mode === 'island' && (
-        <div className="gc-exp-picker-row">
-          <select
-            value={island}
-            onChange={(e) => {
-              const g = e.target.value as IslandChainGroup;
-              const defaultNumber = allowStart ? islandRange(g).min - 1 : islandRange(g).min;
-              onChange({ kind: 'island', island: g, number: defaultNumber });
-            }}
-          >
-            {ISLAND_GROUPS_ORDER.map((g) => (
-              <option key={g} value={g}>
-                {ISLAND_GROUP_LABELS[g]}
-              </option>
-            ))}
-          </select>
-          <select
-            value={islandNumber}
-            onChange={(e) => onChange({ kind: 'island', island, number: Number(e.target.value) })}
-          >
-            {allowStart && (
-              <option value={islandRange(island).min - 1}>
-                №{islandRange(island).min - 1} (стартовая позиция)
-              </option>
-            )}
-            {rangeOptions(islandRange(island).min, islandRange(island).max).map((n) => (
-              <option key={n} value={n}>
-                №{n}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div className="gc-exp-pick-controls">
+      <select aria-label={`${label}: остров`} value={group} onChange={(e) => setGroup(e.target.value as IslandGroup | 'start')}>
+        {allowStart && <option value="start">С нуля</option>}
+        {ISLAND_GROUPS_ORDER.map((island) => <option key={island} value={island}>{ISLAND_GROUP_LABELS[island]}</option>)}
+        <option value="ascension">Возвышение</option>
+      </select>
+      {value.kind === 'ascension' && (
+        <select aria-label={`${label}: уровень Возвышения`} value={level}
+          onChange={(e) => onChange({ ...value, level: Number(e.target.value) })}>
+          {rangeOptions(1, 50).map((n) => <option key={n} value={n}>Возвышение {n}</option>)}
+        </select>
       )}
-
-      {mode === 'ascension' && (
-        <div className="gc-exp-picker-row">
-          <label className="gc-exp-picker-inline">
-            <span>Уровень</span>
-            <NumberStepper
-              value={ascensionLevel}
-              onChange={(level) => onChange({ kind: 'ascension', level, number: ascensionNumber })}
-              min={1}
-              max={50}
-            />
-          </label>
-          <select
-            value={ascensionNumber}
-            onChange={(e) =>
-              onChange({ kind: 'ascension', level: ascensionLevel, number: Number(e.target.value) })
-            }
-          >
-            {allowStart && (
-              <option value={0}>№0/{EXPANSIONS_PER_ASCENSION} (стартовая позиция)</option>
-            )}
-            {rangeOptions(1, EXPANSIONS_PER_ASCENSION).map((n) => (
-              <option key={n} value={n}>
-                №{n}/{EXPANSIONS_PER_ASCENSION}
-              </option>
-            ))}
-          </select>
-        </div>
+      {value.kind !== 'start' && (
+        <select aria-label={`${label}: участок`} value={number}
+          onChange={(e) => onChange({ ...value, number: Number(e.target.value) })}>
+          {rangeOptions(min, range.max).map((n) => (
+            <option key={n} value={n}>{n < range.min ? 'Старт острова' : `Участок №${n}`}</option>
+          ))}
+        </select>
       )}
     </div>
   );
 }
 
-export default function ExpansionCalculator() {
-  const [from, setFrom] = useState<Selection>({ kind: 'start' });
-  const [to, setTo] = useState<Selection>({ kind: 'island', island: 'volcano', number: 30 });
-  const [boosts, setBoosts] = useState<ExpansionBoosts>(NO_EXPANSION_BOOSTS);
+// Rectangular spiral as in the game's public land origins (centre, east, north, west, south).
+function mapPlots(size: number) {
+  const positions = [{ x: 0, y: 0 }];
+  const directions = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+  let x = 0, y = 0;
+  for (let turn = 0; positions.length < size; turn++) {
+    const [dx, dy] = directions[turn % directions.length];
+    const length = Math.floor(turn / 2) + 1;
+    for (let i = 0; i < length && positions.length < size; i++) {
+      x += dx;
+      y += dy;
+      positions.push({ x, y });
+    }
+  }
+  return positions;
+}
+
+function ExpansionMap({ side, value, onChange, stages, filter, activeOnPhone }: {
+  side: 'from' | 'to';
+  value: Selection;
+  onChange: (selection: Selection) => void;
+  stages: Stage[];
+  filter: NodeKey | null;
+  activeOnPhone: boolean;
+}) {
+  const label = side === 'from' ? 'Сейчас' : 'Цель';
+  const group = value.kind === 'island' ? value.island : value.kind === 'ascension' ? 'ascension' : 'basic';
+  const level = value.kind === 'ascension' ? value.level : 1;
+  const selected = value.kind === 'start' ? islandRange('basic').min - 1 : value.number;
+  const ascension = group === 'ascension';
+  const range = group === 'ascension' ? { min: 1, max: EXPANSIONS_PER_ASCENSION } : islandRange(group);
+  const oldPlots = ascension ? ASCENSION_STARTING_EXPANSIONS : 0;
+  const legalMin = range.min - (side === 'from' ? 1 : 0);
+  const mapStages = new Map(stages.filter((s) => !s.isTransition && s.group === group &&
+    (!ascension || s.ascensionLevel === level)).map((s) => [s.number, s]));
+  const plots = mapPlots(oldPlots + range.max);
+  const minX = Math.min(...plots.map((p) => p.x));
+  const minY = Math.min(...plots.map((p) => p.y));
+  const cols = Math.max(...plots.map((p) => p.x)) - minX + 1;
+  const rows = Math.max(...plots.map((p) => p.y)) - minY + 1;
+  const art = ascension ? ascensionIslandName(level) : group;
+  const physicalSelected = oldPlots + selected;
+
+  return (
+    <section className="gc-exp-map-panel" data-side={side} data-mobile-active={activeOnPhone}>
+      <div className="gc-exp-map-head">
+        <h3><span aria-hidden="true" />{label}</h3>
+        <span className="gc-exp-isle-caption">
+          <img src={`/sprites/icons/islands/${art}.webp`} alt="" />
+          {ascension ? `Возвышение ${level}` : ISLAND_GROUP_LABELS[group]}
+        </span>
+      </div>
+      <StagePicker label={label} value={value} onChange={onChange} allowStart={side === 'from'} />
+      <div className="gc-exp-map" data-island={art} style={{
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+        aspectRatio: `${cols} / ${rows}`,
+      }} aria-label={`Карта: ${label.toLowerCase()}`}>
+        {plots.map(({ x, y }, index) => {
+          const physicalNumber = index + 1;
+          const n = physicalNumber - oldPlots;
+          const chosen = physicalNumber === physicalSelected;
+          const gained = mapStages.get(n);
+          const nodes = gained ? nodeGainsForStage(gained) : null;
+          const types = NODE_ORDER.filter((key) => !!nodes?.[key]);
+          const visibleNodes = filter ? types.filter((key) => key === filter) : types.slice(0, 2);
+          const name = n < range.min ? (n === range.min - 1 ? 'Старт острова' : 'Стартовый участок') : `Участок №${n}`;
+          const hint = types.map((key) => `${NODE_LABELS[key]} +${nodes?.[key]}`).join(', ');
+          const position = { gridColumn: x - minX + 1, gridRow: y - minY + 1 };
+          return (
+            <button type="button" className="gc-exp-plot" style={position} key={physicalNumber}
+              data-owned={physicalNumber <= physicalSelected} data-marked={chosen}
+              data-highlight={filter && !!nodes?.[filter] ? true : undefined}
+              disabled={n < legalMin} aria-pressed={chosen} aria-label={hint ? `${name}: ${hint}` : name}
+              title={hint || name}
+              onClick={() => onChange(group === 'ascension'
+                ? { kind: 'ascension', level, number: n }
+                : { kind: 'island', island: group, number: n })}>
+              <span className="gc-exp-plot-index">{n > 0 ? n : '·'}</span>
+              {chosen && <span className="gc-exp-plot-pin">{side === 'from' ? 'С' : 'Ц'}</span>}
+              {visibleNodes.length > 0 && <span className="gc-exp-plot-nodes" aria-hidden="true">
+                {visibleNodes.map((key) => <span key={key}><NodeIcon node={key} />{nodes?.[key]}</span>)}
+              </span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function ExpansionCalculator({ embedded = false, sharedBoosts, onBoostsChange }: {
+  embedded?: boolean;
+  sharedBoosts?: ExpansionBoosts;
+  onBoostsChange?: (boosts: ExpansionBoosts) => void;
+}) {
+  const [from, setFrom] = useState<Selection>(embedded ? { kind: 'island', island: 'basic', number: 3 } : { kind: 'start' });
+  const [to, setTo] = useState<Selection>(embedded ? { kind: 'island', island: 'basic', number: 4 } : { kind: 'island', island: 'volcano', number: 30 });
+  const [localBoosts, setLocalBoosts] = useState<ExpansionBoosts>(NO_EXPANSION_BOOSTS);
+  const boosts = sharedBoosts ?? localBoosts;
+  const setBoosts = onBoostsChange ?? setLocalBoosts;
+
+  const [phoneSide, setPhoneSide] = useState<'from' | 'to'>('to');
+  const [filter, setFilter] = useState<NodeKey | null>(null);
 
   // Из Возвышения нельзя вернуться на остров — если "У меня есть" переключают
   // на Возвышение, "Хочу дойти до" следует за ним на следующий шаг того же уровня.
@@ -203,7 +226,7 @@ export default function ExpansionCalculator() {
     if (next.kind === 'ascension' && to.kind !== 'ascension') {
       setTo(
         next.number >= EXPANSIONS_PER_ASCENSION
-          ? { kind: 'ascension', level: next.level + 1, number: EXPANSIONS_PER_ASCENSION }
+          ? { kind: 'ascension', level: Math.min(next.level + 1, 50), number: EXPANSIONS_PER_ASCENSION }
           : { kind: 'ascension', level: next.level, number: next.number + 1 }
       );
     }
@@ -228,36 +251,46 @@ export default function ExpansionCalculator() {
   // Oil не торгуется — по себестоимости добычи без бустов (useOilPrice).
   const oilPrice = useOilPrice();
   const oilFlower = oilPrice ? (total.resources.Oil ?? 0) * oilPrice : 0;
+  const validPrice = (value: number | null | undefined) => value != null && Number.isFinite(value) && value > 0;
+  const hasPrices = !!prices && Object.values(prices).some(validPrice);
+  const completeEstimate = hasPrices && !!prices &&
+    !EXPANSION_PRICE_NAMES.some((r) => (total.resources[r] ?? 0) > 0 && !validPrice(prices[r])) &&
+    (total.coins <= 0 || validPrice(coinRate)) &&
+    (!(total.resources.Oil) || (validPrice(oilPrice) && validPrice(coinRate)));
   const invalidRange = toIndex <= fromIndex;
   const requiredLevel = invalidRange ? 0 : stages[toIndex].cost.level;
   const nodeGains = sumNodeGains(stages, fromIndex, toIndex);
   const nodeEntries = NODE_ORDER.filter((n) => nodeGains[n]);
 
   return (
-    <div className="gc-calc">
-      <div className="gc-calc-card gc-exp-params">
-        <h2 className="gc-calc-h2">Параметры</h2>
-        <div className="gc-exp-params-row">
-          <StagePicker label="У меня сейчас есть" value={from} onChange={handleFromChange} allowStart />
-          <StagePicker label="Хочу дойти до" value={to} onChange={setTo} />
+    <div className="gc-calc gc-exp-calculator">
+      <section className="gc-exp-planner" aria-label="Калькулятор маршрута">
+        {!invalidRange && <div className="gc-exp-route-summary" aria-live="polite">
+          <div><small>Монеты</small><strong><CoinsIcon /> {fmt(total.coins)}</strong></div>
+          <div><small>Ур. бампкина</small><strong>{requiredLevel}</strong></div>
+          <div><small>Время</small><strong>{formatDuration(total.seconds)}</strong></div>
+          <div><small>Новые участки</small><strong>{total.stagesCount}</strong></div>
+        </div>}
+        <div className="gc-exp-plan-options">
+          <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} />
+          <details className="gc-exp-node-filter">
+            <summary>Подсветить ноды{filter ? `: ${NODE_LABELS[filter]}` : ''}</summary>
+            <div className="gc-exp-filter-options">
+              {NODE_ORDER.map((key) => <button key={key} type="button" aria-pressed={filter === key}
+                onClick={() => setFilter(filter === key ? null : key)}><NodeIcon node={key} />{NODE_LABELS[key]}</button>)}
+            </div>
+          </details>
         </div>
-        <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} />
-        <p className="gc-calc-note">
-          Бусты уменьшают стоимость самих расширений. На единоразовый переход между островами и
-          уровнями Возвышения (действие «Апгрейд фермы») они не действуют.
-        </p>
-        <p className="gc-calc-note">
-          Расширения №1–3 не в списке — стартовые участки, выдаются бесплатно при создании фермы.
-          При переходе на новый остров несколько первых расширений уже открыты бесплатно
-          (Лепестковый рай и Пустыня — 4, Вулкан — 5) — это и есть «стартовая позиция» в списке.
-          Возвышение (Ascension) полностью сбрасывает ферму и заново отстраивает те же 12
-          участков с более высокой стоимостью — при выборе нескольких уровней сумма считается
-          именно так, последовательно. «Стартовая позиция» (№0/12) — это начало уровня, когда
-          ещё ничего не построено. Если диапазон пересекает границу острова или уровня
-          Возвышения, в сумму автоматически добавляется стоимость самого перехода (действие
-          «Апгрейд фермы») — она не входит в стоимость расширений и растёт отдельно.
-        </p>
-      </div>
+        <div className="gc-exp-phone-tabs" role="group" aria-label="Карта на телефоне">
+          <button type="button" aria-pressed={phoneSide === 'from'} onClick={() => setPhoneSide('from')}>Сейчас</button>
+          <button type="button" aria-pressed={phoneSide === 'to'} onClick={() => setPhoneSide('to')}>Цель</button>
+        </div>
+        <div className="gc-exp-pair">
+          <ExpansionMap side="from" value={from} onChange={handleFromChange} stages={stages} activeOnPhone={phoneSide === 'from'} filter={filter} />
+          <ExpansionMap side="to" value={to} onChange={setTo} stages={stages} activeOnPhone={phoneSide === 'to'} filter={filter} />
+        </div>
+        <p className="gc-exp-map-note">Нажми на участок на карте или выбери его из списка. Бусты не меняют цену переходов между островами и уровнями Возвышения.</p>
+      </section>
 
       {invalidRange ? (
         <div className="gc-calc-card">
@@ -267,7 +300,7 @@ export default function ExpansionCalculator() {
         </div>
       ) : (
         <div className="gc-calc-card">
-          <div className="gc-exp-results-grid gc-exp-results-grid--expansions">
+          <div className="gc-exp-results-grid gc-exp-plan-results">
             <div>
               <h2 className="gc-calc-h2">Итого ресурсов</h2>
               <div className="gc-calc-table-wrap">
@@ -276,7 +309,7 @@ export default function ExpansionCalculator() {
                     <tr>
                       <th>Ресурс</th>
                       <th>Количество</th>
-                      {prices && <th>Цена</th>}
+                      {hasPrices && <th>Цена</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -293,7 +326,7 @@ export default function ExpansionCalculator() {
                           </span>
                         )}
                       </td>
-                      {prices && (
+                      {hasPrices && (
                         <td className="gc-calc-num">
                           {coinsFlower != null ? <FlowerAmount compact value={coinsFlower} /> : '—'}
                         </td>
@@ -313,11 +346,11 @@ export default function ExpansionCalculator() {
                             </span>
                           ) : null}
                         </td>
-                        {prices && (
+                        {hasPrices && (
                           <td className="gc-calc-num">
                             {r === 'Oil' && oilPrice
                               ? <FlowerAmount compact value={total.resources.Oil! * oilPrice} />
-                              : EXPANSION_PRICE_NAMES.includes(r) && prices[r] != null
+                              : EXPANSION_PRICE_NAMES.includes(r) && prices?.[r] != null
                                 ? <FlowerAmount compact value={resourcePrice(r, total.resources[r]!, prices)} />
                                 : '—'}
                           </td>
@@ -325,26 +358,26 @@ export default function ExpansionCalculator() {
                       </tr>
                     ))}
                   </tbody>
-                  {prices && (
+                  {hasPrices && (
                     <tfoot>
                       <tr>
                         <td className="gc-calc-res-label">Итого во Flower</td>
                         <td />
                         <td className="gc-calc-num">
-                          <FlowerAmount value={resourcesPrice(total.resources, prices) + (coinsFlower ?? 0) + oilFlower} />
+                          {completeEstimate && prices ? <FlowerAmount value={resourcesPrice(total.resources, prices) + (coinsFlower ?? 0) + oilFlower} /> : '—'}
                         </td>
                       </tr>
                     </tfoot>
                   )}
                 </table>
               </div>
-              {prices && (
+              {hasPrices && (
                 <p className="gc-calc-note">
                   Цена ресурсов — по текущему floor на маркете. Oil — по себестоимости добычи
-                  (без бустов): он не продаётся. Гемы не учтены — у них нет рыночной цены.
+                  (без бустов): он не продаётся. Гемы не учтены. Прочерк в итоге означает, что части цен нет.
                 </p>
               )}
-              {prices && <CoinRateNote rate={coinRate} className="gc-calc-note" />}
+              {hasPrices && <CoinRateNote rate={coinRate} className="gc-calc-note" />}
               {total.transitionsCount > 0 && (
                 <p className="gc-calc-note">
                   <span className="gc-calc-transition-swatch" /> Выделено — часть стоимости, которая
@@ -384,26 +417,7 @@ export default function ExpansionCalculator() {
               )}
             </div>
 
-            <div className="gc-exp-kpi-col">
-              <div className="gc-calc-kpi">
-                <div className="gc-calc-kpi-label">Расширений в пути</div>
-                <div className="gc-calc-kpi-value">{total.stagesCount}</div>
-              </div>
-              {total.transitionsCount > 0 && (
-                <div className="gc-calc-kpi">
-                  <div className="gc-calc-kpi-label">Переходов между островами</div>
-                  <div className="gc-calc-kpi-value">{total.transitionsCount}</div>
-                </div>
-              )}
-              <div className="gc-calc-kpi">
-                <div className="gc-calc-kpi-label">Требуемый уровень</div>
-                <div className="gc-calc-kpi-value">{requiredLevel}</div>
-              </div>
-              <div className="gc-calc-kpi">
-                <div className="gc-calc-kpi-label">Суммарное время</div>
-                <div className="gc-calc-kpi-value">{formatDuration(total.seconds)}</div>
-              </div>
-            </div>
+
           </div>
         </div>
       )}

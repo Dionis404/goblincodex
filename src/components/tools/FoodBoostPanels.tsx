@@ -1,7 +1,7 @@
 import '../ReferenceCatalog.css';
 import BOOST_ICONS from '../../lib/boostIcons.json';
 import { SKILL_ICONS } from '../../lib/skills';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import type { TimeBoosts, XpBoosts } from '../../lib/food';
 
 /**
@@ -70,9 +70,8 @@ export function Check({
 }
 
 
-export function TimeBoostsPanel({ boosts, onChange }: { boosts: TimeBoosts; onChange: (next: TimeBoosts) => void }) {
-  return (
-    <BoostPanel title="Бусты времени готовки">
+export function TimeBoostsPanel({ boosts, onChange, inline = false }: { boosts: TimeBoosts; onChange: (next: TimeBoosts) => void; inline?: boolean }) {
+  const content = (
       <div className="ref-marvel-boost-widget">
         <div className="ref-food-boost-checks">
           <Check
@@ -163,13 +162,17 @@ export function TimeBoostsPanel({ boosts, onChange }: { boosts: TimeBoosts; onCh
           />
         </div>
       </div>
-    </BoostPanel>
   );
+  return inline ? content : <BoostPanel title="Бусты времени готовки" count={countSelectedBoosts(boosts)}>{content}</BoostPanel>;
 }
 
-export function XpBoostsPanel({ boosts, onChange }: { boosts: XpBoosts; onChange: (next: XpBoosts) => void }) {
-  return (
-    <BoostPanel title="Бусты опыта">
+export function XpBoostsPanel({ boosts, onChange, inline = false, mode = 'all' }: {
+  boosts: XpBoosts;
+  onChange: (next: XpBoosts) => void;
+  inline?: boolean;
+  mode?: 'all' | 'food' | 'fish';
+}) {
+  const content = (
       <div className="ref-marvel-boost-widget">
         <div className="ref-food-boost-checks">
           <Check
@@ -197,42 +200,54 @@ export function XpBoostsPanel({ boosts, onChange }: { boosts: XpBoosts; onChange
             checked={boosts.blossombeard}
             onChange={(v) => onChange({ ...boosts, blossombeard: v })}
           />
+          {mode !== 'fish' && (
           <Check
             label="Grain Grinder (+20%, торты)"
             icon="Grain Grinder"
             checked={boosts.grainGrinder}
             onChange={(v) => onChange({ ...boosts, grainGrinder: v })}
           />
+          )}
+          {mode !== 'fish' && (
           <Check
             label="Swiss Whiskers (+500 к блюдам с сыром)"
             icon="Swiss Whiskers"
             checked={boosts.swissWhiskers}
             onChange={(v) => onChange({ ...boosts, swissWhiskers: v })}
           />
+          )}
+          {mode !== 'fish' && (
           <Check
             label="Giant Truffle (×1.3 еда, ×1.6 Shack/Deli)"
             icon="Giant Truffle"
             checked={boosts.giantTruffle}
             onChange={(v) => onChange({ ...boosts, giantTruffle: v })}
           />
+          )}
+          {mode !== 'fish' && (
           <Check
             label="Hungry Hare (×2 к Fermented Carrots)"
             icon="Hungry Hare"
             checked={boosts.hungryHare}
             onChange={(v) => onChange({ ...boosts, hungryHare: v })}
           />
+          )}
+          {mode !== 'food' && (
           <Check
             label="Luminous Anglerfish Topper (+50%, рыба)"
             icon="Luminous Anglerfish Topper"
             checked={boosts.luminousAnglerfishTopper}
             onChange={(v) => onChange({ ...boosts, luminousAnglerfishTopper: v })}
           />
+          )}
+          {mode !== 'food' && (
           <Check
             label="Skill Shrimpy (+20%, рыба)"
             icon="Skill Shrimpy"
             checked={boosts.skillShrimpy}
             onChange={(v) => onChange({ ...boosts, skillShrimpy: v })}
           />
+          )}
         </div>
         <div className="ref-food-boost-selects">
           <RankSelect
@@ -241,30 +256,38 @@ export function XpBoostsPanel({ boosts, onChange }: { boosts: XpBoosts; onChange
             value={boosts.munchingMasteryRank}
             onChange={(v) => onChange({ ...boosts, munchingMasteryRank: v as 0 | 1 | 2 | 3 })}
           />
+          {mode !== 'fish' && (
           <RankSelect
             label="Juicy Boost (Smoothie Shack)"
             icon="Juicy Boost"
             value={boosts.juicyBoostRank}
             onChange={(v) => onChange({ ...boosts, juicyBoostRank: v as 0 | 1 | 2 | 3 })}
           />
+          )}
+          {mode !== 'fish' && (
           <RankSelect
             label="Drive-Through Deli"
             icon="Drive-Through Deli"
             value={boosts.driveThroughDeliRank}
             onChange={(v) => onChange({ ...boosts, driveThroughDeliRank: v as 0 | 1 | 2 | 3 })}
           />
+          )}
+          {mode !== 'fish' && (
           <RankSelect
             label="Buzzworthy Treats (блюда с мёдом)"
             icon="Buzzworthy Treats"
             value={boosts.buzzworthyTreatsRank}
             onChange={(v) => onChange({ ...boosts, buzzworthyTreatsRank: v as 0 | 1 | 2 | 3 })}
           />
+          )}
+          {mode !== 'food' && (
           <RankSelect
             label="Fishy Feast (рыба)"
             icon="Fishy Feast"
             value={boosts.fishyFeastRank}
             onChange={(v) => onChange({ ...boosts, fishyFeastRank: v as 0 | 1 | 2 | 3 })}
           />
+          )}
           <label className="ref-marvel-boost-check">
             <span>Faction Pet (все блюда и рыба)</span>
             <select
@@ -281,6 +304,6 @@ export function XpBoostsPanel({ boosts, onChange }: { boosts: XpBoosts; onChange
           </label>
         </div>
       </div>
-    </BoostPanel>
   );
+  return inline ? content : <BoostPanel title="Бусты опыта" count={countSelectedBoosts(boosts)}>{content}</BoostPanel>;
 }

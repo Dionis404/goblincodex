@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
-import BoostPanel from '../BoostPanel';
+import '../BoostPanel.css';
 import { FlowerAmount, CoinsIcon } from '../ResourceIcon';
 import { FLOWER_SEEDS } from '../../lib/flowerData.generated';
 import {
@@ -46,6 +46,17 @@ export default function FlowerHelper({
   onJump: (flower: string) => void;
 }) {
   const [target, setTarget] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [seedFilter, setSeedFilter] = useState('');
+  const [visibleCount, setVisibleCount] = useState(6);
+  const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/[-_ ]+/g, ' ');
+  const term = normalize(query);
+  const results = SEED_ORDER.filter((seed) => !seedFilter || seed === seedFilter)
+    .flatMap((seed) => FLOWER_SEEDS[seed].flowers.map((flower) => ({ seed, flower })))
+    .filter(({ flower }) => !term || normalize(flower).includes(term));
+  if (term) results.sort((a, b) =>
+    Number(normalize(b.flower).startsWith(term)) - Number(normalize(a.flower).startsWith(term)) ||
+    a.flower.localeCompare(b.flower));
   const [mode, setMode] = useState<PlanMode>('balanced');
   const plans = useMemo(() => (prices ? flowerPlans(prices, coinRate, boosts) : null), [prices, coinRate, boosts]);
 
@@ -65,37 +76,49 @@ export default function FlowerHelper({
   }
 
   return (
-    <BoostPanel title="🧭 Помощник: подобрать рецепт">
+    <details className="ref-boost-disclosure">
+      <summary className="ref-boost-disclosure-summary">Помощник: подобрать рецепт</summary>
       <div className="ref-marvel-boost-widget ref-flower-helper">
         <p className="ref-section-desc ref-flower-helper-lead">
           Выберите цветок — помощник соберёт всю цепочку посадок: что и из чего сажать, в каком порядке,
-          сколько это стоит и как долго. Учитываются бусты с панели выше.
+          сколько это стоит и как долго. Учитываются выбранные бусты.
         </p>
 
-        <div className="ref-flower-picker" role="group" aria-label="Нужный цветок">
-          {SEED_ORDER.map((seed) => (
-            <div className="ref-flower-picker-group" key={seed}>
-              <span className="ref-flower-picker-seed">
-                <img src={seedIcon(seed)} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} />
-                {seed.replace(' Seed', '')}
-              </span>
-              <span className="ref-flower-picker-items">
-                {FLOWER_SEEDS[seed].flowers.map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`ref-flower-pick${target === f ? ' ref-flower-pick--on' : ''}`}
-                    aria-pressed={target === f}
-                    title={f}
-                    onClick={() => setTarget(f)}
-                  >
-                    <img src={flowerIcon(f)} alt={f} />
-                  </button>
-                ))}
-              </span>
-            </div>
-          ))}
-        </div>
+        <form className="ref-flower-find" onSubmit={(event) => {
+          event.preventDefault();
+          if (term && results[0]) setTarget(results[0].flower);
+        }}>
+          <label>
+            <span>Название цветка</span>
+            <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(6); }}
+              placeholder="Например, Pansy" />
+          </label>
+          <label>
+            <span>Семя</span>
+            <select value={seedFilter} onChange={(event) => { setSeedFilter(event.target.value); setVisibleCount(6); }}>
+              <option value="">Все семена</option>
+              {SEED_ORDER.map((seed) => <option value={seed} key={seed}>{seed}</option>)}
+            </select>
+          </label>
+        </form>
+        {results.length === 0 ? (
+          <p className="ref-price-hint" role="status">Цветок не найден.</p>
+        ) : <>
+          <div className="ref-flower-found-list" role="group" aria-label="Нужный цветок">
+            {results.slice(0, visibleCount).map(({ seed, flower }) => (
+              <button key={`${seed}-${flower}`} type="button" className="ref-flower-result-pick"
+                aria-pressed={target === flower} onClick={() => setTarget(flower)}>
+                <img src={flowerIcon(flower)} alt="" />
+                <span><strong>{flower}</strong><small>{seed}</small></span>
+              </button>
+            ))}
+          </div>
+          <div className="ref-flower-result-count">
+            <span role="status">Показано {Math.min(visibleCount, results.length)} из {results.length}</span>
+            {results.length > visibleCount && <button type="button" className="gc-btn-secondary"
+              onClick={() => setVisibleCount((count) => count + 6)}>Показать ещё</button>}
+          </div>
+        </>}
 
         <div className="ref-flower-sort" role="group" aria-label="Что важнее">
           <span className="ref-price-hint">Что важнее:</span>
@@ -114,7 +137,7 @@ export default function FlowerHelper({
         </div>
 
         {!target ? (
-          <p className="ref-price-hint">Нажмите на иконку нужного цветка.</p>
+          <p className="ref-price-hint">Выберите цветок из списка.</p>
         ) : !plans ? (
           <p className="ref-price-hint">Загружаю цены…</p>
         ) : !plan ? (
@@ -129,7 +152,7 @@ export default function FlowerHelper({
                   {MODE_ICON[mode]} {MODES.find((m) => m.key === mode)!.label}: <Summary plan={plan} />
                   {' · '}
                   <button type="button" className="ref-flower-linkbtn" onClick={() => onJump(plan.flower)}>
-                    все рецепты цветка ↓
+                    Все рецепты цветка
                   </button>
                 </span>
               </div>
@@ -156,7 +179,7 @@ export default function FlowerHelper({
                         <span className="ref-price-hint"> <FlowerAmount compact value={s.ingredientTotal} /></span>
                       )}
                     </span>
-                    {' → '}
+                    {' · результат: '}
                     <img src={flowerIcon(s.flower)} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} />
                     <strong>{s.flower}</strong>
                     <span className="ref-price-hint"> · растёт {formatDays(s.days)}</span>
@@ -189,6 +212,6 @@ export default function FlowerHelper({
           </div>
         )}
       </div>
-    </BoostPanel>
+    </details>
   );
 }

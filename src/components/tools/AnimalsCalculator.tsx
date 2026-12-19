@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishCatalog.css';
 import './AnimalsCalculator.css';
@@ -172,7 +172,7 @@ function ProduceChips({ row }: { row: CycleRow }) {
   );
 }
 
-function FoodCell({ row, loading }: { row: CycleRow; loading: boolean }) {
+function FoodCell({ row, loading, compact = false }: { row: CycleRow; loading: boolean; compact?: boolean }) {
   if (row.free) return <span className="ref-price-hint">бесплатно</span>;
   const [ingName, ingQty] = row.foodUnitPrice.ingredients.length === 1 ? row.foodUnitPrice.ingredients[0] : [null, 0];
   return (
@@ -181,7 +181,7 @@ function FoodCell({ row, loading }: { row: CycleRow; loading: boolean }) {
         <Icon name={row.food} />
         {num(row.foodUnits, 1)}× {row.food}
       </span>
-      <span className="ref-price-hint">
+      {!compact && <span className="ref-price-hint">
         {num(row.feeds, 1)} порц. · {num(row.xpPerFeed, 1)} опыта
         {row.food.endsWith('Slop') && ingName && !loading && (
           <>
@@ -189,12 +189,15 @@ function FoodCell({ row, loading }: { row: CycleRow; loading: boolean }) {
           </>
         )}
         {row.food === 'Omnifeed' && <> · {num(row.foodUnits, 1)} Gem</>}
-      </span>
+      </span>}
     </span>
   );
 }
 
 export default function AnimalsCalculator() {
+  const [level, setLevel] = useState('all');
+  const [expandedRow, setExpandedRow] = useState<string | null>(null);
+  const rowId = useId();
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
   const [boosts, setBoosts] = useState<AnimalBoosts>(NO_ANIMAL_BOOSTS);
   const prices = useItemPrices([...ANIMAL_PRICE_NAMES, ...FERMENTATION_PRICE_NAMES]);
@@ -224,25 +227,26 @@ export default function AnimalsCalculator() {
     return { unit, harvests, perCycle: unit == null ? null : unit / harvests };
   }, [boosts, prices, rate]);
 
-  const max = rows[MAX_LEVEL];
-  const treatCost = treat?.perCycle ?? 0;
-  const maxCost = max.feedCost == null ? null : max.feedCost + treatCost;
+  const levelChoice = Number(level);
+  const summaryLevel = level === 'all' || !Number.isInteger(levelChoice) || !rows[levelChoice] ? MAX_LEVEL : levelChoice;
+  const max = rows[summaryLevel];
+  const treatCost = boosts.feedBuff === 'none' ? 0 : (treat?.perCycle ?? null);
+  const maxCost = max.feedCost == null || treatCost == null ? null : max.feedCost + treatCost;
   const maxProfit = max.produceValue == null || maxCost == null ? null : max.produceValue - maxCost;
   const perDay = 24 / max.sleepHours;
-  const love = averageLoveXp(animal, MAX_LEVEL, boosts);
+  const love = averageLoveXp(animal, summaryLevel, boosts);
 
   const items = ITEM_BOOSTS.filter((b) => b.animals.includes(animal));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_ANIMAL_BOOSTS);
 
   return (
     <div className="ac">
-      <div className="ac-tabs" role="tablist">
+      <div className="ac-tabs" data-sfl-glide="" role="group" aria-label="Вид животного">
         {ANIMALS.map((a) => (
           <button
             key={a}
             type="button"
-            role="tab"
-            aria-selected={a === animal}
+            aria-pressed={a === animal}
             className={`ac-tab${a === animal ? ' ac-tab--active' : ''}`}
             onClick={() => setAnimal(a)}
           >
@@ -258,6 +262,60 @@ export default function AnimalsCalculator() {
         любимый корм меняется на 3, 6 и 10 уровнях.
       </p>
 
+      <div className="gc-ref-fields"><label>Уровень животного
+        <select aria-label="Уровень животного" value={level} onChange={e => setLevel(e.target.value)}>
+          <option value="all">Все уровни</option>
+          {rows.map(r => <option key={r.level} value={r.level}>{r.level}</option>)}
+        </select>
+      </label></div>
+      <div className="ac-summary gc-card">
+        <div className="ac-summary-head">
+          <Icon name={animal} size={36} />
+          <div>
+            <strong>{summaryLevel === MAX_LEVEL ? `Максимальный уровень (${MAX_LEVEL})` : `Уровень ${summaryLevel}`} · один цикл</strong>
+            <span className="ref-price-hint">
+              сон {hours(max.sleepHours)} · ≈ {num(perDay, 2)} цикла в сутки · поглаживание в среднем {num(love.xp, 1)} опыта (
+              {love.chances.map(([item, p]) => `${item} ${Math.round(p * 100)}%`).join(', ')})
+            </span>
+          </div>
+        </div>
+        <div className="ac-summary-grid">
+          <div>
+            <span className="ac-summary-label">Продукция</span>
+            <ProduceChips row={max} />
+            <Price value={max.produceValue} loading={loading} />
+          </div>
+          <div>
+            <span className="ac-summary-label">Корм</span>
+            <FoodCell row={max} loading={loading} />
+            <Price value={max.feedCost} loading={loading} />
+          </div>
+          {boosts.feedBuff !== 'none' && (
+            <div>
+              <span className="ac-summary-label">Лакомство</span>
+              <span>
+                <Icon name={boosts.feedBuff} />
+                {boosts.feedBuff}: 1 шт на {treat?.harvests ?? buffHarvests(boosts.feedBuff, boosts)}{' '}
+                {boosts.feedBuff === 'Truffle Seasoning' ? 'сон' : 'сбора'}
+              </span>
+              <Price value={treat?.perCycle ?? null} loading={loading} />
+            </div>
+          )}
+          <div>
+            <span className="ac-summary-label">Итог за цикл</span>
+            <strong className={maxProfit != null && maxProfit < 0 ? 'ac-neg' : 'ac-pos'}>
+              <Price value={maxProfit} loading={loading} />
+            </strong>
+            {maxProfit != null && (
+              <span className="ref-price-hint">
+                в сутки ≈ <FlowerAmount compact value={maxProfit * perDay} />
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <BoostPanel title="Корм и уход">
       <div className="ac-settings">
         <label className="ref-marvel-boost-check">
           <Icon name="Music Box" />
@@ -325,6 +383,7 @@ export default function AnimalsCalculator() {
         )}
       </div>
 
+      </BoostPanel>
       <BoostPanel title={`Бусты: ${ANIMAL_LABEL[animal].toLowerCase()}`}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
@@ -411,107 +470,63 @@ export default function AnimalsCalculator() {
         </div>
       </BoostPanel>
 
-      <div className="ac-summary gc-card">
-        <div className="ac-summary-head">
-          <Icon name={animal} size={36} />
-          <div>
-            <strong>Максимальный уровень ({MAX_LEVEL}) — один цикл</strong>
-            <span className="ref-price-hint">
-              сон {hours(max.sleepHours)} · ≈ {num(perDay, 2)} цикла в сутки · поглаживание в среднем {num(love.xp, 1)} опыта (
-              {love.chances.map(([item, p]) => `${item} ${Math.round(p * 100)}%`).join(', ')})
-            </span>
-          </div>
-        </div>
-        <div className="ac-summary-grid">
-          <div>
-            <span className="ac-summary-label">Продукция</span>
-            <ProduceChips row={max} />
-            <Price value={max.produceValue} loading={loading} />
-          </div>
-          <div>
-            <span className="ac-summary-label">Корм</span>
-            <FoodCell row={max} loading={loading} />
-            <Price value={max.feedCost} loading={loading} />
-          </div>
-          {boosts.feedBuff !== 'none' && (
-            <div>
-              <span className="ac-summary-label">Лакомство</span>
-              <span>
-                <Icon name={boosts.feedBuff} />
-                {boosts.feedBuff}: 1 шт на {treat?.harvests ?? buffHarvests(boosts.feedBuff, boosts)}{' '}
-                {boosts.feedBuff === 'Truffle Seasoning' ? 'сон' : 'сбора'}
-              </span>
-              <Price value={treat?.perCycle ?? null} loading={loading} />
-            </div>
-          )}
-          <div>
-            <span className="ac-summary-label">Итог за цикл</span>
-            <strong className={maxProfit != null && maxProfit < 0 ? 'ac-neg' : 'ac-pos'}>
-              <Price value={maxProfit} loading={loading} />
-            </strong>
-            {maxProfit != null && (
-              <span className="ref-price-hint">
-                в сутки ≈ <FlowerAmount compact value={maxProfit * perDay} />
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="gc-sortable-wrap">
-        <table className="gc-sortable-table ac-table">
-          <thead>
-            <tr>
-              <th>Уровень</th>
-              <th>Опыт за цикл</th>
-              <th>Поглаживания</th>
-              <th>Корм</th>
-              <th>Цена корма</th>
-              <th>Продукция</th>
-              <th>Стоимость</th>
-              <th>Итог</th>
-              {animal === 'Pig' && <th>Щетина при сдаче</th>}
+      <h3 className="ac-compare-title">Сравнение уровней</h3>
+      <p className="ac-compare-hint">Нажми на уровень, чтобы посмотреть детали цикла.</p>
+      <div className="ref-table-wrap ac-compare-wrap">
+        <table className="ref-table ac-table ac-compare-table" aria-label="Сравнение уровней животных" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Уровень</th>
+              <th scope="col" role="columnheader">Корм</th>
+              <th scope="col" role="columnheader">Продукция</th>
+              <th scope="col" role="columnheader">Итог</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((r) => {
-              const cost = r.feedCost == null ? null : r.feedCost + treatCost;
+          <tbody role="rowgroup">
+            {rows.filter((r) => level === 'all' || String(r.level) === level).map((r) => {
+              const cost = r.feedCost == null || treatCost == null ? null : r.feedCost + treatCost;
               const profit = r.produceValue == null || cost == null ? null : r.produceValue - cost;
+              const key = `${animal}-${r.level}`;
+              const expanded = key === expandedRow;
+              const detailId = `${rowId}-${key}`;
+              const bristles = animal === 'Pig' ? pigBristles(r.level, boosts) : 0;
               return (
-                <tr key={r.level} className={r.level === MAX_LEVEL ? 'ac-row-max' : undefined}>
-                  <td className="gc-sortable-name" data-label="Уровень">
-                    {r.level === MAX_LEVEL ? `${MAX_LEVEL} (круг)` : `${r.level} → ${r.level + 1}`}
-                  </td>
-                  <td data-label="Опыт за цикл">{num(r.xpNeeded, 0)}</td>
-                  <td data-label="Поглаживания">{boosts.loves ? `−${num(r.loveXp, 1)}` : '—'}</td>
-                  <td data-label="Корм">
-                    <FoodCell row={r} loading={loading} />
-                  </td>
-                  <td data-label="Цена корма">
-                    <Price value={r.feedCost} loading={loading} />
-                  </td>
-                  <td className="ref-table-resources" data-label="Продукция">
-                    <ProduceChips row={r} />
-                  </td>
-                  <td data-label="Стоимость">
-                    <Price value={r.produceValue} loading={loading} />
-                  </td>
-                  <td data-label="Итог" className={profit != null && profit < 0 ? 'ac-neg' : 'ac-pos'}>
-                    <Price value={profit} loading={loading} />
-                  </td>
-                  {animal === 'Pig' && (
-                    <td data-label="Щетина при сдаче">
-                      {pigBristles(r.level, boosts) ? (
-                        <>
-                          <Icon name="Pig Bristles" />
-                          {num(pigBristles(r.level, boosts))}
-                        </>
-                      ) : (
-                        '—'
-                      )}
+                <Fragment key={key}>
+                  <tr className="ac-compare-row" data-expanded={expanded} role="row">
+                    <th scope="row" role="rowheader" className="ac-compare-level">
+                      <button type="button" aria-expanded={expanded} aria-controls={expanded ? detailId : undefined}
+                        aria-label={`Уровень ${r.level}: детали цикла`}
+                        onClick={() => setExpandedRow(expanded ? null : key)}>
+                        {r.level === MAX_LEVEL ? `${MAX_LEVEL} (круг)` : `${r.level}–${r.level + 1}`}
+                        <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+                      </button>
+                    </th>
+                    <td role="cell" data-label="Корм">
+                      <FoodCell row={r} loading={loading} compact />
+                      <div className="ac-compare-price"><Price value={r.feedCost} loading={loading} /></div>
                     </td>
-                  )}
-                </tr>
+                    <td role="cell" data-label="Продукция">
+                      <ProduceChips row={r} />
+                      <div className="ac-compare-price"><Price value={r.produceValue} loading={loading} /></div>
+                    </td>
+                    <td role="cell" data-label="Итог" className={`ac-compare-profit ${profit != null && profit < 0 ? 'ac-neg' : 'ac-pos'}`}>
+                      <Price value={profit} loading={loading} />
+                    </td>
+                  </tr>
+                  {expanded && <tr className="ac-compare-detail-row" role="row">
+                    <td role="cell" id={detailId} colSpan={4}>
+                      <dl className="ac-compare-details">
+                        <div><dt>Опыт за цикл</dt><dd>{num(r.xpNeeded, 0)}</dd></div>
+                        <div><dt>Опыт от поглаживаний</dt><dd>{boosts.loves ? num(r.loveXp, 1) : '—'}</dd></div>
+                        <div><dt>Порции и опыт за корм</dt><dd><FoodCell row={r} loading={loading} /></dd></div>
+                        {boosts.feedBuff !== 'none' && <div><dt>Лакомство за цикл</dt><dd><Price value={treatCost} loading={loading} /></dd></div>}
+                        {animal === 'Pig' && <div><dt>Щетина при сдаче</dt><dd>
+                          {bristles ? <><Icon name="Pig Bristles" /> {num(bristles)}</> : '—'}
+                        </dd></div>}
+                      </dl>
+                    </td>
+                  </tr>}
+                </Fragment>
               );
             })}
           </tbody>

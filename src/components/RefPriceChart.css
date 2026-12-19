@@ -1,0 +1,35 @@
+.gc-price-chart { min-width:0; --chart-ink:#426a2f; }
+[data-theme=dark] .gc-price-chart { --chart-ink:#bdacef; }
+.gc-price-chart-readout {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; align-items:baseline;
+  padding:7px 9px; margin:4px 0 6px; border:1px solid var(--border);
+  border-radius:8px; background:var(--bg); font-size:12px; color:var(--text-sec);
+}
+.gc-price-chart-readout b { color:var(--text); font-variant-numeric:tabular-nums; }
+.gc-price-chart-readout small { font-size:11px; margin-inline-start:6px; color:var(--text-sec); white-space:nowrap; }
+.gc-price-chart-track { border-radius:6px; min-width:0; }
+.gc-price-chart-track:focus-visible { outline:2px solid var(--chart-ink); outline-offset:3px; }
+.gc-price-chart-svg.ph-chart-svg { display:block; width:100%; height:auto; touch-action:pan-y; cursor:crosshair; }
+.gc-price-chart-svg text { font:500 11px system-ui,sans-serif; fill:var(--text-sec); font-variant-numeric:tabular-nums; }
+.gc-price-chart-svg .gc-price-chart-unit { font-size:9px; font-weight:750; letter-spacing:.07em; }
+.gc-price-chart-grid { stroke:var(--border); stroke-width:1; }
+.gc-price-chart-grid--day { stroke-dasharray:3 4; }
+.gc-price-chart-area { fill:var(--chart-ink); fill-opacity:.11; }
+.gc-price-chart-line { stroke:var(--chart-ink); stroke-width:2; fill:none; stroke-linejoin:round; stroke-linecap:round; }
+.gc-price-chart-guide { stroke:var(--chart-ink); stroke-width:1; stroke-dasharray:4 4; opacity:.72; }
+.gc-price-chart-dot { stroke:var(--card-bg); stroke-width:1.75; fill:var(--chart-ink); }
+.gc-price-chart-note { margin:2px 0 0; font-size:11px; color:var(--text-sec); }
+.gc-price-chart-single { display:grid; gap:3px; border:1px solid var(--border); border-radius:8px; padding:10px; color:var(--text-sec); }
+.gc-price-chart-single b { color:var(--text); }
+.gc-price-chart-average {
+  --chart-average: #79500d;
+  display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:0 10px;
+  padding:7px 9px; margin:4px 0 7px; border:1px solid var(--border); border-radius:8px;
+  background:var(--card-bg); color:var(--text); font-size:12px;
+}
+[data-theme=dark] .gc-price-chart-average { --chart-average:#efc575; }
+.gc-price-chart-average span::before { content:''; display:inline-block; width:15px; border-top:2px dashed var(--chart-average); vertical-align:middle; margin-inline-end:6px; }
+.gc-price-chart-average strong { color:var(--chart-average); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.gc-price-chart-average small { grid-column:1/-1; color:var(--text-sec); font-size:10px; }
+.gc-price-chart-mean-line { stroke:#79500d; stroke-width:1.35; stroke-dasharray:6 4; }
+[data-theme=dark] .gc-price-chart-mean-line { stroke:#efc575; }

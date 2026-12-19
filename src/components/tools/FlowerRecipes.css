@@ -40,7 +40,7 @@
   padding: 6px 12px;
   font-size: 13px;
 }
-.ref-flower-sort-btn--on {
+.ref-flower-sort .ref-flower-sort-btn[aria-pressed=true] {
   background: var(--green-pale);
   border-color: var(--green-dark);
   color: var(--green-dark);
@@ -294,4 +294,36 @@
 .ref-flower-alt:hover {
   border-color: var(--green-dark);
   color: var(--green-dark);
+}
+
+.ref-flower-search { margin: 0 0 8px; }
+.ref-flower-search label { flex: 1 1 240px; max-width: 310px; }
+
+.ref-flower-find {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 7px;
+}
+.ref-flower-find label { display: grid; min-width: 0; gap: 3px; font-size: 12px; color: var(--text-sec); }
+.ref-flower-find :is(input,select) { width: 100%; min-width: 0; min-height: 42px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--bg); font: inherit; }
+.ref-flower-found-list { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.ref-flower-result-pick {
+  display: flex; align-items: center; gap: 6px; min-height: 47px; min-width: 0;
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); background: var(--card-bg); cursor: pointer; text-align: start; font: inherit;
+}
+.ref-flower-result-pick:is(:hover,[aria-pressed=true]) { border-color: var(--green-mid); }
+.ref-flower-result-pick[aria-pressed=true] { background: var(--green-pale); }
+.ref-flower-result-pick:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+.ref-flower-result-pick img { width: 25px; height: 25px; flex: 0 0 25px; object-fit: contain; image-rendering: pixelated; }
+.ref-flower-result-pick > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ref-flower-result-pick strong { font-size: 12px; }
+.ref-flower-result-pick small { color: var(--text-sec); font-size: 10px; }
+.ref-flower-result-count { display: flex; width: 100%; gap: 5px; align-items: center; justify-content: space-between; color: var(--text-sec); font-size: 11px; }
+.ref-flower-result-count button { min-height: 36px; }
+@media (max-width: 540px) {
+  .ref-flower-find, .ref-flower-found-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ref-flower-result-pick { padding-inline: 5px; }
+  .ref-flower-find :is(input,select), .ref-flower-result-count button { min-height: 44px; }
 }

@@ -1,6 +1,8 @@
-import { useState, useEffect, type JSX } from 'react';
+import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
 import './ReferenceCatalog.css';
+import { CompactReference } from '../lib/sfl-reference-context';
 import FoodCatalogTable from './tools/FoodCatalogTable';
+import ExpansionCalculator from './tools/ExpansionCalculator';
 import ToolCostCalculator from './tools/ToolCostCalculator';
 import FishCatalog from './tools/FishCatalog';
 import ComposterCosts from './tools/ComposterCosts';
@@ -13,12 +15,12 @@ import CoinRateTable from './tools/CoinRateTable';
 import RefPriceHistory from './RefPriceHistory';
 import CoinRateNote from './CoinRateNote';
 import { useCoinRate } from '../lib/useCoinRate';
+import { GUARANTEED_INFO, guaranteedBaitsFor } from '../lib/fishCatalog';
 import { useOilPrice } from '../lib/useOilPrice';
 import { coinsToFlower } from '../lib/coinRate';
 import NumberStepper from './NumberStepper';
 import ResourceIcon, { CoinsIcon, NodeIcon, FlowerAmount } from './ResourceIcon';
 import { useItemPrices } from '../lib/useItemPrices';
-import ExpansionBoostToggles from './ExpansionBoostToggles';
 import BoostPanel from './BoostPanel';
 import {
   stagesForIsland,
@@ -142,12 +144,14 @@ interface LavaPitIngredient {
 }
 
 interface LavaPitRecipe {
+  id: 'autumn' | 'winter' | 'spring' | 'summer';
   season: string;
   items: LavaPitIngredient[];
 }
 
 const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
   {
+    id: 'autumn',
     season: 'Осень',
     items: [
       { name: 'Artichoke', amount: 30, icon: '/sprites/crops/artichoke/crop.png' },
@@ -158,6 +162,7 @@ const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
     ],
   },
   {
+    id: 'winter',
     season: 'Зима',
     items: [
       { name: 'Merino Wool', amount: 150, icon: '/sprites/resources/animals/merino_wool.webp' },
@@ -167,6 +172,7 @@ const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
     ],
   },
   {
+    id: 'spring',
     season: 'Весна',
     items: [
       { name: 'Celestine', amount: 2, icon: '/sprites/fruit/celestine/celestine.webp' },
@@ -177,6 +183,7 @@ const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
     ],
   },
   {
+    id: 'summer',
     season: 'Лето',
     items: [
       { name: 'Oil', amount: 70, icon: '/sprites/resources/oil.webp' },
@@ -187,40 +194,83 @@ const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
   },
 ];
 
-function LevelXpAccordion({ defaultOpen }: { defaultOpen?: boolean }) {
+const XP_LEVELS_PER_PAGE = 10;
+const XP_LEVEL_PAGES = Math.ceil(LEVEL_XP_ROWS.length / XP_LEVELS_PER_PAGE);
+
+function LevelXpTable() {
+  const [page, setPage] = useState(0);
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<number | null>(null);
+  const first = page * XP_LEVELS_PER_PAGE;
+  const rows = LEVEL_XP_ROWS.slice(first, first + XP_LEVELS_PER_PAGE);
+  const active = selected == null ? null : LEVEL_XP_ROWS[selected - 1];
+
+  function jumpTo(level: number) {
+    if (!Number.isInteger(level) || level < 1 || level > PRE_ASCENSION_MAX_LEVEL) return;
+    setSelected(level);
+    setPage(Math.floor((level - 1) / XP_LEVELS_PER_PAGE));
+  }
+
   return (
-    <details className="ref-accordion" open={defaultOpen}>
-      <summary className="ref-accordion-summary">
-        <span className="ref-accordion-title--center">Опыт по уровням</span>
-        <span className="ref-accordion-count">{PRE_ASCENSION_MAX_LEVEL} уровней</span>
-      </summary>
-      <div className="ref-accordion-body">
-        <p className="ref-section-desc">
-          Сколько опыта нужно бампкину для каждого уровня — вплоть до {PRE_ASCENSION_MAX_LEVEL}-го,
-          потолка перед первым Возвышением.
-        </p>
-        <div className="ref-table-wrap ref-table-wrap--scroll">
-          <table className="ref-table">
-            <thead>
-              <tr>
-                <th>Уровень</th>
-                <th>Опыт за уровень</th>
-                <th>Всего опыта</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LEVEL_XP_ROWS.map((row) => (
-                <tr key={row.level}>
-                  <td className="ref-table-name">{row.level}</td>
-                  <td>{row.level === 1 ? '—' : row.delta.toLocaleString('ru-RU')}</td>
-                  <td>{row.total.toLocaleString('ru-RU')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <section className="ref-level-guide" aria-label="Опыт по обычным уровням">
+      <div className="ref-level-guide-head">
+        <h3>Опыт по уровням</h3>
+        <span>1–{PRE_ASCENSION_MAX_LEVEL}</span>
       </div>
-    </details>
+      <div className="ref-level-toolbar">
+        <form className="ref-level-search" onSubmit={(event) => {
+          event.preventDefault();
+          jumpTo(Number(query));
+        }}>
+          <label>
+            <span>Найти уровень</span>
+            <input type="number" inputMode="numeric" min={1} max={PRE_ASCENSION_MAX_LEVEL} step={1}
+              required placeholder="Например, 108" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <button type="submit">Найти</button>
+        </form>
+        <label className="ref-level-range">
+          <span>Диапазон уровней</span>
+          <select value={page} onChange={(event) => setPage(Number(event.target.value))}>
+            {Array.from({ length: XP_LEVEL_PAGES }, (_, index) => {
+              const start = index * XP_LEVELS_PER_PAGE;
+              return <option key={index} value={index}>{start + 1}–{Math.min(start + XP_LEVELS_PER_PAGE, PRE_ASCENSION_MAX_LEVEL)}</option>;
+            })}
+          </select>
+        </label>
+      </div>
+      <div className="ref-level-selection" aria-live="polite">
+        {active && <><strong>Уровень {active.level}</strong><span>Всего <b>{active.total.toLocaleString('ru-RU')} XP</b></span></>}
+      </div>
+      <div className="ref-table-wrap ref-level-ledger">
+        <table className="ref-table ref-xp-table ref-level-table" aria-label="Таблица опыта по обычным уровням">
+          <thead>
+            <tr>
+              <th scope="col">Уровень</th>
+              <th scope="col">За уровень</th>
+              <th scope="col">Всего XP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.level} data-highlight={row.level === selected}>
+                <th scope="row">
+                  <span className="ref-level-badge">{row.level}</span>
+                  {row.level === selected && <span className="ref-level-found">Найден</span>}
+                </th>
+                <td>{row.level === 1 ? '—' : row.delta.toLocaleString('ru-RU')}</td>
+                <td>{row.total.toLocaleString('ru-RU')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <nav className="ref-level-pager" aria-label="Страницы таблицы опыта">
+        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Назад</button>
+        <span aria-live="polite">Уровни {rows[0].level}–{rows[rows.length - 1].level}</span>
+        <button type="button" disabled={page === XP_LEVEL_PAGES - 1} onClick={() => setPage(page + 1)}>Дальше</button>
+      </nav>
+    </section>
   );
 }
 
@@ -241,7 +291,7 @@ function AscensionXpAccordion() {
   }
 
   return (
-    <details className="ref-accordion">
+    <details className="ref-accordion ref-xp-accordion" open>
       <summary className="ref-accordion-summary">
         <span className="ref-accordion-title--center">Возвышение</span>
         <span className="ref-accordion-count">{LEVELS_PER_ASCENSION} уровней на Возвышение</span>
@@ -256,17 +306,22 @@ function AscensionXpAccordion() {
           <span>Уровень Возвышения</span>
           <NumberStepper value={ascension} onChange={setAscension} min={1} max={50} />
         </label>
-        <p className="ref-section-desc">
-          Всего опыта на это Возвышение: <strong>{bandTotal.toLocaleString('ru-RU')}</strong>
-        </p>
+        <div className="gc-ref-stat-grid ref-xp-summary" aria-live="polite">
+          <div className="gc-ref-stat gc-ref-stat--primary">
+            <strong>{bandTotal.toLocaleString('ru-RU')}</strong><span>XP за всё Возвышение</span>
+          </div>
+          <div className="gc-ref-stat">
+            <strong>{baseline.toLocaleString('ru-RU')}</strong><span>Общий XP на старте</span>
+          </div>
+        </div>
         <div className="ref-table-wrap ref-table-wrap--scroll">
-          <table className="ref-table">
+          <table className="ref-table ref-xp-table">
             <thead>
               <tr>
-                <th>Уровень Возвышения</th>
-                <th>Опыт за уровень</th>
-                <th>Всего опыта на этом Возвышении</th>
-                <th>Общий опыт</th>
+                <th>Уровень</th>
+                <th>За уровень</th>
+                <th>В Возвышении</th>
+                <th>За всё время</th>
               </tr>
             </thead>
             <tbody>
@@ -287,14 +342,16 @@ function AscensionXpAccordion() {
 }
 
 function LevelsAndAscensionSection() {
+  const [mode, setMode] = useState<'levels' | 'ascension'>('levels');
   return (
     <section className="ref-section">
-      <a href="/tools/xp-calculator" className="gc-btn-secondary ref-calc-link">
-        🧮 Открыть калькулятор опыта
-      </a>
+      <div className="gc-ref-switch-row" data-sfl-glide="" role="group" aria-label="Таблица опыта">
+        <button type="button" aria-pressed={mode === 'levels'} onClick={() => setMode('levels')}>Уровни</button>
+        <button type="button" aria-pressed={mode === 'ascension'} onClick={() => setMode('ascension')}>Возвышение</button>
+      </div>
+      <a href="/tools/xp-calculator" className="gc-btn-secondary ref-calc-link">Калькулятор опыта</a>
       <div className="ref-accordion-list">
-        <LevelXpAccordion defaultOpen />
-        <AscensionXpAccordion />
+        {mode === 'levels' ? <LevelXpTable /> : <AscensionXpAccordion />}
       </div>
     </section>
   );
@@ -303,10 +360,6 @@ function LevelsAndAscensionSection() {
 function BaitFishSection() {
   return (
     <section className="ref-section">
-      <p className="ref-section-desc">
-        Всё про рыбалку в одном месте: какую рыбу гарантирует наживка, что и на что ловить, в какие
-        сезоны клюёт и сколько стоят наживки. Раки (Crab Pot и Mariner Pot) — в отдельном разделе. Данные — из исходников игры.
-      </p>
       <FishCatalog />
     </section>
   );
@@ -315,6 +368,8 @@ function BaitFishSection() {
 function NpcGiftSection() {
   return (
     <section className="ref-section">
+      <NpcGifts />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Цветы можно дарить NPC: каждый цветок прибавляет очки дружбы, а за набранные очки NPC дарит награды.
         Очки за цветок = базовые очки цветка + бонус, если цветок этот NPC любит особо, + бонус навыка
@@ -325,7 +380,7 @@ function NpcGiftSection() {
         вырастить. Нажмите на NPC в таблице, чтобы увидеть все цветы и посчитать, сколько цветов нужно
         до награды.
       </p>
-      <NpcGifts />
+      </details>
     </section>
   );
 }
@@ -333,105 +388,72 @@ function NpcGiftSection() {
 function CrustaceanSection() {
   return (
     <section className="ref-section">
+      <CrustaceanCosts />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Раков (ракообразных) ловят ловушками Crab Pot и Mariner Pot. В ловушку кладут приманку и ждут:
-        что попадётся, зависит только от ловушки и приманки, случая здесь нет. Цена — установка целиком:
-        ловушка (монеты по курсу монет и ресурсы) плюс приманка по floor-цене маркетплейса. Ловушка
+        что попадётся, зависит только от ловушки и приманки, случая здесь нет. Себестоимость за штуку — это стоимость установки, делённая на средний улов. Установка включает
+        ловушку (монеты и ресурсы) и приманку. Ловушка
         тратится при каждой установке. Fish Stick, Fish Oil и Crab Stick не торгуются — их цена
         посчитана по рецепту (см. раздел <a href="/codex?tab=mechanics&amp;ref=bait">«Рыбалка»</a>)
-        без бустов рыбалки и помечена «≈». Если у
-        наживки всё же нет цены, стоит «от» и указана недостающая приманка.
+        без бустов рыбалки и помечена «≈». «От» означает, что часть затрат не удалось посчитать.
       </p>
-      <CrustaceanCosts />
+      </details>
     </section>
   );
 }
 
-function ResourceUpgradeSection() {
-  const treeRows = RESOURCE_UPGRADES.filter(r => r.node === 'Tree');
-  const stoneRows = RESOURCE_UPGRADES.filter(r => r.node === 'Stone');
-  const ironRows = RESOURCE_UPGRADES.filter(r => r.node === 'Iron');
-  const goldRows = RESOURCE_UPGRADES.filter(r => r.node === 'Gold');
+const UPGRADED_NODE_ART: Record<NodeKeyForIcon, Record<2 | 3, string>> = {
+  Tree: { 2: '/sprites/resources/tree/Basic/summer_basic_ancient_tree.png', 3: '/sprites/resources/tree/Basic/summer_basic_sacred_tree.png' },
+  Stone: { 2: '/sprites/resources/stone/l2_stone_rock.webp', 3: '/sprites/resources/stone/l3_stone_rock.webp' },
+  Iron: { 2: '/sprites/resources/iron/l2_iron_rock.webp', 3: '/sprites/resources/iron/l3_iron_rock.webp' },
+  Gold: { 2: '/sprites/resources/gold/l2_gold_rock.webp', 3: '/sprites/resources/gold/l3_gold_rock.webp' },
+};
+const RESOURCE_UPGRADE_YIELDS = [
+  { tier: 1, factor: 1, bonus: 0 },
+  { tier: 2, factor: 4, bonus: 0.5 },
+  { tier: 3, factor: 16, bonus: 2.5 },
+] as const;
 
-  function UpgradeTable({ rows }: { rows: ResourceUpgradeRow[] }) {
-    return (
-      <div className="ref-table-wrap">
-        <table className="ref-table">
-          <thead>
-            <tr>
-              <th>Апгрейд</th>
-              <th><ResourceIcon resource="Obsidian" /> Obsidian</th>
-              <th>Предметы</th>
-              <th><CoinsIcon /> Монеты</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(row => (
-              <tr key={row.resource}>
-                <td className="ref-table-name">
-                  <NodeIcon node={row.node} /> {row.requiresName} → {row.resource}
-                </td>
-                <td>{row.obsidian}</td>
-                <td>{row.requiresAmount}× {row.requiresName}</td>
-                <td>{row.price.toLocaleString('ru-RU')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
+function ResourceUpgradeSection() {
+  const [resource, setResource] = useState<NodeKeyForIcon>('Tree');
+  const rows = RESOURCE_UPGRADES.filter((row) => row.node === resource);
 
   return (
-    <section className="ref-section">
-      <p className="ref-section-desc">
-        Прежде чем апгрейдить ноду через <strong>Forge</strong>, её нужно где-то взять — новые
-        ресурсные ноды (дерево, камень, железо, золото) покупаются в <strong>Infernos</strong> у
-        гоблина <strong>Гантера (Gunter)</strong> за особый ресурс — <NodeIcon node="Sunstone" /> <strong>Sunstone</strong>.
-        Цена растёт с каждой следующей купленной нодой того же типа.
-      </p>
-
-      <div className="ref-note">
-        <strong>Sunstone — конечный ресурс.</strong> Не восстанавливается: нода выдерживает 10
-        добыч, после чего исчезает с острова навсегда. Добывать можно только Золотой киркой (Gold
-        Pickaxe). Если майнить не хочется — Sunstone можно выменять у другого инфернального
-        гоблина, Горги (Gorga), по курсу <strong>3 Обсидиана → 1 Sunstone</strong>. Обсидиан для
-        обмена добывается в Лавовых карьерах (Lava Pits, см. вкладку «Обсидиан»), которые
-        открываются после апгрейда до Volcano Island. Infernos открывается на уровне 30.
+    <section className="ref-section ref-upgrade-guide">
+      <div className="gc-ref-switch-row ref-upgrade-tabs" data-sfl-glide="" role="group" aria-label="Ресурсная нода">
+        {([['Tree', 'Дерево'], ['Stone', 'Камень'], ['Iron', 'Железо'], ['Gold', 'Золото']] as const).map(([id, name]) =>
+          <button type="button" key={id} aria-pressed={resource === id} onClick={() => setResource(id)}>
+            <NodeIcon node={id} /> {name}
+          </button>
+        )}
+      </div>
+      <p className="ref-section-desc">В Forge в Infernos четыре ноды одного тира объединяются в одну ноду следующего.</p>
+      <div className="ref-upgrade-cards">
+        {rows.map((row) => (
+          <article key={row.resource} className="ref-upgrade-card" data-tier={row.tier}>
+            <div className="ref-upgrade-card-head">
+              <img src={UPGRADED_NODE_ART[row.node][row.tier]} alt="" className="ref-upgrade-art" />
+              <div><small>Тир {row.tier}</small><h3>{row.resource}</h3></div>
+            </div>
+            <dl className="ref-upgrade-price">
+              <div><dt>Ноды</dt><dd><NodeIcon node={row.node} /> {row.requiresAmount} × {row.requiresName}</dd></div>
+              <div><dt>Обсидиан</dt><dd><ResourceIcon resource="Obsidian" /> {row.obsidian}</dd></div>
+              <div><dt>Монеты</dt><dd><CoinsIcon /> {row.price.toLocaleString('ru-RU')}</dd></div>
+            </dl>
+          </article>
+        ))}
       </div>
 
-      <h4 className="ref-subsection-title">Дерево апгрейдов</h4>
-      <p className="ref-section-desc">
-        Все ресурсные ноды имеют 3 тира, апгрейд называется <strong>Forge</strong> и доступен в
-        Infernos. 4 ноды предыдущего тира сливаются в 1 ноду следующего — место освобождается,
-        добыча растёт.
-      </p>
-
-      <h5 className="ref-subsection-title--sm"><NodeIcon node="Tree" /> Дерево</h5>
-      <UpgradeTable rows={treeRows} />
-      <h5 className="ref-subsection-title--sm"><NodeIcon node="Stone" /> Камень</h5>
-      <UpgradeTable rows={stoneRows} />
-      <h5 className="ref-subsection-title--sm"><NodeIcon node="Iron" /> Железо</h5>
-      <UpgradeTable rows={ironRows} />
-      <h5 className="ref-subsection-title--sm"><NodeIcon node="Gold" /> Золото</h5>
-      <UpgradeTable rows={goldRows} />
-
-      <h4 className="ref-subsection-title">Мультипликатор добычи</h4>
-      <div className="ref-table-wrap">
-        <table className="ref-table">
-          <thead>
-            <tr>
-              <th>Тир</th>
-              <th>Множитель</th>
-              <th>Плоский бонус (после ×)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td className="ref-table-name">Тир 1</td><td>×1</td><td>—</td></tr>
-            <tr><td className="ref-table-name">Тир 2</td><td>×4</td><td>+0.5</td></tr>
-            <tr><td className="ref-table-name">Тир 3</td><td>×16</td><td>+2.5</td></tr>
-          </tbody>
-        </table>
+      <h4 className="ref-subsection-title">Добыча без личных бустов</h4>
+      <div className="ref-upgrade-yields">
+        {RESOURCE_UPGRADE_YIELDS.map(({ tier, factor, bonus }) => (
+          <div className="ref-upgrade-yield" key={tier}>
+            <span>Тир {tier}</span>
+            <strong>{(factor + bonus).toLocaleString('ru-RU')}</strong>
+            <small>×{factor}{bonus ? ` + ${bonus.toLocaleString('ru-RU')}` : ''}</small>
+          </div>
+        ))}
       </div>
 
       <h4 className="ref-subsection-title">Формула расчёта</h4>
@@ -492,6 +514,25 @@ function ResourceUpgradeSection() {
         физически стоять в радиусе черепахи. Money Tree (скилл, 1% шанс) даёт 200 монет ×
         multiplier тира — на Sacred Tree это 3 200 монет при срабатывании.
       </div>
+      <details className="gc-ref-explainer"><summary>Где взять Sunstone</summary>
+      <div className="ref-note">
+        <strong>Sunstone — конечный ресурс.</strong> Не восстанавливается: нода выдерживает 10
+        добыч, после чего исчезает с острова навсегда. Добывать можно только Золотой киркой (Gold
+        Pickaxe). Если майнить не хочется — Sunstone можно выменять у другого инфернального
+        гоблина, Горги (Gorga), по курсу <strong>3 Обсидиана → 1 Sunstone</strong>. Обсидиан для
+        обмена добывается в Лавовых карьерах (Lava Pits, см. вкладку «Обсидиан»), которые
+        открываются после апгрейда до Volcano Island. Infernos открывается на уровне 30.
+      </div>
+
+      </details>
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
+      <p className="ref-section-desc">
+        Прежде чем апгрейдить ноду через <strong>Forge</strong>, её нужно где-то взять — новые
+        ресурсные ноды (дерево, камень, железо, золото) покупаются в <strong>Infernos</strong> у
+        гоблина <strong>Гантера (Gunter)</strong> за особый ресурс — <NodeIcon node="Sunstone" /> <strong>Sunstone</strong>.
+        Цена растёт с каждой следующей купленной нодой того же типа.
+      </p>
+      </details>
     </section>
   );
 }
@@ -516,62 +557,23 @@ function ObsidianSection() {
   const marketPrices = useItemPrices(LAVA_PIT_PRICE_NAMES);
   const oilPrice = useOilPrice();
   const prices: Record<string, number | null> | null = marketPrices ? { ...marketPrices, Oil: oilPrice ?? null } : null;
-  // Сколько ингредиентов рецепта без цены (Oil, если не удалось посчитать себестоимость).
-  const unpricedCount = (items: LavaPitIngredient[]) =>
-    oilPrice != null ? 0 : items.filter((i) => LAVA_PIT_UNPRICED.has(i.name)).length;
   const [boostsOn, setBoostsOn] = useState<Record<string, boolean>>({});
   const active = LAVA_PIT_BOOSTS.filter((b) => boostsOn[b.id]);
   const costMult = active.reduce((m, b) => m * b.cost, 1);
   const timeMult = active.reduce((m, b) => m * b.time, 1);
   const obsidianPerCycle = 1 + active.reduce((s, b) => s + b.yield, 0);
   const cycleHours = 72 * timeMult;
+  const [season, setSeason] = useState<LavaPitRecipe['id'] | 'all'>('all');
   return (
-    <section className="ref-section">
-      <p className="ref-section-desc">
-        Обсидиан производится в <strong>Lava Pit</strong> на острове Volcano: каждый цикл
-        забирает набор ресурсов и через 72 часа выдаёт Obsidian.
-      </p>
-      <div className="ref-table-wrap">
-        <table className="ref-table">
-          <thead>
-            <tr>
-              <th>Что</th>
-              <th>Значение</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="ref-table-name">Текущая цена Obsidian</td>
-              <td>
-                {prices == null ? '…' : prices.Obsidian != null
-                  ? <><FlowerAmount value={prices.Obsidian} /> <span className="ref-price-hint">(floor)</span></>
-                  : 'нет данных'}
-              </td>
-            </tr>
-            <tr>
-              <td className="ref-table-name">Остров</td>
-              <td>Volcano</td>
-            </tr>
-            <tr>
-              <td className="ref-table-name">Время цикла</td>
-              <td>72 часа</td>
-            </tr>
-            <tr>
-              <td className="ref-table-name">Выход за цикл</td>
-              <td>
-                <img className="ref-recipe-icon" src="/sprites/resources/obsidian.webp" alt="" />
-                1 Obsidian
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <section className="ref-section ref-obsidian">
+      <div className="gc-ref-stat-grid" aria-live="polite">
+        <div className="gc-ref-stat gc-ref-stat--primary"><span>Выход за цикл</span><strong>{obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}</strong><small>Obsidian за {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч · Volcano</small></div>
+        <div className="gc-ref-stat"><span>Рыночная цена</span><strong>{prices?.Obsidian != null ? <FlowerAmount value={prices.Obsidian} /> : prices == null ? '…' : 'Нет данных'}</strong><small>Минимальный лот за 1 Obsidian</small></div>
       </div>
-
       <p className="ref-section-desc ref-section-desc--spaced">
-        Запуск цикла требует набор ресурсов, который зависит от текущего игрового сезона (не
-        путать с сюжетными главами) — набор действует на момент старта плавки, а не сбора.
+        Рецепт зависит от игрового сезона на момент запуска плавки.
       </p>
-      <BoostPanel title="Бусты Lava Pit">
+      <BoostPanel title="Бусты Lava Pit" count={active.length}>
         <div className="ref-boost-toggles">
           {LAVA_PIT_BOOSTS.map((b) => (
             <label className="ref-boost-toggle" key={b.id}>
@@ -586,47 +588,63 @@ function ObsidianSection() {
           ))}
         </div>
       </BoostPanel>
-      <div className="ref-recipe-grid">
-        {LAVA_PIT_RECIPES.map((r) => {
-          let total = 0;
-          let missing = 0;
-          for (const item of r.items) {
-            const p = prices?.[item.name];
-            if (p == null) missing++;
-            else total += p * item.amount;
-          }
+      <div className="ref-lava-season-picker" role="group" aria-label="Рецепт на сезон">
+        <div className="ref-lava-season-head">
+          <span>Рецепт на сезон</span>
+          <button type="button" className="ref-lava-all-seasons" aria-pressed={season === 'all'}
+            onClick={() => setSeason('all')}>Все сезоны</button>
+        </div>
+        <div className="ref-lava-season-grid">
+          {LAVA_PIT_RECIPES.map((r) => (
+            <button type="button" key={r.id} className="ref-lava-season" aria-pressed={season === r.id}
+              onClick={() => setSeason(r.id)}>
+              <img src={`/sprites/sfts/${r.id}_duckling.webp`} alt="" />
+              <span>{r.season}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={`ref-recipe-grid${season !== 'all' ? ' ref-recipe-grid--single' : ''}`}>
+        {LAVA_PIT_RECIPES.filter(r => season === 'all' || season === r.id).map((r) => {
+          const missing = r.items.filter((item) => prices?.[item.name] == null);
+          const total = r.items.reduce((sum, item) => sum + (prices?.[item.name] ?? 0) * item.amount * costMult, 0);
+          const hasEstimate = prices != null && missing.length < r.items.length;
+          const hasOil = r.items.some((i) => i.name === 'Oil');
+          const fmtAmount = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
           return (
-            <div className="ref-bait-card" key={r.season}>
+            <div className="ref-bait-card" key={r.id}>
               <div className="ref-bait-header">
+                <img className="ref-recipe-icon" src={`/sprites/sfts/${r.id}_duckling.webp`} alt="" />
                 <span className="ref-bait-name">{r.season}</span>
               </div>
               <ul className="ref-recipe-list">
-                {r.items.map((item) => (
-                  <li className="ref-recipe-row" key={item.name}>
-                    <img className="ref-recipe-icon" src={item.icon} alt="" />
-                    <span className="ref-recipe-amount">{item.amount.toLocaleString('ru-RU')}×</span>
-                    <span className="ref-recipe-name">{item.name}</span>
-                    {prices && (
-                      <span className="ref-recipe-price">
-                        {prices[item.name] != null
-                          ? <FlowerAmount compact value={prices[item.name]! * item.amount * costMult} />
-                          : '—'}
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {r.items.map((item) => {
+                  const price = prices?.[item.name];
+                  const amount = item.amount * costMult;
+                  return (
+                    <li className="ref-recipe-row" key={item.name}>
+                      <img className="ref-recipe-icon" src={item.icon} alt="" />
+                      <span className="ref-recipe-name">{item.name}</span>
+                      <span className="ref-recipe-amount">{fmtAmount(amount)}×</span>
+                      {prices && (
+                        <span className="ref-recipe-price">
+                          {price != null ? <FlowerAmount compact value={price * amount} /> : '—'}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-              {prices && (
-                <p className="ref-section-desc ref-section-desc--spaced">
-                  <FlowerAmount value={total * costMult} /> за цикл (floor)
-                  {r.items.some((i) => LAVA_PIT_UNPRICED.has(i.name)) &&
-                    (oilPrice != null
-                      ? ' — Oil по себестоимости добычи (без бустов)'
-                      : ' — без учёта Oil: он не продаётся, цены нет')}
-                  {missing > unpricedCount(r.items) && ' — у части ингредиентов цена не найдена'}
-                  <br />
-                  <FlowerAmount value={(total * costMult) / obsidianPerCycle} /> за 1 Obsidian
-                  {' '}({obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} за цикл, {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч)
+              <div className="ref-lava-total">
+                <div><small>{hasEstimate && missing.length ? 'Часть стоимости за цикл' : 'За цикл'}</small>
+                  <strong>{hasEstimate ? <FlowerAmount value={total} /> : '—'}</strong></div>
+                <div><small>{hasEstimate && missing.length ? 'Часть стоимости за 1 Obsidian' : 'За 1 Obsidian'}</small>
+                  <strong>{hasEstimate ? <FlowerAmount value={total / obsidianPerCycle} /> : '—'}</strong></div>
+              </div>
+              {prices && (missing.length > 0 || hasOil) && (
+                <p className="ref-lava-cost-note">
+                  {missing.length > 0 && <>Нет цены: {missing.map((i) => i.name).join(', ')}.</>}
+                  {hasOil && oilPrice != null && <>{missing.length > 0 && ' '}Oil рассчитана по себестоимости добычи без бустов.</>}
                 </p>
               )}
             </div>
@@ -641,6 +659,12 @@ function ObsidianSection() {
         15% (×0.85 к времени) и увеличивает выход на 15% (+0.15 обсидиана за цикл).{' '}
         <strong>Obsidian Turtle</strong>  — увеличивает выход на + 0.5 обсидиана за цикл.
       </p>
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
+      <p className="ref-section-desc">
+        Обсидиан производится в <strong>Lava Pit</strong> на острове Volcano: каждый цикл
+        забирает набор ресурсов и через 72 часа выдаёт Obsidian.
+      </p>
+      </details>
     </section>
   );
 }
@@ -678,6 +702,7 @@ function NodeGainList({ gains }: { gains: NodeGain }) {
 }
 
 function StagePreview({ stage, ascensionLevel }: { stage: Stage; ascensionLevel?: number }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const gains = nodeGainsForStage(stage);
   const count = landImageCountForStage(stage);
   const islandName =
@@ -688,8 +713,10 @@ function StagePreview({ stage, ascensionLevel }: { stage: Stage; ascensionLevel?
       <div className="ref-stage-preview-image-col">
         <img
           className="gc-island-render"
-          src={landLevelImageUrl(islandName, count)}
-          alt={`Остров с ${count} расширениями`}
+          src={imageFailed ? `/sprites/icons/islands/${stage.group === 'ascension' ? islandName : stage.group}.webp` : landLevelImageUrl(islandName, count)}
+          alt={imageFailed ? 'Иконка острова' : `Остров с ${count} расширениями`}
+          data-fallback={imageFailed}
+          onError={() => setImageFailed(true)}
           loading="lazy"
         />
       </div>
@@ -713,71 +740,95 @@ function StageTable({
   const stages = applyExpansionBoosts(baseStages, boosts);
   const total = sumStages(stages);
   const prices = useItemPrices(EXPANSION_PRICE_NAMES);
-  // Полная цена этапа во Flower: ресурсы по floor + монеты по курсу монет.
   const { rate: coinRate } = useCoinRate();
   const oilPrice = useOilPrice();
-  // Oil — по себестоимости добычи (useOilPrice), его нет в floor-ценах.
-  const stageFlower = (cost: { resources: Parameters<typeof resourcesPrice>[0]; coins: number }) =>
-    resourcesPrice(cost.resources, prices!) +
-    (coinRate ? coinsToFlower(cost.coins, coinRate) : 0) +
-    (oilPrice ? (cost.resources.Oil ?? 0) * oilPrice : 0);
+  const hasPrices = !!prices && Object.values(prices).some((price) => price != null && Number.isFinite(price) && price > 0);
+  const knownPrice = (price: number | null | undefined): price is number =>
+    price != null && Number.isFinite(price) && price > 0;
+  const stageFlower = (cost: { resources: Parameters<typeof resourcesPrice>[0]; coins: number }) => {
+    if (!prices || EXPANSION_PRICE_NAMES.some((r) => (cost.resources[r] ?? 0) > 0 && !knownPrice(prices[r]))) return null;
+    if (cost.coins > 0 && !knownPrice(coinRate)) return null;
+    if ((cost.resources.Oil ?? 0) > 0 && (!knownPrice(coinRate) || !knownPrice(oilPrice))) return null;
+    return resourcesPrice(cost.resources, prices) +
+      (coinRate ? coinsToFlower(cost.coins, coinRate) : 0) +
+      (cost.resources.Oil ?? 0) * (oilPrice ?? 0);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selectedStage = stages.find((s) => s.id === selectedId) ?? null;
+  const previewId = useId();
+  const columns = hasPrices ? 6 : 5;
+  function flowerCell(cost: Parameters<typeof stageFlower>[0]) {
+    const value = stageFlower(cost);
+    return <td data-label="≈ FLOWER" className="ref-exp-stat" role="cell">
+      {value == null ? <span title="Нет части цен">—</span> : <FlowerAmount compact value={value} />}
+    </td>;
+  }
 
   return (
-    <div className="ref-table-wrap">
-      <table className="ref-table">
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Ресурсы</th>
-            <th><CoinsIcon /> Монеты</th>
-            {prices && <th>Всего ≈ Flower</th>}
-            <th>Время</th>
-            <th>Ур. бампкина</th>
+    <div className="ref-table-wrap ref-exp-table-wrap">
+      <table className="ref-table ref-exp-table" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Этап</th>
+            <th role="columnheader" scope="col">Ресурсы</th>
+            <th role="columnheader" scope="col"><CoinsIcon /> Монеты</th>
+            {hasPrices && <th role="columnheader" scope="col">≈ FLOWER</th>}
+            <th role="columnheader" scope="col">Время</th>
+            <th role="columnheader" scope="col">Ур. бампкина</th>
           </tr>
         </thead>
-        <tbody>
-          {stages.map((s) => (
-            <tr
-              key={s.id}
-              className={`${s.isTransition ? 'ref-table-transition' : 'ref-table-clickable'}${selectedId === s.id ? ' ref-table-row-selected' : ''}`}
-              title={s.isTransition ? s.label : 'Показать превью и ноды'}
-              onClick={s.isTransition ? undefined : () => setSelectedId(selectedId === s.id ? null : s.id)}
-            >
-              <td className="ref-table-name">{s.isTransition ? '→' : s.number}</td>
-              <td className="ref-table-resources">
-                {s.isTransition && <span className="ref-table-transition-label">{s.label}</span>}
-                <ResourceChips resources={s.cost.resources} />
-              </td>
-              <td>{s.cost.coins.toLocaleString('ru-RU')}</td>
-              {prices && <td><FlowerAmount compact value={stageFlower(s.cost)} /></td>}
-              <td>{formatDuration(s.cost.seconds)}</td>
-              <td>{s.cost.level}</td>
-            </tr>
-          ))}
+        <tbody role="rowgroup">
+          {stages.map((s) => {
+            const expanded = selectedId === s.id;
+            return (
+              <Fragment key={s.id}>
+                <tr role="row" className={s.isTransition ? 'ref-table-transition' : expanded ? 'ref-table-row-selected' : undefined}>
+                  <th scope="row" role="rowheader" className="ref-exp-stage">
+                    {s.isTransition ? 'Переход' : (
+                      <button
+                        type="button"
+                        className="ref-exp-preview-toggle"
+                        aria-expanded={expanded}
+                        aria-controls={expanded ? previewId : undefined}
+                        onClick={() => setSelectedId(expanded ? null : s.id)}
+                      >№{s.number} <span aria-hidden="true">{expanded ? '−' : '+'}</span></button>
+                    )}
+                  </th>
+                  <td role="cell" className="ref-table-resources ref-exp-resources">
+                    {s.isTransition && <span className="ref-table-transition-label">{s.label}</span>}
+                    <ResourceChips resources={s.cost.resources} />
+                  </td>
+                  <td role="cell" className="ref-exp-stat" data-label="Монеты">{s.cost.coins.toLocaleString('ru-RU')}</td>
+                  {hasPrices && flowerCell(s.cost)}
+                  <td role="cell" className="ref-exp-stat" data-label="Время">{formatDuration(s.cost.seconds)}</td>
+                  <td role="cell" className="ref-exp-stat" data-label="Ур. бампкина">{s.cost.level}</td>
+                </tr>
+                {expanded && <tr role="row" className="ref-exp-preview-row">
+                  <td role="cell" colSpan={columns} id={previewId}><StagePreview key={`${s.id}-${ascensionLevel ?? 0}`} stage={s} ascensionLevel={ascensionLevel} /></td>
+                </tr>}
+              </Fragment>
+            );
+          })}
         </tbody>
-        <tfoot>
-          <tr>
-            <td className="ref-table-name">Итого</td>
-            <td className="ref-table-resources"><ResourceChips resources={total.resources} /></td>
-            <td>{total.coins.toLocaleString('ru-RU')}</td>
-            {prices && <td><FlowerAmount value={stageFlower(total)} /></td>}
-            <td>{formatDuration(total.seconds)}</td>
-            <td>{stages[stages.length - 1]?.cost.level ?? '—'}</td>
+        <tfoot role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader" className="ref-exp-stage">Итого</th>
+            <td role="cell" className="ref-table-resources ref-exp-resources"><ResourceChips resources={total.resources} /></td>
+            <td role="cell" className="ref-exp-stat" data-label="Монеты">{total.coins.toLocaleString('ru-RU')}</td>
+            {hasPrices && flowerCell(total)}
+            <td role="cell" className="ref-exp-stat" data-label="Время">{formatDuration(total.seconds)}</td>
+            <td role="cell" className="ref-exp-stat" data-label="Ур. бампкина">{stages[stages.length - 1]?.cost.level ?? '—'}</td>
           </tr>
         </tfoot>
       </table>
-      {prices && (
+      {hasPrices && (
         <>
           <p className="ref-section-desc ref-section-desc--spaced">
-            Цена ресурсов — по текущему floor на маркете. Oil — по себестоимости добычи (без
-            бустов): он не продаётся. Гемы не учтены — у них нет рыночной цены.
+            Оценка по минимальным ценам маркета, нефть по себестоимости добычи, без учёта гемов.
+            Прочерк означает, что части цен нет.
           </p>
           <CoinRateNote rate={coinRate} />
         </>
       )}
-      {selectedStage && <StagePreview stage={selectedStage} ascensionLevel={ascensionLevel} />}
     </div>
   );
 }
@@ -813,7 +864,7 @@ function AscensionAccordion({ boosts }: { boosts: ExpansionBoosts }) {
   const stages = stagesForAscensionLevel(Math.max(1, level));
 
   return (
-    <details className="ref-accordion">
+    <details className="ref-accordion" open>
       <summary className="ref-accordion-summary">
         Возвышение (Ascension)
         <span className="ref-accordion-count">12 расширений + переход на уровень</span>
@@ -836,143 +887,157 @@ function AscensionAccordion({ boosts }: { boosts: ExpansionBoosts }) {
 
 function ExpansionTablesSection() {
   const [boosts, setBoosts] = useState<ExpansionBoosts>(NO_EXPANSION_BOOSTS);
+  const [island, setIsland] = useState<IslandGroup>(ISLAND_GROUPS[0]);
   return (
     <section className="ref-section">
+      <ExpansionCalculator embedded sharedBoosts={boosts} onBoostsChange={setBoosts} />
+      <details className="gc-ref-explainer gc-exp-base-prices">
+        <summary>Справочная таблица по этапам</summary>
+      <div className="gc-ref-fields">
+        <label>Остров
+          <select aria-label="Остров" value={island} onChange={(e) => setIsland(e.target.value as IslandGroup)}>
+            {ISLAND_GROUPS.map(g => <option key={g} value={g}>{ISLAND_GROUP_LABELS[g]}</option>)}
+            <option value="ascension">Возвышение</option>
+          </select>
+        </label>
+      </div>
+      <p className="ref-section-desc">
+        Бусты пересчитывают стоимость самих расширений во всех таблицах ниже. На единоразовый
+        переход между островами и уровнями Возвышения они не действуют.
+      </p>
+      <div className="ref-accordion-list">
+        {island === 'ascension' ? <AscensionAccordion boosts={boosts} /> :
+          <IslandAccordion key={island} group={island} defaultOpen boosts={boosts} />}
+      </div>
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Стоимость каждого расширения по островам — от Базового до полного Вулкана, и отдельно
         Возвышение. В конце каждой таблицы — выделенная строка с ценой самого перехода на
         следующий остров или уровень Возвышения (действие «Апгрейд фермы»), отдельно от стоимости
         расширений.
       </p>
-      <a href="/tools/expansion-calculator" className="gc-btn-secondary ref-calc-link">
-        🧮 Открыть калькулятор расширений
-      </a>
-      <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} />
-      <p className="ref-section-desc">
-        Бусты пересчитывают стоимость самих расширений во всех таблицах ниже. На единоразовый
-        переход между островами и уровнями Возвышения они не действуют.
-      </p>
-      <div className="ref-accordion-list">
-        {ISLAND_GROUPS.map((group, i) => (
-          <IslandAccordion key={group} group={group} defaultOpen={i === 0} boosts={boosts} />
-        ))}
-        <AscensionAccordion boosts={boosts} />
-      </div>
+      </details>
+      </details>
     </section>
   );
 }
 
-function SkillRankBar({ skill, rank, maxRank }: { skill: Skill; rank: number; maxRank: number }) {
-  const upgrade = skill.upgrade;
-  if (!upgrade) return null;
-
-  const maxLevel = upgrade.maxLevel;
-  const canUpgradeFurther = rank < maxLevel;
-  // Стоимость ИМЕННО следующего ранга — разница совокупной стоимости, а не
-  // фиксированная "цена апгрейда" (getSkillRankUpCost): та годится для ранга
-  // 2/3, но для ранга 1 (ещё не изучен) даёт неправильные Осколки Возвышения
-  // — базовое изучение стоит только очки, без осколков.
-  const nextCost = canUpgradeFurther
-    ? (() => {
-        const cur = costForSkillRank(skill, rank);
-        const next = costForSkillRank(skill, rank + 1);
-        return { points: next.points - cur.points, shards: next.shards - cur.shards };
-      })()
-    : null;
-  const nextTierReq = canUpgradeFurther ? getSkillRankTierRequirement(skill.tier, rank) : null;
-  const blockedByTier = canUpgradeFurther && rank >= maxRank;
-
+function SkillIcon({ skill }: { skill: Skill }) {
   return (
-    <div className="ref-skill-ranks">
-      {Array.from({ length: maxLevel }, (_, idx) => {
-        const info = describeSkillRank(upgrade.effect, idx as 0 | 1 | 2);
-        const rankNum = idx + 1;
-        return (
-          <span
-            key={idx}
-            className={`ref-skill-rank${rank >= rankNum ? ' ref-skill-rank--active' : ''}`}
-          >
-            Ранг {rankNum}: {info.text}
-            {info.debuffText ? <span className="ref-skill-rank-debuff"> ({info.debuffText})</span> : ''}
-          </span>
-        );
-      })}
-      {nextCost && nextTierReq != null && (
-        <span className={`ref-skill-rank-cost${blockedByTier ? ' ref-skill-rank-cost--locked' : ''}`}>
-          {blockedByTier ? '🔒 ' : ''}Ранг {rank + 1}: {nextCost.points} {pointsLabel(nextCost.points)}
-          {nextCost.shards > 0 && (
-            <> + {nextCost.shards} {shardsLabel(nextCost.shards)} Возвышения</>
-          )}
-          {rank >= 1 && nextTierReq > skill.tier && <> (нужен тир {nextTierReq} ветки)</>}
-        </span>
+    <span className={`ref-skill-book ref-skill-book--tier${skill.tier}`} aria-hidden="true">
+      {skill.icon ? (
+        <img src={skill.icon} alt="" className="ref-skill-icon-img" />
+      ) : (
+        <span className="ref-skill-icon-emoji">{SKILL_TREE_EMOJI[skill.tree]}</span>
       )}
-    </div>
+    </span>
   );
 }
 
-function SkillCard({
-  skill,
-  rank,
-  maxRank,
-  onRankChange,
-}: {
+function SkillEntry({ skill, rank, maxRank, onOpen }: {
+  skill: Skill;
+  rank: number;
+  maxRank: number;
+  onOpen: () => void;
+}) {
+  const learned = rank > 0;
+  const label = learned ? (skill.upgrade ? `Ранг ${rank}/${skill.upgrade.maxLevel}` : 'Изучен') : maxRank <= 0 ? 'Закрыт' : null;
+  return (
+    <button type="button" className="ref-skill-entry" data-learned={learned} aria-haspopup="dialog" onClick={onOpen}>
+      <SkillIcon skill={skill} />
+      <span className="ref-skill-entry-label"><strong>{skill.name}</strong><small>Тир {skill.tier}</small></span>
+      {label && <span className="ref-skill-entry-status">{label}</span>}
+    </button>
+  );
+}
+
+function SkillDialog({ skill, rank, maxRank, onRankChange, onClose }: {
   skill: Skill;
   rank: number;
   maxRank: number;
   onRankChange: (rank: number) => void;
+  onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const upgrade = skill.upgrade;
-  const learned = rank > 0;
-  const locked = maxRank <= 0;
   const live = liveSkillDescription(skill, rank);
+  const maxLevel = upgrade?.maxLevel ?? 1;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
 
   return (
-    <div className={`ref-skill-card${learned ? ' ref-skill-card--selected' : ''}${locked ? ' ref-skill-card--locked' : ''}`}>
-      <div className="ref-skill-card-top">
-        <div className={`ref-skill-book ref-skill-book--tier${skill.tier}`}>
-          {skill.icon ? (
-            <img src={skill.icon} alt="" className="ref-skill-icon-img" />
-          ) : (
-            <span className="ref-skill-icon-emoji" aria-hidden="true">{SKILL_TREE_EMOJI[skill.tree]}</span>
-          )}
+    <dialog
+      className="ref-skill-dialog"
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <div className="ref-skill-dialog-panel">
+        <header className="ref-skill-dialog-head">
+          <SkillIcon skill={skill} />
+          <div className="ref-skill-dialog-title">
+            <small>Тир {skill.tier} · {ISLAND_GROUP_LABELS[skill.island]}</small>
+            <h2 id={titleId}>{skill.name}</h2>
+          </div>
+          <button type="button" className="ref-skill-dialog-close" aria-label="Закрыть" autoFocus onClick={() => dialogRef.current?.close()}>×</button>
+        </header>
+        <div className="ref-skill-dialog-body">
+          <div className="ref-skill-dialog-effect">
+            <small>{rank > 0 ? 'Текущий эффект' : 'Эффект после изучения'}</small>
+            <p>{live.description}</p>
+            {live.debuffDescription && <p className="ref-skill-debuff">{live.debuffDescription}</p>}
+            {skill.cooldownSeconds != null && <small>Откат: {formatDuration(skill.cooldownSeconds)}</small>}
+          </div>
+          {upgrade && <p className="ref-skill-dialog-hint">Указана стоимость каждого шага прокачки.</p>}
+          <div className="ref-skill-options" role="group" aria-label="Прокачка навыка">
+            {Array.from({ length: maxLevel }, (_, index) => {
+              const nextRank = index + 1;
+              const selected = rank === nextRank;
+              const locked = nextRank > maxRank;
+              const current = costForSkillRank(skill, index);
+              const next = costForSkillRank(skill, nextRank);
+              const points = next.points - current.points;
+              const shards = next.shards - current.shards;
+              const requiredTier = getSkillRankTierRequirement(skill.tier, index);
+              const effect = upgrade ? describeSkillRank(upgrade.effect, index as 0 | 1 | 2) : null;
+              const label = upgrade ? `Ранг ${nextRank}` : 'Изучение';
+              return (
+                <div className="ref-skill-option" data-selected={selected} key={nextRank}>
+                  <div className="ref-skill-option-info">
+                    <strong>{label}</strong>
+                    {effect && <span>{effect.text}{effect.debuffText ? ` (${effect.debuffText})` : ''}</span>}
+                    <small>{points} {pointsLabel(points)}
+                      {shards > 0 && <> + {shards} {shardsLabel(shards)} Возвышения</>}
+                    </small>
+                    {locked && <small className="ref-skill-option-lock">Нужен тир {requiredTier} ветки</small>}
+                  </div>
+                  <button
+                    className="ref-skill-pick"
+                    type="button"
+                    disabled={locked || selected}
+                    aria-label={`${selected ? 'Выбран' : locked ? 'Недоступен' : 'Выбрать'}: ${label}`}
+                    onClick={() => onRankChange(nextRank)}
+                  >
+                    {selected ? 'Выбран' : locked ? 'Закрыт' : upgrade ? 'Выбрать' : 'Изучить'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="ref-skill-card-header">
-          <span className="ref-skill-name">{skill.name}</span>
-          <span className={`ref-skill-tier ref-skill-tier--${skill.tier}`}>Тир {skill.tier}</span>
-        </div>
+        <footer className="ref-skill-dialog-actions">
+          {rank > 0 && <button type="button" className="ref-skill-dialog-clear" onClick={() => onRankChange(0)}>Снять навык</button>}
+          <button type="button" className="ref-skill-dialog-done" onClick={() => dialogRef.current?.close()}>Готово</button>
+        </footer>
       </div>
-      <div className="ref-skill-card-body">
-        <div className="ref-skill-meta">
-          <span className="ref-skill-points">{skill.points} {pointsLabel(skill.points)}</span>
-          <span className="ref-skill-island">{ISLAND_GROUP_LABELS[skill.island]}</span>
-          {skill.cooldownSeconds != null && (
-            <span className="ref-skill-cooldown">Откат {formatDuration(skill.cooldownSeconds)}</span>
-          )}
-        </div>
-        <p className="ref-skill-desc">{live.description}</p>
-        {live.debuffDescription && (
-          <p className="ref-skill-debuff">{live.debuffDescription}</p>
-        )}
-        {locked && !learned && (
-          <p className="ref-skill-locked-note">🔒 Сначала откройте тир {skill.tier} этого дерева</p>
-        )}
-        <SkillRankBar skill={skill} rank={rank} maxRank={maxRank} />
-        <div className="ref-skill-card-control">
-          {upgrade ? (
-            <NumberStepper value={rank} onChange={onRankChange} min={0} max={Math.max(rank, maxRank)} />
-          ) : (
-            <button
-              type="button"
-              className={`ref-skill-learn-btn${learned ? ' ref-skill-learn-btn--learned' : ''}`}
-              disabled={locked && !learned}
-              onClick={() => onRankChange(learned ? 0 : 1)}
-            >
-              {learned ? '✓ Изучено' : 'Изучить'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -987,31 +1052,41 @@ function SkillTreeAccordion({
   onRankChange: (name: string, rank: number) => void;
   defaultOpen?: boolean;
 }) {
+  const [activeSkill, setActiveSkill] = useState<Skill | null>(null);
   const skills = skillsForTree(tree);
   const total = totalPointsForTree(tree);
   const spent = skills.reduce((sum, s) => sum + costForSkillRank(s, ranks[s.name] ?? 0).points, 0);
   const unlockedTier = getUnlockedTierForTree(tree, ranks);
 
   return (
-    <details className="ref-accordion" open={defaultOpen}>
+    <details className="ref-accordion ref-skill-tree" open={defaultOpen}>
       <summary className="ref-accordion-summary">
-        {SKILL_TREE_LABELS[tree]}
+        <span>{SKILL_TREE_LABELS[tree]}</span>
         <span className="ref-accordion-count">
-          тир {unlockedTier} открыт · {spent}/{total} pts · {skills.length} навыков
+          Тир {unlockedTier} открыт · {spent}/{total} очков · {skills.length} навыков
         </span>
       </summary>
       <div className="ref-accordion-body">
         <div className="ref-skill-cards">
           {skills.map((skill) => (
-            <SkillCard
+            <SkillEntry
               key={skill.name}
               skill={skill}
               rank={ranks[skill.name] ?? 0}
               maxRank={maxAchievableRank(skill, ranks)}
-              onRankChange={(rank) => onRankChange(skill.name, rank)}
+              onOpen={() => setActiveSkill(skill)}
             />
           ))}
         </div>
+        {activeSkill && (
+          <SkillDialog
+            skill={activeSkill}
+            rank={ranks[activeSkill.name] ?? 0}
+            maxRank={maxAchievableRank(activeSkill, ranks)}
+            onRankChange={(rank) => onRankChange(activeSkill.name, rank)}
+            onClose={() => setActiveSkill(null)}
+          />
+        )}
       </div>
     </details>
   );
@@ -1019,6 +1094,7 @@ function SkillTreeAccordion({
 
 function SkillsSection() {
   const [ranks, setRanks] = useState<Record<string, number>>({});
+  const [tree, setTree] = useState<(typeof SKILL_TREE_ORDER)[number]>(SKILL_TREE_ORDER[0]);
   const spentByTree = pointsSpentByTree(ranks);
   const totalSpent = totalPointsSpent(ranks);
   const totalShards = totalShardsSpent(ranks);
@@ -1040,13 +1116,7 @@ function SkillsSection() {
 
   return (
     <section className="ref-section">
-      <p className="ref-section-desc">
-        Полное дерево навыков бампкина — {SKILLS.length} навыков в {SKILL_TREE_ORDER.length} ветках.
-        Часть навыков после изучения можно ещё прокачать до ранга 2 и 3 за очки навыков и Осколки
-        Возвышения — жмите +/- на карточке. Ниже сразу видно, сколько очков и осколков потребует ваша
-        сборка, по каждой ветке отдельно и в сумме.
-      </p>
-      <div className="ref-skills-summary">
+      <div className="ref-skills-summary gc-ref-skill-ledger">
         <div className="ref-skills-summary-total">
           <span>Выбрано очков навыков</span>
           <strong>{totalSpent}</strong>
@@ -1061,32 +1131,23 @@ function SkillsSection() {
             </button>
           )}
         </div>
-        <div className="ref-skills-summary-trees">
-          {SKILL_TREE_ORDER.map((tree) => {
-            const total = totalPointsForTree(tree);
-            const spent = spentByTree[tree];
-            return (
-              <span
-                key={tree}
-                className={`ref-skills-summary-chip${spent > 0 ? ' ref-skills-summary-chip--active' : ''}`}
-              >
-                {SKILL_TREE_LABELS[tree]}: {spent}/{total}
-              </span>
-            );
-          })}
-        </div>
       </div>
-      <div className="ref-accordion-list">
-        {SKILL_TREE_ORDER.map((tree, i) => (
-          <SkillTreeAccordion
-            key={tree}
-            tree={tree}
-            ranks={ranks}
-            onRankChange={setRank}
-            defaultOpen={i === 0}
-          />
-        ))}
+      <div className="gc-ref-fields">
+        <label>Ветка навыков
+          <select aria-label="Ветка навыков" value={tree} onChange={(e) => setTree(e.target.value as typeof tree)}>
+            {SKILL_TREE_ORDER.map(t => <option key={t} value={t}>{SKILL_TREE_LABELS[t]} · {spentByTree[t]}/{totalPointsForTree(t)}</option>)}
+          </select>
+        </label>
       </div>
+      <SkillTreeAccordion key={tree} tree={tree} ranks={ranks} onRankChange={setRank} defaultOpen />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
+      <p className="ref-section-desc">
+        Полное дерево навыков бампкина — {SKILLS.length} навыков в {SKILL_TREE_ORDER.length} ветках.
+        Часть навыков после изучения можно ещё прокачать до ранга 2 и 3 за очки навыков и Осколки
+        Возвышения. Нажмите на навык, чтобы посмотреть его ранги и изменить прокачку.
+        Вверху показано, сколько очков и осколков требует ваша сборка.
+      </p>
+      </details>
     </section>
   );
 }
@@ -1190,7 +1251,7 @@ function MarvelBoostWidget({ boosts, onChange }: { boosts: MarvelBoosts; onChang
   }
 
   return (
-    <BoostPanel title="Бусты">
+    <BoostPanel title="Бусты морских марвелов" status={multiplier > 1 ? `×${multiplier} к шансу` : 'выкл.'}>
       <div className="ref-marvel-boost-widget">
         <label className="ref-marvel-boost-check">
           <input type="checkbox" checked={boosts.navigationTable} onChange={() => toggle('navigationTable')} />
@@ -1218,40 +1279,57 @@ function MarvelBoostWidget({ boosts, onChange }: { boosts: MarvelBoosts; onChang
   );
 }
 
-function MarvelTable({ rows, multiplier }: { rows: MarvelRow[]; multiplier: number }) {
+const formatMarvelProbability = (percent: number) =>
+  `${percent.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}%`;
+
+function MarvelCards({ rows, multiplier, current = false }: { rows: MarvelRow[]; multiplier: number; current?: boolean }) {
+  const groups = new Map<string, MarvelRow[]>();
+  for (const row of rows) {
+    const group = groups.get(row.marvel) ?? [];
+    group.push(row);
+    groups.set(row.marvel, group);
+  }
   return (
-    <div className="ref-table-wrap">
-      <table className="ref-table">
-        <thead>
-          <tr>
-            <th>Марвел</th>
-            <th>Триггерная рыба</th>
-            <th>Базовый шанс</th>
-            <th>Шанс с бустами</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => {
-            const boosted = row.odds * multiplier;
-            return (
-              <tr key={i}>
-                <td className="ref-table-name">
-                  <img className="ref-marvel-icon" src={row.marvelIcon} alt="" />
-                  {row.marvel}
-                </td>
-                <td>
-                  <img className="ref-marvel-icon" src={row.fishIcon} alt="" />
-                  {row.fish}
-                </td>
-                <td>{row.odds}%</td>
-                <td className={multiplier > 1 ? 'ref-marvel-odds ref-marvel-odds--boosted' : 'ref-marvel-odds'}>
-                  {multiplier > 1 ? `${Math.round(boosted * 100) / 100}%` : 'Выберите бонус'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="ref-marvel-cards">
+      {[...groups].map(([name, fish]) => (
+        <article className="ref-marvel-card" key={name}>
+          <div className="ref-marvel-card-head">
+            <img className="ref-marvel-card-icon" src={fish[0].marvelIcon} alt="" />
+            <div>
+              <h4>{name}</h4>
+              {current && name === 'Macropinna' && <small>+0,1 Obsidian за сбор в Lava Pit</small>}
+              {current && name === 'Manatee' && <small>Талисман главы</small>}
+            </div>
+          </div>
+          <div className="ref-marvel-card-labels" aria-hidden="true"><span>Рыба и наживка</span><span>Шанс фрагмента</span></div>
+          <ul className="ref-marvel-fish-list">
+            {[...fish].sort((a, b) => b.odds - a.odds).map((row) => {
+              const chance = Math.min(row.odds * multiplier, 100);
+              const baits = guaranteedBaitsFor(row.fish);
+              return (
+                <li className="ref-marvel-fish-row" key={row.fish}>
+                  <div className="ref-marvel-catch">
+                    <span className="ref-marvel-fish-name"><img className="ref-marvel-icon" src={row.fishIcon} alt="" />{row.fish}</span>
+                    <div className="ref-marvel-fish-baits">
+                      {baits.length > 0 ? baits.map((bait) => (
+                        <span className="ref-marvel-bait" key={bait} title={`Гарантирующая наживка: ${bait}`}>
+                          <img src={GUARANTEED_INFO[bait].icon} alt="" />{bait}
+                        </span>
+                      )) : <small>Без гарантии улова</small>}
+                    </div>
+                  </div>
+                  <span className="ref-marvel-fish-odds">
+                    <strong className={multiplier > 1 ? 'ref-marvel-odds--boosted' : undefined}>
+                      {formatMarvelProbability(chance)}
+                    </strong>
+                    {multiplier > 1 && <small>база {formatMarvelProbability(row.odds)}</small>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </article>
+      ))}
     </div>
   );
 }
@@ -1266,62 +1344,36 @@ function MarvelsSection() {
   const multiplier = marvelMultiplier(boosts);
 
   return (
-    <section className="ref-section">
-      <p className="ref-section-desc">
-        Марвелы (Marine Marvels) — самые редкие виды рыбы в игре. Ни один марвел не ловится
-        напрямую удочкой — чтобы его получить, нужно случайно найти все 9 фрагментов карты, ловя
-        определённую обычную рыбу. Часть марвелов доступна постоянно ("базовые"), часть привязана
-        к текущей или прошлой сюжетной главе.
-      </p>
-      <p className="ref-section-desc">
-        Для каждого марвела есть одна или несколько триггерных рыб — обычных видов, которые вы
-        ловите как всегда. При каждой поимке такой рыбы есть шанс получить фрагмент карты нужного
-        марвела; когда собраны все 9, марвела можно забрать. Шанс относится именно к дропу
-        фрагмента после успешной поимки рыбы, а не к шансу поймать саму рыбу.
-      </p>
-      <p className="ref-section-desc">
-        Прямых бустов, повышающих шанс поимки самой рыбы, нет — все бусты влияют на шанс дропа
-        фрагмента карты после того, как рыба уже поймана: <strong>Navigation Table</strong>{' '}
-        (коллекционный предмет, +100%), <strong>Deep Sea Helm</strong> (корона за milestone Deep
-        Sea Diver, +100%), 🌕 <strong>Full Moon</strong> (календарное событие раз в месяц) и{' '}
-        🛡️ <strong>Season Guardian</strong> (усиливает Full Moon в свой сезон, недоступен без
-        активного события).
-      </p>
-
-      <MarvelBoostWidget boosts={boosts} onChange={setBoosts} />
+    <section className="ref-section ref-marvel-section">
+      <div className="ref-marvel-intro">
+        <p>Наживка гарантирует рыбу, но не фрагмент карты. На одного марвела нужно <strong>9 фрагментов</strong>.</p>
+        <MarvelBoostWidget boosts={boosts} onChange={setBoosts} />
+      </div>
+      <div className="ref-marvel-current">
+        <small>Глава</small>
+        <h3>Cave Dwellers</h3>
+      </div>
+      <MarvelCards rows={CURRENT_CHAPTER_MARVELS} multiplier={multiplier} current />
 
       <div className="ref-accordion-list">
-        <details className="ref-accordion" open>
-          <summary className="ref-accordion-summary">
-            Марвелы текущей главы — Cave Dwellers
-            <span className="ref-accordion-count">{new Set(CURRENT_CHAPTER_MARVELS.map((r) => r.marvel)).size} марвела</span>
-          </summary>
-          <div className="ref-accordion-body">
-            <p className="ref-section-desc">Марвел-талисман главы — <strong>Manatee</strong>.</p>
-            <p className="ref-section-desc">
-              <strong>Macropinna</strong> — марвел с бустом: +0,1 Obsidian при сборе в Lava Pit.
-            </p>
-            <MarvelTable rows={CURRENT_CHAPTER_MARVELS} multiplier={multiplier} />
-          </div>
-        </details>
-
         <details className="ref-accordion">
           <summary className="ref-accordion-summary">
             Базовые марвелы (доступны постоянно)
             <span className="ref-accordion-count">{BASE_MARVELS.length / 2} марвелов</span>
           </summary>
           <div className="ref-accordion-body">
-            <MarvelTable rows={BASE_MARVELS} multiplier={multiplier} />
+            <MarvelCards rows={BASE_MARVELS} multiplier={multiplier} />
           </div>
         </details>
 
+        <details className="gc-ref-explainer"><summary>Архив прошлых глав</summary>
         <details className="ref-accordion">
           <summary className="ref-accordion-summary">
             Марвелы прошлой главы — Ascension Age
             <span className="ref-accordion-count">{new Set(PREVIOUS_CHAPTER_MARVELS.map((r) => r.marvel)).size} марвела</span>
           </summary>
           <div className="ref-accordion-body">
-            <MarvelTable rows={PREVIOUS_CHAPTER_MARVELS} multiplier={multiplier} />
+            <MarvelCards rows={PREVIOUS_CHAPTER_MARVELS} multiplier={multiplier} />
           </div>
         </details>
 
@@ -1330,7 +1382,7 @@ function MarvelsSection() {
             Марвелы прошлых глав: Salt Awakening
           </summary>
           <div className="ref-accordion-body">
-            <MarvelTable rows={SALT_AWAKENING_MARVELS} multiplier={multiplier} />
+            <MarvelCards rows={SALT_AWAKENING_MARVELS} multiplier={multiplier} />
           </div>
         </details>
 
@@ -1339,7 +1391,7 @@ function MarvelsSection() {
             Марвелы прошлых глав: Crabs and Traps
           </summary>
           <div className="ref-accordion-body">
-            <MarvelTable rows={CRABS_AND_TRAPS_MARVELS} multiplier={multiplier} />
+            <MarvelCards rows={CRABS_AND_TRAPS_MARVELS} multiplier={multiplier} />
           </div>
         </details>
 
@@ -1348,7 +1400,7 @@ function MarvelsSection() {
             Марвелы прошлых глав: Paw Prints
           </summary>
           <div className="ref-accordion-body">
-            <MarvelTable rows={PAW_PRINTS_MARVELS} multiplier={multiplier} />
+            <MarvelCards rows={PAW_PRINTS_MARVELS} multiplier={multiplier} />
           </div>
         </details>
 
@@ -1372,7 +1424,30 @@ function MarvelsSection() {
             </div>
           </div>
         </details>
+        </details>
       </div>
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
+      <p className="ref-section-desc">
+        Марвелы (Marine Marvels) — самые редкие виды рыбы в игре. Ни один марвел не ловится
+        напрямую удочкой — чтобы его получить, нужно случайно найти все 9 фрагментов карты, ловя
+        определённую обычную рыбу. Часть марвелов доступна постоянно ("базовые"), часть привязана
+        к текущей или прошлой сюжетной главе.
+      </p>
+      <p className="ref-section-desc">
+        Для каждого марвела есть одна или несколько триггерных рыб — обычных видов, которые вы
+        ловите как всегда. При каждой поимке такой рыбы есть шанс получить фрагмент карты нужного
+        марвела; когда собраны все 9, марвела можно забрать. Шанс относится именно к дропу
+        фрагмента после успешной поимки рыбы, а не к шансу поймать саму рыбу.
+      </p>
+      <p className="ref-section-desc">
+        Прямых бустов, повышающих шанс поимки самой рыбы, нет — все бусты влияют на шанс дропа
+        фрагмента карты после того, как рыба уже поймана: <strong>Navigation Table</strong>{' '}
+        (коллекционный предмет, +100%), <strong>Deep Sea Helm</strong> (корона за milestone Deep
+        Sea Diver, +100%), 🌕 <strong>Full Moon</strong> (календарное событие раз в месяц) и{' '}
+        🛡️ <strong>Season Guardian</strong> (усиливает Full Moon в свой сезон, недоступен без
+        активного события).
+      </p>
+      </details>
     </section>
   );
 }
@@ -1380,6 +1455,8 @@ function MarvelsSection() {
 function FoodSection() {
   return (
     <section className="ref-section">
+      <FoodCatalogTable />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Вся еда, которую можно приготовить в игре, разбита по кухням: <strong>Fire Pit</strong>,{' '}
         <strong>Kitchen</strong>, <strong>Bakery</strong>, <strong>Deli</strong> и{' '}
@@ -1389,13 +1466,12 @@ function FoodSection() {
         статье «Соление рыбы»).
       </p>
       <p className="ref-section-desc">
-        Включите переключатели ниже, чтобы посмотреть, как навыки, предметы и масло в здании
-        меняют время готовки и получаемый опыт — таблица пересчитывается сразу. Первый блок
-        бустов сокращает время, второй — увеличивает опыт. Буст от масла зависит от конкретного
+        Откройте «Настроить бусты», чтобы посмотреть, как навыки, предметы и масло в здании
+        меняют время готовки и получаемый опыт. Таблица пересчитывается сразу. Буст от масла зависит от конкретного
         здания (Swift Sizzle/Turbo Fry/Fry Frenzy повышают процент по рангу для Fire Pit/Kitchen/
         Deli — у Bakery и Smoothie Shack фиксированный процент без скилла).
       </p>
-      <FoodCatalogTable />
+      </details>
     </section>
   );
 }
@@ -1403,6 +1479,8 @@ function FoodSection() {
 function ToolsSection() {
   return (
     <section className="ref-section">
+      <ToolCostCalculator />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Сколько монет и ресурсов уходит на инструменты: топоры и кирки в <strong>Workbench</strong>,
         удочки, ловушки, грабли для соли, а также лопата и бур для раскопок. Укажите нужное количество — внизу появится итог по монетам, ресурсам и их
@@ -1415,7 +1493,7 @@ function ToolsSection() {
         для Sand Drill она считается по себестоимости добычи (блок под таблицей). «Запас» под названием — сколько штук магазин
         продаёт за одно пополнение; навыки More Axes и More Picks его увеличивают.
       </p>
-      <ToolCostCalculator />
+      </details>
     </section>
   );
 }
@@ -1423,20 +1501,10 @@ function ToolsSection() {
 function CoinRateSection() {
   return (
     <section className="ref-section">
-      <p className="ref-section-desc">
-        Сколько стоят монеты во Flower. Урожай и фрукты можно продать <strong>Бетти</strong> за
-        монеты или на маркетплейсе за Flower — отношение этих цен и есть курс: «монет за 1 Flower»
-        = цена у Бетти ÷ floor-цена на рынке.
-      </p>
-      <p className="ref-section-desc">
-        Курс — среднее по 3 самым выгодным предметам (подсвечены в таблице): это реальная цена,
-        по которой монеты можно получить прямо сейчас — купить предмет на рынке и продать Бетти.
-        Среднее по трём, а не один лучший, — чтобы курс не задавал один случайный дешёвый лот.
-        Чем больше число в таблице, тем выгоднее продавать предмет Бетти, а не на рынке. Цены floor
-        без комиссии маркетплейса; у редких предметов они могут быть неточными из-за малого числа
-        лотов. Coin Swindler увеличивает цену у Бетти только для урожая — фрукты и теплица без бустов.
-      </p>
       <CoinRateTable />
+      <details className="gc-ref-explainer"><summary>Как считается курс</summary>
+        <p>Курс равен цене у Бетти, делённой на минимальную цену лота. Берём среднее по трём лучшим результатам. Это ориентир до комиссии; фактическая цена зависит от доступных лотов и объёма покупки. Coin Swindler влияет только на урожай.</p>
+      </details>
     </section>
   );
 }
@@ -1444,6 +1512,8 @@ function CoinRateSection() {
 function CompostSection() {
   return (
     <section className="ref-section">
+      <ComposterCosts />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Компостер перерабатывает урожай, фрукты и яйца в компост и червей. <strong>Компост</strong>{' '}
         улучшает грядки и плодовые деревья, а <strong>черви</strong> — наживка для рыбалки (см.
@@ -1452,7 +1522,7 @@ function CompostSection() {
         компоста и червей рыночной цены нет, и запуск даёт оба продукта сразу, поэтому цена одной
         штуки приведена условно: если считать, что запуск делался ради компоста, и если ради червя.
       </p>
-      <ComposterCosts />
+      </details>
     </section>
   );
 }
@@ -1460,6 +1530,8 @@ function CompostSection() {
 function FermentationSection() {
   return (
     <section className="ref-section">
+      <FermentationRecipes />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         В <strong>Aging Shed</strong> три стойки. Здесь — две из них: <strong>ферментация</strong> (маринады из
         урожая и соли, соль из отходов, теплица Greenhouse Glow/Goodie, смеси для грядок и наживки из
@@ -1475,7 +1547,7 @@ function FermentationSection() {
         работает только для Refined Salt. Наживка из выдержанной рыбы: берётся самая дешёвая по соли рыба
         ранга, а Prime Aged рыба даёт вдвое больше наживки при той же цене рецепта.
       </p>
-      <FermentationRecipes />
+      </details>
     </section>
   );
 }
@@ -1483,6 +1555,8 @@ function FermentationSection() {
 function AnimalsSection() {
   return (
     <section className="ref-section">
+      <AnimalsCalculator />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Куры живут в <strong>Hen House</strong>, коровы и овцы — в <strong>Barn</strong>, свиньи — в{' '}
         <strong>Pigpen</strong>. Цикл у всех одинаковый: после сбора продукции животное спит (база 24 ч), во сне его
@@ -1504,7 +1578,7 @@ function AnimalsSection() {
         Buckaroo (двойной сбор) бросает сервер, поэтому его нужно указать самому. Не учтены болезни (шанс тоже
         решает сервер; лечение — 1 Barn Delight).
       </p>
-      <AnimalsCalculator />
+      </details>
     </section>
   );
 }
@@ -1512,6 +1586,8 @@ function AnimalsSection() {
 function FlowerSection() {
   return (
     <section className="ref-section">
+      <FlowerRecipes />
+      <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
         Цветы растут на грядках для цветов из семян и скрещиваются: к семени добавляется один предмет
         (урожай, фрукт или другой цветок), и от него зависит, какой цветок вырастет. Ниже у каждого
@@ -1528,7 +1604,7 @@ function FlowerSection() {
         «семя + предмет», в коде игры не записано — сервер выбирает результат сам, поэтому таблица
         рецептов собрана по данным сообщества и сверена с игрой только по составу предметов и количеству.
       </p>
-      <FlowerRecipes />
+      </details>
     </section>
   );
 }
@@ -1612,7 +1688,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <ActiveContent /> : null}
+      {mounted ? <CompactReference.Provider value><ActiveContent /></CompactReference.Provider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

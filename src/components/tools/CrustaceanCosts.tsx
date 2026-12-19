@@ -9,7 +9,7 @@ import { BAITS, SEASON_NAMES, baitCosts, baitUnitPrice, type SeasonName } from '
 import { SEASON_INFO } from '../../lib/fishCatalog';
 import { NO_FISHING_BOOSTS } from '../../lib/fishYield';
 import { WATER_TRAPS } from '../../lib/fishData.generated';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import {
   CHUM_ICONS,
   NO_CRUSTACEAN_BOOSTS,
@@ -58,63 +58,62 @@ function PotCard({
   /** Приманки, чья цена посчитана по рецепту (а не взята с рынка). */
   baitPriced: Set<string>;
 }) {
-  const rows = prices ? crustaceanRows(pot, prices, coinRate, boosts) : null;
-  const cost = prices ? potCost(pot, prices, coinRate, boosts) : null;
+  const rows = crustaceanRows(pot, prices ?? {}, coinRate, boosts);
+  const cost = potCost(pot, prices ?? {}, coinRate, boosts);
+  const tool = TOOLS.find((t) => t.name === pot);
   const perCollect = expectedYield(boosts);
+  const partialPot = cost.coinsFlower == null || cost.resourcesFlower == null;
   return (
     <div className="ref-crust-card">
       <div className="ref-crust-head">
         <img src={POT_ICONS[pot]} alt="" className="ref-tool-icon" />
         <div>
           <strong>{pot}</strong>
-          <span className="ref-tool-sub">
-            {TOOLS.find((t) => t.name === pot)?.labelRu} · уровень {WATER_TRAPS[pot].level} · готова за {formatHours(readyHours(pot, boosts))}
-            {cost && (
-              <>
-                {' '}· стоит{' '}
-                {boosts.royalCrabPot ? 'бесплатно (Royal Crab Pot)' : <><CoinsIcon />{Math.round(cost.coins)} + ресурсы</>}
-              </>
-            )}
-          </span>
+          <span className="ref-tool-sub">{tool?.labelRu} · уровень {WATER_TRAPS[pot].level}</span>
         </div>
       </div>
-      <ul className="ref-crust-list">
-        {rows == null && <li className="ref-crust-row">…</li>}
-        {rows?.map((r) => (
-          <li className="ref-crust-row" key={`${r.crustacean}${r.chum?.name ?? ''}`}>
-            <span className="ref-tool-name">
-              <img src={crustaceanIcon(r.crustacean)} alt="" className="ref-crust-icon" />
-              <span>{r.crustacean}</span>
-            </span>
-            <span className="ref-crust-chum">
-              {r.chum ? (
-                <>
-                  {r.chum.amount}× <img src={CHUM_ICONS[r.chum.name]} alt="" className="gc-res-icon" /> {r.chum.name}
-                </>
-              ) : (
-                <span className="ref-price-hint">без приманки</span>
-              )}
-            </span>
-            <span className="ref-crust-cost">
-              <span>
-                {r.chum && r.chumFlower == null && <span className="ref-price-hint">от </span>}
-                {r.chum && r.chumFlower != null && baitPriced.has(r.chum.name) && <span className="ref-price-hint">≈ </span>}
-                <FlowerAmount compact value={r.perUnit} />
+      <dl className="ref-crust-stats" aria-live="polite">
+        <div><dt>До сбора</dt><dd>{formatHours(readyHours(pot, boosts))}</dd></div>
+        <div><dt>В среднем за сбор</dt><dd>{perCollect.toLocaleString('ru-RU')}</dd></div>
+      </dl>
+      <p className="ref-crust-install">
+        <strong>На установку:</strong>{' '}
+        {boosts.royalCrabPot ? 'ловушка не тратится' : <>
+          <CoinsIcon /> {cost.coins.toLocaleString('ru-RU')}
+          {Object.entries(tool?.ingredients ?? {}).map(([name, count]) => (
+            <span className="ref-crust-material" key={name}>{count}× {name}</span>
+          ))}
+        </>}
+      </p>
+      <div className="ref-crust-legend" aria-hidden="true">
+        <span>Улов</span><span>Приманка</span><span>За 1 шт.</span>
+      </div>
+      <ul className="ref-crust-list" aria-label="Улов, приманка и себестоимость за штуку">
+        {rows.map((r) => {
+          const missingChum = r.chum != null && r.chumFlower == null;
+          const partial = partialPot || missingChum;
+          const estimated = r.chum != null && baitPriced.has(r.chum.name);
+          const missing = [partialPot && 'ловушки', missingChum && 'приманки'].filter(Boolean).join(' и ');
+          return (
+            <li className="ref-crust-row" key={`${r.crustacean}${r.chum?.name ?? ''}`}>
+              <span className="ref-tool-name">
+                <img src={crustaceanIcon(r.crustacean)} alt="" className="ref-crust-icon" />
+                <span>{r.crustacean}</span>
               </span>
-              {r.chum && r.chumFlower == null && (
-                <span className="ref-price-hint ref-crust-missing" title="У этой приманки нет рыночной цены — без неё сумма неполная">
-                  + {r.chum.amount}× {r.chum.name}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
+              <span className="ref-crust-chum">
+                {r.chum ? <>{r.chum.amount}× <img src={CHUM_ICONS[r.chum.name]} alt="" className="gc-res-icon" /> {r.chum.name}</>
+                  : <span className="ref-price-hint">без приманки</span>}
+              </span>
+              <span className="ref-crust-cost" title={partial ? `Нет полной стоимости ${missing}` : undefined}>
+                {!partial || r.perUnit > 0
+                  ? <span>{partial ? 'от ' : estimated ? '≈ ' : ''}<FlowerAmount compact value={r.perUnit} /></span>
+                  : <span className="ref-price-hint">Нет цены</span>}
+                {partial && r.perUnit > 0 && <small className="ref-crust-missing">неполная цена</small>}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      {perCollect > 1 && (
-        <p className="ref-crust-foot ref-price-hint">
-          Цена — за одно существо: установка делится на {perCollect.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} за сбор.
-        </p>
-      )}
     </div>
   );
 }
@@ -126,46 +125,48 @@ export default function CrustaceanCosts() {
   const [season, setSeason] = useState<SeasonChoice>('avg');
 
   // Fish Stick, Fish Oil и Crab Stick на маркетплейсе не торгуются — цена по рецепту (baitCosts).
-  const costs = prices ? baitCosts(prices, coinRate, NO_FISHING_BOOSTS) : null;
+  const hasRodCost = prices?.Wood != null && prices?.Stone != null && coinRate != null;
+  const hasPotMaterials = ['Feather', 'Wool', 'Merino Wool'].every((name) => prices?.[name] != null);
+  const costs = prices && hasRodCost ? baitCosts(prices, coinRate, NO_FISHING_BOOSTS) : null;
   const baitPrices: Record<string, number> = {};
   if (costs) {
     for (const b of BAITS) {
+      if (b === 'Crab Stick' && !hasPotMaterials) continue;
       const p = baitUnitPrice(costs, b, season);
       if (p != null) baitPrices[b] = p;
     }
   }
-  const chumPrices = prices ? { ...prices, ...baitPrices } : null;
+  const chumPrices = prices ? { ...prices, ...Object.fromEntries(BAITS.map((b) => [b, baitPrices[b] ?? null])) } : null;
   const baitPriced = new Set(Object.keys(baitPrices));
 
   return (
     <div className="ref-crust-calc">
-      <BoostPanel title="Бусты ловушек">
-        <div className="ref-marvel-boost-widget">
-          <div className="ref-food-boost-checks">
-            {BOOST_OPTIONS.map((o) => (
-              <label className="ref-marvel-boost-check" key={o.key}>
-                <input
-                  type="checkbox"
-                  checked={boosts[o.key]}
-                  onChange={(e) => setBoosts((prev) => ({ ...prev, [o.key]: e.target.checked }))}
-                />
-                <img src={o.icon} alt="" className="ref-marvel-icon ref-food-icon--sm" />
-                <span>{o.label}</span>
-              </label>
-            ))}
+      <div className="ref-crust-toolbar">
+        <label className="ref-crust-season">
+          <span>Сезон для цены приманок</span>
+          <select aria-label="Сезон для цены приманок" value={season} onChange={(e) => setSeason(e.target.value as SeasonChoice)} className="ref-food-rank-select">
+            <option value="avg">Среднее по сезонам</option>
+            {SEASON_NAMES.map((n) => <option key={n} value={n}>{SEASON_INFO[n].label}</option>)}
+          </select>
+        </label>
+        <BoostPanel title="Бусты ловушек" count={countSelectedBoosts(boosts)}>
+          <div className="ref-marvel-boost-widget">
+            <div className="ref-food-boost-checks">
+              {BOOST_OPTIONS.map((o) => (
+                <label className="ref-marvel-boost-check" key={o.key}>
+                  <input
+                    type="checkbox"
+                    checked={boosts[o.key]}
+                    onChange={(e) => setBoosts((prev) => ({ ...prev, [o.key]: e.target.checked }))}
+                  />
+                  <img src={o.icon} alt="" className="ref-marvel-icon ref-food-icon--sm" />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
-      </BoostPanel>
-
-      <label className="ref-crust-season">
-        <span>Сезон года в игре — от него зависит цена Fish Stick, Fish Oil и Crab Stick</span>
-        <select value={season} onChange={(e) => setSeason(e.target.value as SeasonChoice)} className="ref-food-rank-select">
-          <option value="avg">среднее по сезонам</option>
-          {SEASON_NAMES.map((n) => (
-            <option key={n} value={n}>{SEASON_INFO[n].emoji} {SEASON_INFO[n].label}</option>
-          ))}
-        </select>
-      </label>
+        </BoostPanel>
+      </div>
 
       <div className="ref-crust-grid">
         {POTS.map((pot) => (

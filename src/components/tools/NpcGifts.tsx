@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
 import './NpcGifts.css';
@@ -7,6 +7,7 @@ import { FlowerAmount } from '../ResourceIcon';
 import { useItemPrices } from '../../lib/useItemPrices';
 import { useCoinRate } from '../../lib/useCoinRate';
 import { SKILL_ICONS } from '../../lib/skills';
+import { pluralRu } from '../../lib/formatRelativeTime';
 import type { SkillRank } from '../../lib/toolCosts';
 import { FLOWER_PRICE_NAMES, flowerCosts, flowerIcon, flowerTimes, formatDays } from '../../lib/flowers';
 import {
@@ -35,7 +36,7 @@ const SORTS: { key: GiftSort; label: string; hint: string }[] = [
 
 const TOP_ROWS = 10;
 
-/** Картинка NPC из public/sprites/npcs/<имя>.webp|png; пока файла нет — ничего не показываем. */
+/** Show the character art if available, otherwise keep a stable monogram. */
 function NpcAvatar({ npc, size = 'sm' }: { npc: string; size?: 'sm' | 'lg' }) {
   const base = `/sprites/npcs/${npcImageName(npc)}`;
   const sources = [`${base}.webp`, `${base}.png`];
@@ -46,7 +47,7 @@ function NpcAvatar({ npc, size = 'sm' }: { npc: string; size?: 'sm' | 'lg' }) {
     const el = ref.current;
     if (el && el.complete && el.naturalWidth === 0) setIndex((i) => i + 1);
   }, [index]);
-  if (index >= sources.length) return null;
+  if (index >= sources.length) return <span aria-hidden="true" className={`ref-npc-avatar ref-npc-avatar--${size} ref-npc-avatar-fallback`}>{npcLabel(npc).slice(0, 1)}</span>;
   return (
     <img
       ref={ref}
@@ -57,6 +58,68 @@ function NpcAvatar({ npc, size = 'sm' }: { npc: string; size?: 'sm' | 'lg' }) {
     />
   );
 }
+const NPC_CHOICES = NPC_NAMES.slice().sort((a, b) => a.localeCompare(b, 'en'));
+
+function NpcPicker({ selected, onSelect }: { selected: string; onSelect: (npc: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const searchId = useId();
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const matches = NPC_CHOICES.filter((name) => name.includes(term));
+
+  function open() {
+    setQuery('');
+    dialog.current?.showModal();
+    if (window.matchMedia('(pointer: fine)').matches) search.current?.focus();
+  }
+
+  return (
+    <div className="ref-npc-picker">
+      <button ref={trigger} type="button" className="ref-npc-change" aria-haspopup="dialog" onClick={open}>
+        Сменить персонажа
+      </button>
+      <dialog ref={dialog} className="ref-npc-dialog" aria-labelledby={titleId}
+        onClose={() => trigger.current?.focus({ preventScroll: true })}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="ref-npc-dialog-inner">
+          <div className="ref-npc-dialog-head">
+            <h2 id={titleId}>Выбор персонажа</h2>
+            <button type="button" className="ref-npc-close" aria-label="Закрыть" onClick={() => dialog.current?.close()}>×</button>
+          </div>
+          <div className="ref-npc-search">
+            <label htmlFor={searchId}>Имя персонажа</label>
+            <input id={searchId} ref={search} type="search" autoComplete="off" placeholder="Например, Finley"
+              value={query} onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  dialog.current?.close();
+                }
+              }} />
+          </div>
+          <div className="ref-npc-options">
+            {matches.map((name) => (
+              <button key={name} type="button" className="ref-npc-choice" aria-pressed={name === selected}
+                onClick={() => { onSelect(name); dialog.current?.close(); }}>
+                <NpcAvatar npc={name} />
+                <span>{npcLabel(name)}</span>
+                {name === selected && <small aria-hidden="true">✓</small>}
+              </button>
+            ))}
+            {!matches.length && <p role="status">Никого не нашли. Попробуйте другое имя.</p>}
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
 const FAVORITE_ICONS = 5;
 
 function fmtValue(v: number | null): string {
@@ -84,7 +147,8 @@ export default function NpcGifts() {
   const [sort, setSort] = useState<GiftSort>('value');
   const [showAll, setShowAll] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [current, setCurrent] = useState(0);
+  const [pointsByNpc, setPointsByNpc] = useState<Record<string, number>>({});
+  const current = pointsByNpc[npc] ?? 0;
 
   const costs = useMemo(() => (prices ? flowerCosts(prices, rate) : null), [prices, rate]);
   const times = useMemo(() => flowerTimes(), []);
@@ -109,17 +173,28 @@ export default function NpcGifts() {
   // До следующего повтора: от последней запланированной награды, затем через каждые step очков.
   const repeatLeft = step == null ? 0 : current >= lastPlanned ? step - ((current - lastPlanned) % step) : step;
   const repeatFlowers = giftRow ? flowersToReach(repeatLeft, 0, giftRow.points) : 0;
+  const nextMark = marks.find((m) => m.points > current);
+  const nextTarget = nextMark?.points ?? (repeatReward && step != null ? current + repeatLeft : null);
+  const nextGift = nextMark?.gift ?? repeatReward;
+  const remaining = nextTarget == null ? null : nextTarget - current;
+  const giftsNeeded = remaining == null || !giftRow ? null : flowersToReach(remaining, 0, giftRow.points);
 
-  function pickNpc(n: string) {
+  function selectNpc(n: string) {
+    if (npc === n) return;
     setNpc(n);
     setChosen(null);
     setShowAll(false);
-    window.setTimeout(() => document.getElementById('npc-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+  }
+
+  function pickNpc(n: string) {
+    selectNpc(n);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('npc-details')?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
   }
 
   return (
     <div className="ref-npc-calc">
-      <BoostPanel title="Бонус навыка">
+      <BoostPanel title="Бонус навыка" status={blossom > 0 ? `ранг ${blossom}` : 'выкл.'}>
         <div className="ref-marvel-boost-widget">
           <label className="ref-marvel-boost-check">
             {SKILL_ICONS['Blossom Bonding'] && (
@@ -142,6 +217,168 @@ export default function NpcGifts() {
         </div>
       </BoostPanel>
 
+
+
+      <div className="ref-bait-card ref-npc-details" id="npc-details">
+        <div className="ref-comp-head">
+          <NpcAvatar key={npc} npc={npc} size="lg" />
+          <div>
+            <strong className="ref-comp-name">{npcLabel(npc)}</strong>
+            <span className="ref-tool-sub">
+              {favoriteFlowers(npc).length} любимых цветов · {rows.length} цветов можно подарить
+              {blossom > 0 && <> · Blossom Bonding +{blossomBonus(blossom)} к каждому</>}
+            </span>
+          </div>
+          <NpcPicker selected={npc} onSelect={selectNpc} />
+        </div>
+
+        <div className="ref-npc-controls">
+          <label className="ref-npc-input">
+            <span className="ref-price-hint">Сейчас очков дружбы:</span>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={current}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                const points = Number.isFinite(value) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(value))) : 0;
+                setPointsByNpc((prev) => ({ ...prev, [npc]: points }));
+              }}
+              className="ref-npc-number"
+            />
+          </label>
+          {giftRow && (
+            <span className="ref-npc-using">
+              Считаем по цветку:{' '}
+              <FlowerChip row={giftRow} label={`${giftRow.points} оч.`} />
+            </span>
+          )}
+        </div>
+
+        <section className="ref-npc-next" aria-live="polite">
+          <div>
+            <small>Ближайшая награда</small>
+            <strong>{nextGift && nextTarget != null ? describeGift(nextGift).join(', ') : 'Все награды получены'}</strong>
+          </div>
+          {remaining != null && <div>
+            <small>Осталось</small>
+            <strong>{remaining.toLocaleString('ru-RU')} оч.{giftsNeeded != null && <> · {giftsNeeded.toLocaleString('ru-RU')} {pluralRu(giftsNeeded, 'цветок', 'цветка', 'цветков')}</>}</strong>
+          </div>}
+        </section>
+
+        <div className="ref-flower-sort" role="group" aria-label="Порядок цветов">
+          <span className="ref-price-hint">Сначала:</span>
+          {SORTS.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              className={`gc-btn-secondary ref-flower-sort-btn${sort === o.key ? ' ref-flower-sort-btn--on' : ''}`}
+              aria-pressed={sort === o.key}
+              title={o.hint}
+              onClick={() => setSort(o.key)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="ref-table-wrap">
+          <table className="ref-table ref-npc-flowers">
+            <thead>
+              <tr>
+                <th>Цветок</th>
+                <th>Очки</th>
+                <th>Себестоимость</th>
+                <th>Очков на 1 Flower</th>
+                <th>Время</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const isBest = best.value?.flower === r.flower;
+                return (
+                  <tr
+                    key={r.flower}
+                    className={`ref-npc-flower-row${giftRow?.flower === r.flower ? ' ref-npc-row--on' : ''}`}
+                  >
+                    <td data-label="Цветок">
+                      <button type="button" className="ref-flower-name ref-npc-gift-pick" aria-pressed={giftRow?.flower === r.flower}
+                        onClick={() => setChosen(r.flower)} title="Посчитать награды по этому цветку">
+                        <img src={flowerIcon(r.flower)} alt="" className="ref-fish-icon" style={{ width: 26, height: 26 }} />
+                        <span>{r.flower}</span>
+                        {r.bonus > 0 && <span className="ref-npc-love" title="Любимый цветок: бонус к очкам">❤ +{r.bonus}</span>}
+                        {isBest && <span title="Самый выгодный для этого NPC">💰</span>}
+                      </button>
+                    </td>
+                    <td data-label="Очки">
+                      <strong>{r.points}</strong>
+                      <span className="ref-price-hint"> ({r.base}{r.bonus > 0 ? ` +${r.bonus}` : ''}{r.skill > 0 ? ` +${r.skill}` : ''})</span>
+                    </td>
+                    <td data-label="Себестоимость">{r.cost != null ? <>≈ <FlowerAmount compact value={r.cost} /></> : (loaded ? '—' : '…')}</td>
+                    <td data-label="Очков на 1 Flower">{fmtValue(r.value)}</td>
+                    <td data-label="Время">{r.days != null ? formatDays(r.days) : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {sorted.length > TOP_ROWS && (
+          <button type="button" className="gc-btn-secondary ref-flower-sort-btn" onClick={() => setShowAll(!showAll)}>
+            {showAll ? `Только лучшие ${TOP_ROWS}` : `Показать все ${sorted.length} цветов`}
+          </button>
+        )}
+
+        <h4 className="ref-npc-h">Награды за дружбу</h4>
+        <div className="ref-table-wrap">
+          <table className="ref-table ref-npc-rewards">
+            <thead>
+              <tr>
+                <th>Очков</th>
+                <th>Награда</th>
+                <th>Осталось очков</th>
+                <th>Цветков</th>
+                <th>Стоимость</th>
+              </tr>
+            </thead>
+            <tbody>
+              {marks.map((m, i) => {
+                const left = Math.max(0, m.points - current);
+                const n = giftRow ? flowersToReach(m.points, current, giftRow.points) : 0;
+                const total = giftRow?.cost != null ? n * giftRow.cost : null;
+                return (
+                  <tr key={`${m.points}-${i}`} className={m.points <= current ? 'ref-npc-reward--done' : undefined}>
+                    <td data-label="Очков"><strong>{m.points}</strong></td>
+                    <td data-label="Награда">{describeGift(m.gift).join(', ') || '—'}</td>
+                    <td data-label="Осталось очков">{left > 0 ? left : '✓'}</td>
+                    <td data-label="Цветков">{left > 0 ? n : '—'}</td>
+                    <td data-label="Стоимость">{left > 0 && total != null ? <>≈ <FlowerAmount compact value={total} /></> : '—'}</td>
+                  </tr>
+                );
+              })}
+              {step != null && repeatReward && (
+                <tr className="ref-npc-repeat-row">
+                  <td data-label="Очков">
+                    <strong>каждые {step}</strong>
+                    <span className="ref-price-hint"> (после {lastPlanned}, бесконечно)</span>
+                  </td>
+                  <td data-label="Награда">{describeGift(repeatReward).join(', ') || '—'}</td>
+                  <td data-label="Осталось очков">
+                    {repeatLeft}
+                    <span className="ref-price-hint">{current >= lastPlanned ? ' до следующей' : ' на каждую'}</span>
+                  </td>
+                  <td data-label="Цветков">{repeatFlowers}</td>
+                  <td data-label="Стоимость">
+                    {giftRow?.cost != null ? <>≈ <FlowerAmount compact value={repeatFlowers * giftRow.cost} /></> : '—'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <details className="gc-ref-explainer"><summary>Сравнить всех персонажей</summary>
       <div className="ref-table-wrap">
         <table className="ref-table ref-npc-table">
           <thead>
@@ -197,156 +434,7 @@ export default function NpcGifts() {
           </tbody>
         </table>
       </div>
-
-      <div className="ref-bait-card ref-npc-details" id="npc-details">
-        <div className="ref-comp-head">
-          <NpcAvatar npc={npc} size="lg" />
-          <div>
-            <strong className="ref-comp-name">{npcLabel(npc)}</strong>
-            <span className="ref-tool-sub">
-              {favoriteFlowers(npc).length} любимых цветов · {rows.length} цветов можно подарить
-              {blossom > 0 && <> · Blossom Bonding +{blossomBonus(blossom)} к каждому</>}
-            </span>
-          </div>
-          <label className="ref-npc-select">
-            <span className="ref-price-hint">NPC:</span>
-            <select value={npc} onChange={(e) => { setNpc(e.target.value); setChosen(null); setShowAll(false); }} className="ref-food-rank-select">
-              {NPC_NAMES.map((n) => <option key={n} value={n}>{npcLabel(n)}</option>)}
-            </select>
-          </label>
-        </div>
-
-        <div className="ref-flower-sort" role="group" aria-label="Порядок цветов">
-          <span className="ref-price-hint">Сначала:</span>
-          {SORTS.map((o) => (
-            <button
-              key={o.key}
-              type="button"
-              className={`gc-btn-secondary ref-flower-sort-btn${sort === o.key ? ' ref-flower-sort-btn--on' : ''}`}
-              aria-pressed={sort === o.key}
-              title={o.hint}
-              onClick={() => setSort(o.key)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="ref-table-wrap">
-          <table className="ref-table ref-npc-flowers">
-            <thead>
-              <tr>
-                <th>Цветок</th>
-                <th>Очки</th>
-                <th>Себестоимость</th>
-                <th>Очков на 1 Flower</th>
-                <th>Время</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const isBest = best.value?.flower === r.flower;
-                return (
-                  <tr
-                    key={r.flower}
-                    className={`ref-npc-flower-row${giftRow?.flower === r.flower ? ' ref-npc-row--on' : ''}`}
-                    onClick={() => setChosen(r.flower)}
-                    title="Нажмите, чтобы посчитать награды по этому цветку"
-                  >
-                    <td data-label="Цветок">
-                      <span className="ref-flower-name">
-                        <img src={flowerIcon(r.flower)} alt="" className="ref-fish-icon" style={{ width: 26, height: 26 }} />
-                        <span>{r.flower}</span>
-                        {r.bonus > 0 && <span className="ref-npc-love" title="Любимый цветок: бонус к очкам">❤ +{r.bonus}</span>}
-                        {isBest && <span title="Самый выгодный для этого NPC">💰</span>}
-                      </span>
-                    </td>
-                    <td data-label="Очки">
-                      <strong>{r.points}</strong>
-                      <span className="ref-price-hint"> ({r.base}{r.bonus > 0 ? ` +${r.bonus}` : ''}{r.skill > 0 ? ` +${r.skill}` : ''})</span>
-                    </td>
-                    <td data-label="Себестоимость">{r.cost != null ? <>≈ <FlowerAmount compact value={r.cost} /></> : (loaded ? '—' : '…')}</td>
-                    <td data-label="Очков на 1 Flower">{fmtValue(r.value)}</td>
-                    <td data-label="Время">{r.days != null ? formatDays(r.days) : '—'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {sorted.length > TOP_ROWS && (
-          <button type="button" className="gc-btn-secondary ref-flower-sort-btn" onClick={() => setShowAll(!showAll)}>
-            {showAll ? `Только лучшие ${TOP_ROWS}` : `Показать все ${sorted.length} цветов`}
-          </button>
-        )}
-
-        <h4 className="ref-npc-h">Награды за дружбу</h4>
-        <div className="ref-npc-controls">
-          <label className="ref-npc-input">
-            <span className="ref-price-hint">Сейчас очков дружбы:</span>
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={current}
-              onChange={(e) => setCurrent(Math.max(0, Number(e.target.value) || 0))}
-              className="ref-npc-number"
-            />
-          </label>
-          {giftRow && (
-            <span className="ref-npc-using">
-              Считаем по цветку:{' '}
-              <FlowerChip row={giftRow} label={`${giftRow.points} оч.`} />
-            </span>
-          )}
-        </div>
-        <div className="ref-table-wrap">
-          <table className="ref-table ref-npc-rewards">
-            <thead>
-              <tr>
-                <th>Очков</th>
-                <th>Награда</th>
-                <th>Осталось очков</th>
-                <th>Цветков</th>
-                <th>Стоимость</th>
-              </tr>
-            </thead>
-            <tbody>
-              {marks.map((m, i) => {
-                const left = Math.max(0, m.points - current);
-                const n = giftRow ? flowersToReach(m.points, current, giftRow.points) : 0;
-                const total = giftRow?.cost != null ? n * giftRow.cost : null;
-                return (
-                  <tr key={`${m.points}-${i}`} className={m.points <= current ? 'ref-npc-reward--done' : undefined}>
-                    <td data-label="Очков"><strong>{m.points}</strong></td>
-                    <td data-label="Награда">{describeGift(m.gift).join(', ') || '—'}</td>
-                    <td data-label="Осталось очков">{left > 0 ? left : '✓'}</td>
-                    <td data-label="Цветков">{left > 0 ? n : '—'}</td>
-                    <td data-label="Стоимость">{left > 0 && total != null ? <>≈ <FlowerAmount compact value={total} /></> : '—'}</td>
-                  </tr>
-                );
-              })}
-              {step != null && repeatReward && (
-                <tr className="ref-npc-repeat-row">
-                  <td data-label="Очков">
-                    <strong>каждые {step}</strong>
-                    <span className="ref-price-hint"> (после {lastPlanned}, бесконечно)</span>
-                  </td>
-                  <td data-label="Награда">{describeGift(repeatReward).join(', ') || '—'}</td>
-                  <td data-label="Осталось очков">
-                    {repeatLeft}
-                    <span className="ref-price-hint">{current >= lastPlanned ? ' до следующей' : ' на каждую'}</span>
-                  </td>
-                  <td data-label="Цветков">{repeatFlowers}</td>
-                  <td data-label="Стоимость">
-                    {giftRow?.cost != null ? <>≈ <FlowerAmount compact value={repeatFlowers * giftRow.cost} /></> : '—'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </details>
     </div>
   );
 }

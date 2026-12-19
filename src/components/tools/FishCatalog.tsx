@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { NO_FISHING_BOOSTS, type FishingBoosts } from '../../lib/fishYield';
 import './FishCatalog.css';
 import BaitRecipes from './BaitRecipes';
+import { BAITS, type BaitName } from '../../lib/baitCosts';
 import { CHUM_AMOUNTS } from '../../lib/fishData.generated';
 import {
   BAIT_INFO,
   BAIT_ORDER,
   GUARANTEED_CATCH,
   GUARANTEED_INFO,
-  GUARANTEED_ORDER,
   SEASONS,
   SEASON_INFO,
   TIER_LABELS,
@@ -46,27 +46,22 @@ function BaitChips({ baits }: { baits: string[] }) {
   );
 }
 
-function GuaranteedCards() {
+function GuaranteedCatch({ bait }: { bait: BaitName }) {
+  const fish = GUARANTEED_CATCH[bait];
   return (
-    <div className="ref-bait-list">
-      {GUARANTEED_ORDER.map((bait) => (
-        <div className="ref-bait-card" key={bait}>
-          <div className="ref-bait-header">
-            <span className="ref-bait-name">
-              <img src={GUARANTEED_INFO[bait].icon} alt="" className="gc-res-icon" /> {bait}
-            </span>
-            <span className="ref-bait-tier">{GUARANTEED_INFO[bait].tier}</span>
-          </div>
-          <div className="ref-bait-fish">
-            {GUARANTEED_CATCH[bait].map((f) => (
-              <span className="ref-fish-chip ref-fish-chip--icon" key={f}>
-                <FishIcon name={f} size={16} />
-                {f}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className="ref-bait-card ref-fish-guaranteed-catch">
+      <div className="ref-bait-header">
+        <h3 className="ref-bait-name">Что можно поймать</h3>
+        <span className="ref-bait-tier">{GUARANTEED_INFO[bait].tier}</span>
+      </div>
+      <div className="ref-bait-fish">
+        {fish.map((name) => (
+          <span className="ref-fish-chip ref-fish-chip--icon" key={name}>
+            <FishIcon name={name} size={20} />
+            {name}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -75,6 +70,7 @@ const ALL = 'all';
 
 function FishTable() {
   const all = useMemo(() => regularFish(), []);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState<string>(ALL);
   const [season, setSeason] = useState<string>(ALL);
@@ -103,7 +99,7 @@ function FishTable() {
         />
         <label className="ref-fish-filter">
           <span>Ранг</span>
-          <select value={tier} onChange={(e) => setTier(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Ранг" value={tier} onChange={(e) => setTier(e.target.value)} className="ref-food-rank-select">
             <option value={ALL}>все</option>
             {TIER_ORDER.map((t) => (
               <option key={t} value={t}>{TIER_LABELS[t]}</option>
@@ -112,7 +108,7 @@ function FishTable() {
         </label>
         <label className="ref-fish-filter">
           <span>Сезон</span>
-          <select value={season} onChange={(e) => setSeason(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Сезон" value={season} onChange={(e) => setSeason(e.target.value)} className="ref-food-rank-select">
             <option value={ALL}>все</option>
             {SEASONS.map((s) => (
               <option key={s} value={s}>{SEASON_INFO[s].emoji} {SEASON_INFO[s].label}</option>
@@ -121,7 +117,7 @@ function FishTable() {
         </label>
         <label className="ref-fish-filter">
           <span>Наживка</span>
-          <select value={bait} onChange={(e) => setBait(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Наживка" value={bait} onChange={(e) => setBait(e.target.value)} className="ref-food-rank-select">
             <option value={ALL}>любая</option>
             {BAIT_ORDER.map((b) => (
               <option key={b} value={b}>{b} · {BAIT_INFO[b].label}</option>
@@ -137,11 +133,11 @@ function FishTable() {
             Сбросить
           </button>
         )}
-        <span className="ref-price-hint ref-fish-count">{rows.length} из {all.length}</span>
+        <span role="status" className="ref-price-hint ref-fish-count">Найдено: {rows.length} из {all.length}</span>
       </div>
 
       <div className="ref-table-wrap">
-        <table className="ref-table ref-fish-table">
+        <table className="ref-table ref-fish-table gc-ref-compact-table">
           <thead>
             <tr>
               <th>Рыба</th>
@@ -160,7 +156,7 @@ function FishTable() {
             {rows.map((f) => {
               const guaranteed = guaranteedBaitsFor(f.name);
               return (
-                <tr key={f.name}>
+                <tr key={f.name} data-expanded={expanded === f.name}>
                   <td className="ref-table-name ref-fish-cell--name">
                     <span className="ref-tool-name">
                       <FishIcon name={f.name} />
@@ -169,8 +165,10 @@ function FishTable() {
                         <span className="ref-tool-sub">{TIER_LABELS[f.type as Tier] ?? f.type}</span>
                       </span>
                     </span>
+                    <button type="button" className="gc-ref-row-toggle" aria-label={`Подробности: ${f.name}`} aria-expanded={expanded === f.name}
+                      onClick={() => setExpanded(expanded === f.name ? null : f.name)}>{expanded === f.name ? 'Свернуть' : 'Детали'}</button>
                   </td>
-                  <td data-label="Наживка"><BaitChips baits={f.baits} /></td>
+                  <td data-label="Наживка" data-mobile-primary="true"><BaitChips baits={f.baits} /></td>
                   <td data-label="Сезоны">
                     {f.seasons.length === SEASONS.length ? (
                       <span className="ref-price-hint">круглый год</span>
@@ -222,22 +220,35 @@ function FishTable() {
 export default function FishCatalog() {
   // Бусты рыбалки: от них зависит цена рыбы, а через неё — наживок.
   const [fishing, setFishing] = useState<FishingBoosts>(NO_FISHING_BOOSTS);
+  const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
+  const [guaranteedBait, setGuaranteedBait] = useState<BaitName>(BAITS[0]);
   return (
     <div className="ref-fish-catalog">
-      <h3 className="ref-fish-h">Гарантированный улов</h3>
-      <p className="ref-section-desc">
-        Эти наживки не ловят случайную рыбу — перед забросом вы выбираете рыбу из списка, и она клюёт
-        наверняка. С такой наживкой приманку (chum) использовать нельзя.
-      </p>
-      <GuaranteedCards />
-
-      <h3 className="ref-fish-h">Как сделать наживку и сколько это стоит</h3>
-      <p className="ref-section-desc">
-        Гарантирующие наживки делают из рыбы в Fish Market. Рецепт — постоянная часть плюс две
-        рыбы или существа, которые зависят от сезона года в игре.
-      </p>
-      <BaitRecipes fishing={fishing} onFishingChange={setFishing} />
-
+      <div className="ref-fish-views" role="group" aria-label="Режим справочника">
+        <button type="button" aria-pressed={view === 'catalog'} onClick={() => setView('catalog')}>Каталог рыбы</button>
+        <button type="button" aria-pressed={view === 'guaranteed'} onClick={() => setView('guaranteed')}>Гарантированный улов</button>
+      </div>
+      <div hidden={view !== 'catalog'}><FishTable /></div>
+      <div hidden={view !== 'guaranteed'}>
+        {view === 'guaranteed' && <>
+          <p className="ref-section-desc ref-fish-guaranteed-intro">
+            Выберите наживку, чтобы увидеть улов и рецепт. Рыба из списка клюнет наверняка; дополнительную приманку (chum) использовать нельзя.
+          </p>
+          <div className="ref-fish-bait-picks" role="group" aria-label="Гарантирующие наживки">
+            {BAITS.map((bait) => (
+              <button key={bait} type="button" aria-pressed={guaranteedBait === bait} onClick={() => setGuaranteedBait(bait)}>
+                <img src={GUARANTEED_INFO[bait].icon} alt="" />
+                <span>{bait}</span>
+              </button>
+            ))}
+          </div>
+          <div className="ref-fish-guaranteed-layout">
+            <GuaranteedCatch bait={guaranteedBait} />
+            <BaitRecipes bait={guaranteedBait} fishing={fishing} onFishingChange={setFishing} />
+          </div>
+        </>}
+      </div>
+      <details className="gc-ref-explainer"><summary>Как читать таблицу улова</summary>
       <h3 className="ref-fish-h">Что и на что ловить</h3>
       <p className="ref-section-desc">
         Улов можно подстроить двумя способами. <strong>Гарантия</strong> — особая наживка (Fish Flake,
@@ -248,10 +259,10 @@ export default function FishCatalog() {
         игры, поэтому в таблице их нет.
       </p>
       <p className="ref-section-desc">
-        Как получить марвелов через куски карты — в разделе{' '}
+        Данные об улове взяты из исходников игры. Как получить марвелов через куски карты — в разделе{' '}
         <a href="/codex?tab=mechanics&amp;ref=marvels">Морские марвелы</a>.
       </p>
-      <FishTable />
+      </details>
     </div>
   );
 }

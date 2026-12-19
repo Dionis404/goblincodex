@@ -6,7 +6,7 @@ import { useCoinRate } from '../../lib/useCoinRate';
 import { coinsToFlower } from '../../lib/coinRate';
 import CoinRateNote from '../CoinRateNote';
 import { SKILL_ICONS } from '../../lib/skills';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import {
   TOOLS,
   TOOL_GROUP_LABELS,
@@ -149,7 +149,7 @@ export default function ToolCostCalculator() {
 
   return (
     <div className="ref-tool-calc">
-      <BoostPanel title="Бусты инструментов">
+      <BoostPanel title="Бусты инструментов" count={countSelectedBoosts(boosts)}>
         <div className="ref-marvel-boost-widget">
           <div className="ref-food-boost-checks">
             <Check
@@ -178,6 +178,63 @@ export default function ToolCostCalculator() {
           </div>
         </div>
       </BoostPanel>
+
+      <div className="ref-marvel-boost-widget ref-tool-summary gc-ref-tool-ledger">
+        {total.count === 0 ? (
+          <p className="ref-section-desc">
+            Укажите количество инструментов — здесь появится итог по монетам и ресурсам.
+          </p>
+        ) : (
+          <>
+            <p className="ref-tool-summary-line">
+              <strong>Итого за {total.count.toLocaleString('ru-RU')} шт.:</strong>{' '}
+              <span className="ref-resource-chip">
+                <CoinsIcon />
+                <strong>{formatCoins(total.coins)}</strong>
+              </span>
+            </p>
+            <p className="ref-tool-summary-line">
+              <span>Ресурсы:</span> <ResourceList resources={total.resources} />
+            </p>
+            {Object.keys(total.resources).length > 0 && (
+              <p className="ref-tool-summary-line">
+                <span>{totalOil > 0 ? 'Стоимость ресурсов:' : 'Рыночная стоимость ресурсов:'}</span>{' '}
+                {totalValue == null
+                  ? '…'
+                  : totalValue.value > 0
+                    ? <FlowerAmount value={totalValue.value} />
+                    : 'нет данных'}
+                {totalValue?.hasUnpriced && <span className="ref-price-hint"> (без Oil — нет цен для расчёта)</span>}
+                {totalValue != null && totalValue.missing > 0 && (
+                  <span className="ref-price-hint"> (у части ресурсов цена не найдена)</span>
+                )}
+              </p>
+            )}
+            <p className="ref-tool-summary-line ref-tool-summary-total">
+              <span>Всего во Flower:</span>{' '}
+              {totalValue == null || coinRate === undefined
+                ? '…'
+                : <FlowerAmount value={(totalCoinsFlower ?? 0) + totalValue.value} />}
+              <span className="ref-price-hint">
+                {coinRate
+                  ? `(монеты по курсу 1 Flower ≈ ${Math.round(coinRate).toLocaleString('ru-RU')} + ресурсы)`
+                  : '(монеты не учтены — нет курса)'}
+              </span>
+            </p>
+            {totalOil > 0 && !oilCost.free && (
+              <p className="ref-tool-summary-line ref-price-hint">
+                В т.ч. {totalOil.toLocaleString('ru-RU')} нефти по себестоимости — это ≈{' '}
+                {(totalOil / oilCost.perDrill).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} Oil Drill
+                и {formatCoins(oilCost.coins * totalOil)} монет на них (уже в сумме).
+              </p>
+            )}
+            <CoinRateNote rate={coinRate} />
+            <button type="button" className="gc-btn-secondary ref-tool-reset" onClick={() => setAmounts({})}>
+              Сбросить количество
+            </button>
+          </>
+        )}
+      </div>
 
       <div className="ref-table-wrap">
         <table className="ref-table ref-tool-table">
@@ -263,8 +320,8 @@ export default function ToolCostCalculator() {
         </table>
       </div>
 
-      <details className="ref-marvel-boost-widget ref-oil-cost">
-        <summary className="ref-oil-cost-summary">
+      <section className="ref-marvel-boost-widget ref-oil-cost">
+        <div className="ref-oil-cost-summary">
           <span>
             <img src={TOOL_RESOURCE_ICONS.Oil} alt="" className="gc-res-icon" />{' '}
             <strong>Нефть по себестоимости:</strong>{' '}
@@ -279,7 +336,8 @@ export default function ToolCostCalculator() {
               </>
             )}
           </span>
-        </summary>
+        </div>
+        <BoostPanel title="Бонусы добычи нефти" count={countSelectedBoosts(oilBoosts)}>
         <p className="ref-section-desc">
           Нефть не продаётся на маркетплейсе, поэтому считаем её через добычу: одно бурение скважины
           тратит 1 Oil Drill и даёт 10 нефти, каждое третье — ещё +20. В среднем сейчас{' '}
@@ -317,64 +375,10 @@ export default function ToolCostCalculator() {
             onChange={(v) => setOilBoost('oilExtraction', v)}
           />
         </div>
-      </details>
+        </BoostPanel>
+      </section>
 
-      <div className="ref-marvel-boost-widget ref-tool-summary">
-        {total.count === 0 ? (
-          <p className="ref-section-desc">
-            Укажите количество инструментов — здесь появится итог по монетам и ресурсам.
-          </p>
-        ) : (
-          <>
-            <p className="ref-tool-summary-line">
-              <strong>Итого за {total.count.toLocaleString('ru-RU')} шт.:</strong>{' '}
-              <span className="ref-resource-chip">
-                <CoinsIcon />
-                <strong>{formatCoins(total.coins)}</strong>
-              </span>
-            </p>
-            <p className="ref-tool-summary-line">
-              <span>Ресурсы:</span> <ResourceList resources={total.resources} />
-            </p>
-            {Object.keys(total.resources).length > 0 && (
-              <p className="ref-tool-summary-line">
-                <span>{totalOil > 0 ? 'Стоимость ресурсов:' : 'Рыночная стоимость ресурсов:'}</span>{' '}
-                {totalValue == null
-                  ? '…'
-                  : totalValue.value > 0
-                    ? <FlowerAmount value={totalValue.value} />
-                    : 'нет данных'}
-                {totalValue?.hasUnpriced && <span className="ref-price-hint"> (без Oil — нет цен для расчёта)</span>}
-                {totalValue != null && totalValue.missing > 0 && (
-                  <span className="ref-price-hint"> (у части ресурсов цена не найдена)</span>
-                )}
-              </p>
-            )}
-            <p className="ref-tool-summary-line ref-tool-summary-total">
-              <span>Всего во Flower:</span>{' '}
-              {totalValue == null || coinRate === undefined
-                ? '…'
-                : <FlowerAmount value={(totalCoinsFlower ?? 0) + totalValue.value} />}
-              <span className="ref-price-hint">
-                {coinRate
-                  ? `(монеты по курсу 1 Flower ≈ ${Math.round(coinRate).toLocaleString('ru-RU')} + ресурсы)`
-                  : '(монеты не учтены — нет курса)'}
-              </span>
-            </p>
-            {totalOil > 0 && !oilCost.free && (
-              <p className="ref-tool-summary-line ref-price-hint">
-                В т.ч. {totalOil.toLocaleString('ru-RU')} нефти по себестоимости — это ≈{' '}
-                {(totalOil / oilCost.perDrill).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} Oil Drill
-                и {formatCoins(oilCost.coins * totalOil)} монет на них (уже в сумме).
-              </p>
-            )}
-            <CoinRateNote rate={coinRate} />
-            <button type="button" className="gc-btn-secondary ref-tool-reset" onClick={() => setAmounts({})}>
-              Сбросить количество
-            </button>
-          </>
-        )}
-      </div>
+
     </div>
   );
 }

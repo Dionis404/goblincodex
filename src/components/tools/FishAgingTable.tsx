@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import '../SortableTable.css';
+import './FishAgingTable.css';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
+import { fishIcon } from '../../lib/fishCatalog';
 
 /**
  * Данные и формулы сверены с features/game/types/agingBase.ts (getAgingMaxXP /
@@ -30,106 +33,141 @@ function getAgingTimeHours(baseXP: number): number {
   const j = baseXP <= 200 ? 300 : baseXP <= 330 ? 500 : 1000;
   return (maxXP - baseXP) / j;
 }
-function formatHours(h: number): string {
-  if (h < 1) return `${Math.round(h * 60)} мин`;
-  const whole = Math.floor(h);
-  const mins = Math.round((h - whole) * 60);
-  return mins > 0 ? `${whole} ч ${mins} мин` : `${whole} ч`;
+function formatHours(hours: number): string {
+  const total = Math.round(hours * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return [h > 0 ? `${h} ч` : '', m > 0 ? `${m} мин` : ''].filter(Boolean).join(' ') || '0 мин';
 }
 
-interface Row {
-  name: string;
-  baseXP: number;
-  maxXP: number;
-  saltCost: number;
-  timeHours: number;
-  xpPerSalt: number;
-  xpPerHour: number;
-}
+const MODES = { aged: 'Обычная', prime: 'Prime Aged', expected: 'В среднем' } as const;
+type Mode = keyof typeof MODES;
+const ORDERS = {
+  xpPerHour: 'Больше доп. XP за час',
+  xpPerSalt: 'Больше доп. XP за соль',
+  xp: 'Больше итогового XP',
+  time: 'Быстрее готовится',
+  salt: 'Меньше соли',
+  name: 'По названию',
+} as const;
+type Order = keyof typeof ORDERS;
+type FishAgingBoosts = { speedy: number; smoking: number; sculpture: number; trap: boolean; vase: boolean };
+const NO_BOOSTS: FishAgingBoosts = { speedy: 0, smoking: 0, sculpture: 0, trap: false, vase: false };
+const PAGE = 10;
+const fmt = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 
-const ROWS: Row[] = Object.entries(FISH_BASE_XP).map(([name, baseXP]) => {
-  const maxXP = getAgingMaxXP(baseXP);
-  const saltCost = getAgingSaltCost(baseXP);
-  const timeHours = getAgingTimeHours(baseXP);
-  const xpGained = maxXP - baseXP;
-  return {
-    name,
-    baseXP,
-    maxXP,
-    saltCost,
-    timeHours,
-    xpPerSalt: Math.round((maxXP / saltCost) * 100) / 100,
-    xpPerHour: Math.round(xpGained / timeHours),
-  };
-});
-
-type SortKey = 'name' | 'baseXP' | 'maxXP' | 'saltCost' | 'timeHours' | 'xpPerSalt' | 'xpPerHour';
-
-const COLUMNS: { key: SortKey; label: string }[] = [
-  { key: 'name', label: 'Рыба' },
-  { key: 'baseXP', label: 'Базовый XP' },
-  { key: 'maxXP', label: 'XP после соления' },
-  { key: 'saltCost', label: 'Соль' },
-  { key: 'timeHours', label: 'Время' },
-  { key: 'xpPerSalt', label: 'XP за 1 соль' },
-  { key: 'xpPerHour', label: 'XP/час' },
-];
+const FISH = Object.entries(FISH_BASE_XP).map(([name, baseXP]) => ({
+  name,
+  baseXP,
+  agedXP: getAgingMaxXP(baseXP),
+  primeXP: Math.floor(getAgingMaxXP(baseXP) * 1.3),
+  salt: getAgingSaltCost(baseXP),
+  baseHours: getAgingTimeHours(baseXP),
+}));
 
 export default function FishAgingTable() {
-  const [sortKey, setSortKey] = useState<SortKey>('baseXP');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-
-  function toggleSort(key: SortKey) {
-    if (key === sortKey) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDir('asc');
-    }
-  }
-
-  const sortedRows = useMemo(() => {
-    const rows = [...ROWS];
-    rows.sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
-      const cmp = typeof av === 'string' ? av.localeCompare(bv as string) : (av as number) - (bv as number);
-      return sortDir === 'asc' ? cmp : -cmp;
+  const [query, setQuery] = useState('');
+  const [order, setOrder] = useState<Order>('xpPerHour');
+  const [mode, setMode] = useState<Mode>('aged');
+  const [limit, setLimit] = useState(PAGE);
+  const [boosts, setBoosts] = useState<FishAgingBoosts>(NO_BOOSTS);
+  // Bonuses from the game's agingFormulas.ts; ranks are from bumpkinSkills.ts.
+  const chance = 10 * (boosts.smoking ? boosts.smoking + 1 : 1) + (boosts.sculpture >= 2 ? 4 : 0) + (boosts.vase ? 14 : 0);
+  const timeFactor = [1, 0.9, 0.85, 0.8][boosts.speedy] * (boosts.sculpture >= 5 ? 0.95 : 1) * (boosts.trap ? 0.8 : 1);
+  const rows = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return FISH.filter(f => f.name.toLowerCase().includes(term)).map((f) => {
+      const xp = mode === 'aged' ? f.agedXP : mode === 'prime' ? f.primeXP
+        : f.agedXP + (f.primeXP - f.agedXP) * chance / 100;
+      const time = f.baseHours * timeFactor;
+      return { ...f, xp, time, xpPerSalt: (xp - f.baseXP) / f.salt, xpPerHour: (xp - f.baseXP) / time };
+    }).sort((a, b) => {
+      if (order === 'name') return a.name.localeCompare(b.name);
+      const descending = order !== 'salt' && order !== 'time';
+      const diff = (descending ? b[order] - a[order] : a[order] - b[order]);
+      return (Math.abs(diff) < 1e-8 ? 0 : diff) || a.salt - b.salt || a.name.localeCompare(b.name);
     });
-    return rows;
-  }, [sortKey, sortDir]);
+  }, [query, order, mode, chance, timeFactor]);
+  const set = <K extends keyof FishAgingBoosts>(key: K, value: FishAgingBoosts[K]) =>
+    setBoosts(prev => ({ ...prev, [key]: value }));
 
   return (
-    <div className="gc-sortable-wrap">
-      <table className="gc-sortable-table">
-        <thead>
-          <tr>
-            {COLUMNS.map((col) => (
-              <th key={col.key}>
-                <button type="button" className="gc-sortable-th-btn" onClick={() => toggleSort(col.key)}>
-                  {col.label}
-                  <span className={`gc-sortable-arrow${sortKey === col.key ? ' gc-sortable-arrow--active' : ''}`}>
-                    {sortKey === col.key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                  </span>
-                </button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sortedRows.map((r) => (
-            <tr key={r.name}>
-              <td className="gc-sortable-name">{r.name}</td>
-              <td>{r.baseXP}</td>
-              <td>{r.maxXP}</td>
-              <td>{r.saltCost}</td>
-              <td>{formatHours(r.timeHours)}</td>
-              <td>{r.xpPerSalt}</td>
-              <td>{r.xpPerHour}</td>
-            </tr>
+    <div className="ref-aging" data-no-lightbox>
+      <div className="ref-aging-top">
+        <div className="ref-aging-mode" role="group" aria-label="Результат соления">
+          {Object.entries(MODES).map(([key, label]) => (
+            <button type="button" key={key} aria-pressed={mode === key}
+              onClick={() => { setMode(key as Mode); setLimit(PAGE); }}>{label}</button>
           ))}
-        </tbody>
-      </table>
+        </div>
+        <span className="ref-aging-prime" aria-live="polite">Шанс Prime Aged <strong>{chance}%</strong></span>
+        <BoostPanel title="Бусты соления" count={countSelectedBoosts(boosts)} footer={
+          <button type="button" disabled={countSelectedBoosts(boosts) === 0} onClick={() => setBoosts(NO_BOOSTS)}>Сбросить бусты</button>
+        }>
+          <div className="ref-aging-boosts">
+            <label>
+              <span>Speedy Aging <small>Время соления</small></span>
+              <select aria-label="Speedy Aging" value={boosts.speedy} onChange={e => set('speedy', Number(e.target.value))}>
+                <option value={0}>Выкл.</option><option value={1}>Ранг 1 · −10%</option>
+                <option value={2}>Ранг 2 · −15%</option><option value={3}>Ранг 3 · −20%</option>
+              </select>
+            </label>
+            <label>
+              <span>Fish Smoking <small>Базовый шанс Prime Aged</small></span>
+              <select aria-label="Fish Smoking" value={boosts.smoking} onChange={e => set('smoking', Number(e.target.value))}>
+                <option value={0}>Выкл.</option><option value={1}>Ранг 1 · ×2</option>
+                <option value={2}>Ранг 2 · ×3</option><option value={3}>Ранг 3 · ×4</option>
+              </select>
+            </label>
+            <label>
+              <span>Salt Sculpture <small>Шанс и время</small></span>
+              <select aria-label="Salt Sculpture" value={boosts.sculpture} onChange={e => set('sculpture', Number(e.target.value))}>
+                <option value={0}>Выкл. / уровень 1</option><option value={2}>Уровни 2–4 · +4 п. п.</option>
+                <option value={5}>Уровни 5–6 · +4 п. п., −5% времени</option>
+              </select>
+            </label>
+            <label className="ref-aging-check">
+              <input type="checkbox" checked={boosts.trap} onChange={e => set('trap', e.target.checked)} />
+              <span>Fish Trap <small>−20% времени</small></span>
+            </label>
+            <label className="ref-aging-check">
+              <input type="checkbox" checked={boosts.vase} onChange={e => set('vase', e.target.checked)} />
+              <span>Winged Vase <small>+14 п. п. к шансу Prime Aged</small></span>
+            </label>
+          </div>
+        </BoostPanel>
+      </div>
+      <p className="ref-aging-help">«Доп. XP» — сколько опыта добавит соление по сравнению с сырой рыбой. «В среднем» учитывает шанс Prime Aged.</p>
+      <div className="ref-aging-filters">
+        <input type="search" aria-label="Поиск рыбы" placeholder="Найти рыбу" value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE); }} />
+        <select aria-label="Сортировка" value={order} onChange={e => { setOrder(e.target.value as Order); setLimit(PAGE); }}>
+          {Object.entries(ORDERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <span className="ref-aging-count" role="status">Найдено: {rows.length} из {FISH.length}</span>
+      </div>
+      {rows.length > 0 ? <>
+        <div className="gc-sortable-wrap">
+          <table className="gc-sortable-table ref-aging-table" aria-label="Рыба для соления">
+            <thead><tr>
+              <th scope="col">Рыба</th><th scope="col">Сырая, XP</th><th scope="col">После соления, XP</th>
+              <th scope="col">Соль</th><th scope="col">Время</th><th scope="col">Доп. XP за соль</th><th scope="col">Доп. XP за час</th>
+            </tr></thead>
+            <tbody>{rows.slice(0, limit).map((r) => {
+              const sprite = fishIcon(r.name);
+              return <tr key={r.name}>
+                <td className="gc-sortable-name">{sprite && <img className="ref-aging-fish" src={sprite} alt="" />}{r.name}</td>
+                <td data-label="Сырая, XP">{fmt(r.baseXP)}</td>
+                <td data-label="После соления, XP" className="ref-aging-result"><strong>{fmt(r.xp)}</strong></td>
+                <td data-label="Соль"><img className="ref-aging-salt" src="/sprites/resources/salt.webp" alt="" />{fmt(r.salt)}</td>
+                <td data-label="Время">{formatHours(r.time)}</td>
+                <td data-label="Доп. XP за соль">{fmt(r.xpPerSalt)}</td>
+                <td data-label="Доп. XP за час">{fmt(r.xpPerHour)}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+        {rows.length > limit && <button className="ref-aging-more" type="button" onClick={() => setLimit(n => n + PAGE)}>Показать ещё {Math.min(PAGE, rows.length - limit)}</button>}
+      </> : <p className="ref-aging-empty">Рыба не найдена. Попробуйте другое название.</p>}
     </div>
   );
 }

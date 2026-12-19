@@ -129,7 +129,7 @@ const MECHANIC_CARDS = [
 ---
 
 <!-- ── Центр аукционов: расписание / история / тиры в одном блоке ── -->
-<section class="gc-chapter-section">
+<section class="gc-chapter-section" id="chapter-auctions">
   <div class="gc-auctions-card">
     <h2 class="gc-block-title-lg">🔨 Аукционы</h2>
     <ChapterAuctionTabs client:visible chapterName={currentChapter?.name ?? 'текущей главы'} />
@@ -137,10 +137,10 @@ const MECHANIC_CARDS = [
 </section>
 
 <!-- ── Лидерборд билетов с пометками о выигранных предметах ── -->
-<section class="gc-chapter-section">
+<section class="gc-chapter-section" id="chapter-ranking">
   <ChapterTicketLeaderboard client:visible />
   <a href="/codex/community/tickets-leaderboard" class="gc-btn-secondary gc-chapter-leaderboard-link">
-    Открыть полный лидерборд и архив →
+    Открыть полный лидерборд и архив
   </a>
 </section>
 
@@ -152,7 +152,7 @@ const MECHANIC_CARDS = [
         <span class="gc-chapter-upcoming-title">Скоро: глава {upcomingChapter.order} — {upcomingChapter.name}</span>
         <span class="gc-chapter-upcoming-desc">
           Старт {upcomingStart}. Валюта главы — {upcomingChapter.ticket}, артефакт — {upcomingChapter.artifact}.
-          {upcomingItems.length > 0 ? ` Уже известно предметов: ${upcomingItems.length}.` : ''} Предметы и аукционы новой главы →
+          {upcomingItems.length > 0 ? ` Уже известно предметов: ${upcomingItems.length}.` : ''} Предметы и аукционы новой главы
         </span>
       </span>
     </a>
@@ -160,7 +160,7 @@ const MECHANIC_CARDS = [
 )}
 
 <!-- ── Предметы главы: аккордеон по источникам (Stella / аукционы / мутанты) ── -->
-<section class="gc-chapter-section">
+<section class="gc-chapter-section" id="chapter-rewards">
   <h2 class="gc-block-title-lg">💎 Предметы главы</h2>
   {itemGroups.length > 0 ? (
     <div class="gc-item-groups">

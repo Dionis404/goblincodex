@@ -2,7 +2,7 @@ import {
   VIP_EXPANSION_TIME_BOOST_END,
   type ExpansionBoosts,
 } from '../lib/expansions';
-import BoostPanel from './BoostPanel';
+import BoostPanel, { countSelectedBoosts } from './BoostPanel';
 
 /**
  * Чекбоксы бустов стоимости расширений (VIP и Grinx's Hammer) — общие для
@@ -18,7 +18,7 @@ export default function ExpansionBoostToggles({
 }) {
   const timeBoostActive = Date.now() < VIP_EXPANSION_TIME_BOOST_END;
   return (
-    <BoostPanel title="Бусты расширений">
+    <BoostPanel title="Бусты расширений" count={countSelectedBoosts(boosts)}>
       <div className="ref-boost-toggles">
         <label className="ref-boost-toggle">
           <input

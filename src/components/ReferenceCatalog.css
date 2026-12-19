@@ -492,39 +492,6 @@
   font-weight: 600;
 }
 
-/* ── Навыки: карточки внутри дерева ── */
-.ref-skill-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px;
-}
-.ref-skill-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: border-color 0.15s, background 0.15s;
-}
-.ref-skill-card:hover {
-  border-color: var(--green-mid);
-}
-.ref-skill-card--selected {
-  background: var(--green-pale);
-  border-color: var(--green-dark);
-}
-.ref-skill-card--locked:not(.ref-skill-card--selected) {
-  opacity: 0.6;
-}
-
-.ref-skill-card-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 /* "Книжная" подложка иконки навыка — реальный арт из игры, цвет по тиру (1 зелёная / 2 синяя / 3 оранжевая). */
 .ref-skill-book {
   position: relative;
@@ -552,136 +519,6 @@
 }
 .ref-skill-icon-emoji {
   font-size: 20px;
-}
-
-.ref-skill-card-body {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.ref-skill-card-header {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.ref-skill-name {
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--text);
-}
-.ref-skill-tier {
-  align-self: flex-start;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--green-dark);
-  background: var(--green-pale);
-  padding: 1px 7px;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-.ref-skill-tier--2 {
-  color: #1D4ED8;
-  background: #DBEAFE;
-}
-.ref-skill-tier--3 {
-  color: #A5690A;
-  background: var(--amber-pale);
-}
-.ref-skill-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-  font-size: 11px;
-  color: var(--text-sec);
-}
-.ref-skill-points,
-.ref-skill-island,
-.ref-skill-cooldown {
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  white-space: nowrap;
-}
-.ref-skill-desc {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text);
-  margin: 0;
-}
-.ref-skill-debuff {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--red);
-  margin: 4px 0 0;
-}
-.ref-skill-ranks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--border);
-  font-size: 11px;
-  color: var(--text-ter);
-}
-.ref-skill-rank-debuff {
-  color: var(--red);
-}
-.ref-skill-rank--active {
-  color: var(--green-dark);
-  font-weight: 600;
-}
-.ref-skill-rank-cost {
-  color: var(--amber);
-  margin-top: 2px;
-}
-.ref-skill-rank-cost--locked {
-  color: var(--red);
-}
-.ref-skill-locked-note {
-  font-size: 11px;
-  color: var(--red);
-  margin: 4px 0 0;
-}
-
-/* ── Прокачка/изучение — прижато к низу карточки, под текстом ── */
-.ref-skill-card-control {
-  margin-top: auto;
-  padding-top: 10px;
-  display: flex;
-  justify-content: center;
-}
-.ref-skill-learn-btn {
-  width: 100%;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--green-dark);
-  background: var(--green-dark);
-  color: var(--card-bg);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s, opacity 0.15s;
-}
-.ref-skill-learn-btn:hover:not(:disabled) {
-  background: var(--green-mid);
-  border-color: var(--green-mid);
-}
-.ref-skill-learn-btn--learned {
-  background: var(--card-bg);
-  color: var(--green-dark);
-}
-.ref-skill-learn-btn--learned:hover:not(:disabled) {
-  background: var(--green-pale);
-}
-.ref-skill-learn-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
 }
 
 @media (max-width: 480px) {
@@ -1138,38 +975,11 @@
   }
 }
 
-/* Нефть по себестоимости — раскрывающийся блок под таблицей инструментов */
-.ref-oil-cost {
-  display: block;
-  margin-top: 16px;
-}
-.ref-oil-cost[open] > * + * {
-  margin-top: 14px;
-}
-.ref-oil-cost-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 15px;
-  cursor: pointer;
-  list-style: none;
-}
-.ref-oil-cost-summary::-webkit-details-marker {
-  display: none;
-}
-.ref-oil-cost-summary::after {
-  content: '▾ бонусы добычи';
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--green-dark);
-}
-.ref-oil-cost[open] .ref-oil-cost-summary::after {
-  content: '▴ свернуть';
-}
-.ref-oil-cost .ref-section-desc {
-  margin-bottom: 0;
-}
+/* Стоимость нефти видна в карточке, бонусы добычи открывают отдельное окно. */
+.ref-oil-cost { display: block; margin-top: 16px; }
+.ref-oil-cost-summary { font-size: 15px; }
+.ref-oil-cost .gc-boost-body > * + * { margin-top: 9px; }
+.ref-oil-cost .ref-section-desc { margin-bottom: 0; }
 
 /* ── Курс монет (src/components/tools/CoinRateTable.tsx) ── */
 .ref-coin-calc {
@@ -1283,3 +1093,396 @@
 .ref-tool-summary-total {
   font-size: 16px;
 }
+
+/* Skills: use plain entries, with a native modal for the build controls. */
+.ref-skill-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 7px;
+}
+.ref-skill-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background .16s, border-color .16s;
+}
+.ref-skill-entry:hover, .ref-skill-entry[data-learned=true] {
+  background: var(--green-pale);
+  border-color: var(--green-mid);
+}
+.ref-skill-entry:focus-visible, .ref-skill-dialog button:focus-visible {
+  outline: 2px solid var(--green-mid);
+  outline-offset: 2px;
+}
+.ref-skill-entry .ref-skill-book { width: 32px; height: 32px; }
+.ref-skill-entry .ref-skill-icon-img { width: 22px; height: 22px; }
+.ref-skill-entry-label { display: grid; min-width: 0; gap: 2px; margin-inline-end: auto; }
+.ref-skill-entry-label strong { font-size: 13px; overflow-wrap: anywhere; }
+.ref-skill-entry-label small, .ref-skill-entry-status { font-size: 11px; color: var(--text-sec); }
+.ref-skill-entry-status { white-space: nowrap; }
+.ref-skill-entry[data-learned=true] .ref-skill-entry-status { color: var(--text); font-weight: 700; }
+.ref-skill-dialog {
+  box-sizing: border-box;
+  width: min(510px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: 0 16px 70px #0007;
+}
+.ref-skill-dialog::backdrop { background: #101017ab; }
+html:has(.ref-skill-dialog[open]) { overflow: hidden; }
+.ref-skill-dialog-panel { padding: 16px; }
+.ref-skill-dialog-head { display: flex; align-items: center; gap: 10px; }
+.ref-skill-dialog-title { min-width: 0; flex: 1; }
+.ref-skill-dialog-title h2 { font-size: clamp(17px, 4vw, 22px); line-height: 1.15; margin: 3px 0 0; overflow-wrap: anywhere; }
+.ref-skill-dialog-title small, .ref-skill-dialog-effect small { color: var(--text-sec); font-size: 12px; }
+.ref-skill-dialog-close { flex: 0 0 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 9px; font-size: 21px; color: var(--text); background: transparent; cursor: pointer; }
+.ref-skill-dialog-body { margin-block: 13px; }
+.ref-skill-dialog-effect { padding: 8px 10px; background: var(--bg); border-radius: 8px; }
+.ref-skill-dialog-effect p { font-size: 14px; font-weight: 650; margin: 2px 0 0; }
+.ref-skill-dialog-effect .ref-skill-debuff { color: var(--red); }
+.ref-skill-dialog-hint { color: var(--text-sec); font-size: 11px; margin: 8px 0 0; }
+.ref-skill-options { display: grid; gap: 6px; margin-top: 8px; }
+.ref-skill-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; }
+.ref-skill-option[data-selected=true] { border-color: var(--green-mid); background: var(--green-pale); }
+.ref-skill-option-info { display: grid; min-width: 0; gap: 1px; overflow-wrap: anywhere; font-size: 12px; }
+.ref-skill-option-info small { color: var(--text-sec); font-size: 11px; }
+.ref-skill-option-info .ref-skill-option-lock { font-weight: 700; }
+.ref-skill-pick, .ref-skill-dialog-clear, .ref-skill-dialog-done { min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.ref-skill-pick:disabled { color: var(--text-sec); cursor: default; }
+.ref-skill-option[data-selected=true] .ref-skill-pick { border-color: transparent; background: transparent; }
+.ref-skill-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.ref-skill-dialog-done { background: var(--green-pale); border-color: var(--green-mid); }
+@media (max-width: 540px) {
+  .ref-skill-dialog { width: 100%; max-height: calc(100dvh - 18px); margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .ref-skill-dialog-panel { padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
+  .ref-skill-dialog-actions { justify-content: space-between; }
+  .ref-skill-dialog-done { margin-inline-start: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ref-skill-entry { transition: none; } }
+@media (max-width: 540px) {
+  .ref-skill-tree > .ref-accordion-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; justify-items: start; }
+  .ref-skill-tree > .ref-accordion-summary::before { content: '+'; grid-column: 2; grid-row: 1; margin: 0; transform: none; }
+  .ref-skill-tree[open] > .ref-accordion-summary::before { content: '−'; transform: none; }
+  .ref-skill-tree .ref-accordion-count { grid-column: 1 / -1; white-space: normal; text-align: start; }
+}
+
+/* Стоимость расширений: просмотр участка раскрывается сразу после его цены. */
+.ref-exp-table .ref-exp-stage { background: transparent; color: var(--text); border-top: 1px solid var(--border); }
+.ref-exp-table .ref-table-transition .ref-exp-stage { background: var(--amber-pale); }
+.ref-exp-table tfoot .ref-exp-stage { border-top: 2px solid var(--green-dark); }
+.ref-exp-preview-toggle { display: inline-flex; gap: 5px; align-items: center; min-height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--card-bg); color: var(--text); padding: 3px 7px; cursor: pointer; font: inherit; }
+.ref-exp-preview-toggle:hover, .ref-exp-preview-toggle[aria-expanded=true] { border-color: var(--green-mid); }
+.ref-exp-preview-toggle:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+.ref-exp-table .ref-exp-preview-row td { white-space: normal; }
+@media (max-width: 700px) {
+  .ref-exp-table-wrap { overflow: visible; border: 0; }
+  .ref-exp-table { display: block; }
+  .ref-exp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ref-exp-table :is(tbody,tfoot) { display: grid; gap: 6px; }
+  .ref-exp-table tfoot { margin-top: 6px; }
+  .ref-exp-table :is(tbody,tfoot) tr {
+    display: grid; gap: 3px 8px; grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg);
+  }
+  .ref-exp-table tr.ref-table-transition { background: var(--amber-pale); }
+  .ref-exp-table :is(tbody,tfoot) :is(td,th.ref-exp-stage) { border: 0; background: transparent; min-width: 0; padding: 0; white-space: normal; }
+  .ref-exp-table :is(.ref-exp-stage, .ref-exp-resources, .ref-exp-preview-row td) { grid-column: 1 / -1; }
+  .ref-exp-table .ref-exp-stat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 12px; }
+  .ref-exp-table .ref-exp-stat::before { content: attr(data-label); font-size: 10px; color: var(--text-sec); }
+  .ref-exp-preview-toggle { min-height: 44px; }
+  .ref-exp-table .ref-stage-preview { min-width: 0; margin: 0; }
+}
+.ref-exp-table .ref-table-row-selected td { box-shadow: none; }
+.ref-exp-table .ref-stage-preview .gc-island-render[data-fallback=true] {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ref-xp-table { font-variant-numeric: tabular-nums; }
+.ref-xp-table th:not(:first-child), .ref-xp-table td:not(:first-child) { text-align: right; }
+.ref-xp-summary .gc-ref-stat strong { font-size: clamp(16px, 2.4vw, 29px); overflow-wrap: anywhere; }
+@media (max-width: 580px) {
+  .ref-xp-accordion .ref-accordion-body { padding-inline: 8px; }
+  .ref-xp-accordion .ref-accordion-summary { flex-wrap: wrap; justify-content: flex-start; padding-inline: 8px; gap: 4px; }
+  .ref-xp-accordion .ref-accordion-title--center { flex: 0 0 auto; text-align: start; }
+  .ref-xp-accordion .ref-accordion-summary .ref-accordion-count { min-width: 0; white-space: normal; text-align: start; }
+  .ref-xp-table :is(th,td) { padding: 7px 4px; font-size: 11px; }
+  .ref-xp-table th { white-space: normal; }
+  .ref-xp-table td { overflow-wrap: anywhere; white-space: normal; }
+}
+
+.ref-level-guide { display: grid; gap: 9px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); }
+.ref-level-guide-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.ref-level-guide-head h3 { margin: 0; font-size: 15px; }
+.ref-level-guide-head > span { color: var(--text-sec); font-size: 12px; }
+.ref-level-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 12px; }
+.ref-level-toolbar label { min-width: 0; display: grid; gap: 3px; color: var(--text-sec); font-size: 12px; }
+.ref-level-search { display: flex; flex-wrap: wrap; min-width: 0; align-items: end; gap: 4px; }
+.ref-level-toolbar input, .ref-level-toolbar select, .ref-level-guide button {
+  min-height: 38px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px;
+}
+.ref-level-toolbar input { width: min(138px, 100%); }
+.ref-level-guide button { cursor: pointer; }
+.ref-level-guide button:hover:not(:disabled) { border-color: var(--green-mid); }
+.ref-level-guide button:disabled { opacity: .5; cursor: default; }
+.ref-level-search button { background: var(--green-pale); border-color: var(--green-mid); font-weight: 650; }
+.ref-level-guide :is(input, select, button):focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+.ref-level-selection:not(:empty) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; padding: 6px 8px; border-radius: 7px; background: var(--green-pale); font-size: 12px; }
+.ref-level-ledger { border: 0; border-radius: 0; }
+#mechanicsPanel .ref-level-table thead th {
+  color: var(--text-sec);
+  text-align: end;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .025em;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.ref-level-table thead th:first-child { text-align: start; width: 31%; }
+.ref-level-table :is(td,th) { padding: 6px 9px; }
+.ref-level-table tbody tr, .ref-level-table tbody tr:hover { background: transparent; }
+#mechanicsPanel .ref-level-table tbody :is(th,td) {
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.ref-level-table tbody th { text-align: start; color: var(--text); white-space: normal; }
+.ref-level-table tbody td:nth-child(2) { color: var(--text-sec); }
+.ref-level-table tbody td:last-child { color: var(--text); font-weight: 700; }
+.ref-level-badge {
+  display: inline-flex; min-width: 33px; min-height: 23px; align-items: center; justify-content: center;
+  padding-inline: 5px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.ref-level-found { color: var(--text-sec); font-size: 10px; font-weight: 600; margin-inline-start: 5px; }
+#mechanicsPanel .ref-level-table tbody tr[data-highlight=true] > :is(th,td) { background: var(--green-pale); font-weight: 750; }
+.ref-level-table tbody tr[data-highlight=true] > th { box-shadow: inset 2px 0 var(--green-mid); }
+.ref-level-table tbody tr[data-highlight=true] .ref-level-badge { border-color: var(--green-mid); }
+@media (max-width: 540px) {
+  .ref-level-table :is(td,th) { padding: 5px 4px; }
+  .ref-level-found { display: block; margin-inline-start: 0; }
+}
+.ref-level-pager { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--text-sec); font-size: 12px; }
+@media (max-width: 540px) {
+  .ref-level-guide { padding: 8px; }
+  .ref-level-toolbar { align-items: stretch; }
+  .ref-level-search { flex-wrap: nowrap; flex: 1 1 100%; }
+  .ref-level-search label { flex: 1; }
+  .ref-level-toolbar input { width: 100%; }
+  .ref-level-range { flex: 1 1 100%; }
+  .ref-level-guide :is(input,select,button) { min-height: 44px; }
+}
+
+.ref-upgrade-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.ref-upgrade-tabs button .gc-res-icon { width: 15px; height: 15px; }
+.ref-upgrade-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ref-upgrade-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); }
+.ref-upgrade-card-head { display: flex; align-items: center; min-height: 76px; gap: 8px; padding: 8px 11px; background: var(--green-pale); border-bottom: 1px solid var(--border); }
+.ref-upgrade-card[data-tier="3"] .ref-upgrade-card-head { background: var(--amber-pale); }
+.ref-upgrade-art { display: block; width: 58px; height: 58px; flex: 0 0 58px; object-fit: contain; image-rendering: pixelated; }
+.ref-upgrade-card-head small { color: var(--text-sec); font-size: 11px; font-weight: 650; }
+.ref-upgrade-card-head h3 { margin: 3px 0 0; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.ref-upgrade-price { display: grid; margin: 0; padding: 3px 10px 6px; }
+.ref-upgrade-price > div { display: grid; grid-template-columns: 67px minmax(0, 1fr); align-items: baseline; gap: 6px; padding-block: 6px; }
+.ref-upgrade-price > div + div { border-top: 1px solid var(--border); }
+.ref-upgrade-price dt { color: var(--text-sec); font-size: 12px; }
+.ref-upgrade-price dd { margin: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ref-upgrade-yields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ref-upgrade-yield { display: grid; gap: 1px; min-width: 0; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); text-align: center; }
+.ref-upgrade-yield :is(span, small) { color: var(--text-sec); font-size: 11px; }
+.ref-upgrade-yield strong { font-family: var(--font-head); font-size: 20px; }
+@media (max-width: 540px) {
+  .ref-upgrade-cards { grid-template-columns: 1fr; }
+  .ref-upgrade-tabs button { min-height: 44px; }
+  .ref-upgrade-guide .ref-formula { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 540px) {
+  .ref-upgrade-guide .ref-upgrade-tabs { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Смета Lava Pit: объём ингредиентов и стоимость меняются вместе. */
+.ref-obsidian .ref-recipe-grid--single { grid-template-columns: minmax(0, 1fr); }
+.ref-obsidian .ref-recipe-grid > .ref-bait-card { min-width: 0; }
+.ref-obsidian .ref-recipe-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto minmax(56px, auto);
+  border-bottom: 1px solid var(--border);
+}
+.ref-obsidian .ref-recipe-name { overflow-wrap: anywhere; }
+.ref-obsidian .ref-recipe-price { margin: 0; justify-self: end; }
+.ref-lava-total {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+.ref-lava-total > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.ref-lava-total > div:last-child { background: var(--green-pale); border-color: var(--green-mid); }
+.ref-lava-total small, .ref-lava-cost-note { color: var(--text-sec); font-size: 11px; }
+.ref-lava-total strong { font-size: 14px; }
+.ref-lava-cost-note { margin: 7px 0 0; }
+.ref-obsidian .ref-bait-header { flex-direction: row; align-items: center; gap: 7px; }
+.ref-lava-season-picker { margin: 0 0 12px; }
+.ref-lava-season-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+.ref-lava-season-head > span { font-size: 13px; font-weight: 650; color: var(--text-sec); }
+.ref-lava-all-seasons, .ref-lava-season {
+  min-width: 0;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--card-bg);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.ref-lava-all-seasons { padding: 5px 12px; min-height: 36px; }
+.ref-lava-season-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ref-lava-season {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 5px;
+  text-align: center;
+}
+.ref-lava-season img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.ref-lava-season-picker button:hover { border-color: var(--green-dark); }
+.ref-lava-season-picker button[aria-pressed=true] {
+  border-color: var(--green-mid);
+  background: var(--green-pale);
+  box-shadow: inset 0 -2px var(--green-mid);
+}
+.ref-lava-season-picker button:focus-visible { outline: 2px solid var(--green-dark); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .ref-lava-all-seasons { min-height: 44px; }
+  .ref-lava-season-grid { gap: 4px; }
+  .ref-lava-season { flex-direction: column; min-height: 60px; gap: 3px; padding: 5px 2px; }
+  .ref-lava-season img { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ref-lava-season-picker button { transition: none; }
+}
+
+.ref-marvel-section { container-type: inline-size; container-name: marvel-catalog; }
+.ref-marvel-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+}
+.ref-marvel-intro p { margin: 0; max-width: 470px; color: var(--text-sec); font-size: 13px; }
+.ref-marvel-intro .ref-boost-panel { margin: 0; }
+.ref-marvel-current { margin-bottom: 7px; }
+.ref-marvel-current small { color: var(--text-sec); font-size: 12px; }
+.ref-marvel-current h3 { margin: 2px 0 0; font-size: 18px; }
+.ref-marvel-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ref-marvel-card {
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ref-marvel-card-head {
+  min-height: 66px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--green-pale);
+}
+.ref-marvel-card-head h4 { margin: 0; font-size: 15px; font-family: var(--font-head); }
+.ref-marvel-card-head small { display: block; margin-top: 2px; color: var(--text-sec); font-size: 11px; }
+.ref-marvel-card-icon { width: 42px; height: 42px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
+.ref-marvel-card-labels, .ref-marvel-fish-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+}
+.ref-marvel-card-labels { color: var(--text-sec); font-size: 11px; }
+.ref-marvel-fish-list { list-style: none; margin: 0; padding: 0; }
+.ref-marvel-fish-row { min-height: 44px; font-size: 13px; }
+.ref-marvel-fish-row .ref-marvel-icon { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+.ref-marvel-fish-odds { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ref-marvel-fish-odds strong { font-size: 14px; }
+.ref-marvel-fish-odds small { display: block; font-size: 11px; color: var(--text-sec); }
+.ref-marvel-section .ref-accordion-summary::before { content: '+'; transform: none; }
+.ref-marvel-section .ref-accordion[open] > .ref-accordion-summary::before { content: '−'; transform: none; }
+.ref-marvel-section .ref-accordion-summary { flex-wrap: wrap; }
+@container marvel-catalog (max-width: 710px) {
+  .ref-marvel-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container marvel-catalog (max-width: 485px) {
+  .ref-marvel-cards { grid-template-columns: minmax(0, 1fr); }
+  .ref-marvel-card-head { min-height: 55px; }
+  .ref-marvel-card-icon { width: 35px; height: 35px; }
+}
+.ref-marvel-section .ref-accordion-list { margin-top: 12px; }
+.ref-marvel-fish-row { align-items: start; }
+.ref-marvel-catch { display: grid; min-width: 0; gap: 4px; }
+.ref-marvel-fish-name { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ref-marvel-fish-baits { display: flex; flex-wrap: wrap; gap: 3px; margin-inline-start: 24px; }
+.ref-marvel-fish-baits small { color: var(--text-sec); font-size: 11px; }
+.ref-marvel-bait {
+  display: inline-flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 5px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+  color: var(--text-sec); font-size: 11px; overflow-wrap: anywhere;
+}
+.ref-marvel-bait img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }

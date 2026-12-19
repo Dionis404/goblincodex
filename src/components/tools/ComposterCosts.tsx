@@ -28,7 +28,7 @@ import {
   type RunCost,
 } from '../../lib/composter';
 import type { SkillRank } from '../../lib/toolCosts';
-import BoostPanel from '../BoostPanel';
+import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 
 type FlagKey = { [K in keyof ComposterBoosts]: ComposterBoosts[K] extends boolean ? K : never }[keyof ComposterBoosts];
 type RankKey = { [K in keyof ComposterBoosts]: ComposterBoosts[K] extends boolean ? never : K }[keyof ComposterBoosts];
@@ -121,10 +121,12 @@ function ComposterCard({
   name,
   prices,
   boosts,
+  season,
 }: {
   name: ComposterName;
   prices: Record<string, number | null> | null;
   boosts: ComposterBoosts;
+  season: (typeof SEASON_NAMES)[number] | 'all';
 }) {
   const record = COMPOSTERS[name];
   const worms = wormStats(name, boosts);
@@ -138,36 +140,25 @@ function ComposterCard({
         <img src={COMPOSTER_ICONS[name]} alt="" className="ref-comp-icon" />
         <div>
           <strong className="ref-comp-name">{name}</strong>
-          <span className="ref-tool-sub">
-            {building && (
-              <>
-                уровень {building.level} · постройка {building.ingredients.map((i) => `${i.amount} ${i.name}`).join(' + ')}
-                {building.flower != null && <> (≈ <FlowerAmount compact value={building.flower} />)</>}, {building.hours} ч
-              </>
-            )}
-          </span>
+          {building && <span className="ref-tool-sub">Требуется уровень {building.level}</span>}
         </div>
       </div>
-      <ul className="ref-comp-facts">
-        <li>
-          Даёт за запуск: <strong>{compost}×</strong>{' '}
-          <img src={COMPOST_ICONS[record.produce]} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} /> {record.produce}{' '}
-          <span className="ref-price-hint">({COMPOST_EFFECTS[record.produce]})</span> и{' '}
-          <strong>{worms.min === worms.max ? worms.min : `${worms.min}–${worms.max}`}×</strong>{' '}
-          <img src={WORM_ICONS[record.worm]} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} /> {record.worm}{' '}
-          <span className="ref-price-hint">
-            (в среднем {worms.avg.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}; {WORM_EFFECTS[record.worm]})
-          </span>
-        </li>
-        <li>
-          Готов за <strong>{formatHours(composterHours(name, boosts))}</strong>. Ускорение: {speed.amount.toLocaleString('ru-RU')}{' '}
-          {speed.item === 'Egg' ? 'яиц' : 'перьев'}
-          {speedPrice != null && <> (≈ <FlowerAmount compact value={speedPrice} />)</>} срезает{' '}
-          {speed.hours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч.
-        </li>
-      </ul>
+      <dl className="ref-comp-metrics">
+        <div>
+          <dt><img src={COMPOST_ICONS[record.produce]} alt="" /> Компост</dt>
+          <dd>{compost}× <small>{record.produce}</small></dd>
+        </div>
+        <div>
+          <dt><img src={WORM_ICONS[record.worm]} alt="" /> Черви</dt>
+          <dd>{worms.min === worms.max ? worms.min : `${worms.min}–${worms.max}`}× <small>{record.worm}</small></dd>
+        </div>
+        <div>
+          <dt>Время цикла</dt>
+          <dd>{formatHours(composterHours(name, boosts))}</dd>
+        </div>
+      </dl>
       <ul className="ref-bait-season-list">
-        {SEASON_NAMES.map((s) =>
+        {SEASON_NAMES.filter(s => season === 'all' || season === s).map((s) =>
           prices ? (
             <SeasonRow key={s} cost={runCost(name, s, prices, boosts)} />
           ) : (
@@ -175,11 +166,22 @@ function ComposterCard({
           ),
         )}
       </ul>
+      <details className="ref-comp-info">
+        <summary>Постройка и ускорение</summary>
+        {building && <p>Постройка: {building.ingredients.map((i) => `${i.amount} ${i.name}`).join(' + ')}
+          {building.flower != null && <> (≈ <FlowerAmount compact value={building.flower} />)</>}, {building.hours} ч.</p>}
+        <p>Ускорение: {speed.amount.toLocaleString('ru-RU')} {speed.item === 'Egg' ? 'яиц' : 'перьев'}
+          {speedPrice != null && <> (≈ <FlowerAmount compact value={speedPrice} />)</>} сокращают время на{' '}
+          {speed.hours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч.</p>
+        <p>{record.produce}: {COMPOST_EFFECTS[record.produce]}. {record.worm}: {WORM_EFFECTS[record.worm]}.
+          Средний выход червей: {worms.avg.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}.</p>
+      </details>
     </div>
   );
 }
 
 export default function ComposterCosts() {
+  const [season, setSeason] = useState<(typeof SEASON_NAMES)[number] | 'all'>('all');
   const prices = useItemPrices(COMPOSTER_PRICE_NAMES);
   const [boosts, setBoosts] = useState<ComposterBoosts>(NO_COMPOSTER_BOOSTS);
   const set = <K extends keyof ComposterBoosts>(key: K, value: ComposterBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
@@ -187,7 +189,21 @@ export default function ComposterCosts() {
 
   return (
     <div className="ref-comp-calc">
-      <BoostPanel title="Бусты компостера">
+      <div className="ref-comp-season-picker">
+        <p>Игровой сезон</p>
+        <div className="ref-comp-season-buttons" data-sfl-glide="" role="group" aria-label="Игровой сезон">
+          <button type="button" className="ref-comp-season-all" aria-pressed={season === 'all'} onClick={() => setSeason('all')}>
+            Все сезоны
+          </button>
+          {SEASON_NAMES.map((s) => (
+            <button type="button" key={s} aria-pressed={season === s} onClick={() => setSeason(s)}>
+              <img src={`/sprites/sfts/${s}_duckling.webp`} alt="" />
+              {SEASON_INFO[s].label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <BoostPanel title="Бусты компостера" count={countSelectedBoosts(boosts)}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
             {ITEM_BOOSTS.map((o) => (
@@ -227,9 +243,9 @@ export default function ComposterCosts() {
         </div>
       </BoostPanel>
 
-      <div className="ref-comp-list">
+      <div className="ref-comp-list" data-single-season={season !== 'all'}>
         {COMPOSTER_NAMES.map((n) => (
-          <ComposterCard key={n} name={n} prices={prices} boosts={boosts} />
+          <ComposterCard key={n} name={n} prices={prices} boosts={boosts} season={season} />
         ))}
       </div>
     </div>

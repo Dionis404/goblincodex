@@ -339,10 +339,11 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
 
   return (
     <div className="bc-root">
-      <div className="bc-filters bc-filters--type">
+      <div className="bc-filters bc-filters--type" data-sfl-glide="" role="group" aria-label="Тип предметов">
         {KIND_FILTERS.map(kf => (
           <button
             key={kf.id}
+            aria-pressed={kindFilter === kf.id}
             className={`bc-filter-btn bc-filter-btn--type${kindFilter === kf.id ? ' active' : ''}`}
             onClick={() => setKindFilter(kf.id)}
             type="button"
@@ -373,10 +374,11 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
       )}
 
       {availableTagFilters.length > 1 && (
-        <div className="bc-filters bc-filters--tag">
+        <div className="bc-filters bc-filters--tag" data-sfl-glide="" role="group" aria-label="Категория предметов">
           {availableTagFilters.map(tf => (
             <button
               key={tf.id}
+              aria-pressed={tagFilter === tf.id}
               className={`bc-filter-btn bc-filter-btn--tag${tagFilter === tf.id ? ' active' : ''}`}
               onClick={() => setTagFilter(tf.id)}
               type="button"

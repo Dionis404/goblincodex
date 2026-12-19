@@ -338,9 +338,10 @@ export default function PetsCatalog({ commonPets, nftBreeds, nftTraits, nftFilte
 
   return (
     <div className="pc-root">
-      <div className="pc-tabs">
+      <div className="pc-tabs" data-sfl-glide="" role="group" aria-label="Тип питомцев">
         <button
           type="button"
+          aria-pressed={tab === 'common'}
           className={`pc-tab${tab === 'common' ? ' active' : ''}`}
           onClick={() => setTab('common')}
         >
@@ -348,6 +349,7 @@ export default function PetsCatalog({ commonPets, nftBreeds, nftTraits, nftFilte
         </button>
         <button
           type="button"
+          aria-pressed={tab === 'nft'}
           className={`pc-tab${tab === 'nft' ? ' active' : ''}`}
           onClick={() => setTab('nft')}
         >

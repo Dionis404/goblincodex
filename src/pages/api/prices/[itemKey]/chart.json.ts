@@ -19,6 +19,7 @@ interface ChartData {
     last: number | null;
     min: number | null;
     max: number | null;
+    average: number | null;
     change: number | null;
     changePct: number | null;
   } | null;
@@ -59,7 +60,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       const points = await fetchPriceHistory(itemKey, hours, limit);
       const values = points
         .map((p) => p.floor ?? p.latest_sale)
-        .filter((v): v is number => v != null);
+        .filter((v): v is number => v != null && Number.isFinite(v) && v >= 0);
 
       const summary = values.length
         ? {
@@ -67,6 +68,8 @@ export const GET: APIRoute = async ({ params, url }) => {
             last: values[values.length - 1],
             min: Math.min(...values),
             max: Math.max(...values),
+            // Считаем до прореживания. Значение точки то же, что на графике.
+            average: values.reduce((sum, value) => sum + value, 0) / values.length,
             change: values[values.length - 1] - values[0],
             changePct: values[0] !== 0
               ? ((values[values.length - 1] - values[0]) / values[0]) * 100

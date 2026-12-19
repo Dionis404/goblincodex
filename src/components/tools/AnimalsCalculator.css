@@ -97,3 +97,50 @@
 .ac-num-input {
   width: 70px;
 }
+
+.ac .gc-boost-body .ac-settings { margin: 0; }
+.ac-compare-title { font-size: 14px; margin: 12px 0 6px; }
+#mechanicsPanel .ac-summary { margin: 10px 0; padding: 12px; }
+#mechanicsPanel .ac-summary-grid { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 7px; }
+#mechanicsPanel .ac-summary-grid > div { background: var(--bg); padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; }
+#mechanicsPanel .ac-summary-grid > div:last-child { background: var(--green-pale); }
+@media (max-width: 520px) {
+  #mechanicsPanel .ac .ac-tabs { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mechanicsPanel .ac-tab { min-height: 44px; padding-inline: 5px; justify-content: center; }
+  #mechanicsPanel .ac-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mechanicsPanel .ac-summary-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+.ac-compare-title { margin-bottom: 3px; }
+.ac-compare-hint { color: var(--text-sec); font-size: 11px; margin: 0 0 7px; }
+.ac-compare-table .ac-compare-row > :is(td,th) { white-space: normal; vertical-align: middle; padding: 6px 9px; }
+.ac-compare-level button { display: inline-flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--card-bg); color: var(--text); padding: 4px 7px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ac-compare-level button:is(:hover,[aria-expanded=true]) { border-color: var(--green-mid); }
+.ac-compare-level button:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+.ac-compare-table .ac-compare-row[data-expanded=true] > :is(td,th) { background: var(--green-pale); }
+.ac-compare-price { color: var(--text-sec); font-size: 11px; margin-top: 2px; }
+.ac-compare-table .ac-compare-profit { font-weight: 750; }
+.ac-compare-table .ac-compare-profit.ac-neg { color: var(--red); }
+.ac-compare-table .ac-compare-detail-row td { white-space: normal; background: var(--bg); padding: 7px 9px; }
+.ac-compare-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 7px; margin: 0; }
+.ac-compare-details > div { background: var(--card-bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 7px; min-width: 0; }
+.ac-compare-details dt { font-size: 11px; color: var(--text-sec); }
+.ac-compare-details dd { margin: 3px 0 0; font-size: 12px; }
+@media (max-width: 600px) {
+  #mechanicsPanel .ac-compare-wrap, .ac-compare-wrap { border: 0; overflow: visible; }
+  .ac-compare-table { display: block; }
+  .ac-compare-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ac-compare-table tbody { display: grid; gap: 6px; }
+  .ac-compare-table .ac-compare-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 7px;
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px;
+  }
+  .ac-compare-table .ac-compare-row[data-expanded=true] { border-color: var(--green-mid); }
+  #mechanicsPanel .ac-compare-table .ac-compare-row > :is(td,th), .ac-compare-table .ac-compare-row > :is(td,th) { min-width: 0; border: 0; background: transparent; padding: 0; }
+  .ac-compare-level { grid-column: 1 / -1; }
+  .ac-compare-level button { width: 100%; min-height: 44px; }
+  .ac-compare-table .ac-compare-row td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: var(--text-sec); font-size: 11px; font-weight: 500; }
+  .ac-compare-table .ac-compare-row .ac-compare-profit { display: flex; align-items: baseline; gap: 7px; grid-column: 1 / -1; }
+  .ac-compare-table .ac-compare-detail-row, .ac-compare-table .ac-compare-detail-row td { display: block; border: 0; border-radius: 8px; }
+  .ac-compare-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

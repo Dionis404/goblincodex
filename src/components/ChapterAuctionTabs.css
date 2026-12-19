@@ -14,17 +14,6 @@
   overflow-x: auto;
 }
 
-.cat-tab-indicator {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  background: var(--green-pale);
-  border-radius: 9px;
-  transition: transform 0.2s ease, width 0.2s ease;
-  pointer-events: none;
-}
-
 .cat-tab {
   position: relative;
   z-index: 1;
