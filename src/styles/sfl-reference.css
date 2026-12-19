@@ -1,18 +1,7 @@
 /* Reference workspace: navigation and layout are shared; each topic owns its data. */
 #gc-codex-main[data-codex-view="mechanics"] :is(.gc-sfl-hero,#categoryFilter,#guidesGrid,#guidesCount) { display:none !important; }
 #gc-codex-main .gc-section-tab { gap:8px; }
-.gc-sfl-tab-glyph { display:inline-grid; place-items:center; width:24px; height:24px; border:1px solid currentColor; border-radius:5px; background: color-mix(in srgb,currentColor 10%,transparent); }
-.gc-sfl-tab-glyph svg { width:15px; height:15px; }
-.gc-sfl-tab-glyph[data-glyph="calendar"] { color:#b78125; }
-.gc-sfl-tab-glyph[data-glyph="book"] { color:#578248; }
-.gc-sfl-tab-glyph[data-glyph="scroll"] { color:#a66b40; }
-.gc-sfl-tab-glyph[data-glyph="gem"] { color:#287e95; }
-.gc-sfl-tab-glyph[data-glyph="cup"] { color:#7853a2; }
-[data-theme=dark] .gc-sfl-tab-glyph[data-glyph="calendar"] { color:#edc27a; }
-[data-theme=dark] .gc-sfl-tab-glyph[data-glyph="book"] { color:#b6cf90; }
-[data-theme=dark] .gc-sfl-tab-glyph[data-glyph="scroll"] { color:#ddb18b; }
-[data-theme=dark] .gc-sfl-tab-glyph[data-glyph="gem"] { color:#94d1e1; }
-[data-theme=dark] .gc-sfl-tab-glyph[data-glyph="cup"] { color:#cfb7eb; }
+.gc-sfl-tab-icon { flex:none; object-fit:contain; image-rendering:pixelated; }
 #mechanicsPanel { --ref-radius:13px; --ref-sticky-top:70px; }
 #mechanicsPanel .gc-ref-menu { width:224px; flex:none; position:sticky; top:var(--ref-sticky-top); max-height:calc(100dvh - var(--ref-sticky-top) - 12px); overflow:auto; scrollbar-width:thin; border:1px solid var(--border); border-radius:var(--ref-radius); background:var(--card-bg); }
 .gc-ref-menu > summary { display:none; }
@@ -81,10 +70,10 @@
   /* Desktop sidebar is navigable before the enhancement script runs. */
   #mechanicsPanel .gc-ref-menu > .gc-ref-sidebar { display:block; content-visibility:visible; }
 }
-@media(max-width:520px) {
-  #gc-codex-main .gc-sfl-tab-glyph { display:none; }
+@media(max-width:760px) {
+  #gc-codex-main .gc-sfl-tab-icon { width:20px; height:20px; }
   #gc-codex-main .gc-section-tabs { display:grid; grid-template-columns:1.05fr 1.65fr .94fr .61fr 1.25fr; gap:0; }
-  #gc-codex-main .gc-section-tab { font-size:clamp(10px,2.7vw,12px); padding-inline:1px; min-width:0; }
+  #gc-codex-main .gc-section-tab { flex-direction:column; gap:3px; font-size:clamp(10px,2.7vw,12px); padding-inline:1px; min-width:0; }
 }
 @media(prefers-reduced-motion:reduce) { #mechanicsPanel *,#mechanicsPanel *::before { scroll-behavior:auto !important; } }
 #mechanicsPanel :is(.ph-segmented,.ref-food-tabs,.ac-tabs) { display:flex; flex-wrap:wrap; width:fit-content; }
