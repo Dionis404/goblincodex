@@ -22,29 +22,29 @@
 .loot-options button[aria-pressed=true] { background:var(--green-pale); border-color:var(--green-mid); box-shadow:inset 0 0 0 1px var(--green-mid); color:var(--green-dark); }
 .loot small { display:block; font-size:11px; font-weight:500; color:var(--text-sec); }
 .loot-panel { margin-top:16px; border:1px solid var(--border); background:var(--card-bg); border-radius:14px; overflow:hidden; }
-.loot-panel header, .loot-item, .loot-panel li { display:flex; align-items:center; gap:10px; }
+.loot-panel header, .loot-item { display:flex; align-items:center; gap:10px; }
 .loot-panel header { background:var(--green-pale); padding:11px 16px; color:var(--green-dark); }
 .loot-panel h3 { margin:0; font-size:18px; }
 .loot-panel h3 small { display:inline; }
-.loot-panel header > span { margin-left:auto; font-size:12px; font-weight:650; text-align:right; }
-.loot-panel ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; padding:0; }
-.loot-panel li { padding:11px 16px; border-top:1px solid var(--border); justify-content:space-between; font-size:13px; font-weight:550; }
-.loot-panel li:nth-child(even) { border-left:1px solid var(--border); }
-.loot-panel li:last-child:nth-child(odd) { grid-column:1/-1; }
-.loot-item + .loot-item { margin-top:6px; }
-.loot-item b { color:var(--green-dark); white-space:nowrap; }
+.loot-panel table { width:100%; border-collapse:collapse; font-size:13px; font-weight:550; font-variant-numeric:tabular-nums; }
+.loot-panel :is(th,td) { text-align:right; padding:7px 16px; vertical-align:middle; }
+.loot-panel :is(th,td):first-child { text-align:left; width:52%; overflow-wrap:anywhere; }
+.loot-panel th { font-size:12px; color:var(--text-sec); white-space:nowrap; }
+.loot-panel tbody { border-top:1px solid var(--border); }
+.loot-panel tbody:hover { background:var(--green-pale); }
+.loot-panel td:nth-child(2) { white-space:nowrap; }
 .loot-panel strong { font-variant-numeric:tabular-nums; background:var(--green-pale); color:var(--green-dark); border-radius:8px; padding:4px 8px; white-space:nowrap; }
 .loot-note { margin:12px 0; color:var(--text-sec); font-size:12px; }
 @container (max-width:720px) {
-  .loot-panel ul { grid-template-columns:1fr; }
-  .loot-panel li:nth-child(even) { border-left:0; }
   .loot-options button { flex-direction:column; flex-basis:18%; gap:4px; font-size:12px; padding:8px 3px; }
   .loot-groups button { flex:auto; padding:8px; }
-  .loot-panel li, .loot-panel header { padding:10px; }
+  .loot-panel :is(th,td), .loot-panel header { padding:7px 9px; }
   .loot-panel h3 { font-size:16px; }
   .loot-item { gap:6px; }
 }
 @container (max-width:400px) {
   .loot-options button { flex-basis:30%; }
-  .loot-panel header > span { max-width:76px; }
+  .loot-panel :is(th,td) { padding:7px 5px; font-size:12px; }
+  .loot-panel th { font-size:11px; }
+  .loot-panel strong { padding:3px 4px; }
 }

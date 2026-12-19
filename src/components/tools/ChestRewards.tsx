@@ -26,9 +26,18 @@ export default function ChestRewards() {
   const setSelected = boxes ? setBox : setChest;
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
-  const groupOf = (name: string) => name.endsWith(' Box') ? name.split(' ')[0] : 'chests';
-  const group = groupOf(selected);
-  const options = chests.filter(c => groupOf(c.name) === group);
+  const rarity = box.split(' ')[0];
+  const boxType = box.slice(rarity.length + 1);
+  const byType = new Map<string, typeof chests>();
+  for (const entry of chests) {
+    if (!entry.name.endsWith(' Box')) continue;
+    const type = entry.name.slice(entry.name.indexOf(' ') + 1);
+    if (!byType.has(type)) byType.set(type, []);
+    byType.get(type)!.push(entry);
+  }
+  const options = boxes
+    ? Array.from(byType.values(), variants => variants.find(v => v.name.startsWith(rarity + ' ')) ?? variants[0])
+    : chests.filter(c => !c.name.endsWith(' Box'));
   const results = term ? chests.map(chest => ({
     ...chest,
     rewards: chest.rewards.filter(({ items }) => Object.keys(items).some(item =>
@@ -49,17 +58,6 @@ export default function ChestRewards() {
         </div>
         <input type="search" aria-label="Найти награду во всех сундуках и коробках" placeholder="Поиск по всем наградам" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
-      {!term && boxes && (
-        <div className="loot-rarity" role="group" aria-label="Редкость коробки">
-          <span>Редкость коробки</span>
-          {Object.entries(rarities).map(([id, label]) => (
-            <button type="button" key={id} aria-pressed={group === id} onClick={() => {
-              const next = box.replace(/^\w+/, id);
-              setBox(chests.some(c => c.name === next) ? next : id + ' Love Box');
-            }}>{label}</button>
-          ))}
-        </div>
-      )}
       {term ? (
         <p className="loot-status" role="status">
           {results.length ? 'Найдено сундуков и коробок — ' + results.length : 'Ничего не найдено. Попробуйте название из игры.'}
@@ -75,30 +73,45 @@ export default function ChestRewards() {
           ))}
         </div>
       )}
+      {!term && boxes && (
+        <div className="loot-rarity" role="group" aria-label="Редкость коробки">
+          <span>Редкость</span>
+          {byType.get(boxType)?.map(({ name }) => (
+            <button type="button" key={name} aria-pressed={box === name} onClick={() => setBox(name)}>
+              {rarities[name.split(' ')[0] as keyof typeof rarities]}
+            </button>
+          ))}
+        </div>
+      )}
       {results.map(({ name, key, rewards }) => (
         <article className="loot-panel" key={name}>
           <header>
             {sprite(key || name, 36)}
             <h3>{name}{key && <small> · {key}</small>}</h3>
-            <span>Шанс за открытие</span>
           </header>
-          <ul>
-            {rewards.map(({ items, chance }) => (
-              <li key={JSON.stringify(items)}>
-                <div>{Object.entries(items).map(([item, amount]) => (
-                  <div className="loot-item" key={item}>
-                    {sprite(item, 28)}
-                    <span>{labels[item] || item}{item === 'Fish Trap' && <small>Только в Cave Dwellers</small>}</span>
-                    <b>×{amount.toLocaleString('ru-RU')}</b>
-                  </div>
-                ))}</div>
-                <strong>{percent.format(chance)}</strong>
-              </li>
-            ))}
-          </ul>
+          <table aria-label={name}>
+            <thead><tr><th>Награда</th><th>Количество</th><th aria-sort="descending">Шанс ↓</th></tr></thead>
+            {rewards.map(({ items, chance }) => {
+              const bundle = Object.entries(items);
+              return (
+                <tbody key={JSON.stringify(items)}>
+                  {bundle.map(([item, amount], index) => (
+                    <tr key={item}>
+                      <td><div className="loot-item">
+                        {sprite(item, 24)}
+                        <span>{labels[item] || item}{item === 'Fish Trap' && <small>Только в Cave Dwellers</small>}</span>
+                      </div></td>
+                      <td>{amount.toLocaleString('ru-RU')}</td>
+                      {index === 0 && <td rowSpan={bundle.length}><strong>{percent.format(chance)}</strong></td>}
+                    </tr>
+                  ))}
+                </tbody>
+              );
+            })}
+          </table>
         </article>
       ))}
-      {!!results.length && <p className="loot-note">За одно открытие выпадает один вариант. Предметы в одной ячейке выдаются вместе. Шансы рассчитаны по весам наград и округлены.</p>}
+      {!!results.length && <p className="loot-note">За одно открытие выпадает один вариант. Предметы с общей ячейкой шанса выдаются вместе. Шансы рассчитаны по весам наград и округлены.</p>}
     </section>
   );
 }
