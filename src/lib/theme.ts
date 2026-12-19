@@ -32,10 +32,10 @@ export function initThemeToggle(): void {
 
   const applyTheme = () => {
     html.setAttribute('data-theme', isDark ? 'dark' : '');
-    const icon = isDark ? '🌙' : '☀️';
+    const label = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
     toggles.forEach(btn => {
-      const iconEl = btn.querySelector('[data-theme-icon]');
-      if (iconEl) iconEl.textContent = icon;
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
     });
     writeThemeCookie(isDark ? 'dark' : 'light');
   };

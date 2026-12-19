@@ -23,7 +23,7 @@ const isDevStand = process.env.DEV_STAND === 'true';
 
     <div class="gc-footer-brand">
       <a href={logoHref} class="gc-logo">
-        <div class="gc-logo-icon">🧙</div>
+        <img class="gc-logo-icon gc-brand-mark" src="/images/brand/goblin.webp" alt="" />
         <div>
           <span class="gc-logo-text">Goblin<span>Codex</span></span>
           <p class="gc-footer-tagline">независимый фан-хаб по играм</p>
@@ -37,10 +37,7 @@ const isDevStand = process.env.DEV_STAND === 'true';
       ))}
     </nav>
 
-    <div class="gc-footer-social">
-      <a href="https://t.me/URGSFL" target="_blank" rel="noopener" class="gc-footer-social-link" aria-label="Telegram">✈</a>
-      <a href="https://www.youtube.com/@usual.routine.goblin" target="_blank" rel="noopener" class="gc-footer-social-link" aria-label="YouTube">▶</a>
-    </div>
+    <nav class="gc-community gc-community--footer" aria-label="Каналы URG"><a class="gc-community__link gc-community__link--tg" href="https://t.me/URGSFL" target="_blank" rel="noopener noreferrer"><span class="gc-community__icon"><img src="/images/brand/community-letter.svg" width="32" height="32" alt="" /></span><span>Telegram</span></a><a class="gc-community__link gc-community__link--yt" href="https://www.youtube.com/@usual.routine.goblin" target="_blank" rel="noopener noreferrer"><span class="gc-community__icon"><img src="/images/brand/community-camera.svg" width="32" height="32" alt="" /></span><span>YouTube</span></a></nav>
 
     <div class="gc-footer-copy">
       <p>© 2026 GoblinCodex</p>

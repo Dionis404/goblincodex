@@ -1,0 +1,85 @@
+/* The effects sit above the art, never above the title or the click target. */
+.gc-art-panorama { overflow: hidden; isolation: isolate; }
+.gc-art-panorama .gc-panorama-sign { z-index: 1; }
+.gc-art-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  contain: layout paint;
+  --spark: #fff1a1;
+  --shade: #9c542b;
+  --ripple: #d3faff;
+}
+.gc-art-fx[data-gc-art="yak"] { --spark: #ceffdc; --shade: #167968; }
+.gc-art-fx[data-gc-art="news"] { --spark: #ffdda3; --shade: #93475e; }
+[data-theme="dark"] .gc-art-fx { --ripple: #91eaff; --shade: #986c27; }
+[data-theme="dark"] .gc-art-fx[data-gc-art="yak"] { --spark: #faffb6; }
+[data-theme="dark"] .gc-art-fx[data-gc-art="hero"] { --spark: #ffe69c; }
+.gc-art-fx > i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  color: var(--spark);
+  background: currentColor;
+  opacity: 0;
+  clip-path: polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%);
+}
+.gc-art-fx > .gc-art-leaf {
+  clip-path: polygon(26% 0,100% 0,100% 48%,73% 48%,73% 75%,48% 75%,48% 100%,0 100%,0 27%,26% 27%);
+  background: linear-gradient(150deg,var(--spark) 58%,var(--shade) 60%);
+}
+.gc-art-fx > .gc-art-water {
+  width: 3px;
+  height: 9px;
+  clip-path: none;
+  background: var(--ripple);
+}
+
+/* Same picture, on a separate moving layer. The wordmark and controls stay still. */
+.gc-art-panorama > .gc-art-fx { background: inherit; isolation: isolate; }
+.gc-art-panorama > .gc-art-fx::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: inherit;
+  visibility: hidden;
+}
+.gc-art-panorama > .gc-art-fx:not(.gc-art-run) { background: none; }
+.gc-art-panorama > .gc-art-run::before {
+  visibility: visible;
+  animation: gc-art-drift 6s ease-in-out infinite alternate;
+}
+/* The JS controller only sets gc-art-run on artwork in the viewport. */
+.gc-art-run > i { animation: gc-art-glint 3s ease-in-out var(--delay) infinite both; }
+.gc-art-run > .gc-art-leaf { animation: gc-art-leaf 3.8s linear var(--delay) infinite both; }
+.gc-art-run > .gc-art-water { animation: gc-art-water 1.08s steps(9,end) var(--delay) infinite both; }
+.gc-art-fx > .gc-art-water {
+  width: 3px;
+  height: 15px;
+  background: linear-gradient(transparent, var(--ripple) 64%,#fff8);
+}
+@keyframes gc-art-drift {
+  from { transform: scale(1.015) translateX(-.2%); }
+  to { transform: scale(1.085) translate(-1.3%, .9%); }
+}
+@keyframes gc-art-glint {
+  0%,100% { opacity:0; transform:translate(0,5px) scale(.5); }
+  21% { opacity:.96; transform:translate(0,0) scale(1); }
+  39% { opacity:.83; transform:translate(2px,-4px) scale(.91); }
+  72% { opacity:0; transform:translate(5px,-12px) scale(.62); }
+}
+@keyframes gc-art-leaf {
+  0% { opacity:0; transform:translate(-18px,11px) rotate(0); }
+  19%,69% { opacity:.91; }
+  100% { opacity:0; transform:translate(54px,-23px) rotate(90deg); }
+}
+@keyframes gc-art-water {
+  0% { opacity:0; transform:translateY(-8px); }
+  20%,57% { opacity:.84; }
+  100% { opacity:0; transform:translateY(25px); }
+}
