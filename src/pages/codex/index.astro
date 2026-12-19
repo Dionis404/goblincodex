@@ -200,11 +200,6 @@ const initialCommunity = refParams.get('tab') === 'community';
         <h2>{currentChapter?.name ?? 'Новая глава скоро'}</h2>
       </div>
       {currentChapter && <div class="gc-sfl-hero-timer"><ChapterTimer client:load /></div>}
-      <nav class="gc-sfl-hero-actions" aria-label="Быстрые ссылки главы">
-        <a href="/codex?tab=chapter#chapter-auctions" data-chapter-jump="chapter-auctions">Аукционы</a>
-        <a href="/codex?tab=chapter#chapter-rewards" data-chapter-jump="chapter-rewards">Награды</a>
-        <a href="/codex?tab=chapter#chapter-ranking" data-chapter-jump="chapter-ranking">Рейтинг</a>
-      </nav>
     </section>
 
     <div class="gc-codex-nav-block">
@@ -540,27 +535,14 @@ const initialCommunity = refParams.get('tab') === 'community';
   }
 
   const chapterTargets = ['chapter-auctions', 'chapter-rewards', 'chapter-ranking'];
-  function scrollToChapterTarget(target: string, smooth = false) {
+  function scrollToChapterTarget(target: string) {
     if (!chapterTargets.includes(target)) return;
     if (activeSection !== 'chapter') [...sectionBtns].find(b => b.dataset.section === 'chapter')?.click();
     document.getElementById(target)?.scrollIntoView({
       block: 'start',
-      behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
+      behavior: 'instant',
     });
   }
-  document.querySelectorAll<HTMLAnchorElement>('[data-chapter-jump]').forEach(link => {
-    link.addEventListener('click', event => {
-      if (!isPlainLeftClick(event)) return;
-      event.preventDefault();
-      const target = link.dataset.chapterJump ?? '';
-      if (!chapterTargets.includes(target)) return;
-      const url = new URL(location.href);
-      url.searchParams.set('tab', 'chapter');
-      url.hash = target;
-      history.replaceState(null, '', url);
-      scrollToChapterTarget(target, true);
-    });
-  });
   if (location.hash) requestAnimationFrame(() => scrollToChapterTarget(location.hash.slice(1)));
 
   if (urlTab === 'nft' && urlNftSub) {
@@ -602,9 +584,6 @@ const initialCommunity = refParams.get('tab') === 'community';
 .gc-sfl-hero::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#121911f2 0%,#121911a0 33%,#12191115 73%); }
 .gc-sfl-hero-copy p { margin:0 0 4px; color:#dce9c8; font-size:11px; font-weight:700; letter-spacing:.1em; }
 .gc-sfl-hero-copy h2 { margin:0; font-size:clamp(23px,3.8vw,40px); line-height:1.13; }
-.gc-sfl-hero-actions { display:flex; flex-wrap:wrap; grid-column:1/-1; gap:6px; }
-.gc-sfl-hero-actions a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; color:#f8fae8; border:1px solid #b7c89280; border-radius:9px; background:#182418e8; font-weight:650; font-size:13px; text-decoration:none; transition:background .16s ease,color .16s ease; }
-.gc-sfl-hero-actions a:hover,.gc-sfl-hero-actions a:focus-visible { background:#dcebb8; color:#233018; }
 .gc-sfl-hero-timer { background:#172016eb; padding:9px 12px; border:1px solid #abb38875; border-radius:10px; white-space:nowrap; }
 .gc-sfl-hero-timer :global(.gc-timer-row) { display:grid; gap:3px; }
 .gc-sfl-hero-timer :global(.gc-timer-label) { font-size:11px; color:#e6eece; }
@@ -614,7 +593,6 @@ const initialCommunity = refParams.get('tab') === 'community';
 .gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
 #gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"]) .gc-sfl-hero { display:none; }
 #chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }
-@media (prefers-reduced-motion: reduce) { .gc-sfl-hero-actions a { transition:none; } }
 
 /* ═══════════════════════════════════════════════
    МЕХАНИКИ: единый сайдбар (8 таблиц + 2 статьи) — .ref-sidebar/.ref-nav-item
@@ -745,7 +723,6 @@ const initialCommunity = refParams.get('tab') === 'community';
   .gc-sfl-hero-timer { justify-self:start; padding:5px 8px; }
   .gc-sfl-hero-timer :global(.gc-timer-row) { display:flex; align-items:center; gap:7px; }
   .gc-sfl-hero-timer :global(.gc-timer-digits) { font-size:14px; }
-  .gc-sfl-hero-actions a { padding-inline:8px; }
   .gc-section-tabs { display:flex; overflow-x:auto; scrollbar-width:thin; }
   .gc-section-tab { flex:1 0 auto; padding:4px 8px; font-size:12px; }
   .gc-mech-standalone-article :global(.gc-guide-article) { padding: 20px; }
