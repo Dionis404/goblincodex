@@ -2,7 +2,14 @@
 export const prerender = false;
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import TicketsLeaderboardPage from '../../../components/TicketsLeaderboardPage.jsx';
+import '../../../styles/sfl-glide.css';
+import { getCurrentChapter } from '../../../lib/chapters';
 import { loadTicketsLeaderboard } from '../../../lib/ticketsLeaderboard';
+
+const currentChapter = getCurrentChapter();
+const chapterArt = currentChapter?.slug === 'cave-dwellers'
+  ? '/images/brand/sfl-cave-dwellers.webp'
+  : currentChapter?.banner;
 
 let snapshot;
 try {
@@ -17,28 +24,74 @@ try {
   description="Топ-500 глобального лидерборда тикетов Sunflower Land с историей по датам."
   currentPage="codex"
 >
-  <div class="gc-content gc-page-enter">
-
-    <a href="/codex?tab=chapter" class="gc-btn-secondary gc-lp-back">← Глава</a>
-
-    <div class="gc-community-header">
-      <h1 class="gc-page-title gc-page-title-icon">
-        <img src="/sprites/icons/ticket.png" alt="" width="16" height="16" />
-        Лидерборд тикетов
-      </h1>
-      <p class="gc-community-sub">
-        Топ-500 глобального лидерборда тикетов Sunflower Land
-      </p>
-    </div>
-
+  <div class="gc-content gc-page-enter gc-ticket-page">
+    <header class="gc-ticket-hero">
+      {chapterArt && <img class="gc-ticket-art" src={chapterArt} alt="" fetchpriority="high" />}
+      <div class="gc-ticket-copy">
+        <p>{currentChapter ? `ГЛАВА ${currentChapter.order} · ${currentChapter.name.toUpperCase()}` : 'SUNFLOWER LAND · РЕЙТИНГИ'}</p>
+        <h1 class="gc-page-title">Лидерборд тикетов</h1>
+        <span>Архив и сравнение результатов</span>
+      </div>
+      <a href="/codex?tab=chapter" class="gc-ticket-back">
+        <img src="/sprites/icons/chapter_icon_3.webp" alt="" width="24" height="24" />
+        К главе
+      </a>
+    </header>
     <TicketsLeaderboardPage client:load initialSnapshot={snapshot} />
-
   </div>
 </BaseLayout>
 
-<style is:global>
-  .gc-lp-back {
-    display: inline-flex;
-    margin: 20px 0 0;
+<script>
+  import { initSflGlide } from '../../../lib/sfl-glide';
+  initSflGlide();
+</script>
+
+<style>
+.gc-ticket-hero {
+  isolation:isolate; position:relative; overflow:hidden; display:grid;
+  grid-template-columns:minmax(0,1fr) max-content; align-content:space-between; align-items:start;
+  min-height:225px; gap:18px; padding:24px;
+  margin:16px 0; border:1px solid #718069; border-radius:16px;
+  background:#162116; color:#fff5e3;
+}
+.gc-ticket-art { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; object-position:60% 50%; }
+.gc-ticket-hero::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#121911f5 0%,#121911b8 33%,#12191118 76%),linear-gradient(180deg,#1219118a,transparent 58%);
+}
+.gc-ticket-copy p { margin:0 0 6px; color:#dce9c8; font-size:11px; font-weight:750; letter-spacing:.12em; }
+.gc-ticket-copy h1 { margin:0 0 7px; color:#fff5e3; font-size:clamp(23px,3.8vw,40px); line-height:1.16; }
+.gc-ticket-copy span { color:#e7edda; font-size:14px; }
+.gc-ticket-back {
+  display:inline-flex; align-items:center; justify-self:end; gap:8px;
+  min-height:44px; padding:0 13px; border:1px solid #a3b67d; border-radius:9px;
+  color:#243314; background:#dcebb8; text-decoration:none; font-size:14px; font-weight:750;
+  box-shadow:0 2px 6px #10171066; transition:background .16s ease, box-shadow .16s ease;
+}
+.gc-ticket-back:hover { color:#1e2b14; background:#eef7d5; box-shadow:0 3px 9px #10171088; }
+.gc-ticket-back:focus-visible { outline:2px solid #fff5e3; outline-offset:3px; }
+.gc-ticket-back img { object-fit:contain; image-rendering:pixelated; }
+@media(min-width:761px) {
+  .gc-ticket-hero {
+    grid-template-columns:minmax(0,49%) 1fr; grid-template-areas:'copy art' 'back art';
+    align-content:center; min-height:174px; padding:19px 24px; gap:12px 0;
+    background:var(--card-bg); color:var(--text); border-color:var(--border);
   }
+  .gc-ticket-copy { grid-area:copy; min-width:0; }
+  .gc-ticket-copy p { color:var(--text-sec); }
+  .gc-ticket-copy h1 { margin-bottom:5px; font-size:clamp(23px,3vw,34px); color:var(--text); }
+  .gc-ticket-copy span { color:var(--text-sec); font-size:13px; }
+  .gc-ticket-back { grid-area:back; justify-self:start; }
+  .gc-ticket-back:focus-visible { outline-color:var(--green-mid); }
+  .gc-ticket-art,.gc-ticket-hero::before { inset-inline-start:46%; width:54%; }
+  .gc-ticket-art { object-position:78% 53%; }
+  .gc-ticket-hero::before { background:linear-gradient(90deg,var(--card-bg),transparent 25%); }
+}
+@media(max-width:600px) {
+  .gc-ticket-hero { grid-template-columns:minmax(0,1fr); min-height:212px; padding:15px; gap:12px; }
+  .gc-ticket-art { object-position:63% center; }
+  .gc-ticket-hero::before { background:linear-gradient(90deg,#121911ed,#1219118d 62%,#1219112e); }
+  .gc-ticket-back { justify-self:start; }
+}
+@media(prefers-reduced-motion:reduce) { .gc-ticket-back { transition:none; } }
 </style>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import AuctionWinBadges from './AuctionWinBadges';
+import './TicketsLeaderboardPage.css';
 
 const fmtNum = (n) => n.toLocaleString('ru-RU');
 
@@ -13,23 +13,19 @@ function formatSnapshotTime(iso) {
 
 const PRESETS = [
   { key: 'now', label: 'Сейчас', hoursAgo: 0 },
-  { key: '1d', label: '1 день назад', hoursAgo: 24 },
-  { key: '1w', label: '1 неделя назад', hoursAgo: 24 * 7 },
-  { key: '1m', label: '1 месяц назад', hoursAgo: 24 * 30 },
+  { key: '1d', label: '24 часа', hoursAgo: 24 },
+  { key: '1w', label: '7 дней', hoursAgo: 24 * 7 },
+  { key: '1m', label: '30 дней', hoursAgo: 24 * 30 },
 ];
 
+const PAGE_SIZE = 25;
+const CURRENCIES = { flower: 'FLOWER', gems: 'гемов', tickets: 'тикетов' };
+
 function RankChange({ rank, prevRank }) {
-  if (prevRank == null) {
-    return <span className="gc-lp-rank-badge gc-lp-rank-new">Новичок</span>;
-  }
+  if (prevRank == null) return <span className="gc-lp-rank-badge gc-lp-rank-new">Вошёл в топ</span>;
   const delta = prevRank - rank;
-  if (delta > 0) {
-    return <span className="gc-lp-rank-badge gc-lp-rank-up">▲ {delta}</span>;
-  }
-  if (delta < 0) {
-    return <span className="gc-lp-rank-badge gc-lp-rank-down">▼ {Math.abs(delta)}</span>;
-  }
-  return <span className="gc-lp-rank-badge gc-lp-rank-same">—</span>;
+  if (!delta) return <span className="gc-tl-unchanged">Без изменений</span>;
+  return <span className={`gc-lp-rank-badge gc-lp-rank-${delta > 0 ? 'up' : 'down'}`} aria-label={`Место: ${delta > 0 ? 'выше' : 'ниже'} на ${Math.abs(delta)}`}>{delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>;
 }
 
 const WEEKDAY_LABELS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -45,6 +41,7 @@ function pad2(n) {
 // value: "YYYY-MM-DDTHH:mm" (то же представление, что отдавал datetime-local)
 function DateTimePicker({ value, onChange, disabled }) {
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
   const [open, setOpen] = useState(false);
 
   const selectedDate = value ? new Date(value) : null;
@@ -97,11 +94,18 @@ function DateTimePicker({ value, onChange, disabled }) {
     : 'Выбрать дату и время';
 
   return (
-    <div className="gc-datepicker" ref={rootRef}>
+    <div className="gc-datepicker" ref={rootRef} onKeyDown={(e) => {
+      if (open && e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }}>
       <button
         type="button"
         className={`gc-datepicker-trigger${value ? ' gc-datepicker-trigger--filled' : ''}`}
-        onClick={openPicker}
+        ref={triggerRef}
+        aria-expanded={open}
+        onClick={() => open ? setOpen(false) : openPicker()}
         disabled={disabled}
       >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -156,6 +160,7 @@ function DateTimePicker({ value, onChange, disabled }) {
             <input
               type="number"
               className="gc-datepicker-time-input"
+              aria-label="Часы"
               min="0"
               max="23"
               value={hour}
@@ -165,6 +170,7 @@ function DateTimePicker({ value, onChange, disabled }) {
             <input
               type="number"
               className="gc-datepicker-time-input"
+              aria-label="Минуты"
               min="0"
               max="59"
               value={minute}
@@ -187,6 +193,15 @@ export default function TicketsLeaderboardPage({ initialSnapshot }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(!initialSnapshot);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedWins, setSelectedWins] = useState(null);
+  const winDialog = useRef(null);
+  const winOpener = useRef(null);
+  const resultsHeading = useRef(null);
+
+  useEffect(() => {
+    if (selectedWins && !winDialog.current?.open) winDialog.current?.showModal();
+  }, [selectedWins]);
 
   const compareLeaderboard = compare && past?.leaderboard.length && current?.leaderboard.length
     ? past.leaderboard
@@ -205,6 +220,18 @@ export default function TicketsLeaderboardPage({ initialSnapshot }) {
     return name.toLowerCase().includes(query) || String(entry.farm_id).includes(query);
   });
 
+  const pageCount = Math.max(1, Math.ceil(filteredLeaderboard.length / PAGE_SIZE));
+  const visiblePage = Math.min(page, pageCount);
+  const start = (visiblePage - 1) * PAGE_SIZE;
+  const visibleEntries = filteredLeaderboard.slice(start, start + PAGE_SIZE);
+  const pastTimestamp = past?.updated_at ? `${formatSnapshotTime(past.updated_at)} UTC` : null;
+
+  function changePage(next) {
+    setPage(next);
+    resultsHeading.current?.focus({ preventScroll: true });
+    resultsHeading.current?.scrollIntoView({ block: 'start' });
+  }
+
   async function loadSnapshot(at, presetKey, date = '') {
     setLoading(true);
     setError(false);
@@ -222,6 +249,7 @@ export default function TicketsLeaderboardPage({ initialSnapshot }) {
         setPast(null);
       }
       setCompare(false);
+      setPage(1);
       setActivePreset(presetKey);
       setCustomDate(date);
     } catch (e) {
@@ -238,135 +266,111 @@ export default function TicketsLeaderboardPage({ initialSnapshot }) {
   }
 
   return (
-    <>
-      <div className="gc-lp-meta gc-card">
-        <div className="gc-lp-meta-stat">
-          <div className="gc-lp-meta-val">{leaderboard.length}</div>
-          <div className="gc-lp-meta-label">Игроков</div>
+    <div className="gc-tl">
+      <section className="gc-card gc-tl-archive" aria-labelledby="tl-archive-title">
+        <div className="gc-tl-archive-head">
+          <h2 id="tl-archive-title">Снимки рейтинга</h2>
+          {updated && <p className="gc-tl-note">{compareLeaderboard ? 'Текущий снимок' : 'Снимок'}: {updated} UTC</p>}
         </div>
-        {leaderboard[0] && (
-          <div className="gc-lp-meta-stat">
-            <div className="gc-lp-meta-val">{fmtNum(leaderboard[0].tickets)}</div>
-            <div className="gc-lp-meta-label">Тикетов у #1</div>
+        <div className="gc-tl-archive-controls">
+          <div className="gc-tl-presets" data-sfl-glide="" role="group" aria-label="Период рейтинга">
+            {PRESETS.map((preset) => (
+              <button key={preset.key} type="button" aria-pressed={activePreset === preset.key}
+                onClick={() => selectPreset(preset)} disabled={loading}>{preset.label}</button>
+            ))}
           </div>
-        )}
-        {updated && (
-          <div className="gc-lp-meta-stat">
-            <div className="gc-lp-meta-val">{updated}</div>
-            <div className="gc-lp-meta-label">Снимок от (UTC)</div>
-          </div>
-        )}
-      </div>
-
-      <div className="gc-tickets-history gc-card">
-        <div className="gc-tickets-history-label">Дата лидерборда</div>
-        <div className="gc-tickets-history-presets">
-          {PRESETS.map((preset) => (
-            <button
-              type="button"
-              key={preset.key}
-              aria-pressed={activePreset === preset.key}
-              className={`gc-btn-secondary gc-tickets-preset-btn${activePreset === preset.key ? ' gc-tickets-preset-active' : ''}`}
-              onClick={() => selectPreset(preset)}
-              disabled={loading}
-            >
-              {preset.label}
-            </button>
-          ))}
-          <DateTimePicker
-            value={customDate}
-            onChange={(value) => loadSnapshot(new Date(value), null, value)}
-            disabled={loading}
-          />
-          <span className="gc-tickets-tz-hint">Выбор по местному времени</span>
+          <DateTimePicker value={customDate}
+            onChange={(value) => loadSnapshot(new Date(value), null, value)} disabled={loading} />
         </div>
+        <p className="gc-tl-note">Дата и время выбираются в твоём часовом поясе.</p>
         {past?.leaderboard.length > 0 && current?.leaderboard.length > 0 && (
-          <label className="gc-tickets-compare-toggle">
-            <input type="checkbox" checked={compare} disabled={loading} onChange={(e) => setCompare(e.target.checked)} />
+          <label className="gc-tl-compare">
+            <input type="checkbox" checked={compare} disabled={loading}
+              onChange={(e) => { setCompare(e.target.checked); setPage(1); }} />
             Сравнить с текущим топом
           </label>
         )}
-        {compareLeaderboard && past.updated_at && (
-          <div className="gc-tickets-history-hint">
-            Столбец «Было» показывает место и тикеты по снимку от {formatSnapshotTime(past.updated_at)} UTC.
+        {compareLeaderboard && pastTimestamp && <p className="gc-tl-note">Сравнение со снимком от {pastTimestamp}.</p>}
+        {loading && <p className="gc-tl-note" role="status">Загрузка рейтинга…</p>}
+        {error && <p className="gc-tl-note gc-tl-error" role="alert">Не удалось загрузить рейтинг. Можно повторить запрос.</p>}
+        {snapshot?.winsUnavailable && <p className="gc-tl-note">Данные об аукционных выигрышах временно недоступны.</p>}
+      </section>
+
+      <section className="gc-card gc-tl-results" aria-labelledby="tl-results-heading" aria-busy={loading}>
+        <div className="gc-tl-toolbar">
+          <div>
+            <h2 ref={resultsHeading} tabIndex={-1} id="tl-results-heading">{past && !compareLeaderboard ? 'Архивный рейтинг' : 'Рейтинг игроков'}</h2>
+            <p className="gc-tl-note" role="status">{search.trim() ? `Найдено: ${fmtNum(filteredLeaderboard.length)}` : visibleEntries.length ? `${fmtNum(start + 1)}–${fmtNum(start + visibleEntries.length)} из ${fmtNum(leaderboard.length)}` : 'Пока нет записей'}</p>
           </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="gc-community-error gc-card">
-          ⚠️ Не удалось загрузить лидерборд. Попробуйте позже.
-        </div>
-      )}
-
-      {snapshot?.winsUnavailable && (
-        <div className="gc-community-error gc-card">Данные о выигранных предметах временно недоступны.</div>
-      )}
-      {loading && <p className="gc-tickets-history-hint" role="status">Загрузка лидерборда…</p>}
-
-      <div className="gc-tickets-search">
-        <svg className="gc-tickets-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M11 11L14.5 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        <input
-          type="text"
-          className="gc-tickets-search-input"
-          placeholder="Имя игрока или ID фермы…"
-          aria-label="Поиск игрока по имени или ID фермы"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {search && (
-          <button
-            type="button"
-            className="gc-tickets-search-clear"
-            onClick={() => setSearch('')}
-            aria-label="Очистить поиск"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-
-      <div className="gc-lp-table gc-card" aria-busy={loading} style={loading ? { opacity: 0.5 } : undefined}>
-        <div className={`gc-lp-row gc-lp-row-head gc-tickets-row${compareLeaderboard ? ' gc-tickets-row--compare' : ''}`}>
-          <span className="gc-lp-col-rank">#</span>
-          <span className="gc-lp-col-owner">Игрок</span>
-          <span className="gc-lp-col-value">Тикеты</span>
-          {compareLeaderboard && <span className="gc-lp-col-was">Было</span>}
-          {compareLeaderboard && <span className="gc-lp-col-change">Изменение</span>}
-        </div>
-        {!loading && snapshot && filteredLeaderboard.length === 0 && (
-          <div className="gc-tickets-no-results">
-            {leaderboard.length > 0 ? 'Игроки не найдены' : past ? 'За выбранную дату нет снимка.' : 'Лидерборд пока пуст.'}
+          <div className="gc-tickets-search gc-tl-search">
+            <svg className="gc-tickets-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M11 11L14.5 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <input type="search" className="gc-tickets-search-input" placeholder="Имя или ID фермы"
+              aria-label="Поиск игрока по имени или ID фермы"
+              value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           </div>
-        )}
-        {filteredLeaderboard.map((entry) => {
-          const prevEntry = prevEntryByFarmId.get(entry.farm_id);
-          const name = entry.game_username ?? `Ферма #${entry.farm_id}`;
-          return (
-            <div className={`gc-lp-row gc-tickets-row${compareLeaderboard ? ' gc-tickets-row--compare' : ''}`} key={entry.farm_id}>
-              <span className="gc-lp-col-rank">{entry.rank}</span>
-              <div className="gc-lp-col-owner">
-                <span className="gc-tickets-owner-name" title={name}>{name}</span>
-                <AuctionWinBadges wins={entry.wins ?? []} />
-              </div>
-              <span className="gc-lp-col-value">{fmtNum(entry.tickets)}</span>
-              {compareLeaderboard && (
-                <span className="gc-lp-col-was">
-                  {prevEntry ? `#${prevEntry.rank} • ${fmtNum(prevEntry.tickets)}` : '—'}
-                </span>
-              )}
-              {compareLeaderboard && (
-                <span className="gc-lp-col-change">
-                  <RankChange rank={entry.rank} prevRank={prevEntry?.rank} />
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </>
+        </div>
+        {visibleEntries.length ? (
+          <table className={`gc-tl-table${compareLeaderboard ? ' gc-tl-table-compare' : ''}`}>
+            <thead><tr>
+              <th scope="col">Место</th><th scope="col">Игрок</th>
+              <th scope="col" className="gc-tl-num">Тикеты</th>
+              {compareLeaderboard && <><th className="gc-tl-previous" scope="col">Было</th><th className="gc-tl-previous gc-tl-num" scope="col">По месту</th></>}
+            </tr></thead>
+            <tbody>{visibleEntries.map((entry) => {
+              const prevEntry = prevEntryByFarmId.get(entry.farm_id);
+              const name = entry.game_username ?? `Ферма #${entry.farm_id}`;
+              const wins = entry.wins ?? [];
+              const uniqueWins = new Set(wins.map(w => w.item_name)).size;
+              return <tr key={entry.farm_id}>
+                <td><span className={`gc-tl-rank${entry.rank <= 3 ? ' gc-tl-rank-top' : ''}`}>#{entry.rank}</span></td>
+                <td className="gc-tl-player">
+                  <div className="gc-tl-player-name">{name}</div>
+                  <div className="gc-tl-player-meta">
+                    <span>Ферма {entry.farm_id}</span>
+                    {uniqueWins > 0 && <button className="gc-tl-wins" type="button" aria-haspopup="dialog"
+                      onClick={(event) => {
+                        winOpener.current = event.currentTarget;
+                        setSelectedWins({ name, wins });
+                      }}><img src="/sprites/tools/hammer.png" alt="" width="15" height="15" />Выигрыши: {uniqueWins}</button>}
+                  </div>
+                  {compareLeaderboard && <div className="gc-tl-mobile-compare">
+                    <span>{prevEntry ? `Было: #${prevEntry.rank} · ${fmtNum(prevEntry.tickets)}` : 'Не было в снимке'}</span>
+                    <RankChange rank={entry.rank} prevRank={prevEntry?.rank} />
+                  </div>}
+                </td>
+                <td className="gc-tl-num"><strong>{fmtNum(entry.tickets)}</strong></td>
+                {compareLeaderboard && <><td className="gc-tl-previous">{prevEntry ? `#${prevEntry.rank} · ${fmtNum(prevEntry.tickets)}` : 'Не было в снимке'}</td>
+                  <td className="gc-tl-previous gc-tl-num"><RankChange rank={entry.rank} prevRank={prevEntry?.rank} /></td></>}
+              </tr>;
+            })}</tbody>
+          </table>
+        ) : !loading && <p className="gc-tl-empty">{search.trim() && leaderboard.length ? 'Игроки не найдены.' : past ? 'За выбранную дату нет снимка.' : 'Нет данных рейтинга.'}</p>}
+
+        {pageCount > 1 && <nav className="gc-tl-pagination" aria-label="Страницы рейтинга">
+          <button type="button" className="gc-btn-secondary" disabled={visiblePage === 1} onClick={() => changePage(visiblePage - 1)}>Назад</button>
+          <span>{visiblePage} из {pageCount}</span>
+          <button type="button" className="gc-btn-secondary" disabled={visiblePage === pageCount} onClick={() => changePage(visiblePage + 1)}>Далее</button>
+        </nav>}
+      </section>
+      <dialog ref={winDialog} className="gc-tl-dialog" aria-labelledby="tl-win-heading"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        onClose={() => {
+          setSelectedWins(null);
+          winOpener.current?.focus({ preventScroll: true });
+        }}>
+        <div className="gc-tl-dialog-body">
+          <form method="dialog"><button aria-label="Закрыть" autoFocus>×</button></form>
+          <p>Аукционные выигрыши</p>
+          <h2 id="tl-win-heading">{selectedWins?.name}</h2>
+          {selectedWins && <ul>{selectedWins.wins.map((win, index) => <li key={index}>
+            <strong>{win.item_name}</strong>
+            <span>{fmtNum(win.amount)} {CURRENCIES[win.currency] ?? win.currency}</span>
+          </li>)}</ul>}
+        </div>
+      </dialog>
+    </div>
   );
 }

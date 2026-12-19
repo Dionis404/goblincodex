@@ -22,6 +22,7 @@ const VALID = new Set<Tab>(TABS.map((t) => t.id));
  */
 export default function ChapterAuctionTabs({ chapterName }: { chapterName: string }) {
   const [tab, setTab] = useState<Tab>('schedule');
+  const [urlReady, setUrlReady] = useState(false);
   // SSR и первый рендер всегда показывают расписание; параметр из URL
   // применяем после монтирования — иначе будет hydration mismatch.
   useEffect(() => {
@@ -29,16 +30,17 @@ export default function ChapterAuctionTabs({ chapterName }: { chapterName: strin
     if (fromUrl && VALID.has(fromUrl as Tab) && fromUrl !== 'schedule') {
       setTab(fromUrl as Tab);
     }
+    setUrlReady(true);
   }, []);
 
   useEffect(() => {
+    if (!urlReady) return;
     const params = new URLSearchParams(window.location.search);
     if (tab === 'schedule') params.delete('auktab');
     else params.set('auktab', tab);
     const qs = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
-  }, [tab]);
-
+  }, [tab, urlReady]);
 
   return (
     <div className="cat-root">
@@ -46,9 +48,9 @@ export default function ChapterAuctionTabs({ chapterName }: { chapterName: strin
         {TABS.map((t) => (
           <button
             key={t.id}
-            aria-pressed={tab === t.id}
             type="button"
             className={`cat-tab${tab === t.id ? ' active' : ''}`}
+            aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
           >
             {t.label}

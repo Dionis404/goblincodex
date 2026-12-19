@@ -36,3 +36,6 @@
   .cat-tabs { width: 100%; }
   .cat-tab { flex: 1; padding: 9px 8px; font-size: 13px; }
 }
+.cat-tab { min-height:40px; }
+.cat-tab:focus-visible { outline:2px solid var(--green-mid); outline-offset:-2px; }
+@media(prefers-reduced-motion:reduce) { .cat-tab { transition:none; } }

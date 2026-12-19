@@ -110,9 +110,9 @@ const stellaGroup = [
   ),
 ].sort((a, b) => a.name.localeCompare(b.name));
 const itemGroups = [
-  { id: 'stella', icon: '🏪', title: 'Stella — за тикеты главы', items: stellaGroup },
-  { id: 'auctions', icon: '🔨', title: 'Аукционы', items: auctionGroup },
-  { id: 'mutants', icon: '🧬', title: 'Мутанты и крафт', items: mutantGroup },
+  { id: 'stella', icon: 'icons/ticket.png', title: 'Stella · за тикеты главы', items: stellaGroup },
+  { id: 'auctions', icon: 'tools/hammer.png', title: 'Аукционы', items: auctionGroup },
+  { id: 'mutants', icon: 'icons/gem.webp', title: 'Мутанты и крафт', items: mutantGroup },
 ].filter((g) => g.items.length > 0);
 
 // Карточки-кнопки, открывающие гайд по механике в модалке —
@@ -128,21 +128,43 @@ const MECHANIC_CARDS = [
 ];
 ---
 
+<div class="gc-chapter-dashboard">
+  <header class="gc-chapter-dash-head">
+    <div>
+      <p class="gc-dash-eyebrow">SUNFLOWER LAND</p>
+      <h2>Панель главы</h2>
+    </div>
+    <a class="gc-chapter-archive" href="/codex/chapter/past">
+      <img src="/sprites/icons/scroll.webp" alt="" width="20" height="20" />
+      Архив глав
+    </a>
+  </header>
 <!-- ── Центр аукционов: расписание / история / тиры в одном блоке ── -->
 <section class="gc-chapter-section" id="chapter-auctions">
   <div class="gc-auctions-card">
-    <h2 class="gc-block-title-lg">🔨 Аукционы</h2>
+    <div class="gc-chapter-section-head">
+      <div>
+        <h3 class="gc-block-title-lg">Аукционы</h3>
+        <p>Лоты главы, результаты и пороги ставок</p>
+      </div>
+    </div>
     <ChapterAuctionTabs client:visible chapterName={currentChapter?.name ?? 'текущей главы'} />
   </div>
 </section>
 
-<!-- ── Лидерборд билетов с пометками о выигранных предметах ── -->
-<section class="gc-chapter-section" id="chapter-ranking">
-  <ChapterTicketLeaderboard client:visible />
-  <a href="/codex/community/tickets-leaderboard" class="gc-btn-secondary gc-chapter-leaderboard-link">
-    Открыть полный лидерборд и архив
-  </a>
-</section>
+{currentChapter && (
+  <aside class="gc-chapter-passport" aria-label="Данные главы">
+    <h3>О главе</h3>
+    <dl>
+      <div><dt><img src={currentChapter.slug === 'cave-dwellers' ? '/sprites/icons/beetle_wing.webp' : '/sprites/icons/ticket.png'} alt="" /> Валюта</dt><dd>{currentChapter.ticket}</dd></div>
+      <div><dt><img src={currentChapter.slug === 'cave-dwellers' ? '/sprites/icons/clover_coin.webp' : '/sprites/icons/gem.webp'} alt="" /> Артефакт</dt><dd>{currentChapter.artifact}</dd></div>
+    </dl>
+    <button class="gc-chapter-guide-link" type="button" data-mech-open="chapter-pass">
+      <img src="/sprites/icons/gold-pass.png" alt="" width="23" height="23" />
+      Как работает чаптерпасс
+    </button>
+  </aside>
+)}
 
 {upcomingChapter && (
   <section class="gc-chapter-section">
@@ -161,42 +183,58 @@ const MECHANIC_CARDS = [
 
 <!-- ── Предметы главы: аккордеон по источникам (Stella / аукционы / мутанты) ── -->
 <section class="gc-chapter-section" id="chapter-rewards">
-  <h2 class="gc-block-title-lg">💎 Предметы главы</h2>
+  <div class="gc-chapter-section-head">
+    <div>
+      <h3 class="gc-block-title-lg">Предметы главы</h3>
+      <p>Где получить предмет и какой бонус он даёт</p>
+    </div>
+  </div>
   {itemGroups.length > 0 ? (
     <div class="gc-item-groups">
       {itemGroups.map((group, gi) => (
         <details class="gc-item-group" open={gi === 0}>
           <summary class="gc-item-group-summary">
-            <span class="gc-item-group-icon">{group.icon}</span>
+            <img class="gc-item-group-icon" src={`/sprites/${group.icon}`} alt="" width="24" height="24" />
             {group.title}
             <span class="gc-item-group-count">{group.items.length}</span>
           </summary>
           <div class="gc-chapter-items-grid">
-            {group.items.map((item) => (
-              <div class="gc-chapter-item-card">
-                <div class="gc-chapter-item-sprite">
-                  {item.sprite ? (
-                    <img src={`/sprites/${item.sprite}`} alt={item.name} loading="lazy" />
-                  ) : (
-                    <span class="gc-chapter-item-sprite-placeholder">?</span>
-                  )}
-                </div>
-                <div class="gc-chapter-item-info">
-                  <div class="gc-chapter-item-name">{item.name}</div>
-                  {item.boosts.length > 0 ? (
-                    <div class="gc-chapter-item-boosts">
-                      {item.boosts.map((b) => (
-                        <span class={`gc-chapter-item-boost gc-chapter-item-boost--${b.labelType}`}>
-                          {b.shortDescriptionRu || b.shortDescription}
-                        </span>
-                      ))}
+            {group.items.map((item) => {
+              const summary = item.boosts[0];
+              return (
+                <>
+                  <button type="button" class="gc-chapter-item-card" data-chapter-reward aria-haspopup="dialog">
+                    <span class="gc-chapter-item-sprite" aria-hidden="true">
+                      {item.sprite ? <img src={`/sprites/${item.sprite}`} alt="" loading="lazy" /> : <span>?</span>}
+                    </span>
+                    <span class="gc-chapter-item-info">
+                      <strong>{item.name}</strong>
+                      <span class="gc-chapter-item-summary">
+                        {summary ? summary.shortDescriptionRu || summary.shortDescription : 'Без бонусов'}
+                      </span>
+                    </span>
+                    {item.boosts.length > 1 && <span class="gc-chapter-item-more" aria-label={`Ещё эффектов: ${item.boosts.length - 1}`}>+{item.boosts.length - 1}</span>}
+                  </button>
+                  <template>
+                    <div class="gc-reward-detail-head">
+                      <span class="gc-chapter-item-sprite" aria-hidden="true">
+                        {item.sprite ? <img src={`/sprites/${item.sprite}`} alt="" /> : <span>?</span>}
+                      </span>
+                      <div>
+                        <p>{group.title}</p>
+                        <h3 id="chapter-reward-name">{item.name}</h3>
+                      </div>
                     </div>
-                  ) : (
-                    <span class="gc-chapter-item-no-boost">Без бонусов</span>
-                  )}
-                </div>
-              </div>
-            ))}
+                    <h4>Эффекты</h4>
+                    {item.boosts.length ? (
+                      <ul class="gc-reward-effects">
+                        {item.boosts.map((b) => <li>{b.shortDescriptionRu || b.shortDescription}</li>)}
+                      </ul>
+                    ) : <p class="gc-reward-no-effect">У этого предмета нет указанных бонусов.</p>}
+                  </template>
+                </>
+              );
+            })}
           </div>
         </details>
       ))}
@@ -206,6 +244,21 @@ const MECHANIC_CARDS = [
       Каталог предметов главы скоро появится здесь — данные будут подгружаться из базы.
     </div>
   )}
+
+<dialog class="gc-reward-dialog" id="chapter-reward-dialog" aria-labelledby="chapter-reward-name">
+  <div class="gc-reward-dialog-inner">
+    <form method="dialog"><button class="gc-reward-dialog-close" aria-label="Закрыть" autofocus>×</button></form>
+    <div data-chapter-reward-content></div>
+  </div>
+</dialog>
+</section>
+
+<!-- ── Лидерборд билетов с пометками о выигранных предметах ── -->
+<section class="gc-chapter-section gc-chapter-ranking" id="chapter-ranking">
+  <ChapterTicketLeaderboard client:visible />
+  <a href="/codex/community/tickets-leaderboard" class="gc-btn-secondary gc-chapter-leaderboard-link">
+    Открыть полный лидерборд и архив
+  </a>
 </section>
 
 <!-- ── Гайды по механике главы — показываем, только когда они есть ── -->
@@ -247,10 +300,71 @@ const MECHANIC_CARDS = [
     ))}
   </div>
 </details>
+</div>
 
 <style>
 .gc-chapter-leaderboard-link { display: inline-flex; margin-top: 12px; }
-.gc-chapter-section { margin-bottom: 40px; }
+.gc-chapter-dashboard {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr);
+  gap:20px;
+}
+.gc-chapter-dashboard > * { min-width:0; }
+.gc-chapter-section { margin:0; scroll-margin-top:100px; }
+.gc-chapter-dash-head {
+  grid-area:head; display:flex; align-items:end; justify-content:space-between; gap:12px;
+}
+.gc-dash-eyebrow { color:var(--text-sec); font-size:10px; font-weight:700; letter-spacing:.14em; margin:0 0 5px; }
+.gc-chapter-dash-head h2 {
+  font:700 clamp(19px, 2.4vw, 26px)/1.22 var(--font-head); margin:0;
+}
+.gc-chapter-archive,.gc-chapter-guide-link {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px;
+  padding:0 12px; border:1px solid var(--border); border-radius:9px;
+  color:var(--text); background:var(--card-bg); text-decoration:none; font:650 13px/1.35 var(--font-body, system-ui);
+  transition:background .16s ease,border-color .16s ease; cursor:pointer;
+}
+.gc-chapter-archive:hover,.gc-chapter-guide-link:hover { background:var(--green-pale); border-color:var(--green-mid); }
+.gc-chapter-archive img,.gc-chapter-guide-link img,.gc-chapter-passport dt img { object-fit:contain; image-rendering:pixelated; flex:none; }
+.gc-chapter-section-head { margin:0 0 14px; }
+.gc-chapter-section-head .gc-block-title-lg { margin:0 0 4px; }
+.gc-chapter-section-head p { margin:0; color:var(--text-sec); font-size:13px; }
+.gc-chapter-passport {
+  grid-area:passport; align-self:start; background:var(--card-bg);
+  padding:16px; border:1px solid var(--border); border-radius:12px;
+}
+.gc-chapter-passport h3 { margin:0; font:700 15px/1.35 var(--font-head); }
+.gc-chapter-passport dl { display:grid; gap:0; margin:9px 0 12px; }
+.gc-chapter-passport dl div { display:grid; gap:3px; padding:9px 0; border-top:1px solid var(--border); }
+.gc-chapter-passport dt { display:flex; gap:7px; align-items:center; color:var(--text-sec); font-size:12px; }
+.gc-chapter-passport dt img { width:20px; height:20px; }
+.gc-chapter-passport dd { margin:0 0 0 27px; color:var(--text); font-weight:700; font-size:14px; }
+.gc-chapter-guide-link { width:100%; text-align:left; }
+.gc-chapter-dashboard { grid-template-areas:'head' 'auctions' 'passport' 'upcoming' 'rewards' 'ranking' 'guides' 'help'; }
+#chapter-auctions { grid-area:auctions; }
+#chapter-rewards { grid-area:rewards; }
+.gc-chapter-ranking { grid-area:ranking; }
+.gc-chapter-section:has(.gc-chapter-upcoming) { grid-area:upcoming; }
+.gc-chapter-section:has(.gc-guides-grid) { grid-area:guides; }
+.gc-chapter-dashboard .gc-mech-details { grid-area:help; margin:0; }
+.gc-chapter-dashboard:not(:has(.gc-chapter-upcoming,.gc-guides-grid)) {
+  grid-template-areas:'head' 'auctions' 'passport' 'rewards' 'ranking' 'help';
+}
+@media(min-width:920px) {
+  .gc-chapter-dashboard:has(.gc-chapter-passport) {
+    grid-template-columns:minmax(0,1fr) minmax(210px,250px);
+    grid-template-areas:'head head' 'auctions passport' 'upcoming upcoming' 'rewards rewards' 'ranking ranking' 'guides guides' 'help help';
+  }
+  .gc-chapter-dashboard:has(.gc-chapter-passport):not(:has(.gc-chapter-upcoming,.gc-guides-grid)) {
+    grid-template-areas:'head head' 'auctions passport' 'rewards rewards' 'ranking ranking' 'help help';
+  }
+}
+@media(max-width:375px) {
+  .gc-chapter-archive { padding-inline:8px; font-size:12px; gap:5px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .gc-chapter-archive,.gc-chapter-guide-link,.gc-mechanic-card { transition:none; }
+}
 /* Центр аукционов — в рамке-карточке, как лидерборд билетов */
 .gc-auctions-card {
   background: var(--card-bg);
@@ -311,12 +425,12 @@ const MECHANIC_CARDS = [
 }
 .gc-mech-summary::-webkit-details-marker { display: none; }
 .gc-mech-summary::before {
-  content: '▸';
+  content: '+';
   display: inline-block;
   transition: transform 0.15s;
   color: var(--text-ter);
 }
-.gc-mech-details[open] .gc-mech-summary::before { transform: rotate(90deg); }
+.gc-mech-details[open] .gc-mech-summary::before { content: '−'; }
 .gc-mech-details[open] .gc-mech-summary { color: var(--text); }
 .gc-mech-hint {
   font-size: 12px;
@@ -470,13 +584,13 @@ const MECHANIC_CARDS = [
 }
 .gc-item-group-summary::-webkit-details-marker { display: none; }
 .gc-item-group-summary::before {
-  content: '▸';
+  content: '+';
   display: inline-block;
   transition: transform 0.15s;
   color: var(--text-ter);
 }
-.gc-item-group[open] .gc-item-group-summary::before { transform: rotate(90deg); }
-.gc-item-group-icon { font-size: 20px; }
+.gc-item-group[open] .gc-item-group-summary::before { content: '−'; }
+.gc-item-group-icon { flex:none; object-fit:contain; image-rendering:pixelated; }
 .gc-item-group-count {
   margin-left: auto;
   font-size: 12px;
@@ -492,73 +606,77 @@ const MECHANIC_CARDS = [
 }
 
 .gc-chapter-items-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
 }
 .gc-chapter-item-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  appearance:none; width:100%; min-width:0; display:flex; align-items:center; gap:9px;
+  min-height:66px; padding:8px; text-align:left; font:inherit; color:var(--text); cursor:pointer;
+  background:color-mix(in srgb,var(--card-bg) 75%,var(--bg)); border:1px solid var(--border);
+  border-radius:10px; transition:background .16s ease,border-color .16s ease;
 }
+.gc-chapter-item-card:hover {
+  border-color:var(--green-mid); background:color-mix(in srgb,var(--green-pale) 30%,var(--card-bg));
+}
+.gc-chapter-item-card:focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
 .gc-chapter-item-sprite {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg);
-  border-radius: 8px;
+  width:44px; height:44px; flex:none; display:grid; place-items:center;
+  color:var(--text-sec); border-radius:8px;
+  background:color-mix(in srgb,var(--green-pale) 55%,var(--bg));
 }
 .gc-chapter-item-sprite img {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
-  image-rendering: pixelated;
+  width:34px; height:34px; object-fit:contain; image-rendering:pixelated;
 }
-.gc-chapter-item-sprite-placeholder {
-  color: var(--text-ter);
-  font-size: 16px;
+.gc-chapter-item-info { flex:1; min-width:0; }
+.gc-chapter-item-info strong {
+  display:block; font-size:13px; font-weight:700; line-height:1.32; overflow-wrap:anywhere;
 }
-.gc-chapter-item-info {
-  flex: 1;
-  min-width: 0;
+.gc-chapter-item-summary {
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:3px;
+  color:var(--text-sec); font-size:12px; line-height:1.35;
 }
-.gc-chapter-item-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 6px;
+.gc-chapter-item-more {
+  flex:none; font-size:11px; font-weight:700; color:var(--text-sec); line-height:1.3;
 }
-.gc-chapter-item-boosts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.gc-reward-dialog {
+  width:min(440px,calc(100% - 24px)); max-height:calc(100dvh - 24px); padding:0;
+  border:1px solid var(--border); border-radius:16px; background:var(--card-bg); color:var(--text);
+  box-shadow:0 20px 70px #0005;
 }
-.gc-chapter-item-boost {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--green-pale);
-  color: var(--green-dark);
+.gc-reward-dialog::backdrop { background:#101413a8; }
+.gc-reward-dialog[open] { animation:gc-reward-in .19s ease-out; }
+.gc-reward-dialog-inner { padding:20px; position:relative; }
+.gc-reward-dialog-close {
+  position:absolute; top:10px; right:10px; min-width:44px; min-height:44px;
+  font:500 24px/1 system-ui; cursor:pointer; color:var(--text);
+  background:var(--bg); border:1px solid var(--border); border-radius:10px;
 }
-.gc-chapter-item-boost--danger {
-  background: color-mix(in srgb, var(--red, #c94b3d) 14%, transparent);
-  color: var(--red, #c94b3d);
+.gc-reward-dialog-close:focus-visible { outline:2px solid var(--green-mid); outline-offset:1px; }
+.gc-reward-detail-head {
+  display:flex; align-items:center; gap:12px; padding-right:40px; margin-bottom:18px;
 }
-.gc-chapter-item-boost--vibrant {
-  background: var(--amber-pale);
-  color: var(--amber);
+.gc-reward-detail-head .gc-chapter-item-sprite { width:58px; height:58px; }
+.gc-reward-detail-head .gc-chapter-item-sprite img { width:46px; height:46px; }
+.gc-reward-detail-head p { margin:0 0 3px; color:var(--text-sec); font-size:12px; }
+.gc-reward-detail-head h3 { margin:0; font:700 17px/1.35 var(--font-head); overflow-wrap:anywhere; }
+.gc-reward-dialog h4 { font-size:13px; margin:0 0 8px; }
+.gc-reward-effects {
+  list-style:none; margin:0; padding:0; border-top:1px solid var(--border); font-size:14px;
 }
-.gc-chapter-item-no-boost {
-  font-size: 11px;
-  color: var(--text-ter);
+.gc-reward-effects li { padding:9px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.gc-reward-no-effect { margin:0; color:var(--text-sec); font-size:14px; }
+@keyframes gc-reward-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media(max-width:1060px) { .gc-chapter-items-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:820px) { .gc-chapter-items-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) {
+  .gc-chapter-items-grid { grid-template-columns:minmax(0,1fr); }
+  .gc-item-group .gc-chapter-items-grid { padding:2px 9px 10px; }
+  .gc-chapter-item-card { min-height:60px; padding:7px 9px; }
+  .gc-reward-dialog { margin:auto 0 0; width:100%; max-width:none; border-radius:16px 16px 0 0; }
+  .gc-reward-dialog-inner { padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .gc-reward-dialog[open] { animation:none; }
+  .gc-chapter-item-card { transition:none; }
 }
 </style>
 
@@ -573,4 +691,26 @@ const MECHANIC_CARDS = [
       if (id) window.dispatchEvent(new CustomEvent('gc:open-mech-modal', { detail: id }));
     });
   });
+
+  const rewards = document.getElementById('chapter-rewards');
+  const dialog = document.querySelector<HTMLDialogElement>('#chapter-reward-dialog');
+  const content = dialog?.querySelector<HTMLElement>('[data-chapter-reward-content]');
+  let opener: HTMLButtonElement | null = null;
+  if (rewards && dialog && content) {
+    rewards.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('[data-chapter-reward]');
+      const template = button?.nextElementSibling;
+      if (!button || !(template instanceof HTMLTemplateElement) || dialog.open) return;
+      opener = button;
+      content.replaceChildren(template.content.cloneNode(true));
+      dialog.showModal();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      opener?.focus({ preventScroll: true });
+    });
+  }
 </script>
