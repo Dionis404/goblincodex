@@ -322,7 +322,7 @@ function formatUpdatedAgo(iso: string | null): string | null {
                   data-ref-label={t.label}
                   data-ref-hint={t.hint}
                   data-ref-category={g.label}
-                ><span class="ref-nav-icon" aria-hidden="true">{t.icon}</span><span class="ref-nav-label">{t.label}</span></a>
+                ><span class="ref-nav-icon" aria-hidden="true">{t.id === 'chests' ? <img class="gc-sfl-tab-icon" src="/sprites/icons/chest.png" width="18" height="18" alt="" /> : t.icon}</span><span class="ref-nav-label">{t.label}</span></a>
               ))}
             </details>
           ))}

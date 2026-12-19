@@ -1,0 +1,50 @@
+.loot { container-type:inline-size; color:var(--text); font-size:14px; }
+.loot img { flex:none; object-fit:contain; image-rendering:pixelated; }
+.loot button, .loot input { font:inherit; color:inherit; border:1px solid var(--border); background:var(--card-bg); border-radius:10px; }
+.loot button { cursor:pointer; font-weight:650; }
+.loot button:hover { border-color:var(--green-mid); }
+.loot-toolbar, .loot-groups, .loot-options, .loot-status { display:flex; flex-wrap:wrap; gap:7px; }
+.loot-toolbar, .loot-status { justify-content:space-between; align-items:center; font-size:13px; }
+.loot-toolbar input { padding:9px 12px; min-width:0; flex:1 1 190px; }
+.loot-groups button, .loot-status button { padding:9px 11px; }
+.loot-groups button { display:flex; align-items:center; justify-content:center; gap:8px; }
+.loot-rarity { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; font-size:13px; }
+.loot-rarity span { margin-right:6px; font-weight:650; }
+.loot-rarity button { padding:7px 10px; }
+.loot-rarity button[aria-pressed=true] { border-color:var(--green-mid); background:var(--green-pale); color:var(--green-dark); }
+@container (max-width:560px) {
+  .loot-groups, .loot-rarity span { width:100%; }
+  .loot-rarity button { flex:1 0 42%; }
+}
+.loot-groups button[aria-pressed=true] { color:var(--card-bg); background:var(--green-dark); border-color:var(--green-dark); }
+.loot-options, .loot-status { margin-top:12px; }
+.loot-options button { flex:1 0 125px; display:flex; align-items:center; justify-content:center; gap:10px; padding:13px 6px; min-height:76px; }
+.loot-options button[aria-pressed=true] { background:var(--green-pale); border-color:var(--green-mid); box-shadow:inset 0 0 0 1px var(--green-mid); color:var(--green-dark); }
+.loot small { display:block; font-size:11px; font-weight:500; color:var(--text-sec); }
+.loot-panel { margin-top:16px; border:1px solid var(--border); background:var(--card-bg); border-radius:14px; overflow:hidden; }
+.loot-panel header, .loot-item, .loot-panel li { display:flex; align-items:center; gap:10px; }
+.loot-panel header { background:var(--green-pale); padding:11px 16px; color:var(--green-dark); }
+.loot-panel h3 { margin:0; font-size:18px; }
+.loot-panel h3 small { display:inline; }
+.loot-panel header > span { margin-left:auto; font-size:12px; font-weight:650; text-align:right; }
+.loot-panel ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; padding:0; }
+.loot-panel li { padding:11px 16px; border-top:1px solid var(--border); justify-content:space-between; font-size:13px; font-weight:550; }
+.loot-panel li:nth-child(even) { border-left:1px solid var(--border); }
+.loot-panel li:last-child:nth-child(odd) { grid-column:1/-1; }
+.loot-item + .loot-item { margin-top:6px; }
+.loot-item b { color:var(--green-dark); white-space:nowrap; }
+.loot-panel strong { font-variant-numeric:tabular-nums; background:var(--green-pale); color:var(--green-dark); border-radius:8px; padding:4px 8px; white-space:nowrap; }
+.loot-note { margin:12px 0; color:var(--text-sec); font-size:12px; }
+@container (max-width:720px) {
+  .loot-panel ul { grid-template-columns:1fr; }
+  .loot-panel li:nth-child(even) { border-left:0; }
+  .loot-options button { flex-direction:column; flex-basis:18%; gap:4px; font-size:12px; padding:8px 3px; }
+  .loot-groups button { flex:auto; padding:8px; }
+  .loot-panel li, .loot-panel header { padding:10px; }
+  .loot-panel h3 { font-size:16px; }
+  .loot-item { gap:6px; }
+}
+@container (max-width:400px) {
+  .loot-options button { flex-basis:30%; }
+  .loot-panel header > span { max-width:76px; }
+}

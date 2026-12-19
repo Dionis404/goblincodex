@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
 import './ReferenceCatalog.css';
+import ChestRewards from './tools/ChestRewards';
 import { CompactReference } from '../lib/sfl-reference-context';
 import FoodCatalogTable from './tools/FoodCatalogTable';
 import ExpansionCalculator from './tools/ExpansionCalculator';
@@ -1618,6 +1619,7 @@ interface RefSection {
 
 const REF_SECTIONS: RefSection[] = [
   { id: 'skills', icon: '🎓', label: 'Навыки', Content: SkillsSection },
+  { id: 'chests', icon: '🗝️', label: 'Награды из сундуков', Content: ChestRewards },
   { id: 'expansions', icon: '🌋', label: 'Стоимость расширений', Content: ExpansionTablesSection },
   { id: 'tools', icon: '🪓', label: 'Стоимость инструментов', Content: ToolsSection },
   { id: 'coins', icon: '🪙', label: 'Курс монет', Content: CoinRateSection },

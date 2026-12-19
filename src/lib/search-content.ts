@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { getChestRewards } from './chest-rewards';
 import * as path from 'node:path';
 import { TOOLS } from './toolCosts';
 import { SELLABLES } from './coinRate';
@@ -180,6 +181,14 @@ export const YAKKAMON_REFERENCE_ENTRIES: ReferenceEntry[] = [
 ];
 
 export const REFERENCE_ENTRIES: ReferenceEntry[] = [
+  {
+    id: 'chests',
+    title: 'Награды из сундуков',
+    summary: 'сундуки, ключи, лут, дроп, шансы выпадения, обычные, бронзовые, серебряные, золотые коробки, Basic, Bronze, Silver, Gold, Love Box, Food Box, Tool Box, Flower Box, Treasure Key, Rare Key, Luxury Key, Bud Chest, Pirate Chest, Prize Ticket, Gem',
+    context: getChestRewards().map(({ name, key, rewards }) =>
+      [name, key, ...new Set(rewards.flatMap(r => Object.keys(r.items)))].filter(Boolean).join(', ')
+    ).join('. '),
+  },
   {
     id: 'skills',
     title: 'Навыки',
