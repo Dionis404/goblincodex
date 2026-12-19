@@ -34,7 +34,11 @@ export default function CommunityPage({ farmers = [], guidesByUser = {}, unavail
   const matching = farmers.filter(farmer =>
     (!onlyContributors || guideCount(farmer) > 0) &&
     (!filter || fold(farmerName(farmer)).includes(filter) || String(farmer.farm_id).includes(filter))
-  ).sort((a, b) => nameOrder.compare(farmerName(a), farmerName(b)) || Number(a.farm_id) - Number(b.farm_id));
+  ).sort((a, b) =>
+    (b.xp ?? 0) - (a.xp ?? 0) ||
+    nameOrder.compare(farmerName(a), farmerName(b)) ||
+    Number(a.farm_id) - Number(b.farm_id)
+  );
   const hasContributors = farmers.some(farmer => guideCount(farmer) > 0);
 
   return (
