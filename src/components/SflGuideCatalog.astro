@@ -1,0 +1,218 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  guides: CollectionEntry<'guides'>[];
+  active: boolean;
+}
+
+const { guides, active } = Astro.props;
+const entries = guides.filter((guide) => (guide.data.section ?? 'guides') === 'guides');
+const starter = entries.find((guide) => guide.id === 'first-island-guide');
+const weather = entries.find((guide) => guide.id === 'pogoda-v-sunflower-land');
+const featured = new Set([weather?.id, starter?.id].filter(Boolean));
+const articleSprites: Record<string, string> = {
+  'pogoda-v-sunflower-land': 'icons/codex.webp',
+  'first-island-guide': 'crops/sunflower/crop.png',
+  'auction': 'tools/hammer.png',
+  'bounty-board': 'icons/scroll.webp',
+  'buy-gems': 'icons/gem.webp',
+  'chapter-pass': 'icons/gold-pass.png',
+  'chore': 'icons/stopwatch.png',
+  'daily-boxes': 'icons/greenhouse_goodie.webp',
+  'delivery': 'icons/love_letter.png',
+  'raffle': 'icons/prize_ticket.png',
+  'reputation-guide': 'icons/bumpkin_emblem.webp',
+  'vip-guide': 'icons/vip.webp',
+  'ascension-shards': 'icons/salt_dino_egg.webp',
+  'how-to-earn-flower-token': 'icons/flower_token.webp',
+  'flowers-and-honey-guide': 'icons/bee.webp',
+  'factions-guide': 'icons/faction_mark.webp',
+  'buy_nft': 'icons/community_coin.png',
+  'moonlight-eggplant-trick': 'icons/moon_crystal.webp',
+};
+const theme: Record<string, { sprite: string; tone: string }> = {
+  'Основы': { sprite: 'icons/codex.webp', tone: 'blue' },
+  'Механики': { sprite: 'tools/hammer.png', tone: 'violet' },
+  'Экономика': { sprite: 'ui/coins.png', tone: 'amber' },
+  'Фермерство': { sprite: 'crops/sunflower/crop.png', tone: 'green' },
+  'Лайфхаки': { sprite: 'icons/love_charm.webp', tone: 'rose' },
+};
+const categorySet = new Set(entries.map((guide) => guide.data.category));
+const categories = [...Object.keys(theme).filter((cat) => categorySet.has(cat)), ...[...categorySet].filter((cat) => !theme[cat])];
+---
+<section id="sfl-guides-panel" class="sfl-gc" aria-labelledby="sfl-guides-heading" hidden={!active}>
+  <header class="sfl-gc-head">
+    <div>
+      <p class="sfl-gc-kicker">SUNFLOWER LAND</p>
+      <h2 id="sfl-guides-heading">Гайды</h2>
+      <p class="sfl-gc-sub">Механики, экономика и развитие фермы</p>
+    </div>
+    <div class="sfl-gc-search">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" />
+        <path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      <input id="sfl-guide-search" type="search" aria-label="Поиск по гайдам" placeholder="Найти гайд по теме" />
+    </div>
+  </header>
+
+  {(weather || starter) && (
+    <div class="sfl-gc-picks" data-guide-picks>
+      {weather && <a class="sfl-gc-pick sfl-gc-pick-weather" href={`/codex/${weather.id}`}>
+        <span class="sfl-gc-pick-icon"><img src="/sprites/icons/codex.webp" width="38" height="38" alt="" /></span>
+        <span><small>АКТУАЛЬНО</small><strong>Погода и защита фермы</strong><span>Как подготовиться к погодным событиям</span></span>
+      </a>}
+      {starter && <a class="sfl-gc-pick sfl-gc-pick-starter" href={`/codex/${starter.id}`}>
+        <span class="sfl-gc-pick-icon"><img src="/sprites/crops/sunflower/crop.png" width="38" height="38" alt="" /></span>
+        <span><small>ДЛЯ НОВИЧКОВ</small><strong>Первый остров</strong><span>От обучения до первого переезда</span></span>
+      </a>}
+    </div>
+  )}
+
+  <div class="sfl-gc-tools">
+    <div class="sfl-gc-filters" data-sfl-glide role="group" aria-label="Категории гайдов">
+      <button type="button" data-guide-category="all" aria-pressed="true">Все</button>
+      {categories.map((category) => <button type="button" data-guide-category={category} aria-pressed="false">{category}</button>)}
+    </div>
+    <p class="sfl-gc-count" data-guide-count role="status">{entries.length} материалов</p>
+  </div>
+
+  <div class="sfl-gc-grid" data-guide-grid>
+    {entries.map((guide) => {
+      const icon = theme[guide.data.category] ?? { sprite: 'icons/scroll.webp', tone: 'green' };
+      return (
+        <a href={`/codex/${guide.id}`} class="sfl-gc-card" data-guide-card={guide.data.category} data-guide-tone={icon.tone} data-guide-featured={featured.has(guide.id) ? 'true' : undefined} hidden={featured.has(guide.id)}>
+          <div class="sfl-gc-card-main">
+            <span class="sfl-gc-card-icon"><img src={`/sprites/${articleSprites[guide.id] ?? icon.sprite}`} width="28" height="28" alt="" loading="lazy" /></span>
+            <div>
+              <h3>{guide.data.title}</h3>
+              <div class="sfl-gc-card-meta"><span>{guide.data.category}</span><span>{guide.data.readTime} мин</span></div>
+            </div>
+          </div>
+          <p>{guide.data.description}</p>
+        </a>
+      );
+    })}
+  </div>
+  <div class="sfl-gc-empty" data-guide-empty hidden={entries.length !== 0}>
+    <p>{entries.length ? 'Ничего не найдено. Попробуй другое слово или категорию.' : 'Гайды этого раздела пока не опубликованы.'}</p>
+    {entries.length > 0 && <button class="gc-btn-secondary" type="button" data-guide-reset>Сбросить фильтры</button>}
+  </div>
+</section>
+<style>
+.sfl-gc { --guide-muted:var(--text-sec); margin-bottom:24px; }
+.sfl-gc[hidden],.sfl-gc [hidden] { display:none !important; }
+.sfl-gc-head,.sfl-gc-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sfl-gc-head { margin:0 0 14px; }
+.sfl-gc-kicker { color:var(--guide-muted); font-weight:750; font-size:10px; letter-spacing:.13em; margin:0 0 5px; }
+.sfl-gc-head h2 { font:750 clamp(24px,3vw,34px)/1.15 var(--font-head); color:var(--text); margin:0 0 5px; }
+.sfl-gc-sub { color:var(--guide-muted); font-size:13px; margin:0; }
+.sfl-gc-search { position:relative; width:min(340px,100%); }
+.sfl-gc-search svg { position:absolute; inset-inline-start:12px; top:50%; transform:translateY(-50%); color:var(--guide-muted); pointer-events:none; }
+.sfl-gc-search input {
+  width:100%; min-height:44px; padding:0 12px 0 37px; border:1px solid var(--border);
+  border-radius:10px; background:var(--card-bg); color:var(--text); font:inherit; font-size:14px;
+}
+.sfl-gc-picks { display:grid; grid-template-columns:1.55fr 1fr; gap:10px; margin-bottom:14px; }
+.sfl-gc-pick {
+  min-width:0; display:flex; align-items:center; gap:11px; padding:12px 14px;
+  border:1px solid var(--border); border-radius:13px; text-decoration:none; color:var(--text);
+  background:linear-gradient(110deg,color-mix(in srgb,var(--guide-accent,var(--green-pale)) 42%,var(--card-bg)),var(--card-bg) 80%);
+}
+.sfl-gc-pick-weather { --guide-accent:var(--green-pale); }
+.sfl-gc-pick-starter { --guide-accent:var(--amber-pale); }
+.sfl-gc-pick-icon {
+  display:grid; place-items:center; width:48px; height:48px; border-radius:10px; flex:none;
+  background:color-mix(in srgb,var(--guide-accent) 70%,var(--bg));
+}
+.sfl-gc :is(.sfl-gc-pick-icon,.sfl-gc-card-icon) img { object-fit:contain; image-rendering:pixelated; }
+.sfl-gc-pick span span,.sfl-gc-pick strong,.sfl-gc-pick small { display:block; }
+.sfl-gc-pick small { font-weight:750; font-size:9px; color:var(--guide-muted); letter-spacing:.08em; }
+.sfl-gc-pick strong { font:700 14px/1.35 var(--font-head); margin:3px 0; }
+.sfl-gc-pick span span { color:var(--guide-muted); font-size:12px; line-height:1.35; }
+.sfl-gc-tools { margin:0 0 10px; }
+.sfl-gc-filters { display:flex; flex-wrap:wrap; width:fit-content; }
+.sfl-gc-filters button { min-height:39px; padding:0 11px; font-family:inherit; font-size:13px; font-weight:650; white-space:nowrap; cursor:pointer; }
+.sfl-gc-count { font-size:12px; color:var(--guide-muted); margin:0; white-space:nowrap; }
+.sfl-gc-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.sfl-gc-card {
+  display:flex; flex-direction:column; gap:8px; padding:13px; min-width:0;
+  border:1px solid var(--border); border-radius:12px; background:var(--card-bg); text-decoration:none; color:var(--text);
+}
+.sfl-gc-card-main { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:start; gap:10px; }
+.sfl-gc-card-icon {
+  width:40px; height:40px; display:grid; place-items:center; border-radius:9px;
+  background:color-mix(in srgb,var(--item-hue,#779b53) 17%,var(--bg));
+}
+[data-guide-tone="blue"] { --item-hue:#538bc9; }
+[data-guide-tone="violet"] { --item-hue:#9773d1; }
+[data-guide-tone="amber"] { --item-hue:#c79441; }
+[data-guide-tone="rose"] { --item-hue:#c2708c; }
+.sfl-gc-card h3 { font-size:14px; line-height:1.3; font-weight:750; margin:0 0 5px; overflow-wrap:anywhere; }
+.sfl-gc-card-meta { display:flex; gap:6px; flex-wrap:wrap; font-size:11px; color:var(--guide-muted); }
+.sfl-gc-card-meta span:first-child { padding:1px 5px; border-radius:5px; background:color-mix(in srgb,var(--item-hue,#779b53) 15%,transparent); }
+.sfl-gc-card-meta span:last-child { padding:1px 0; }
+.sfl-gc-card p {
+  margin:0; color:var(--guide-muted); line-height:1.42; font-size:12px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.sfl-gc :is(.sfl-gc-card,.sfl-gc-pick) { transition:border-color .16s ease, box-shadow .16s ease; }
+.sfl-gc :is(.sfl-gc-card,.sfl-gc-pick):hover { border-color:var(--green-mid); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green-mid) 38%,transparent); }
+.sfl-gc :is(a,button,input):focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+.sfl-gc-empty { text-align:center; padding:20px; border:1px solid var(--border); border-radius:11px; color:var(--guide-muted); background:var(--card-bg); }
+.sfl-gc-empty p { margin:0 0 8px; }
+@media(max-width:850px) { .sfl-gc-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:630px) {
+  .sfl-gc-head,.sfl-gc-tools { align-items:stretch; flex-direction:column; gap:8px; }
+  .sfl-gc-search { width:100%; }
+  .sfl-gc-grid,.sfl-gc-picks { grid-template-columns:minmax(0,1fr); gap:7px; }
+  .sfl-gc-picks { margin-bottom:11px; }
+  .sfl-gc-pick { padding:8px 10px; }
+  .sfl-gc-pick-icon { width:38px; height:38px; }
+  .sfl-gc-pick-icon img { width:29px; height:29px; }
+  .sfl-gc-pick span span { display:none; }
+  .sfl-gc-filters { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .sfl-gc-filters button { width:100%; padding:0 2px; font-size:11px; }
+  .sfl-gc-card { padding:10px; gap:6px; }
+}
+@media(prefers-reduced-motion:reduce) { .sfl-gc :is(.sfl-gc-card,.sfl-gc-pick) { transition:none; } }
+</style>
+<script>
+  const panel = document.getElementById('sfl-guides-panel');
+  const search = panel?.querySelector<HTMLInputElement>('#sfl-guide-search');
+  const cards = [...(panel?.querySelectorAll<HTMLAnchorElement>('[data-guide-card]') ?? [])];
+  const buttons = [...(panel?.querySelectorAll<HTMLButtonElement>('[data-guide-category]') ?? [])];
+  const picks = panel?.querySelector<HTMLElement>('[data-guide-picks]');
+  const total = panel?.querySelector<HTMLElement>('[data-guide-count]');
+  const empty = panel?.querySelector<HTMLElement>('[data-guide-empty]');
+  const norm = (value: string) => value.toLocaleLowerCase('ru').replaceAll('ё', 'е');
+  const haystacks = cards.map(card => norm(card.textContent ?? ''));
+  let category = 'all';
+  function renderGuides() {
+    const terms = norm(search?.value.trim() ?? '').split(/\s+/).filter(Boolean);
+    const browsingAll = category === 'all' && !terms.length;
+    let shown = 0;
+    cards.forEach((card, index) => {
+      const match = (category === 'all' || card.dataset.guideCard === category)
+        && terms.every(term => haystacks[index].includes(term));
+      card.hidden = !match || (browsingAll && card.dataset.guideFeatured === 'true');
+      if (match) shown += 1;
+    });
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(category === button.dataset.guideCategory)));
+    if (picks) picks.hidden = category !== 'all' || terms.length > 0;
+    if (total) total.textContent = category !== 'all' || terms.length ? `Найдено: ${shown} из ${cards.length}` : `${cards.length} материалов`;
+    if (empty) empty.hidden = shown > 0;
+  }
+  buttons.forEach(button => button.addEventListener('click', () => {
+    category = button.dataset.guideCategory ?? 'all';
+    renderGuides();
+  }));
+  search?.addEventListener('input', renderGuides);
+  panel?.querySelector('[data-guide-reset]')?.addEventListener('click', () => {
+    if (search) search.value = '';
+    category = 'all';
+    renderGuides();
+    search?.focus();
+  });
+</script>
