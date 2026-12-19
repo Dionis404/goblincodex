@@ -38,8 +38,8 @@ let petResources: Awaited<ReturnType<typeof getPetResources>> = [];
 let petFetches: Awaited<ReturnType<typeof getPetFetches>> = [];
 
 // ВСЕ внешние источники страницы — буды, NFT-питомцы, обычные питомцы,
-// механики питомцев, каталог предметов (для вкладки "Глава") и три вызова
-// goblin-api (фермеры, тикеты, ликвидность) — грузим ОДНИМ параллельным
+// механики питомцев, каталог предметов (для вкладки "Глава") и список
+// привязанных ферм из goblin-api — грузим ОДНИМ параллельным
 // батчем. Раньше это были три последовательных раунда (DB → goblin-api →
 // каталог в ChapterContent), и на холодном кэше страница ждала сумму всех
 // трёх — отсюда SSR >40 с при медленном бэкенде.
@@ -54,7 +54,6 @@ const [
   petMechanicsResult,
   catalogResult,
   farmersResult,
-  ticketsResult,
 ] = await Promise.allSettled([
   getCachedBudsMeta(),
   getCachedPetsNftMeta(),
@@ -62,7 +61,6 @@ const [
   getCachedPetMechanics(),
   getCachedCatalogItems(),
   fetchSflJsonCached('/community/farmers'),
-  fetchSflJsonCached('/api/tickets/top500'),
 ]);
 
 if (budsResult.status === 'fulfilled') {
@@ -157,7 +155,7 @@ const sections = [
   { id: 'mechanics', label: 'Справочник', icon: 'codex.webp' },
   { id: 'guides', label: 'Гайды', icon: 'scroll.webp' },
   { id: 'nft', label: 'NFT', icon: 'gem.webp' },
-  { id: 'community', label: 'Рейтинги', icon: 'trophy.png' },
+  { id: 'community', label: 'Сообщество', icon: 'player.png' },
 ];
 const refParams = Astro.url.searchParams;
 const isReference = ['mechanics', 'reference'].includes(refParams.get('tab') ?? '');
@@ -173,30 +171,8 @@ const refInitialGroup = groups.find(g => g.id === refInitial.group)!;
 const currentChapter = getCurrentChapter();
 const initialGuides = refParams.get('tab') === 'guides' || (!currentChapter && !refParams.get('tab'));
 
-let ticketsTop5: Array<{ farm_id: number; game_username?: string; tickets: number }> = [];
-let ticketsUpdatedAt: string | null = null;
-if (ticketsResult.status === 'fulfilled') {
-  ticketsTop5 = (ticketsResult.value.leaderboard ?? []).slice(0, 5);
-  ticketsUpdatedAt = ticketsResult.value.updated_at ?? null;
-} else {
-  console.error('[codex] Tickets top-5 fetch error:', ticketsResult.reason);
-}
+const initialCommunity = refParams.get('tab') === 'community';
 
-// "5 минут назад" / "2 часа назад" / "3 дня назад" — простое относительное
-// время без внешних зависимостей, достаточно грубой точности для подписи
-// под лидербордом (не нужна секундная точность).
-function formatUpdatedAgo(iso: string | null): string | null {
-  if (!iso) return null;
-  const diffMs = Date.now() - new Date(iso).getTime();
-  if (diffMs < 0 || Number.isNaN(diffMs)) return null;
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'обновлено только что';
-  if (minutes < 60) return `обновлено ${minutes} мин назад`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `обновлено ${hours} ч назад`;
-  const days = Math.floor(hours / 24);
-  return `обновлено ${days} дн назад`;
-}
 ---
 
 <BaseLayout
@@ -204,7 +180,7 @@ function formatUpdatedAgo(iso: string | null): string | null {
   title="Гайды по Sunflower Land — GoblinCodex"
   description="Актуальные гайды для новичков и продвинутых игроков: механики, ресурсы, животные, рыбалка."
 >
-  <div class="gc-content gc-page-enter" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : undefined}>
+  <div class="gc-content gc-page-enter" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : undefined}>
 
     <SflFarmPlaceholder />
     <div class="gc-sfl-intro">
@@ -358,37 +334,9 @@ function formatUpdatedAgo(iso: string | null): string | null {
     <!-- ═══════════════════════════════════════════════
          СООБЩЕСТВО
          ═══════════════════════════════════════════════ -->
-    <div id="communityPanel" style="display:none">
-      <div class="gc-codex-leaderboards">
-        <div class="gc-card gc-codex-leaderboard-card">
-          <div class="gc-codex-leaderboard-title">🎟️ Лидерборд тикетов</div>
-          {ticketsTop5.length === 0 ? (
-            <div class="gc-guides-empty" style="padding:24px 0;">Данные временно недоступны</div>
-          ) : (
-            ticketsTop5.map((entry, i) => (
-              <div class="gc-codex-leaderboard-row">
-                <span class="gc-codex-leaderboard-rank">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
-                <span class="gc-codex-leaderboard-name">{entry.game_username ?? `Ферма #${entry.farm_id}`}</span>
-                <span class="gc-codex-leaderboard-score">{entry.tickets.toLocaleString('ru-RU')}</span>
-              </div>
-            ))
-          )}
-          {formatUpdatedAgo(ticketsUpdatedAt) && (
-            <div class="gc-codex-leaderboard-footer">
-              <span class="gc-codex-leaderboard-updated">{formatUpdatedAgo(ticketsUpdatedAt)}</span>
-            </div>
-          )}
-        </div>
-      </div>
+    <div id="communityPanel" style={initialCommunity ? undefined : 'display:none'}>
+      <CommunityPage client:visible farmers={communityFarmers} guidesByUser={guidesByUser} unavailable={communityApiError} />
 
-      <h2 class="gc-block-title-lg">👥 Фермеры сообщества</h2>
-      {communityApiError ? (
-        <div class="gc-community-error gc-card">
-          ⚠️ Данные временно недоступны. Попробуйте позже.
-        </div>
-      ) : (
-        <CommunityPage client:visible farmers={communityFarmers} guidesByUser={guidesByUser} />
-      )}
     </div>
 
   </div>
@@ -664,7 +612,7 @@ function formatUpdatedAgo(iso: string | null): string | null {
 .gc-codex-nav-block { margin-bottom:18px; }
 .gc-section-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
-#gc-codex-main[data-codex-view="guides"] .gc-sfl-hero { display:none; }
+#gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"]) .gc-sfl-hero { display:none; }
 #chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }
 @media (prefers-reduced-motion: reduce) { .gc-sfl-hero-actions a { transition:none; } }
 
@@ -789,64 +737,6 @@ function formatUpdatedAgo(iso: string | null): string | null {
 :global(.gc-tag-btn.active[data-cat="Фермерство"]) { background: #4C8C3B; border-color: #4C8C3B; }
 :global(.gc-tag-btn.active[data-cat="Лайфхаки"])   { background: #C1477A; border-color: #C1477A; }
 
-/* ═══════════════════════════════════════════════
-   РЕЙТИНГИ
-   ═══════════════════════════════════════════════ */
-.gc-codex-leaderboards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-}
-.gc-codex-leaderboard-card { padding: 22px; }
-.gc-codex-leaderboard-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 14px;
-}
-.gc-codex-leaderboard-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
-}
-.gc-codex-leaderboard-row:last-of-type { border-bottom: none; }
-.gc-codex-leaderboard-rank {
-  width: 22px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-sec);
-}
-.gc-codex-leaderboard-name {
-  flex: 1;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gc-codex-leaderboard-score {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--green-dark);
-}
-.gc-codex-leaderboard-footer {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-}
-.gc-codex-leaderboard-updated {
-  font-size: 11px;
-  color: var(--text-sec);
-  white-space: nowrap;
-}
-
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .gc-sfl-intro { grid-template-columns:1fr; gap:9px; margin-top:12px; }
@@ -859,6 +749,5 @@ function formatUpdatedAgo(iso: string | null): string | null {
   .gc-section-tabs { display:flex; overflow-x:auto; scrollbar-width:thin; }
   .gc-section-tab { flex:1 0 auto; padding:4px 8px; font-size:12px; }
   .gc-mech-standalone-article :global(.gc-guide-article) { padding: 20px; }
-  .gc-codex-leaderboards { grid-template-columns: 1fr !important; }
 }
 </style>

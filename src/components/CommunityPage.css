@@ -1,0 +1,87 @@
+.urg-community { display:grid; gap:13px; margin-bottom:22px; }
+.urg-community-hero {
+  isolation:isolate; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--card-bg);
+}
+.urg-community-hero-copy { position:relative; padding:22px 24px; align-self:center; }
+.urg-community-kicker { color:var(--text-sec); font-size:10px; font-weight:750; letter-spacing:.11em; margin:0 0 6px; }
+.urg-community-hero h2 { font:750 clamp(22px,3vw,34px)/1.16 var(--font-head); margin:0 0 8px; }
+.urg-community-hero-copy > p:not(.urg-community-kicker) { max-width:42ch; color:var(--text-sec); font-size:14px; margin:0 0 12px; }
+.urg-community-hero-art { position:relative; min-height:175px; }
+.urg-community-hero-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:54% 46%; }
+.urg-community-hero-art::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,var(--card-bg),transparent 30%); pointer-events:none; }
+.urg-community-join {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px;
+  border:1px solid #a3b67d; border-radius:9px; color:#243314; background:#dcebb8;
+  font:750 13px/1.3 system-ui; cursor:pointer; transition:background .16s ease;
+}
+.urg-community-join:hover { background:#eef7d5; }
+.urg-community-join img,.urg-community-guide-mark img { object-fit:contain; image-rendering:pixelated; }
+.urg-community-channels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.urg-community-channels a {
+  min-width:0; display:flex; align-items:center; gap:10px; padding:9px 12px;
+  border-radius:11px; border:1px solid var(--border); background:var(--card-bg); color:var(--text);
+  text-decoration:none; transition:border-color .16s ease;
+}
+.urg-community-channels img { flex:none; object-fit:contain; }
+.urg-community-channels strong,.urg-community-channels small { display:block; line-height:1.3; }
+.urg-community-channels strong { font-size:14px; }
+.urg-community-channels small { margin-top:3px; color:var(--text-sec); font-size:12px; }
+.urg-community-directory {
+  min-width:0; padding:15px; border:1px solid var(--border); border-radius:13px; background:var(--card-bg);
+}
+.urg-community-directory-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
+.urg-community-directory h3 { font:750 clamp(15px,2.4vw,20px)/1.25 var(--font-head); margin:0; }
+.urg-community-count { font-size:12px; color:var(--text-sec); margin:4px 0 0; }
+.urg-community-search { position:relative; width:min(310px,100%); }
+.urg-community-search svg { position:absolute; top:50%; left:11px; transform:translateY(-50%); color:var(--text-sec); pointer-events:none; }
+.urg-community-search input {
+  width:100%; min-height:44px; padding:0 11px 0 34px; border:1px solid var(--border); border-radius:9px;
+  color:var(--text); background:var(--bg); font:inherit; font-size:14px;
+}
+.urg-community-filters { display:flex; width:fit-content; margin-bottom:10px; }
+.urg-community-filters button { min-height:39px; padding:0 8px; font-family:inherit; font-size:12px; font-weight:650; cursor:pointer; }
+.urg-community-grid {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; list-style:none; margin:0; padding:0;
+}
+.urg-community-farm {
+  width:100%; min-height:100%; display:flex; align-items:center; gap:8px; text-align:left;
+  min-width:0; padding:8px; border:1px solid var(--border); border-radius:10px; font:inherit;
+  background:color-mix(in srgb,var(--card-bg) 55%,var(--bg)); color:var(--text);
+  cursor:pointer; transition:border-color .16s ease, background .16s ease;
+}
+.urg-community-farm:hover,.urg-community-channels a:hover { border-color:var(--green-mid); }
+.urg-community-farm:hover { background:color-mix(in srgb,var(--green-pale) 30%,var(--card-bg)); }
+.urg-community-avatar {
+  --farm-tone:#8aaf5f; flex:none; width:38px; height:38px; border-radius:9px; display:grid; place-items:center;
+  font:750 16px/1 var(--font-head); background:color-mix(in srgb,var(--farm-tone) 30%,var(--bg));
+  border:1px solid color-mix(in srgb,var(--farm-tone) 38%,var(--border));
+}
+.urg-community-avatar[data-avatar-tone="1"] { --farm-tone:#bb8f55; }
+.urg-community-avatar[data-avatar-tone="2"] { --farm-tone:#799cc6; }
+.urg-community-avatar[data-avatar-tone="3"] { --farm-tone:#a987cf; }
+.urg-community-farm-text { min-width:0; }
+.urg-community-farm-text strong { display:block; font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+.urg-community-farm-text small { display:block; font-size:11px; color:var(--text-sec); margin-top:3px; overflow-wrap:anywhere; }
+.urg-community-guide-mark { display:flex; align-items:center; gap:3px; font-size:10px; color:var(--text-sec); margin-top:4px; }
+.urg-community-empty { color:var(--text-sec); padding:12px 0; margin:0; font-size:14px; }
+.urg-community-more { min-height:40px; margin-top:10px; }
+.urg-community :is(button,input,a):focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+@media(max-width:850px) { .urg-community-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:650px) {
+  .urg-community-hero { position:relative; grid-template-columns:minmax(0,1fr); background:#172019; border-color:#718069; }
+  .urg-community-hero-copy { padding:16px; color:#fff5e3; }
+  .urg-community-hero-copy :is(p.urg-community-kicker,p:not(.urg-community-kicker)) { color:#e7edda; }
+  .urg-community-hero-art { position:absolute; inset:0; z-index:-1; }
+  .urg-community-hero-art img { object-position:62% center; }
+  .urg-community-hero-art::after { background:linear-gradient(90deg,#121911f5 0%,#121911ab 70%,#12191165); }
+  .urg-community-directory { padding:10px; }
+  .urg-community-directory-top { flex-direction:column; align-items:stretch; gap:8px; }
+  .urg-community-search { width:100%; }
+  .urg-community-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .urg-community-channels a { padding:7px; gap:6px; }
+  .urg-community-channels img { width:29px; height:29px; }
+  .urg-community-channels small { font-size:10px; }
+  .urg-community-avatar { width:29px; height:29px; font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) { .urg-community :is(button,a) { transition:none; } }
