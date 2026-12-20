@@ -45,6 +45,7 @@ function DateTimePicker({ value, onChange, disabled }) {
   const [open, setOpen] = useState(false);
 
   const selectedDate = value ? new Date(value) : null;
+  const [draftDate, setDraftDate] = useState(null);
   const [viewYear, setViewYear] = useState(() => (selectedDate ?? new Date()).getFullYear());
   const [viewMonth, setViewMonth] = useState(() => (selectedDate ?? new Date()).getMonth());
   const [hour, setHour] = useState(() => pad2(selectedDate ? selectedDate.getHours() : 12));
@@ -61,6 +62,7 @@ function DateTimePicker({ value, onChange, disabled }) {
   function openPicker() {
     if (disabled) return;
     const base = selectedDate ?? new Date();
+    setDraftDate(selectedDate);
     setViewYear(base.getFullYear());
     setViewMonth(base.getMonth());
     setHour(pad2(selectedDate ? selectedDate.getHours() : 12));
@@ -68,10 +70,11 @@ function DateTimePicker({ value, onChange, disabled }) {
     setOpen(true);
   }
 
-  function commit(day) {
-    const iso = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(day)}T${hour}:${minute}`;
-    onChange(iso);
+  function commit() {
+    if (!canApply) return;
     setOpen(false);
+    triggerRef.current?.focus();
+    onChange(draftValue);
   }
 
   function shiftMonth(delta) {
@@ -88,6 +91,10 @@ function DateTimePicker({ value, onChange, disabled }) {
   const leadingBlanks = (firstOfMonth.getDay() + 6) % 7;
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const today = new Date();
+  const draftValue = draftDate
+    ? `${draftDate.getFullYear()}-${pad2(draftDate.getMonth() + 1)}-${pad2(draftDate.getDate())}T${hour}:${minute}`
+    : '';
+  const canApply = !disabled && draftValue !== '' && new Date(draftValue) <= today;
 
   const label = selectedDate
     ? `${pad2(selectedDate.getDate())}.${pad2(selectedDate.getMonth() + 1)}.${selectedDate.getFullYear()} ${pad2(selectedDate.getHours())}:${pad2(selectedDate.getMinutes())}`
@@ -134,10 +141,9 @@ function DateTimePicker({ value, onChange, disabled }) {
             ))}
             {Array.from({ length: daysInMonth }).map((_, i) => {
               const day = i + 1;
-              const isSelected = selectedDate
-                && selectedDate.getFullYear() === viewYear
-                && selectedDate.getMonth() === viewMonth
-                && selectedDate.getDate() === day;
+              const isSelected = draftDate?.getFullYear() === viewYear
+                && draftDate.getMonth() === viewMonth
+                && draftDate.getDate() === day;
               const isToday = today.getFullYear() === viewYear
                 && today.getMonth() === viewMonth
                 && today.getDate() === day;
@@ -146,8 +152,9 @@ function DateTimePicker({ value, onChange, disabled }) {
                   type="button"
                   key={day}
                   className={`gc-datepicker-day${isSelected ? ' gc-datepicker-day--selected' : ''}${isToday && !isSelected ? ' gc-datepicker-day--today' : ''}`}
-                  disabled={new Date(viewYear, viewMonth, day, Number(hour), Number(minute)) > today}
-                  onClick={() => commit(day)}
+                  aria-pressed={isSelected}
+                  disabled={new Date(viewYear, viewMonth, day) > today}
+                  onClick={() => setDraftDate(new Date(viewYear, viewMonth, day))}
                 >
                   {day}
                 </button>
@@ -177,6 +184,9 @@ function DateTimePicker({ value, onChange, disabled }) {
               onChange={(e) => setMinute(pad2(Math.max(0, Math.min(59, Number(e.target.value) || 0))))}
             />
           </div>
+          <button type="button" className="gc-btn-primary gc-datepicker-apply" disabled={!canApply} onClick={commit}>
+            Применить
+          </button>
         </div>
       )}
     </div>

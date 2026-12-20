@@ -8,6 +8,8 @@
 .gc-tl-presets > button { padding:0 13px; min-height:39px; font-family:inherit; font-size:13px; font-weight:650; line-height:1.3; white-space:nowrap; cursor:pointer; }
 .gc-tl .gc-datepicker-trigger { min-height:45px; }
 .gc-tl .gc-datepicker-pop { width:min(278px,calc(100vw - 56px)); }
+.gc-tl .gc-datepicker-apply { width:100%; min-height:40px; margin-top:10px; justify-content:center; }
+.gc-tl .gc-datepicker-apply:disabled { opacity:.55; cursor:default; }
 .gc-tl-note { margin:0; color:var(--text-sec); font-size:12px; }
 .gc-tl-error { color:var(--red); }
 .gc-tl-compare { display:flex; align-items:center; gap:8px; font-size:13px; width:fit-content; color:var(--text); min-height:36px; }
