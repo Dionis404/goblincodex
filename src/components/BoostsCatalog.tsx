@@ -341,14 +341,14 @@ function ItemModal({ item, lang, matches, onClose }: { item: CatalogItem; lang: 
 
         {(item.origins?.length || item.tags.includes('marketplace') || item.boosts.length > 0) ? <section className="bc-modal-section bc-history">
           <h3 className="bc-modal-section-title">Как получить</h3>
-          {item.tags.includes('marketplace') && <div>
-            <strong>Игровой рынок</strong>
-            <p>Можно купить у других игроков, если есть предложения.</p>
-          </div>}
           {item.origins?.map(o => <div key={o.url + o.chapter + o.method + o.detail}>
             {o.chapter && <><strong>{TAG_LABELS[o.chapter]} {o.year}</strong> · </>}{o.label}
             {o.detail && <p>{o.detail}</p>}
           </div>)}
+          {item.tags.includes('marketplace') && <div>
+            <strong>Игровой рынок</strong>
+            <p>Можно купить у других игроков, если есть предложения.</p>
+          </div>}
           {!item.origins?.length && <p>Первоначальный способ получения пока не подтверждён.</p>}
         </section> : null}
         {matches.length > 0 && <div className="bc-modal-section bc-modal-matches">

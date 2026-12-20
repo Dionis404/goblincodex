@@ -539,20 +539,46 @@ for (const [shop, event] of Object.entries({
 }
 // The game's collection lists omit returning auction lots. Use the dated
 // schedules from this project, not the date when a sprite was committed.
+type ScheduledLot = {
+  auctionId: string; type: string; collectible?: string; wearable?: string;
+  startAt: number; sfl?: number; ingredients?: Record<string, number>;
+};
+const auctionSchedules = new Map<string, {id: string; chapter: number; lots: {startAt: number; currency: string; ref: string; line: number}[]}>();
 for (const file of ['chapter-auctions', 'next-chapter-auctions']) {
   const path = 'src/data/' + file + '.json';
   const text = readFileSync(path, 'utf8');
   refs[file] = '9933553fbee87819dbbc783f28f604d47e5031b6/' + path;
-  for (const lot of JSON.parse(text).auctions.auctions) {
+  for (const lot of JSON.parse(text).auctions.auctions as ScheduledLot[]) {
     const name = lot.collectible ?? lot.wearable;
     if (!name) continue;
     const chapter = CHAPTERS.find(c => Date.parse(c.startDate) <= lot.startAt && lot.startAt < Date.parse(c.endDate));
     if (!chapter) continue;
-    const entries = data[lot.type + ':' + name] ??= [];
-    if (entries.some(e => e.chapter === chapter.order && e.method === 'auctioneer')) continue;
+    const id = lot.type + ':' + name;
+    const scheduleKey = chapter.order + ':' + id;
+    const schedule = auctionSchedules.get(scheduleKey) ?? {id, chapter: chapter.order, lots: []};
+    const currencies = Object.entries(lot.ingredients ?? {}).filter(([, amount]) => amount > 0).map(([currency]) => currency);
+    if ((lot.sfl ?? 0) > 0) currencies.unshift('FLOWER');
     const line = text.slice(0,text.indexOf(JSON.stringify(lot.auctionId))).split('\n').length;
-    entries.push({chapter:chapter.order,method:'auctioneer',detail:'В расписании с ' + new Date(lot.startAt).toISOString().slice(0,10),ref:file,line});
+    schedule.lots.push({startAt: lot.startAt, currency: currencies.join(' + '), ref: file, line});
+    auctionSchedules.set(scheduleKey, schedule);
   }
+}
+const dateLabel = (time: number) => new Date(time).toISOString().slice(0,10).split('-').reverse().join('.');
+for (const {id,chapter,lots} of auctionSchedules.values()) {
+  const entries = data[id] ??= [];
+  const known = entries.find(e => e.chapter === chapter && e.method === 'auctioneer');
+  if (known?.detail) continue;
+  lots.sort((a,b) => a.startAt-b.startAt);
+  const first = lots[0];
+  const dates = [...new Set(lots.map(lot => dateLabel(lot.startAt)))];
+  const currencies = [...new Set(lots.map(lot => lot.currency).filter(Boolean))];
+  const detail = [
+    'По расписанию (UTC) · ' + (dates.length === 1 ? dates[0] : dates[0] + ' — ' + dates[dates.length - 1]),
+    currencies.length ? 'Валюты ставок · ' + currencies.join(', ') : '',
+  ].filter(Boolean).join(' · ');
+  const origin = {chapter,method:'auctioneer',detail,ref:first.ref,line:first.line};
+  if (known) Object.assign(known,origin);
+  else entries.push(origin);
 }
 for (const entries of Object.values(data)) entries.sort((a,b) => a.chapter-b.chapter);
 for (const c of CHAPTERS) {

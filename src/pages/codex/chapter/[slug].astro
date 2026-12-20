@@ -123,7 +123,7 @@ const now = Date.now();
               <div class="gc-chapter-item-name">{item.name}</div>
               {getOrigins(item.type, item.name).filter(o => o.chapter === 'chapter-' + chapter.slug).map(o => (
                 <div class="gc-chapter-item-no-boost">
-                  <a href={o.url} target="_blank" rel="noopener noreferrer">{o.label} ↗</a>
+                  {o.label}
                   {o.detail && ' · ' + o.detail}
                 </div>
               ))}
