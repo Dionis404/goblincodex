@@ -105,11 +105,14 @@ const snapshotLabel = ownershipRows.length && ownershipDate ? ownershipDate.toLo
   { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 const chapterWatchlist = chapterWatchlists[currentChapter?.name as keyof typeof chapterWatchlists];
 const overviewHoldings = chapterWatchlist
-  ? chapterWatchlist.map(({ name, type }) => ({
+  ? chapterWatchlist.map(({ name, type, sprite, bonus }) => ({
       item: name,
+      item_type: type,
       copies: ownershipRows.find(row => row.item === name && row.item_type === type)?.copies,
+      sprite,
+      bonus,
     }))
-  : ownershipRows.slice(0, 3);
+  : ownershipRows.slice(0, 3).map(row => ({ ...row, sprite: undefined, bonus: undefined }));
 const upcomingStart = upcomingChapter
   ? new Date(upcomingChapter.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   : '';
@@ -210,14 +213,22 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
           <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-holdings" data-chapter-target="chapter-holdings">Подробнее</a>
         )}
       </div>
-      <dl>
-        {overviewHoldings.map(row => (
-          <div>
-            <dt>{row.item}</dt>
-            <dd>{row.copies === undefined ? 'Нет данных' : `${formatCopies.format(row.copies)} шт.`}</dd>
-          </div>
-        ))}
-      </dl>
+      <ul class="gc-chapter-holdings-list">
+        {overviewHoldings.map(row => {
+          const entry = itemCatalog[row.item];
+          const item = entry?.type === row.item_type ? entry : undefined;
+          const sprite = row.sprite || item?.sprite || 'icons/gem.webp';
+          const bonuses = item?.boosts.map(boost => boost.shortDescriptionRu || boost.shortDescription).filter(Boolean);
+          return (
+            <li>
+              <img src={`/sprites/${sprite}`} alt="" width="32" height="32" loading="lazy" />
+              <strong>{row.item}</strong>
+              <span class="gc-chapter-holdings-bonus">{bonuses?.length ? bonuses.join(' · ') : row.bonus || 'Бонус не указан'}</span>
+              <span class="gc-chapter-holdings-count">{row.copies === undefined ? 'Нет данных' : `${formatCopies.format(row.copies)} шт.`}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   )}
   <div class="gc-chapter-overview-grid">
@@ -462,10 +473,20 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 .gc-chapter-holdings-head { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; }
 .gc-chapter-holdings-head h3 { margin:0; font:700 14px/1.35 var(--font-head); }
 .gc-chapter-holdings-head span { display:block; margin-top:2px; }
-.gc-chapter-holdings-summary dl { margin:0; padding:0; display:flex; flex-wrap:wrap; gap:5px 8px; }
-.gc-chapter-holdings-summary dl div { display:flex; align-items:center; gap:5px 8px; border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--bg); font-size:13px; overflow-wrap:anywhere; }
-.gc-chapter-holdings-summary dd { margin:0; white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:700; }
-.gc-chapter-holdings-summary span,.gc-chapter-holdings-inner p { color:var(--text-sec); font-size:12px; }
+.gc-chapter-holdings-list { margin:0; padding:0; list-style:none; }
+.gc-chapter-holdings-list li {
+  display:grid; grid-template-columns:32px minmax(120px, 1fr) minmax(0, 3fr) max-content;
+  align-items:center; gap:4px 9px; padding:5px 0; border-top:1px solid var(--border);
+  font-size:13px; overflow-wrap:anywhere;
+}
+.gc-chapter-holdings-count { font-variant-numeric:tabular-nums; font-weight:700; }
+.gc-chapter-holdings-bonus,.gc-chapter-holdings-head span,.gc-chapter-holdings-inner p { color:var(--text-sec); font-size:12px; }
+@media (max-width:620px) {
+  .gc-chapter-holdings-list li { grid-template-columns:32px minmax(0,1fr) max-content; }
+  .gc-chapter-holdings-list img,.gc-chapter-holdings-count { grid-row:1 / span 2; }
+  .gc-chapter-holdings-bonus { grid-column:2; grid-row:2; }
+  .gc-chapter-holdings-count { grid-column:3; }
+}
 .gc-chapter-holdings-summary a { margin-inline-start:auto; }
 .gc-chapter-holdings { margin-bottom:12px; }
 .gc-chapter-holdings-inner { padding:0 12px 10px; }

@@ -3,42 +3,58 @@
     {
       "name": "Beetle Sheep",
       "type": "collectible",
-      "origin": "Мутант"
+      "origin": "Мутант",
+      "sprite": "sfts/beetle_sheep.webp",
+      "bonus": "−7,5% ко времени сна овец"
     },
     {
       "name": "Betta",
       "type": "collectible",
-      "origin": "Рыба-мутант"
+      "origin": "Рыба-мутант",
+      "sprite": "sfts/betta.webp",
+      "bonus": "Декор"
     },
     {
       "name": "Cyclops Bloom",
       "type": "collectible",
-      "origin": "Мутант"
+      "origin": "Мутант",
+      "sprite": "sfts/cyclops_bloom.webp",
+      "bonus": "−20% ко времени обработки на Рыбном рынке"
     },
     {
       "name": "Ladybug Cow",
       "type": "collectible",
-      "origin": "Мутант"
+      "origin": "Мутант",
+      "sprite": "sfts/ladybug_cow.webp",
+      "bonus": "+1 нефть"
     },
     {
       "name": "Macropinna",
       "type": "collectible",
-      "origin": "Рыба-мутант"
+      "origin": "Рыба-мутант",
+      "sprite": "sfts/macropinna.webp",
+      "bonus": "+0,1 обсидиана в Lava Pit"
     },
     {
       "name": "Manatee",
       "type": "collectible",
-      "origin": "Рыба-мутант"
+      "origin": "Рыба-мутант",
+      "sprite": "sfts/manatee.webp",
+      "bonus": "Декор"
     },
     {
       "name": "Mushroom Chicken",
       "type": "collectible",
-      "origin": "Мутант"
+      "origin": "Мутант",
+      "sprite": "sfts/mushroom_chicken.webp",
+      "bonus": "+0,5 кримстоуна при каждой пятой добыче"
     },
     {
       "name": "Fish Trap",
       "type": "wearable",
-      "origin": "Luxury Chest"
+      "origin": "Luxury Chest",
+      "sprite": "wearables/232.webp",
+      "bonus": "−20% ко времени выдержки рыбы"
     }
   ]
 }
