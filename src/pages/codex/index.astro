@@ -180,7 +180,7 @@ const initialCommunity = refParams.get('tab') === 'community';
   title="Гайды по Sunflower Land — GoblinCodex"
   description="Актуальные гайды для новичков и продвинутых игроков: механики, ресурсы, животные, рыбалка."
 >
-  <div class="gc-content gc-page-enter" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : undefined}>
+  <div class="gc-content gc-page-enter" data-nft-view="items" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : undefined}>
 
     <SflFarmPlaceholder />
     <div class="gc-sfl-intro">
@@ -294,10 +294,6 @@ const initialCommunity = refParams.get('tab') === 'community';
       </div>
 
       <div id="nftSubItems">
-        <div class="gc-boosts-hint">
-          <span class="gc-boosts-hint-icon">💡</span>
-          <span><strong>Как пользоваться:</strong> выбери тип ресурса → смотри какие NFT-предметы дают бонус к нему. Клик по карточке — подробности.</span>
-        </div>
         <BoostsCatalog client:visible />
       </div>
 
@@ -359,6 +355,8 @@ const initialCommunity = refParams.get('tab') === 'community';
   nftSubtabs.forEach(btn => {
     btn.addEventListener('click', () => {
       const sub = btn.dataset.nftSub;
+      const shell = document.getElementById('gc-codex-main');
+      if (shell) shell.dataset.nftView = sub ?? 'items';
       nftSubtabs.forEach(b => {
         b.classList.toggle('active', b === btn);
         b.setAttribute('aria-pressed', String(b === btn));
@@ -591,7 +589,7 @@ const initialCommunity = refParams.get('tab') === 'community';
 .gc-codex-nav-block { margin-bottom:18px; }
 .gc-section-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
-#gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"]) .gc-sfl-hero { display:none; }
+#gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"],[data-codex-view="nft"][data-nft-view="items"]) .gc-sfl-hero { display:none; }
 #chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }
 
 /* ═══════════════════════════════════════════════
@@ -675,24 +673,6 @@ const initialCommunity = refParams.get('tab') === 'community';
 }
 
 /* ═══════════════════════════════════════════════
-   NFT КАТАЛОГ — ПОДСКАЗКА
-   ═══════════════════════════════════════════════ */
-.gc-boosts-hint {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--amber-pale);
-  border: 1px solid var(--amber);
-  border-radius: 10px;
-  padding: 14px 20px;
-  margin-bottom: 24px;
-  font-size: 14px;
-  color: var(--text);
-  line-height: 1.5;
-}
-.gc-boosts-hint-icon { font-size: 20px; flex-shrink: 0; }
-
-/* ═══════════════════════════════════════════════
    КАТЕГОРИИ ГАЙДОВ — точные цвета дизайн-системы
    ═══════════════════════════════════════════════ */
 :global(.gc-cat-tag--osnovy)     { background: #DCEAF5; color: #2C5C86; }
@@ -715,6 +695,14 @@ const initialCommunity = refParams.get('tab') === 'community';
 :global(.gc-tag-btn.active[data-cat="Фермерство"]) { background: #4C8C3B; border-color: #4C8C3B; }
 :global(.gc-tag-btn.active[data-cat="Лайфхаки"])   { background: #C1477A; border-color: #C1477A; }
 
+@media (max-width: 650px) {
+  #gc-codex-main[data-nft-view="items"] .gc-nft-topbar {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:7px; margin-bottom:13px;
+  }
+  #gc-codex-main[data-nft-view="items"] .gc-nft-subtabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; }
+  #gc-codex-main[data-nft-view="items"] .gc-nft-subtab { min-height:40px; padding:0 2px; font-size:11px; }
+  #gc-codex-main[data-nft-view="items"] .gc-lang-btn { min-height:40px; padding:0 8px; font-size:11px; }
+}
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .gc-sfl-intro { grid-template-columns:1fr; gap:9px; margin-top:12px; }
