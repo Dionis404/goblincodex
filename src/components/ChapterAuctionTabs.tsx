@@ -7,8 +7,8 @@ type Tab = 'schedule' | 'history' | 'tiers';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'schedule', label: 'Расписание' },
-  { id: 'history', label: 'История' },
   { id: 'tiers', label: 'Тиры' },
+  { id: 'history', label: 'История' },
 ];
 
 const VALID = new Set<Tab>(TABS.map((t) => t.id));

@@ -103,7 +103,6 @@ function ItemSprite({ sprite, type, name }: { sprite: string | null; type: TierR
 export default function AuctionTiers() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [query, setQuery] = useState('');
-  const [ticketsOnly, setTicketsOnly] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,8 +126,8 @@ export default function AuctionTiers() {
   const { rows, pending, auctionsTotal, auctionsEnded, flowerRateNow, statsReadyAt, chapterName, chapterOrder } = state.data;
 
   const needle = query.trim().toLowerCase();
-  const shown = rows.filter(r => (!ticketsOnly || r.ticketSupply > 0) && r.name.toLowerCase().includes(needle));
-  const pendingShown = pending.filter(r => (!ticketsOnly || r.ticketSupply > 0) && r.name.toLowerCase().includes(needle));
+  const shown = rows.filter(r => r.name.toLowerCase().includes(needle));
+  const pendingShown = pending.filter(r => r.name.toLowerCase().includes(needle));
 
   return (
     <div className="ct-root">
@@ -138,7 +137,6 @@ export default function AuctionTiers() {
       </div>
       <div className="ct-filters">
         <input type="search" aria-label="Найти предмет в тирах" placeholder="Найти предмет..." value={query} onChange={e => setQuery(e.target.value)} />
-        <button type="button" aria-pressed={ticketsOnly} onClick={() => setTicketsOnly(v => !v)}>Только за тикеты</button>
       </div>
       <details className="ct-how">
         <summary>Как считается тир</summary>
@@ -210,7 +208,7 @@ export default function AuctionTiers() {
           ))}
         </div>
       ) : pendingShown.length === 0 && (
-        <div className="ct-empty">{needle || ticketsOnly ? 'Нет предметов по выбранным фильтрам.' : 'Пока нет данных рынка и завершённых ставок для оценки предметов.'}</div>
+        <div className="ct-empty">{needle ? 'По этому запросу ничего не найдено.' : 'Пока нет данных рынка и завершённых ставок для оценки предметов.'}</div>
       )}
 
       {pendingShown.length > 0 && (

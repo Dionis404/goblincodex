@@ -146,10 +146,8 @@
 .ct-heading h3 { margin:4px 0 0; color:var(--text); font:700 16px/1.3 var(--font-head); }
 .ct-heading p { color:var(--text-sec); font-size:12px; margin:4px 0 10px; }
 .ct-filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-.ct-filters input,.ct-filters button { min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); padding:7px 9px; font:inherit; font-size:12px; }
+.ct-filters input { min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); padding:7px 9px; font:inherit; font-size:12px; }
 .ct-filters input { flex:1 1 155px; }
-.ct-filters button { cursor:pointer; font-weight:650; }
-.ct-filters button[aria-pressed=true] { border-color:var(--green-mid); background:var(--green-pale); }
 .ct-root .ct-how { padding:7px 9px; margin-bottom:8px; font-size:12px; border-radius:8px; }
 .ct-root .ct-how .ct-sub { margin-top:7px; font-size:12px; }
 .ct-compare { display:grid; gap:5px; }
