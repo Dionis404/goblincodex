@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 
-// Календарь аукционов главы: помесячная 7-колоночная сетка с переключением
-// месяцев (глава обычно захватывает 2-3 месяца). В ячейке дня — по одному
-// спрайту на предмет (повторы дропов одного предмета не дублируются).
-// Клик по дню открывает модалку со списком аукционов дня; клик по аукциону
-// пробрасывается наверх (ChapterAuctions откроет модалку с результатами).
+// Месяц с выбором недели и списком слотов выбранной недели.
 
 export interface CalendarAuction {
   auctionId: string;
@@ -67,7 +62,8 @@ function currenciesOf(a: CalendarAuction): string[] {
 }
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const MAX_SPRITES = 4;
+const DAY = 86_400_000;
+const MAX_SPRITES = 2;
 
 function itemName(a: CalendarAuction): string {
   return a.collectible ?? a.wearable ?? a.nft ?? '—';
@@ -118,7 +114,7 @@ function monthStartMs(mk: string): number {
 }
 
 export default function AuctionCalendar({ auctions, catalog, chapterStart, chapterEnd, now, tz, onSelect }: Props) {
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [weekCursor, setWeekCursor] = useState<number | null>(null);
 
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarAuction[]>();
@@ -126,9 +122,9 @@ export default function AuctionCalendar({ auctions, catalog, chapterStart, chapt
       // Аукцион может идти через полночь — показываем его во всех днях,
       // которые он затрагивает (обычно 1–2 дня; ограничение — страховка).
       let d = dayStartMs(dayKey(a.startAt, tz));
-      const last = dayStartMs(dayKey(a.endAt, tz));
-      for (let i = 0; d <= last && i < 4; i++, d += 86_400_000) {
-        const key = dayKey(d, tz);
+      const last = dayStartMs(dayKey(Math.max(a.startAt, a.endAt - 1), tz));
+      for (let i = 0; d <= last && i < 4; i++, d += DAY) {
+        const key = dayKey(d, 'UTC');
         const list = map.get(key) ?? [];
         list.push(a);
         map.set(key, list);
@@ -172,139 +168,131 @@ export default function AuctionCalendar({ auctions, catalog, chapterStart, chapt
     const out: ({ ms: number; inChapter: boolean; key: string } | null)[] = [];
     for (let i = 0; i < leading; i++) out.push(null);
     for (let d = 0; d < daysInMonth; d++) {
-      const ms = first + d * 86_400_000;
-      out.push({ ms, inChapter: ms >= dayStartMs(dayKey(chapterStart, tz)) && ms <= dayStartMs(dayKey(chapterEnd - 1, tz)), key: dayKey(ms, tz) });
+      const ms = first + d * DAY;
+      out.push({ ms, inChapter: ms >= dayStartMs(dayKey(chapterStart, tz)) && ms <= dayStartMs(dayKey(chapterEnd - 1, tz)), key: dayKey(ms, 'UTC') });
     }
     return out;
   }, [monthCursor, chapterStart, chapterEnd, tz]);
 
-  if (months.length === 0) {
-    return <div className="cac-empty">Границы главы неизвестны — календарь не построить.</div>;
+  const todayKey = dayKey(now, tz);
+  const currentMonth = monthCursor || months[0] || nowMonth;
+  const monthIdx = months.indexOf(currentMonth);
+  const monthFirst = monthStartMs(currentMonth);
+  const monthLabel = fmt('UTC', { month: 'long', year: 'numeric' }).format(monthFirst);
+  const mondayOf = (ms: number) => ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
+  const defaultWeek = monthCursor === nowMonth ? mondayOf(dayStartMs(todayKey)) : mondayOf(monthFirst);
+  const weekStart = weekCursor ?? defaultWeek;
+  const firstChapterDay = dayStartMs(dayKey(chapterStart, tz));
+  const lastChapterDay = dayStartMs(dayKey(chapterEnd - 1, tz));
+
+  const weekLots = new Map<string, CalendarAuction>();
+  for (let day = Math.max(weekStart, firstChapterDay); day <= Math.min(weekStart + 6 * DAY, lastChapterDay); day += DAY) {
+    for (const auction of byDay.get(dayKey(day, 'UTC')) ?? []) weekLots.set(auction.auctionId, auction);
+  }
+  const weekGroups = new Map<string, CalendarAuction[]>();
+  for (const auction of [...weekLots.values()].sort((a, b) => a.startAt - b.startAt)) {
+    const name = itemName(auction);
+    const group = weekGroups.get(name) ?? [];
+    group.push(auction);
+    weekGroups.set(name, group);
   }
 
-  const todayKey = dayKey(now, tz);
-  const monthIdx = months.indexOf(monthCursor);
-  const monthLabel = fmt(tz, { month: 'long', year: 'numeric' }).format(monthStartMs(monthCursor));
+  const fullDate = fmt('UTC', { day: 'numeric', month: 'long' });
+  const startDate = new Date(weekStart), endDate = new Date(weekStart + 6 * DAY);
+  const weekLabel = startDate.getUTCMonth() === endDate.getUTCMonth()
+    ? `${startDate.getUTCDate()}–${fullDate.format(endDate)}`
+    : `${fullDate.format(startDate)} — ${fullDate.format(endDate)}`;
+  const slotStart = fmt(tz, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const slotEnd = fmt(tz, { hour: '2-digit', minute: '2-digit' });
+  const changeMonth = (next: string) => {
+    setMonthCursor(next);
+    setWeekCursor(null);
+  };
+  if (!months.length) return <div className="cac-empty">Границы главы неизвестны — календарь не построить.</div>;
 
   return (
     <div className="cac-root">
-      <div className="cac-month-bar">
-        <button
-          type="button"
-          className="cac-month-nav"
-          disabled={monthIdx <= 0}
-          onClick={() => setMonthCursor(months[monthIdx - 1])}
-          aria-label="Предыдущий месяц"
-        >
-          ‹
-        </button>
-        <span className="cac-month-label">{monthLabel}</span>
-        <button
-          type="button"
-          className="cac-month-nav"
-          disabled={monthIdx >= months.length - 1}
-          onClick={() => setMonthCursor(months[monthIdx + 1])}
-          aria-label="Следующий месяц"
-        >
-          ›
-        </button>
-      </div>
-
-      <div className="cac-weekdays">
-        {WEEKDAYS.map((d) => <span key={d}>{d}</span>)}
-      </div>
-      <div className="cac-grid">
-        {cells.map((cell, i) => {
-          if (!cell) return <div key={`blank-${i}`} className="cac-cell cac-cell--blank" />;
-          const dayAuctions = cell.inChapter ? byDay.get(cell.key) ?? [] : [];
-          // Один спрайт на предмет — повторные дропы того же предмета в этот
-          // день не плодим.
-          const uniqueAuctions = [...new Map(dayAuctions.map((a) => [itemName(a), a])).values()];
-          const isToday = cell.key === todayKey;
-          const dayNum = Number(cell.key.split('.')[0]);
-          const hasLive = dayAuctions.some((a) => now >= a.startAt && now < a.endAt);
-          // Валюты дня без повторов — значки внизу ячейки (Flower / Gem / тикет).
-          const dayCurrencies = [...new Set(dayAuctions.flatMap(currenciesOf))];
-          return (
-            <div key={cell.ms} className="cac-cell-wrap">
-              <button
-                type="button"
-                disabled={!cell.inChapter}
+      <div className="cac-calendar-pane">
+        <div className="cac-month-bar">
+          <button type="button" className="cac-month-nav" disabled={monthIdx <= 0}
+            onClick={() => changeMonth(months[monthIdx - 1])} aria-label="Предыдущий месяц">‹</button>
+          <span className="cac-month-label">{monthLabel}</span>
+          <button type="button" className="cac-month-nav" disabled={monthIdx >= months.length - 1}
+            onClick={() => changeMonth(months[monthIdx + 1])} aria-label="Следующий месяц">›</button>
+        </div>
+        <div className="cac-weekdays">
+          {WEEKDAYS.map(d => <span key={d}>{d}</span>)}
+        </div>
+        <div className="cac-grid">
+          {cells.map((cell, i) => {
+            if (!cell) return <div key={`blank-${i}`} className="cac-cell cac-cell--blank" />;
+            const dayAuctions = cell.inChapter ? byDay.get(cell.key) ?? [] : [];
+            const unique = [...new Map(dayAuctions.map(a => [itemName(a), a])).values()];
+            const isToday = cell.key === todayKey;
+            const selectedWeek = mondayOf(cell.ms) === weekStart;
+            const hasLive = dayAuctions.some(a => now >= a.startAt && now < a.endAt);
+            return (
+              <button key={cell.ms} type="button" disabled={!cell.inChapter}
                 className={[
-                  'cac-cell',
-                  cell.inChapter ? '' : 'cac-cell--outside',
-                  dayAuctions.length > 0 ? 'cac-cell--has' : '',
-                  isToday ? 'cac-cell--today' : '',
-                  hasLive ? 'cac-cell--live' : '',
-                  openDay === cell.key ? 'cac-cell--open' : '',
+                  'cac-cell', cell.inChapter ? '' : 'cac-cell--outside', unique.length ? 'cac-cell--has' : '',
+                  isToday ? 'cac-cell--today' : '', hasLive ? 'cac-cell--live' : '',
+                  selectedWeek ? 'cac-cell--selected-week' : '',
                 ].filter(Boolean).join(' ')}
-                onClick={() => { if (dayAuctions.length > 0) setOpenDay(openDay === cell.key ? null : cell.key); }}
-              >
-                <span className="cac-day-num">{dayNum}</span>
-                <span className="cac-sprites">
-                  {uniqueAuctions.slice(0, MAX_SPRITES).map((a) => {
+                aria-pressed={selectedWeek} aria-current={isToday ? 'date' : undefined}
+                aria-label={`${fullDate.format(cell.ms)}${unique.length ? ': ' + unique.map(itemName).join(', ') : ''}. Показать неделю`}
+                onClick={() => setWeekCursor(mondayOf(cell.ms))}>
+                <span className="cac-day-num">{new Date(cell.ms).getUTCDate()}</span>
+                {unique.length > 0 && <span className="cac-day-items">
+                  {unique.slice(0, MAX_SPRITES).map(a => {
                     const sprite = itemSprite(a, catalog);
-                    return sprite ? (
-                      <img key={a.auctionId} src={`/sprites/${sprite}`} alt={itemName(a)} title={itemName(a)} loading="lazy" />
-                    ) : (
-                      <span key={a.auctionId} className="cac-sprite-fallback" title={itemName(a)}>{TYPE_ICON[a.type]}</span>
-                    );
+                    return <span className="cac-day-item" key={a.auctionId} title={itemName(a)}>
+                      {sprite ? <img src={`/sprites/${sprite}`} alt="" loading="lazy" /> : <span aria-hidden="true">{TYPE_ICON[a.type]}</span>}
+                      <span className="cac-day-item-name">{itemName(a)}</span>
+                    </span>;
                   })}
-                  {uniqueAuctions.length > MAX_SPRITES && (
-                    <span className="cac-more">+{uniqueAuctions.length - MAX_SPRITES}</span>
-                  )}
-                </span>
-                {dayCurrencies.length > 0 && (
-                  <span className="cac-currencies">
-                    {dayCurrencies.map((c) => <CurrencyBadge key={c} name={c} catalog={catalog} />)}
-                  </span>
-                )}
+                  {unique.length > MAX_SPRITES && <span className="cac-more">+{unique.length - MAX_SPRITES}</span>}
+                </span>}
               </button>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <p className="cac-hint">Нажми на дату, чтобы посмотреть лоты её недели.</p>
       </div>
-
-      {/* Модалка со списком аукционов выбранного дня */}
-      {openDay && (byDay.get(openDay)?.length ?? 0) > 0 && createPortal(
-        <div className="cac-modal-overlay" onClick={() => setOpenDay(null)}>
-          <div className="cac-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="cac-modal-head">
-              <span className="cac-modal-title">{fmt(tz, { day: 'numeric', month: 'long', weekday: 'long' }).format(dayStartMs(openDay))}</span>
-              <button type="button" className="cac-modal-close" onClick={() => setOpenDay(null)} aria-label="Закрыть">✕</button>
-            </div>
-            <div className="cac-modal-body">
-              {(byDay.get(openDay) ?? []).map((a) => {
-                const status = now < a.startAt ? 'upcoming' : now < a.endAt ? 'live' : 'ended';
-                const sprite = itemSprite(a, catalog);
-                return (
-                  <button
-                    key={a.auctionId}
-                    type="button"
-                    className={`cac-pop-row cac-pop--${status}`}
-                    onClick={() => { setOpenDay(null); onSelect(a); }}
-                  >
-                    {sprite ? (
-                      <img className="cac-pop-sprite" src={`/sprites/${sprite}`} alt="" loading="lazy" />
-                    ) : (
-                      <span className="cac-sprite-fallback">{TYPE_ICON[a.type]}</span>
-                    )}
-                    <span className="cac-pop-time">
-                      {fmt(tz, { hour: '2-digit', minute: '2-digit' }).format(a.startAt)}–{fmt(tz, { hour: '2-digit', minute: '2-digit' }).format(a.endAt)}
-                    </span>
-                    <span className="cac-pop-cur">
-                      {currenciesOf(a).map((c) => <CurrencyBadge key={c} name={c} catalog={catalog} size={16} />)}
-                    </span>
-                    <span className="cac-pop-name">{itemName(a)}</span>
-                    {status === 'live' && <span className="cac-pop-live">🔥</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+      <section className="cac-week" aria-label="Лоты выбранной недели">
+        <div className="cac-week-head">
+          <p>Выбранная неделя</p>
+          <h3 aria-live="polite">{weekLabel}</h3>
+        </div>
+        {weekGroups.size === 0 ? <p className="cac-week-empty">На этой неделе нет лотов.</p> :
+          <div className="cac-week-list" key={weekStart}>
+            {[...weekGroups.entries()].map(([name, slots]) => {
+              const sprite = itemSprite(slots[0], catalog);
+              const active = slots.find(a => now >= a.startAt && now < a.endAt);
+              const next = slots.find(a => now < a.startAt);
+              const sub = active ? `Идёт до ${slotStart.format(active.endAt)}` : next
+                ? `Ближайший: ${slotStart.format(next.startAt)}`
+                : `Последний: ${slotStart.format(slots[slots.length - 1].startAt)}`;
+              return <details className="cac-week-item" key={name}>
+                <summary>
+                  {sprite ? <img src={`/sprites/${sprite}`} alt="" loading="lazy" /> : <span aria-hidden="true">{TYPE_ICON[slots[0].type]}</span>}
+                  <span className="cac-week-item-label"><strong>{name}</strong><small>{sub}</small></span>
+                  <span className="cac-week-count" aria-label={`Слотов: ${slots.length}`}>{slots.length}</span>
+                  <span aria-hidden="true" className="cac-week-expand"></span>
+                </summary>
+                <div className="cac-slot-list">
+                  {slots.map(a => (
+                    <button className="cac-slot" type="button" key={a.auctionId} onClick={() => onSelect(a)}
+                      aria-label={`${name}, ${slotStart.format(a.startAt)}, открыть лот`}>
+                      <span>{slotStart.format(a.startAt)}–{dayKey(a.startAt, tz) === dayKey(a.endAt, tz)
+                        ? slotEnd.format(a.endAt) : slotStart.format(a.endAt)}</span>
+                      <span className="cac-pop-cur">{currenciesOf(a).map(c => <CurrencyBadge key={c} name={c} catalog={catalog} size={16} />)}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>;
+            })}
+          </div>}
+      </section>
     </div>
   );
 }

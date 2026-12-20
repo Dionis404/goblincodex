@@ -501,7 +501,7 @@ const initialCommunity = refParams.get('tab') === 'community';
 
       const url = new URL(window.location.href);
       url.searchParams.set('tab', activeSection);
-      if (activeSection !== 'chapter' && /^#chapter-(auctions|rewards|ranking)$/.test(url.hash)) url.hash = '';
+      if (activeSection !== 'chapter' && /^#chapter-(overview|auctions|rewards|ranking)$/.test(url.hash)) url.hash = '';
       if (activeSection !== 'mechanics') url.searchParams.delete('mech');
       history.replaceState(null, '', url);
 
@@ -532,16 +532,49 @@ const initialCommunity = refParams.get('tab') === 'community';
     showSection('guides');
   }
 
-  const chapterTargets = ['chapter-auctions', 'chapter-rewards', 'chapter-ranking'];
-  function scrollToChapterTarget(target: string) {
-    if (!chapterTargets.includes(target)) return;
-    if (activeSection !== 'chapter') [...sectionBtns].find(b => b.dataset.section === 'chapter')?.click();
-    document.getElementById(target)?.scrollIntoView({
-      block: 'start',
-      behavior: 'instant',
+  const chapterViews = [...document.querySelectorAll<HTMLElement>('[data-chapter-view]')];
+  const chapterNav = [...document.querySelectorAll<HTMLAnchorElement>('.gc-chapter-nav [data-chapter-target]')];
+  function selectChapterView(target: string) {
+    if (target === 'chapter-holdings') {
+      const holdings = document.querySelector<HTMLDetailsElement>('#chapter-holdings');
+      if (holdings) holdings.open = true;
+      target = 'chapter-rewards';
+    }
+    if (!chapterViews.some(panel => panel.id === target)) return false;
+    chapterViews.forEach(panel => { panel.hidden = panel.id !== target; });
+    chapterNav.forEach(link => {
+      if (link.dataset.chapterTarget === target) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
+    return true;
   }
-  if (location.hash) requestAnimationFrame(() => scrollToChapterTarget(location.hash.slice(1)));
+  function chapterFromUrl(scroll = false) {
+    if (activeSection !== 'chapter') return;
+    const hash = location.hash.slice(1);
+    const target = hash || (new URLSearchParams(location.search).has('auktab') ? 'chapter-auctions' : 'chapter-overview');
+    if (!selectChapterView(target)) { selectChapterView('chapter-overview'); return; }
+    if (scroll && hash) document.querySelector('.gc-chapter-nav-row')?.scrollIntoView({ block: 'start' });
+  }
+  document.querySelectorAll<HTMLAnchorElement>('[data-chapter-target]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (!isPlainLeftClick(event)) return;
+      const target = link.dataset.chapterTarget ?? '';
+      if (!selectChapterView(target)) return;
+      event.preventDefault();
+      const url = new URL(location.href);
+      url.searchParams.set('tab', 'chapter');
+      url.hash = target === 'chapter-overview' ? '' : target;
+      if (target !== 'chapter-auctions') url.searchParams.delete('auktab');
+      history.replaceState(null, '', url);
+      if (target === 'chapter-holdings') document.querySelector<HTMLElement>('#chapter-holdings summary')?.focus();
+      else if (!link.closest('.gc-chapter-nav')) chapterNav.find(tab => tab.dataset.chapterTarget === target)?.focus();
+    });
+  });
+  document.querySelector<HTMLAnchorElement>('#sectionTabs [data-section="chapter"]')?.addEventListener('click', (event) => {
+    if (isPlainLeftClick(event)) chapterFromUrl();
+  });
+  window.addEventListener('hashchange', () => chapterFromUrl(true));
+  chapterFromUrl(!!location.hash);
 
   if (urlTab === 'nft' && urlNftSub) {
     const targetSub = [...nftSubtabs].find(b => b.dataset.nftSub === urlNftSub);

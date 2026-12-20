@@ -8,10 +8,11 @@ import ChapterAuctionTabs from './ChapterAuctionTabs.tsx';
 import ChapterTicketLeaderboard from './ChapterTicketLeaderboard.tsx';
 import { getCurrentChapter, getUpcomingChapter } from '../lib/chapters';
 import { MUTANT_CRAFT_ITEMS, STELLA_ITEMS } from '../lib/chapterItemGroups';
-import { fetchAuctionsInRange, type UiAuction } from '../lib/auctionsApi';
+import { fetchAuctionsInRange } from '../lib/auctionsApi';
 import type { getCatalogItems } from '../lib/db';
 import { getCachedCatalogItems } from '../lib/catalog-cache';
 import { sectionHref } from '../lib/subdomains';
+import { fetchSflJsonCached } from '../lib/sflApi';
 
 // Каталог предметов можно передать пропом — страница /codex забирает его в
 // одном общем параллельном батче с остальными источниками (иначе вкладка
@@ -61,13 +62,43 @@ const upcomingItems = upcomingChapter ? itemsOf(upcomingChapter.slug) : [];
 // Расписание аукционов главы — сервером, для блока «Предметы с аукционов».
 // fetchAuctionsInRange кэширует ответ goblin-api в процессе (10 мин), при ошибке
 // сети возвращает [] — блок просто не отрисуется.
-let chapterAuctionList: UiAuction[] = [];
-if (currentChapter) {
-  chapterAuctionList = await fetchAuctionsInRange(
-    new Date(currentChapter.startDate).getTime(),
-    new Date(currentChapter.endDate).getTime(),
-  );
+interface OwnershipRow {
+  chapter: string;
+  item: string;
+  item_type: 'collectible' | 'wearable';
+  origin?: string | null;
+  holders: number;
+  total: number | string;
 }
+interface OwnershipSnapshot {
+  date: string | null;
+  chapter: string | null;
+  rows: OwnershipRow[];
+}
+const [chapterAuctionList, ownershipSnapshot] = currentChapter ? await Promise.all([
+  fetchAuctionsInRange(Date.parse(currentChapter.startDate), Date.parse(currentChapter.endDate)),
+  fetchSflJsonCached<OwnershipSnapshot>('/sfl/chapter/tracked-items').catch(() => null),
+]) : [[], null] as const;
+const ownershipDate = ownershipSnapshot?.date && /^\d{4}-\d{2}-\d{2}$/.test(ownershipSnapshot.date)
+  ? new Date(ownershipSnapshot.date + 'T00:00:00Z') : null;
+const ownershipSeen = new Set<string>();
+const ownershipRows = currentChapter && ownershipSnapshot?.chapter === currentChapter.name &&
+  ownershipDate && Number.isFinite(ownershipDate.getTime()) && Array.isArray(ownershipSnapshot.rows)
+  ? ownershipSnapshot.rows.flatMap(row => {
+      if (!row || row.chapter !== currentChapter.name || typeof row.item !== 'string' || !row.item.trim() ||
+        !['collectible', 'wearable'].includes(row.item_type) ||
+        !Number.isSafeInteger(row.holders) || row.holders < 0 ||
+        !(typeof row.total === 'number' || (typeof row.total === 'string' && row.total.trim()))) return [];
+      const copies = Number(row.total);
+      const key = `${row.item_type}:${row.item}`;
+      if (!Number.isSafeInteger(copies) || copies < row.holders || ownershipSeen.has(key)) return [];
+      ownershipSeen.add(key);
+      return [{ ...row, copies }];
+    }) : [];
+
+const formatCopies = new Intl.NumberFormat('ru-RU');
+const snapshotLabel = ownershipRows.length && ownershipDate ? ownershipDate.toLocaleDateString('ru-RU',
+  { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 const upcomingStart = upcomingChapter
   ? new Date(upcomingChapter.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   : '';
@@ -126,32 +157,68 @@ const MECHANIC_CARDS = [
   { id: 'chore',        icon: '✅', title: 'Chore (задания)' },
   { id: 'chapter-pass', icon: '🎫', title: 'Чаптерпасс' },
 ];
+const chapterTabs = [
+  { id: 'chapter-overview', label: 'Обзор', icon: 'icons/chapter_icon_3.webp' },
+  { id: 'chapter-auctions', label: 'Аукционы', icon: 'tools/hammer.png' },
+  { id: 'chapter-rewards', label: 'Предметы', icon: 'icons/gem.webp' },
+  { id: 'chapter-ranking', label: 'Рейтинг', icon: 'icons/trophy.png' },
+];
+const now = Date.now();
+const shownLotItems = new Set<string>();
+const nextLots = chapterAuctionList
+  .filter(lot => Number.isFinite(lot.startAt) && Number.isFinite(lot.endAt) && lot.endAt > now)
+  .sort((a, b) => Math.max(now, a.startAt) - Math.max(now, b.startAt) || a.endAt - b.endAt)
+  .filter(lot => {
+    const key = lot.collectible ?? lot.wearable ?? lot.nft ?? lot.auctionId;
+    if (shownLotItems.has(key)) return false;
+    shownLotItems.add(key);
+    return true;
+  })
+  .slice(0, 3);
+const shortUtc = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+});
+
 ---
 
 <div class="gc-chapter-dashboard">
-  <header class="gc-chapter-dash-head">
-    <div>
-      <p class="gc-dash-eyebrow">SUNFLOWER LAND</p>
-      <h2>Панель главы</h2>
-    </div>
+  <div class="gc-chapter-nav-row">
+    <nav class="gc-chapter-nav" data-sfl-glide aria-label="Разделы главы">
+      {chapterTabs.map((tab, index) => (
+        <a href={index === 0 ? '/codex?tab=chapter' : `/codex?tab=chapter#${tab.id}`}
+          data-chapter-target={tab.id} aria-current={index === 0 ? 'page' : undefined}>
+          <img src={`/sprites/${tab.icon}`} alt="" width="20" height="20" /><span>{tab.label}</span>
+        </a>
+      ))}
+    </nav>
     <a class="gc-chapter-archive" href="/codex/chapter/past">
       <img src="/sprites/icons/scroll.webp" alt="" width="20" height="20" />
       Архив глав
     </a>
-  </header>
-<!-- ── Центр аукционов: расписание / история / тиры в одном блоке ── -->
-<section class="gc-chapter-section" id="chapter-auctions">
-  <div class="gc-auctions-card">
-    <div class="gc-chapter-section-head">
-      <div>
-        <h3 class="gc-block-title-lg">Аукционы</h3>
-        <p>Лоты главы, результаты и пороги ставок</p>
-      </div>
-    </div>
-    <ChapterAuctionTabs client:visible chapterName={currentChapter?.name ?? 'текущей главы'} />
   </div>
-</section>
 
+<section class="gc-chapter-overview gc-chapter-section" id="chapter-overview" data-chapter-view>
+  {ownershipRows.length > 0 && (
+    <section class="gc-chapter-holdings-summary" aria-labelledby="gc-chapter-holdings-title">
+      <div class="gc-chapter-holdings-head">
+        <img src="/sprites/icons/gem.webp" alt="" width="24" height="24" />
+        <div>
+          <h3 id="gc-chapter-holdings-title">Предметы у игроков</h3>
+          <span>Снимок ферм от {snapshotLabel}</span>
+        </div>
+        <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-holdings" data-chapter-target="chapter-holdings">Подробнее</a>
+      </div>
+      <dl>
+        {ownershipRows.slice(0, 3).map(row => (
+          <div>
+            <dt>{row.item}</dt>
+            <dd>{formatCopies.format(row.copies)} шт.</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
+  <div class="gc-chapter-overview-grid">
 {currentChapter && (
   <aside class="gc-chapter-passport" aria-label="Данные главы">
     <h3>О главе</h3>
@@ -166,7 +233,23 @@ const MECHANIC_CARDS = [
   </aside>
 )}
 
-{upcomingChapter && (
+
+    <section class="gc-chapter-nearby" aria-labelledby="gc-chapter-nearby-title">
+      <h3 id="gc-chapter-nearby-title">Ближайшие аукционы</h3>
+      {nextLots.length ? <ul>
+        {nextLots.map(lot => {
+          const started = now >= lot.startAt;
+          const time = new Date(started ? lot.endAt : lot.startAt);
+          return <li>
+            <strong>{lot.collectible ?? lot.wearable ?? lot.nft ?? 'Лот'}</strong>
+            <span>{started ? 'Закроется' : 'Старт'} <time datetime={time.toISOString()}>{shortUtc.format(time)} UTC</time></span>
+          </li>;
+        })}
+      </ul> : <p>{chapterAuctionList.length ? 'Новых лотов пока нет.' : 'Расписание сейчас недоступно.'}</p>}
+      <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-auctions" data-chapter-target="chapter-auctions">Полное расписание</a>
+    </section>
+  </div>
+  {upcomingChapter && (
   <section class="gc-chapter-section">
     <a href={`/codex/chapter/${upcomingChapter.slug}`} class="gc-card gc-card-hover gc-chapter-upcoming">
       <span class="gc-chapter-upcoming-icon">🔜</span>
@@ -181,14 +264,94 @@ const MECHANIC_CARDS = [
   </section>
 )}
 
+
+  <div class="gc-chapter-help-slot">
+<!-- ── Основные механики: справка для новичков, свёрнута по умолчанию ── -->
+<details class="gc-mech-details">
+  <summary class="gc-mech-summary">
+    Гайды и механики
+    <span class="gc-mech-hint">справка по главе</span>
+  </summary>
+<!-- ── Гайды по механике главы — показываем, только когда они есть ── -->
+{chapterGuides.length > 0 && (
+  <section class="gc-chapter-section">
+    <h2 class="gc-block-title-lg">📗 Гайды по механике главы</h2>
+    <div class="gc-guides-grid">
+      {chapterGuides.map(guide => (
+        <a href={`${codexHref}/${guide.id}`} class="gc-card gc-card-hover gc-guide-card">
+          <div class="gc-guide-card-top">
+            <div class="gc-guide-card-icon">{guide.data.icon}</div>
+            <div class="gc-guide-card-info">
+              <div class="gc-guide-card-title">{guide.data.title}</div>
+              <div class="gc-guide-card-meta">
+                <span class="gc-tag gc-tag--green">{guide.data.category}</span>
+                <span class="gc-guide-card-time">⏱ {guide.data.readTime} мин</span>
+              </div>
+            </div>
+          </div>
+          <div class="gc-guide-card-desc">{guide.data.description}</div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+
+  <div class="gc-mechanics-grid">
+    {MECHANIC_CARDS.map(card => (
+      <button type="button" class="gc-mechanic-card" data-mech-open={card.id}>
+        <div class="gc-mechanic-icon">{card.icon}</div>
+        <div class="gc-mechanic-title">{card.title}</div>
+      </button>
+    ))}
+  </div>
+</details>
+  </div>
+</section>
+
+<!-- ── Центр аукционов: расписание / история / тиры в одном блоке ── -->
+<section class="gc-chapter-section" id="chapter-auctions" data-chapter-view hidden>
+  <div class="gc-auctions-card">
+    <div class="gc-chapter-section-head">
+      <div>
+        <h3 class="gc-block-title-lg">Аукционы</h3>
+        <p>Лоты главы, результаты и пороги ставок</p>
+      </div>
+    </div>
+    <ChapterAuctionTabs client:visible chapterName={currentChapter?.name ?? 'текущей главы'} />
+  </div>
+</section>
+
 <!-- ── Предметы главы: аккордеон по источникам (Stella / аукционы / мутанты) ── -->
-<section class="gc-chapter-section" id="chapter-rewards">
+<section class="gc-chapter-section" id="chapter-rewards" data-chapter-view hidden>
   <div class="gc-chapter-section-head">
     <div>
       <h3 class="gc-block-title-lg">Предметы главы</h3>
       <p>Где получить предмет и какой бонус он даёт</p>
     </div>
   </div>
+  {ownershipRows.length > 0 && (
+    <details class="gc-item-group gc-chapter-holdings" id="chapter-holdings">
+      <summary class="gc-item-group-summary">
+        <img class="gc-item-group-icon" src="/sprites/icons/gem.webp" alt="" width="24" height="24" />
+        Сколько предметов у игроков
+      </summary>
+      <div class="gc-chapter-holdings-inner">
+        <p>Ночной снимок от {snapshotLabel}. Количество ферм считается отдельно для каждого предмета.</p>
+        <table>
+          <thead><tr><th scope="col">Предмет</th><th scope="col">Штук</th><th scope="col">Ферм</th></tr></thead>
+          <tbody>{ownershipRows.map(row => (
+            <tr>
+              <th scope="row">{row.item}
+                {typeof row.origin === 'string' && row.origin && <small>{row.origin}</small>}
+              </th>
+              <td>{formatCopies.format(row.copies)}</td>
+              <td>{formatCopies.format(row.holders)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </details>
+  )}
   {itemGroups.length > 0 ? (
     <div class="gc-item-groups">
       {itemGroups.map((group, gi) => (
@@ -254,73 +417,29 @@ const MECHANIC_CARDS = [
 </section>
 
 <!-- ── Лидерборд билетов с пометками о выигранных предметах ── -->
-<section class="gc-chapter-section gc-chapter-ranking" id="chapter-ranking">
+<section class="gc-chapter-section gc-chapter-ranking" id="chapter-ranking" data-chapter-view hidden>
   <ChapterTicketLeaderboard client:visible />
   <a href="/codex/community/tickets-leaderboard" class="gc-btn-secondary gc-chapter-leaderboard-link">
     Открыть полный лидерборд и архив
   </a>
 </section>
 
-<!-- ── Гайды по механике главы — показываем, только когда они есть ── -->
-{chapterGuides.length > 0 && (
-  <section class="gc-chapter-section">
-    <h2 class="gc-block-title-lg">📗 Гайды по механике главы</h2>
-    <div class="gc-guides-grid">
-      {chapterGuides.map(guide => (
-        <a href={`${codexHref}/${guide.id}`} class="gc-card gc-card-hover gc-guide-card">
-          <div class="gc-guide-card-top">
-            <div class="gc-guide-card-icon">{guide.data.icon}</div>
-            <div class="gc-guide-card-info">
-              <div class="gc-guide-card-title">{guide.data.title}</div>
-              <div class="gc-guide-card-meta">
-                <span class="gc-tag gc-tag--green">{guide.data.category}</span>
-                <span class="gc-guide-card-time">⏱ {guide.data.readTime} мин</span>
-              </div>
-            </div>
-          </div>
-          <div class="gc-guide-card-desc">{guide.data.description}</div>
-        </a>
-      ))}
-    </div>
-  </section>
-)}
 
-<!-- ── Основные механики: справка для новичков, свёрнута по умолчанию ── -->
-<details class="gc-mech-details">
-  <summary class="gc-mech-summary">
-    ⚙️ Основные механики
-    <span class="gc-mech-hint">справка для новичков</span>
-  </summary>
-  <div class="gc-mechanics-grid">
-    {MECHANIC_CARDS.map(card => (
-      <button type="button" class="gc-mechanic-card" data-mech-open={card.id}>
-        <div class="gc-mechanic-icon">{card.icon}</div>
-        <div class="gc-mechanic-title">{card.title}</div>
-      </button>
-    ))}
-  </div>
-</details>
 </div>
 
 <style>
 .gc-chapter-leaderboard-link { display: inline-flex; margin-top: 12px; }
-.gc-chapter-dashboard {
-  display:grid;
-  grid-template-columns:minmax(0, 1fr);
-  gap:20px;
-}
+.gc-chapter-dashboard { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .gc-chapter-dashboard > * { min-width:0; }
-.gc-chapter-section { margin:0; scroll-margin-top:100px; }
-.gc-chapter-dash-head {
-  grid-area:head; display:flex; align-items:end; justify-content:space-between; gap:12px;
-}
-.gc-dash-eyebrow { color:var(--text-sec); font-size:10px; font-weight:700; letter-spacing:.14em; margin:0 0 5px; }
-.gc-chapter-dash-head h2 {
-  font:700 clamp(19px, 2.4vw, 26px)/1.22 var(--font-head); margin:0;
-}
+.gc-chapter-dashboard [data-chapter-view][hidden] { display:none !important; }
+.gc-chapter-section { margin:0; scroll-margin-top:94px; }
+.gc-chapter-nav-row { display:flex; align-items:center; justify-content:space-between; gap:9px; }
+.gc-chapter-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); min-width:0; }
+.gc-chapter-nav a { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; min-height:42px; white-space:nowrap; font-size:13px; font-weight:700; text-decoration:none; }
+.gc-chapter-nav img { object-fit:contain; image-rendering:pixelated; flex:none; }
 .gc-chapter-archive,.gc-chapter-guide-link {
-  display:inline-flex; align-items:center; gap:8px; min-height:44px;
-  padding:0 12px; border:1px solid var(--border); border-radius:9px;
+  display:inline-flex; align-items:center; gap:8px; min-height:42px;
+  padding:0 11px; border:1px solid var(--border); border-radius:9px;
   color:var(--text); background:var(--card-bg); text-decoration:none; font:650 13px/1.35 var(--font-body, system-ui);
   transition:background .16s ease,border-color .16s ease; cursor:pointer;
 }
@@ -329,35 +448,47 @@ const MECHANIC_CARDS = [
 .gc-chapter-section-head { margin:0 0 14px; }
 .gc-chapter-section-head .gc-block-title-lg { margin:0 0 4px; }
 .gc-chapter-section-head p { margin:0; color:var(--text-sec); font-size:13px; }
-.gc-chapter-passport {
-  grid-area:passport; align-self:start; background:var(--card-bg);
-  padding:16px; border:1px solid var(--border); border-radius:12px;
-}
-.gc-chapter-passport h3 { margin:0; font:700 15px/1.35 var(--font-head); }
-.gc-chapter-passport dl { display:grid; gap:0; margin:9px 0 12px; }
-.gc-chapter-passport dl div { display:grid; gap:3px; padding:9px 0; border-top:1px solid var(--border); }
-.gc-chapter-passport dt { display:flex; gap:7px; align-items:center; color:var(--text-sec); font-size:12px; }
+.gc-chapter-overview,.gc-chapter-overview-grid { display:grid; gap:10px; min-width:0; }
+.gc-chapter-holdings-summary { display:grid; gap:7px; padding:9px 13px; border:1px solid var(--border); border-radius:12px; background:var(--card-bg); min-width:0; }
+.gc-chapter-holdings-summary img { flex:none; object-fit:contain; image-rendering:pixelated; }
+.gc-chapter-holdings-head { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; }
+.gc-chapter-holdings-head h3 { margin:0; font:700 14px/1.35 var(--font-head); }
+.gc-chapter-holdings-head span { display:block; margin-top:2px; }
+.gc-chapter-holdings-summary dl { margin:0; padding:0; display:flex; flex-wrap:wrap; gap:5px 8px; }
+.gc-chapter-holdings-summary dl div { display:flex; align-items:center; gap:5px 8px; border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--bg); font-size:13px; overflow-wrap:anywhere; }
+.gc-chapter-holdings-summary dd { margin:0; white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:700; }
+.gc-chapter-holdings-summary span,.gc-chapter-holdings-inner p { color:var(--text-sec); font-size:12px; }
+.gc-chapter-holdings-summary a { margin-inline-start:auto; }
+.gc-chapter-holdings { margin-bottom:12px; }
+.gc-chapter-holdings-inner { padding:0 12px 10px; }
+.gc-chapter-holdings-inner p { margin:0 0 8px; }
+.gc-chapter-holdings table { width:100%; border-collapse:collapse; font-size:13px; }
+.gc-chapter-holdings :is(th,td) { padding:7px 4px; border-bottom:1px solid var(--border); text-align:end; font-variant-numeric:tabular-nums; }
+.gc-chapter-holdings th:first-child { text-align:start; overflow-wrap:anywhere; }
+.gc-chapter-holdings th small { display:block; color:var(--text-sec); font-weight:400; }
+.gc-chapter-overview-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); }
+.gc-chapter-passport,.gc-chapter-nearby { padding:14px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; min-width:0; }
+.gc-chapter-passport h3,.gc-chapter-nearby h3 { margin:0 0 8px; font:700 15px/1.35 var(--font-head); }
+.gc-chapter-passport dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px; }
+.gc-chapter-passport dl div { display:grid; gap:3px; min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+.gc-chapter-passport dt { display:flex; gap:5px; align-items:center; color:var(--text-sec); font-size:12px; }
 .gc-chapter-passport dt img { width:20px; height:20px; }
-.gc-chapter-passport dd { margin:0 0 0 27px; color:var(--text); font-weight:700; font-size:14px; }
-.gc-chapter-guide-link { width:100%; text-align:left; }
-.gc-chapter-dashboard { grid-template-areas:'head' 'auctions' 'passport' 'upcoming' 'rewards' 'ranking' 'guides' 'help'; }
-#chapter-auctions { grid-area:auctions; }
-#chapter-rewards { grid-area:rewards; }
-.gc-chapter-ranking { grid-area:ranking; }
-.gc-chapter-section:has(.gc-chapter-upcoming) { grid-area:upcoming; }
-.gc-chapter-section:has(.gc-guides-grid) { grid-area:guides; }
-.gc-chapter-dashboard .gc-mech-details { grid-area:help; margin:0; }
-.gc-chapter-dashboard:not(:has(.gc-chapter-upcoming,.gc-guides-grid)) {
-  grid-template-areas:'head' 'auctions' 'passport' 'rewards' 'ranking' 'help';
-}
-@media(min-width:920px) {
-  .gc-chapter-dashboard:has(.gc-chapter-passport) {
-    grid-template-columns:minmax(0,1fr) minmax(210px,250px);
-    grid-template-areas:'head head' 'auctions passport' 'upcoming upcoming' 'rewards rewards' 'ranking ranking' 'guides guides' 'help help';
-  }
-  .gc-chapter-dashboard:has(.gc-chapter-passport):not(:has(.gc-chapter-upcoming,.gc-guides-grid)) {
-    grid-template-areas:'head head' 'auctions passport' 'rewards rewards' 'ranking ranking' 'help help';
-  }
+.gc-chapter-passport dd { margin:0; color:var(--text); font-weight:700; font-size:13px; overflow-wrap:anywhere; }
+.gc-chapter-nearby ul { display:grid; gap:0; margin:0 0 7px; padding:0; list-style:none; }
+.gc-chapter-nearby li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; padding:6px 0; border-top:1px solid var(--border); font-size:13px; }
+.gc-chapter-nearby li span,.gc-chapter-nearby p { color:var(--text-sec); font-size:12px; }
+.gc-chapter-nearby p { margin:0 0 8px; }
+.gc-chapter-help-slot .gc-mech-details { margin:0; }
+.gc-chapter-help-slot .gc-guides-grid { padding:0 14px 12px; }
+.gc-chapter-help-slot .gc-chapter-section { padding:4px 5px 8px; }
+.gc-chapter-help-slot .gc-chapter-section h2 { margin:0 14px 8px; font-size:14px; }
+@media(max-width:650px) {
+  .gc-chapter-nav-row { flex-direction:column; align-items:stretch; }
+  .gc-chapter-archive { align-self:flex-end; min-height:37px; }
+  .gc-chapter-nav a { flex-direction:column; gap:3px; min-height:49px; padding:2px; font-size:11px; }
+  .gc-chapter-nav img { width:17px; height:17px; }
+  .gc-chapter-overview-grid { grid-template-columns:minmax(0,1fr); }
+  .gc-chapter-passport,.gc-chapter-nearby { padding:12px; }
 }
 @media(max-width:375px) {
   .gc-chapter-archive { padding-inline:8px; font-size:12px; gap:5px; }

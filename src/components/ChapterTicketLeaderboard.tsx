@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { AuctionWin } from '../lib/ticketsLeaderboard';
-import AuctionWinBadges from './AuctionWinBadges';
 import './ChapterTicketLeaderboard.css';
 
 interface LeaderboardEntry {
@@ -41,6 +39,7 @@ type State =
   | { status: 'ready'; data: Payload };
 
 const INITIAL_ROWS = 20;
+const WIN_CURRENCY: Record<string, string> = { flower: 'Flower', gems: 'Gem', tickets: 'бил.' };
 
 function displayName(username: string | null, farmId: number): string {
   return username || `Farm #${farmId}`;
@@ -66,8 +65,11 @@ function formatDayLabel(day: string): string {
 
 export default function ChapterTicketLeaderboard() {
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [expanded, setExpanded] = useState(false);
+  const [limit, setLimit] = useState(INITIAL_ROWS);
+  const [query, setQuery] = useState('');
+  const [openFarm, setOpenFarm] = useState<number | null>(null);
   const [showDropped, setShowDropped] = useState(false);
+  const [allDropped, setAllDropped] = useState(false);
   // Архив по дням: dayOffset 0 — живое окно «за 24 часа»; 1..N — дни архива.
   const [days, setDays] = useState<DayInfo[] | null>(null);
   const [dayOffset, setDayOffset] = useState(0);
@@ -85,7 +87,7 @@ export default function ChapterTicketLeaderboard() {
     return () => { cancelled = true; };
   }, []);
 
-  // Список дней архива подтягиваем при первом открытии модалки.
+  // Список дней архива подтягиваем при первом раскрытии блока.
   useEffect(() => {
     if (!showDropped || days !== null) return;
     let cancelled = false;
@@ -123,109 +125,122 @@ export default function ChapterTicketLeaderboard() {
     return <div className="ctl-root"><div className="ctl-loading">Данные лидерборда пока не собраны.</div></div>;
   }
 
-  const visible = expanded ? leaderboard : leaderboard.slice(0, INITIAL_ROWS);
+  const term = query.trim().replace(/^#/, '').toLowerCase();
+  const matches = term
+    ? leaderboard.filter(e => (e.username ?? '').toLowerCase().includes(term) || String(e.farm_id) === term)
+    : leaderboard;
+  const visible = matches.slice(0, limit);
   const updatedLabel = updated_at
     ? new Date(updated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
     : null;
 
-  // Что показываем в модалке: живое окно (offset 0) или день из архива.
   const viewDropped = dayOffset === 0 ? dropped : archive.status === 'ready' ? archive.dropped : [];
-  const modalTitle = dayOffset === 0
-    ? 'За последние сутки'
-    : days && days[dayOffset - 1] ? formatDayLabel(days[dayOffset - 1].day) : '…';
 
-  const changesList = (dd: DroppedEntry[]) => (
-    <>
-      {dd.length === 0 && (
-        <div className="ctl-changes-empty">Изменений в топе не зафиксировано.</div>
-      )}
-      {dd.length > 0 && (
-        <>
-          <div className="ctl-changes-caption">Выбыли из топ-500:</div>
-          {dd.map((d) => (
-            <div key={d.farm_id} className="ctl-change-row">
-              <span className="ctl-change-rank">#{d.old_rank} → вне топа</span>
-              <span className="ctl-name">{displayName(d.username, d.farm_id)}</span>
-              <span className="ctl-change-note">{d.old_tickets} 🎫</span>
-            </div>
+  const changesList = (entries: DroppedEntry[]) => entries.length === 0
+    ? <p className="ctl-changes-empty">За этот период никто не выбыл из топ‑500.</p>
+    : <>
+        <ul className="ctl-exits-list">
+          {(allDropped ? entries : entries.slice(0, 5)).map(d => (
+            <li key={d.farm_id} className="ctl-exit-line">
+              <span className="ctl-exit-rank" aria-label={`Бывшее место: ${d.old_rank}`}>#{d.old_rank}</span>
+              <span className="ctl-name" title={displayName(d.username, d.farm_id)}>{displayName(d.username, d.farm_id)}</span>
+              <span className="ctl-exit-tickets">{d.old_tickets.toLocaleString('ru-RU')} бил.</span>
+            </li>
           ))}
-        </>
-      )}
-    </>
-  );
+        </ul>
+        {entries.length > 5 && <button className="ctl-exits-more" type="button" aria-expanded={allDropped}
+          onClick={() => setAllDropped(v => !v)}>{allDropped ? 'Свернуть список' : `Показать ещё ${entries.length - 5}`}</button>}
+      </>;
 
   return (
     <div className="ctl-root">
       <div className="ctl-header">
-        <span className="ctl-header-icon">🏆</span>
+        <img className="ctl-header-icon" src="/sprites/icons/trophy.png" alt="" width="34" height="34" />
         <div>
-          <div className="ctl-header-title">Лидерборд билетов</div>
+          <h3 className="ctl-header-title">Рейтинг по билетам</h3>
           <div className="ctl-header-sub">
-            Глава «{chapter_name ?? 'текущая'}»{updatedLabel ? ` · обновлено ${updatedLabel}` : ''}
+            {chapter_name ?? 'Текущая глава'}{updatedLabel ? ` · обновлено ${updatedLabel}` : ''}
           </div>
         </div>
-        <button type="button" className="ctl-changes-btn" onClick={() => setShowDropped((v) => !v)}>
-          🔻 Кто вышел{dropped.length > 0 ? ` (${dropped.length})` : ''}
-        </button>
       </div>
-
-      <div className="ctl-table">
-        {visible.map((e) => (
-          <div key={e.farm_id} className={`ctl-row${e.wins.length > 0 ? ' ctl-row--winner' : ''}`}>
-            <span className="ctl-rank">#{e.rank}</span>
-            <span className="ctl-name">{displayName(e.username, e.farm_id)}</span>
-            <AuctionWinBadges wins={e.wins} />
-            <span className="ctl-tickets">{e.tickets} 🎫</span>
-          </div>
-        ))}
-      </div>
-
-      {leaderboard.length > INITIAL_ROWS && (
-        <button type="button" className="ctl-expand" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Свернуть' : `Показать все ${leaderboard.length}`}
+      <div className="ctl-actions" aria-label="Изменения рейтинга">
+        <button type="button" className="ctl-action" aria-expanded={showDropped} aria-controls="ctl-exits"
+          onClick={() => { setShowDropped(v => !v); setDayOffset(0); setAllDropped(false); }}>
+          <img src="/sprites/icons/trophy.png" alt="" width="24" height="24" />
+          <span><strong>Кто вышел</strong><small>За последние сутки</small></span>
+          <span className="ctl-action-badge" aria-label={`Выбыли: ${dropped.length}`}>{dropped.length}</span>
         </button>
-      )}
-
-      {showDropped && createPortal(
-        <div className="ctl-modal-overlay" onClick={() => setShowDropped(false)}>
-          <div className="ctl-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="ctl-modal-head">
-              <div className="ctl-modal-nav">
-                <button
-                  type="button"
-                  className="ctl-modal-nav-btn"
-                  disabled={!days || dayOffset >= days.length}
-                  onClick={() => setDayOffset((o) => o + 1)}
-                  aria-label="Предыдущий день"
-                >
-                  ‹
-                </button>
-                <span className="ctl-modal-title">🔻 {modalTitle}</span>
-                <button
-                  type="button"
-                  className="ctl-modal-nav-btn"
-                  disabled={dayOffset === 0}
-                  onClick={() => setDayOffset((o) => o - 1)}
-                  aria-label="Следующий день"
-                >
-                  ›
-                </button>
+        <a className="ctl-action" href="/codex/community/tickets-leaderboard#tl-archive-title">
+          <img src="/sprites/icons/scroll.webp" alt="" width="24" height="24" />
+          <span><strong>История рейтинга</strong><small>Снимки и сравнение дат</small></span>
+        </a>
+      </div>
+      <section id="ctl-exits" className="ctl-exits" hidden={!showDropped} aria-labelledby="ctl-exits-title">
+        <div className="ctl-exits-head">
+          <div><h4 id="ctl-exits-title">Выбыли из топ‑500</h4><p>Место и билеты до выхода</p></div>
+          <label>
+            <span className="ctl-exits-day-label">Период</span>
+            <select aria-label="Период изменений рейтинга" value={dayOffset} onChange={(e) => {
+              const next = Number(e.target.value);
+              if (next !== 0) setArchive({ status: 'loading' });
+              setDayOffset(next); setAllDropped(false);
+            }}>
+              <option value="0">За последние сутки</option>
+              {days?.map((d, i) => <option value={i + 1} key={d.day}>{formatDayLabel(d.day)}</option>)}
+            </select>
+          </label>
+        </div>
+        {dayOffset > 0 && archive.status === 'loading' ? <p className="ctl-changes-empty">Загрузка дня…</p>
+          : dayOffset > 0 && archive.status === 'error' ? <p className="ctl-changes-empty">Не удалось загрузить этот день.</p>
+          : showDropped ? changesList(viewDropped) : null}
+      </section>
+      <div className="ctl-tools">
+        <input type="search" className="ctl-search" aria-label="Поиск по нику или Farm ID"
+          placeholder="Ник или Farm ID" value={query} onChange={(e) => {
+            setQuery(e.target.value); setLimit(INITIAL_ROWS); setOpenFarm(null);
+          }} />
+      </div>
+      <div className="ctl-table" aria-label="Места игроков">
+        <div className="ctl-row-head" aria-hidden="true">
+          <span>Место</span><span>Игрок</span><span>Билеты</span><span>Выигрыши</span>
+        </div>
+        {visible.length === 0 && <p className="ctl-empty">В рейтинге нет игроков с таким ником или Farm ID.</p>}
+        {visible.map((e) => {
+          const open = openFarm === e.farm_id;
+          const name = displayName(e.username, e.farm_id);
+          return (
+            <div key={e.farm_id} className={`ctl-player${e.rank <= 3 ? ' ctl-player--top' : ''}${open ? ' ctl-player--open' : ''}`}>
+              <div className="ctl-row">
+                <span className="ctl-rank" aria-label={`Место ${e.rank}`}>#{e.rank}</span>
+                <span className="ctl-name" title={name}>{name}</span>
+                <span className="ctl-tickets" aria-label={`Билетов: ${e.tickets}`}>
+                  {e.tickets.toLocaleString('ru-RU')} <img src="/sprites/icons/ticket.png" alt="" width="15" height="15" />
+                </span>
+                {e.wins.length ? <button type="button" className="ctl-wins-btn" aria-expanded={open}
+                  aria-controls={`ctl-wins-${e.farm_id}`} aria-label={`Выигрыши игрока ${name}: ${e.wins.length}`}
+                  onClick={() => setOpenFarm(open ? null : e.farm_id)}>
+                  <span>{e.wins.length}</span><span className="ctl-win-toggle" aria-hidden="true">{open ? '−' : '+'}</span>
+                </button> : <span className="ctl-no-wins" aria-label="Нет записей о выигрышах">–</span>}
               </div>
-              <button type="button" className="ctl-modal-close" onClick={() => setShowDropped(false)} aria-label="Закрыть">✕</button>
+              {e.wins.length > 0 && <div id={`ctl-wins-${e.farm_id}`} className="ctl-win-details" hidden={!open}>
+                {open && <>
+                  <p>Выигрыши на аукционах</p>
+                  <ul>{e.wins.map((win, i) => <li key={i}>
+                    <span>{win.item_name}</span>
+                    <strong>{win.amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} {WIN_CURRENCY[win.currency] ?? win.currency}</strong>
+                  </li>)}</ul>
+                </>}
+              </div>}
             </div>
-            <div className="ctl-changes-body">
-              {dayOffset > 0 && archive.status === 'loading' && (
-                <div className="ctl-changes-empty">Загрузка дня…</div>
-              )}
-              {dayOffset > 0 && archive.status === 'error' && (
-                <div className="ctl-changes-empty">Не удалось загрузить архив за этот день.</div>
-              )}
-              {(dayOffset === 0 || archive.status === 'ready') && changesList(viewDropped)}
-            </div>
-          </div>
-        </div>,
-        document.body,
+          );
+        })}
+      </div>
+      {matches.length > limit && (
+        <button type="button" className="ctl-expand" onClick={() => setLimit(v => v + INITIAL_ROWS)}>
+          Показать ещё {Math.min(INITIAL_ROWS, matches.length - limit)}
+        </button>
       )}
+
     </div>
   );
 }

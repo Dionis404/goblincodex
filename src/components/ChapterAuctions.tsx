@@ -35,6 +35,7 @@ interface CatalogEntry {
 }
 
 interface Props {
+  compactHistory?: boolean;
   /**
    * Аукционы и каталог предметов. Оба опциональны: страницы архива
    * (codex/chapter/[slug], auctions-history) передают их пропсами — там
@@ -299,7 +300,8 @@ function SpriteImg({ sprite, name, size = 40 }: { sprite: string | null; name: s
   );
 }
 
-export default function ChapterAuctions({ auctions: auctionsProp, chapterName: chapterNameProp, itemCatalog: itemCatalogProp, initialNow, defaultStatusFilter = 'upcoming', showStatusFilter = true, maxInitialGroups, dataUrl = '/api/auctions/chapter.json' }: Props) {
+export default function ChapterAuctions({ auctions: auctionsProp, chapterName: chapterNameProp, itemCatalog: itemCatalogProp, initialNow, defaultStatusFilter = 'upcoming', showStatusFilter = true, maxInitialGroups, dataUrl = '/api/auctions/chapter.json', compactHistory = false
+}: Props) {
   // Режим самозагрузки (вкладка главы на /codex): данные с двух API доезжают
   // после монтирования, SSR и первый клиентский рендер показывают loader —
   // расхождений гидратации нет. initialNow в этом режиме не нужен (loader не
@@ -481,8 +483,8 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
       .filter(a => (nameFilter === 'all' || itemName(a) === nameFilter))
       .filter(a => (chapterFilter === 'all' || chapterNameAt(a.startAt) === chapterFilter))
       .filter(a => !q || itemName(a).toLowerCase().includes(q))
-      .sort((a, b) => a.startAt - b.startAt);
-  }, [auctions, itemCatalog, statusFilter, costFilter, kindFilter, nameFilter, chapterFilter, search, now]);
+      .sort((a, b) => compactHistory ? b.endAt - a.endAt : a.startAt - b.startAt);
+  }, [auctions, itemCatalog, statusFilter, costFilter, kindFilter, nameFilter, chapterFilter, search, now, compactHistory]);
 
   const summary = useMemo(() => {
     let totalSupply = 0;
@@ -504,12 +506,12 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
   const groups = useMemo(() => {
     const map = new Map<string, Auction[]>();
     filtered.forEach(a => {
-      const key = formatDay(a.startAt, tz);
+      const key = formatDay(compactHistory ? a.endAt : a.startAt, tz);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(a);
     });
     return [...map.entries()];
-  }, [filtered, tz]);
+  }, [filtered, tz, compactHistory]);
 
   // Компактный режим вкладки главы: без активных фильтров/поиска показываем
   // только первые maxInitialGroups дней — остальное за кнопкой. Как только
@@ -535,12 +537,13 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
   const showCalendar = view === 'calendar' && chapterBounds != null;
 
   return (
-    <div className="ca-root">
+    <div className={`ca-root${compactHistory ? ' ca-root--history' : ''}`}>
       {!auctionsProp && fetched === null ? (
         <div className="ca-loading">Загрузка расписания…</div>
       ) : (
       <>
-      <div className="ca-widget-header">
+      {compactHistory ? <div className="ca-history-header"><div><h3>Завершённые торги</h3><p>Найди лот и открой результаты конкретного слота.</p></div><span className="ca-history-tz">{utcOffsetLabel(tz)}</span></div> : <div className={`ca-widget-header${showCalendar ? ' ca-widget-header--calendar' : ''}`}>
+        {showCalendar && <span className="ca-cal-tz-short" title="Часовой пояс устройства">{utcOffsetLabel(tz)}</span>}
         <span className="ca-widget-icon">⏰</span>
         <div>
           <div className="ca-widget-title">Расписание аукционов</div>
@@ -571,6 +574,8 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
         )}
       </div>
 
+      }
+
       {/* Фильтры и сводка — только для списка; календарю они не нужны */}
       {!showCalendar && (
       <div className="ca-panel">
@@ -579,6 +584,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
             <input
               type="text"
               className="ca-search"
+              aria-label="Поиск по названию предмета"
               placeholder="Найти предмет..."
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -621,7 +627,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
           )}
         </div>
 
-        <div className="ca-panel-divider" />
+        {!compactHistory && <><div className="ca-panel-divider" />
 
         <div className="ca-summary">
           <span>Найдено: <strong>{filtered.length}</strong></span>
@@ -630,6 +636,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
             <span key={name} className={`ca-summary-badge ${costBadgeClass(name)}`}>{name}: <strong>{amount}</strong></span>
           ))}
         </div>
+      </>}
       </div>
       )}
 
@@ -655,13 +662,30 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
       <div className="ca-groups">
         {visibleGroups.map(([day, items]) => (
           <div key={day} className="ca-group">
-            <div className="ca-group-title">{day}</div>
+            <div className="ca-group-title">{day}{compactHistory && <span className="ca-history-count">Слотов: {items.length}</span>}</div>
             <div className="ca-list">
               {items.map(a => {
                 const status = getStatus(a, now);
                 const minutesToStart = Math.ceil((a.startAt - now) / 60_000);
                 const isHot = status === 'live' || (status === 'upcoming' && a.startAt - now <= SOON_THRESHOLD_MS);
                 const ingredients = Object.entries(a.ingredients);
+                if (compactHistory) return (
+                  <button type="button" className="ca-history-lot" key={a.auctionId} onClick={() => setSelected(a)}
+                    aria-label={`Результаты: ${itemName(a)}, ${formatTime(a.endAt, tz)}`}>
+                    <span className="ca-history-sprite">
+                      {itemSprite(a, itemCatalog) ? <SpriteImg sprite={itemSprite(a, itemCatalog)} name="" size={30} /> : TYPE_ICON[a.type]}
+                    </span>
+                    <span className="ca-history-name">
+                      <strong>{itemName(a)}</strong>
+                      <small>Завершён в {formatTime(a.endAt, tz)} · Лимит: {a.supply} шт.</small>
+                    </span>
+                    <span className="ca-history-currencies">
+                      {a.sfl > 0 && <span><CostIcon name="Flower" />Flower</span>}
+                      {ingredients.map(([name]) => <span key={name}><CostIcon name={name} />{name}</span>)}
+                    </span>
+                    <span className="ca-history-result">Результаты</span>
+                  </button>
+                );
                 return (
                   <div
                     key={a.auctionId}
@@ -729,7 +753,7 @@ export default function ChapterAuctions({ auctions: auctionsProp, chapterName: c
 
       {groupsLimited && groups.length > maxInitialGroups! && (
         <button type="button" className="ca-show-all" onClick={() => setShowAllGroups(true)}>
-          Показать все дни ({groups.length - maxInitialGroups!} дн. ещё)
+          {compactHistory ? 'Показать более ранние торги' : 'Показать все дни'} ({groups.length - maxInitialGroups!} дн. ещё)
         </button>
       )}
       </>

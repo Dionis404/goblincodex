@@ -102,6 +102,8 @@ function ItemSprite({ sprite, type, name }: { sprite: string | null; type: TierR
 
 export default function AuctionTiers() {
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [query, setQuery] = useState('');
+  const [ticketsOnly, setTicketsOnly] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,18 +126,26 @@ export default function AuctionTiers() {
 
   const { rows, pending, auctionsTotal, auctionsEnded, flowerRateNow, statsReadyAt, chapterName, chapterOrder } = state.data;
 
+  const needle = query.trim().toLowerCase();
+  const shown = rows.filter(r => (!ticketsOnly || r.ticketSupply > 0) && r.name.toLowerCase().includes(needle));
+  const pendingShown = pending.filter(r => (!ticketsOnly || r.ticketSupply > 0) && r.name.toLowerCase().includes(needle));
+
   return (
     <div className="ct-root">
-      <p className="ct-sub">
-        Глава {chapterOrder}: {chapterName} · аукционов: {auctionsTotal}, завершено: {auctionsEnded}.
-        {flowerRateNow != null && ` Курс Flower сейчас: ${usd(flowerRateNow)}.`}
-        {statsReadyAt != null && (statsReadyAt > Date.now()
-          ? ` Полная статистика ставок за Flower и Gem соберётся к ${date(statsReadyAt)}.`
-          : ' Статистика ставок за Flower и Gem собрана полностью.')}
-      </p>
-
+      <div className="ct-heading">
+        <h3>Тиры предметов</h3>
+        <p>Оценка ценности и прогноз мест за тикеты. Это не проходная ставка.</p>
+      </div>
+      <div className="ct-filters">
+        <input type="search" aria-label="Найти предмет в тирах" placeholder="Найти предмет..." value={query} onChange={e => setQuery(e.target.value)} />
+        <button type="button" aria-pressed={ticketsOnly} onClick={() => setTicketsOnly(v => !v)}>Только за тикеты</button>
+      </div>
       <details className="ct-how">
         <summary>Как считается тир</summary>
+        <p className="ct-sub">Глава {chapterOrder}: {chapterName} · завершено аукционов: {auctionsEnded} из {auctionsTotal}.
+          {flowerRateNow != null && ` Курс Flower: ${usd(flowerRateNow)}.`}
+          {statsReadyAt != null && statsReadyAt > Date.now() && ` Ожидаемая дата сбора статистики: ${date(statsReadyAt)}.`}
+        </p>
         <ol>
           <li>
             <b>Цена предмета в $.</b> Если предмет уже торгуется на маркетплейсе — его floor в $.
@@ -161,87 +171,49 @@ export default function AuctionTiers() {
         </p>
       </details>
 
-      {rows.length > 0 ? (
-        <div className="ct-table-wrap">
-          <table className="ct-table">
-            <thead>
-              <tr>
-                <th>Тир</th>
-                <th>Предмет</th>
-                <th>Саплай</th>
-                <th>Рынок</th>
-                <th>Аукцион (медиана)</th>
-                <th>Поправка</th>
-                <th>Итог</th>
-                <th>Место в топе</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.name}>
-                  <td data-label="Тир">
-                    <span className={`ct-tier-badge${r.tier <= 3 ? ' ct-tier-badge--top' : ''}`}>{r.tier}</span>
-                  </td>
-                  <td data-label="Предмет">
-                    <span className="ct-item">
-                      <ItemSprite sprite={r.sprite} type={r.type} name={r.name} />
-                      {r.name}
-                    </span>
-                    <Boosts boosts={r.boosts} />
-                  </td>
-                  <td data-label="Саплай" className="ct-num">
-                    {num(r.supply)}
-                    {r.drops > 1 && <span className="ct-hint"> ({drops(r.drops)})</span>}
-                  </td>
-                  <td data-label="Рынок" className="ct-num">
-                    {r.marketUsd != null ? (
-                      <>
-                        <span className={r.source === 'market' ? 'ct-used' : ''}>{usd(r.marketUsd)}</span>
-                        {r.marketFlower != null && <span className="ct-hint">{num(r.marketFlower, 2)} Flower</span>}
-                      </>
-                    ) : (
-                      <span className="ct-hint">не продаётся</span>
-                    )}
-                  </td>
-                  <td data-label="Аукцион" className="ct-num">
-                    {r.auctionUsd != null ? (
-                      <>
-                        <span className={r.source === 'auction' ? 'ct-used' : ''}>{usd(r.auctionUsd)}</span>
-                        <span className="ct-hint">
-                          {[
-                            r.auctionFlower != null ? `${num(r.auctionFlower, 2)} Flower (${bids(r.auctionFlowerWinners)})` : '',
-                            r.auctionGems != null ? `${num(r.auctionGems)} Gem (${bids(r.auctionGemWinners)})` : '',
-                          ].filter(Boolean).join(' + ')}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="ct-hint">нет ставок</span>
-                    )}
-                  </td>
-                  <td data-label="Поправка" className="ct-num">×{num(r.multiplier, 2)}</td>
-                  <td data-label="Итог" className="ct-num"><b>{usd(r.score)}</b></td>
-                  <td data-label="Место в топе" className="ct-num">
-                    {r.topRange ? (
-                      <>
-                        <b>{place(r.topRange)}</b>
-                        <span className="ct-hint">{pieces(r.ticketSupply)} за {r.ticket}</span>
-                      </>
-                    ) : (
-                      <span className="ct-hint">не за тикеты</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {shown.length > 0 ? (
+        <div className="ct-compare">
+          <div className="ct-compare-head" aria-hidden="true">
+            <span>Тир</span><span>Предмет</span><span>Всего в лотах</span>
+            <span>Оценка</span><span>Прогноз места</span><span></span>
+          </div>
+          {shown.map(r => (
+            <details className="ct-compare-row" key={r.name}>
+              <summary>
+                <span className={`ct-tier-badge${r.tier <= 3 ? ' ct-tier-badge--top' : ''}`} aria-label={`Тир ${r.tier}`}>{r.tier}</span>
+                <span className="ct-item">
+                  <ItemSprite sprite={r.sprite} type={r.type} name="" />
+                  <strong>{r.name}</strong>
+                </span>
+                <span className="ct-compare-supply"><strong>{num(r.supply)} шт.</strong><small>{drops(r.drops)}</small></span>
+                <span className="ct-compare-price"><strong>{usd(r.priceUsd)}</strong><small>{r.source === 'market' ? 'Рынок' : 'Медиана ставок'}</small></span>
+                <span className="ct-compare-place">
+                  {r.topRange ? <><strong>{place(r.topRange)}</strong><small>места за тикеты</small></> : <small>не за тикеты</small>}
+                </span>
+                <span className="ct-compare-toggle" aria-hidden="true"></span>
+              </summary>
+              <div className="ct-compare-details">
+                <Boosts boosts={r.boosts} />
+                <dl>
+                  <div><dt>Рынок</dt><dd>{usd(r.marketUsd)}{r.marketFlower != null && ` · ${num(r.marketFlower, 2)} Flower`}</dd></div>
+                  <div><dt>Медиана ставок</dt><dd>{usd(r.auctionUsd)}</dd>
+                    <dd className="ct-hint">{[
+                      r.auctionFlower != null ? `${num(r.auctionFlower, 2)} Flower (${bids(r.auctionFlowerWinners)})` : '',
+                      r.auctionGems != null ? `${num(r.auctionGems)} Gem (${bids(r.auctionGemWinners)})` : '',
+                    ].filter(Boolean).join(' · ')}</dd></div>
+                  <div><dt>Поправка на количество</dt><dd>×{num(r.multiplier, 2)}</dd></div>
+                  <div><dt>Итоговый балл</dt><dd>{num(r.score, 2)}</dd></div>
+                  {r.ticket && r.ticketSupply > 0 && <div><dt>За {r.ticket}</dt><dd>{pieces(r.ticketSupply)}</dd></div>}
+                </dl>
+              </div>
+            </details>
+          ))}
         </div>
-      ) : (
-        <div className="ct-empty">
-          Пока не по чему считать: предметы главы ещё не продаются на рынке, а их дропы за Flower и Gem ещё не прошли.
-        </div>
+      ) : pendingShown.length === 0 && (
+        <div className="ct-empty">{needle || ticketsOnly ? 'Нет предметов по выбранным фильтрам.' : 'Пока нет данных рынка и завершённых ставок для оценки предметов.'}</div>
       )}
 
-      {pending.length > 0 && (
+      {pendingShown.length > 0 && (
         <>
           <h3 className="ct-h3">⏳ Предварительный тир</h3>
           <p className="ct-note">
@@ -250,7 +222,7 @@ export default function AuctionTiers() {
             после первого дропа за Flower или Gem.
           </p>
           <ul className="ct-pending">
-            {pending.map((p) => (
+            {pendingShown.map((p) => (
               <li key={p.name} className="ct-pending-item">
                 <span className="ct-tier-badge ct-tier-badge--prelim" title="Предварительный тир">{p.prelimTier ?? '—'}</span>
                 <ItemSprite sprite={p.sprite} type={p.type} name={p.name} />

@@ -63,6 +63,7 @@ export default function ChapterAuctionTabs({ chapterName }: { chapterName: strin
       )}
       {tab === 'history' && (
         <ChapterAuctions
+          compactHistory
           dataUrl="/api/auctions/history.json"
           defaultStatusFilter="ended"
           showStatusFilter={false}
