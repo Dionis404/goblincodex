@@ -75,7 +75,7 @@ export default function FlowerHelper({
   }
 
   return (
-    <details className="ref-boost-disclosure">
+    <details className="ref-boost-disclosure" open>
       <summary className="ref-boost-disclosure-summary">Помощник: подобрать рецепт</summary>
       <div className="ref-marvel-boost-widget ref-flower-helper">
         <form className="ref-flower-find" onSubmit={(event) => {
