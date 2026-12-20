@@ -13,6 +13,17 @@ const labels: Record<string, string> = {
   eventShop: 'Магазин события',
   weatherShop: 'Крафт в погодном магазине', holidayGift: 'Праздничный подарок',
   eventTrophy: 'Трофей события', eventReward: 'Награда события',
+  oldSmith: 'Старая кузница', oldBarn: 'Старый амбар', oldMarket: 'Старый рынок',
+  warTent: 'Военная палатка · Goblin War', mom: 'Событие MOM', oldChicken: 'Мутация курицы',
+  salesman: 'Странствующий торговец', oldQuest: 'Старые задания', retreat: 'Goblin Retreat',
+  angler: 'Рыболовное достижение', quest: 'Награда за задание', friendship: 'Подарок за дружбу',
+  marvel: 'Рыбалка · морские чудеса', upgrade: 'Улучшение ресурсов', expansion: 'Расширение фермы',
+  workbench: 'Верстак', landscaping: 'Обустройство фермы', building: 'Строительство',
+  compost: 'Компостер', spiceRack: 'Полка для специй', aging: 'Ферментация',
+  islandUpgrade: 'Переход на новый остров',
+  eventItem: 'Предмет события', decorShop: 'Магазин декора', raffle: 'Розыгрыш',
+  bannerGift: 'Подарок за баннер', treasureDig: 'Раскопки сокровищ', mutantCrop: 'Мутация культуры',
+  cooking: 'Приготовление еды', agedFish: 'Выдержка рыбы', rarecrows: 'Rarecrows', leaderboard: 'Награда за рейтинг',
 };
 const kinds: Record<string, string> = {
   Chicken: 'Курица', Sheep: 'Овца', Cow: 'Корова', Flower: 'Цветок', Fish: 'Рыба',
@@ -28,17 +39,19 @@ export interface ItemOrigin {
 }
 const index = new Map<string, ItemOrigin[]>();
 export const chapterFish: string[] = [];
-for (const [id, entries] of Object.entries(archive.data)) {
+type ArchivedOrigin = { chapter: number; event?: string; method: string; detail: string; ref: string; line: number };
+const histories: Record<string, ArchivedOrigin[]> = archive.data;
+for (const [id, entries] of Object.entries(histories)) {
   if (entries.some(e => e.method === 'mutants' && e.detail === 'Fish')) chapterFish.push(id.slice('collectible:'.length));
   index.set(id, entries.map(e => {
     const chapter = CHAPTERS.find(c => c.order === e.chapter);
-    const event = 'event' in e ? String(e.event) : '';
+    const event = e.event ?? '';
     const repo = e.ref.endsWith('auctions') ? 'Dionis404/goblincodex' : 'sunflower-land/sunflower-land';
     return {
       chapter: chapter ? 'chapter-' + chapter.slug : event ? 'event-' + event.slice(0,-5) : '',
       year: event ? event.slice(-4) : undefined, method: e.method, label: labels[e.method],
       detail: kinds[e.detail] ?? e.detail,
-      url: `https://github.com/${repo}/blob/${refs[e.ref]}#L${e.line}`,
+      url: e.ref === 'dawn-guide' ? refs[e.ref] : `https://github.com/${repo}/blob/${refs[e.ref]}#L${e.line}`,
     };
   }));
 }

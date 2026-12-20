@@ -20,7 +20,8 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { extractTopLevelEntries, extractTopLevelKeys } from './lib/sprite-map';
+import { extractTopLevelKeys } from './lib/sprite-map';
+import ts from 'typescript';
 
 const SFL_DIR = process.argv.includes('--sfl-dir')
   ? process.argv[process.argv.indexOf('--sfl-dir') + 1]
@@ -124,26 +125,40 @@ function parseTradeLimits(): Record<string, number> {
 
 interface TradeRelease { name: string; tradeAt: string }
 
-const DEFAULT_TRADE_AT = '2023-01-01T00:00:00.000Z'; // CAN_WITHDRAW_AND_TRADE
-
 function parseReleases(source: string, blockName: string): TradeRelease[] {
-  const block = extractConstObjectBlock(source, blockName);
-  // extractTopLevelEntries отдаёт только объектные значения; скалярные
-  // (`X: CAN_WITHDRAW_AND_TRADE`) и есть записи с дефолтной датой — берём их
-  // разницей по полному списку ключей.
-  const objectEntries = new Map(extractTopLevelEntries(block).map((e) => [e.key, e.block]));
-  const out: TradeRelease[] = [];
-  for (const key of extractTopLevelKeys(block)) {
-    const body = objectEntries.get(key);
-    if (body == null) {
-      out.push({ name: key, tradeAt: DEFAULT_TRADE_AT });
-      continue;
+  const ast = ts.createSourceFile('withdrawables.ts',source,ts.ScriptTarget.Latest,true);
+  const tables = new Map<string, ts.ObjectLiteralExpression>();
+  for (const statement of ast.statements) if (ts.isVariableStatement(statement)) {
+    for (const d of statement.declarationList.declarations) {
+      if (d.initializer && ts.isObjectLiteralExpression(d.initializer)) tables.set(d.name.getText(),d.initializer);
     }
-    const m = body.match(/tradeAt:\s*new Date\("([^"]+)"\)/);
-    if (m) out.push({ name: key, tradeAt: m[1] });
-    // tradeAt обязателен в Releases — если его нет, запись не про торговлю.
+  }
+  const table = tables.get(blockName);
+  if (!table) throw Error('Missing '+blockName);
+  const dates = extractConstObjectBlock(readSfl('src/features/game/types/chapters.ts'),'CHAPTERS');
+  const chapters = new Map(extractChapterDates(dates));
+  const out: TradeRelease[] = [];
+  for (const row of table.properties) {
+    if (!ts.isPropertyAssignment(row)) throw Error('Unsupported release '+row.getText());
+    const name = ts.isStringLiteral(row.name) ? row.name.text : row.name.getText();
+    const value = row.initializer;
+    if (ts.isIdentifier(value) && value.text === 'undefined') continue;
+    const rule = ts.isObjectLiteralExpression(value) ? value : tables.get(value.getText());
+    const date = rule?.properties.filter(ts.isPropertyAssignment).find(p=>p.name.getText()==='tradeAt')?.initializer.getText();
+    const direct = date?.match(/^new Date\("([^"]+)"\)$/)?.[1];
+    const tradeAt = direct ?? chapters.get(date ?? '');
+    if (!tradeAt || !Number.isFinite(Date.parse(tradeAt))) throw Error('Unknown trade date for '+name);
+    out.push({name, tradeAt: tradeAt === '2023-01-01' ? '2023-01-01T00:00:00.000Z' : tradeAt});
   }
   return out;
+}
+
+function* extractChapterDates(block: string): Generator<[string,string]> {
+  for (const row of block.matchAll(/"([^"]+)":\s*\{([^{}]+)\}/g)) {
+    for (const date of row[2].matchAll(/(startDate|endDate):\s*new Date\("([^"]+)"\)/g)) {
+      yield [`CHAPTERS["${row[1]}"].${date[1]}`,date[2]];
+    }
+  }
 }
 
 // ─── Окна торговли питомцев ─────────────────────────────────────────────────
