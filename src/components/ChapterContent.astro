@@ -202,7 +202,7 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 
 <section class="gc-chapter-overview gc-chapter-section" id="chapter-overview" data-chapter-view>
   {overviewHoldings.length > 0 && (
-    <section class="gc-chapter-holdings-summary" aria-labelledby="gc-chapter-holdings-title">
+    <section class="gc-chapter-holdings-summary" aria-labelledby="gc-chapter-holdings-title" data-ap-blacklist>
       <div class="gc-chapter-holdings-head">
         <img src="/sprites/icons/gem.webp" alt="" width="24" height="24" />
         <div>
@@ -348,7 +348,7 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
     </div>
   </div>
   {ownershipRows.length > 0 && (
-    <details class="gc-item-group gc-chapter-holdings" id="chapter-holdings">
+    <details class="gc-item-group gc-chapter-holdings" id="chapter-holdings" data-ap-blacklist>
       <summary class="gc-item-group-summary">
         <img class="gc-item-group-icon" src="/sprites/icons/gem.webp" alt="" width="24" height="24" />
         Сколько предметов у игроков
