@@ -14,7 +14,7 @@ import * as path from "node:path";
 import { Pool } from "pg";
 import { extractNamedBlock, extractTopLevelEntries, extractTopLevelKeys, parseSpriteMap, parseCdnSpriteMap, parseGameIds, parseWearableIds, parseMiscItemNames } from "./lib/sprite-map";
 import { classifyResource } from "./lib/resource-classifier";
-import { getItemTags } from "./lib/item-tags";
+import { getItemTags, parseCatalogTags } from "./lib/item-tags";
 
 // ─── CLI args ─────────────────────────────────────────────────────────────────
 
@@ -1154,6 +1154,7 @@ async function populateDB(
   petNftInstances: PetNftInstanceRow[],
   petsCommon: PetCommonRow[],
 ): Promise<RunSummary> {
+  const catalog = parseCatalogTags(readFile("src/features/game/types/chapters.ts"), readFile("src/features/game/types/bumpkin.ts"));
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -1190,12 +1191,10 @@ async function populateDB(
           : false;
 
       const sprite = spriteMap.get(item.name) ?? null;
-      const tags = getItemTags(item.name, item.type);
-      // Only fall back to the generic "misc" bucket when nothing more
-      // specific already applies (e.g. WarItems in game.ts overlaps with
-      // WarTentItem, which getItemTags() already tags "war-event" — no need
-      // for both).
-      if (miscNames.has(item.name) && tags.length === 0) tags.push("misc");
+      const tags = getItemTags(item.name, item.type, catalog);
+      // A ticket keeps its inventory category even when its chapter is known.
+      if (item.type === "collectible" && miscNames.has(item.name) &&
+          (!tags.length || tags.includes("ticket") || tags.includes("raffle-ticket"))) tags.push("misc");
       // Skills aren't marketplace items and have no game_id of their own —
       // without this, a skill can accidentally pick up an unrelated item's ID
       // by name collision (e.g. skill "Green Thumb" vs. a same-named Bud).

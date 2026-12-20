@@ -26,6 +26,34 @@
  * rather than guessed.
  */
 
+import { extractNamedBlock } from "./sprite-map";
+
+// SFL stores these as flat, string-valued records. Ignore undefined releases.
+function stringEntries(source: string, key: string) {
+  const block = extractNamedBlock(source, key);
+  return Array.from(block.matchAll(/^\s*(?:"([^"]+)"|(\w+)):\s*"([^"]+)"/gm),
+    ([, quoted, bare, value]) => [quoted ?? bare, value] as const);
+}
+
+export function parseCatalogTags(chapters: string, bumpkin: string) {
+  const collectibles = new Map<string, Set<string>>();
+  for (const [key, category] of [
+    ["CHAPTER_TICKET_NAME", "ticket"],
+    ["CHAPTER_RAFFLE_TICKET_NAME", "raffle-ticket"],
+    ["CHAPTER_ARTEFACT_NAME", "artefact"],
+  ]) {
+    for (const [chapter, name] of stringEntries(chapters, key)) {
+      // The same artefact can appear in several chapters.
+      const tags = collectibles.get(name) ?? new Set<string>();
+      tags.add(category);
+      const tag = CHAPTER_BANNER_NAMES[chapter + " Banner"];
+      if (tag) tags.add(tag);
+      collectibles.set(name, tags);
+    }
+  }
+  return { collectibles, slots: new Map(stringEntries(bumpkin, "BUMPKIN_ITEM_PART")) };
+}
+
 const NODE_NAMES = new Set([
   "Crop Plot",
   "Fruit Patch",
@@ -427,8 +455,15 @@ const ORIGIN_NAME_SETS: Record<string, Set<string>> = {
 };
 
 /** Tag a catalog item by what kind of placeable it is (node / monument / village-project / building / shrine), plus chapter-of-origin / event-origin tags where the source still has that data. */
-export function getItemTags(itemName: string, itemType: string): string[] {
+export function getItemTags(itemName: string, itemType: string, catalog?: ReturnType<typeof parseCatalogTags>): string[] {
   const tags: string[] = [];
+  if (itemType === "wearable") {
+    const slot = catalog?.slots.get(itemName);
+    if (slot) tags.push("slot:" + slot);
+  } else if (itemType === "collectible") {
+    tags.push(...(catalog?.collectibles.get(itemName) ?? []));
+    if (CHAPTER_BANNER_NAMES[itemName]) tags.push("banner");
+  }
   if (NODE_NAMES.has(itemName)) tags.push("node");
   if (MONUMENT_NAMES.has(itemName)) tags.push("monument");
   if (VILLAGE_PROJECT_NAMES.has(itemName)) tags.push("village-project");
@@ -442,5 +477,5 @@ export function getItemTags(itemName: string, itemType: string): string[] {
     if (names.has(itemName)) tags.push(origin);
   }
 
-  return tags;
+  return [...new Set(tags)];
 }

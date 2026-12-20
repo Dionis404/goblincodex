@@ -59,15 +59,18 @@ function matchesKind(item: CatalogItem, kind: KindFilter): boolean {
   }
 }
 
-type BoostFilter = 'all' | 'boost' | 'decor';
+type BoostFilter = 'all' | 'boost' | 'decor' | 'yield' | 'speed' | 'xp';
 
 const BOOST_FILTERS: { id: BoostFilter; label: string }[] = [
   { id: 'all',   label: 'Все' },
   { id: 'boost', label: 'С эффектами' },
+  { id: 'yield', label: 'Добыча' },
+  { id: 'speed', label: 'Скорость' },
+  { id: 'xp', label: 'Опыт' },
   { id: 'decor', label: 'Без эффектов' },
 ];
 
-type TagFilter = 'all' | 'node' | 'monument' | 'village-project' | 'building' | 'shrine';
+type TagFilter = string;
 
 const TAG_FILTERS: { id: TagFilter; label: string }[] = [
   { id: 'all',             label: 'Все' },
@@ -76,6 +79,16 @@ const TAG_FILTERS: { id: TagFilter; label: string }[] = [
   { id: 'village-project', label: 'Проекты деревни' },
   { id: 'building',        label: 'Здания' },
   { id: 'shrine',          label: 'Шрайны' },
+  { id: 'banner', label: 'Баннеры' },
+  { id: 'ticket', label: 'Билеты главы' },
+  { id: 'raffle-ticket', label: 'Билеты розыгрыша' },
+  { id: 'artefact', label: 'Артефакты' },
+  ...Object.entries({
+    hat: 'Головные уборы', shirt: 'Рубашки', pants: 'Брюки', shoes: 'Обувь', coat: 'Верхняя одежда',
+    tool: 'Инструменты', secondaryTool: 'Вторая рука', wings: 'Крылья', aura: 'Ауры',
+    hair: 'Причёски', beard: 'Бороды', background: 'Фоны', body: 'Тело', eyes: 'Глаза',
+    mouth: 'Рот', dress: 'Платья', onesie: 'Комбинезоны', necklace: 'Ожерелья', suit: 'Костюмы',
+  }).map(([slot, label]) => ({ id: 'slot:' + slot, label })),
 ];
 
 const TAG_LABELS: Record<string, string> = {
@@ -127,7 +140,7 @@ const ORIGIN_FILTERS: { id: string; label: string }[] = [
   { id: 'event-april-fools',         label: 'Первое апреля' },
 ];
 
-for (const f of [...CHAPTER_FILTERS, ...ORIGIN_FILTERS]) TAG_LABELS[f.id] = f.label;
+for (const f of [...TAG_FILTERS, ...CHAPTER_FILTERS, ...ORIGIN_FILTERS]) TAG_LABELS[f.id] ??= f.label;
 
 function SpriteImg({ sprite, name, size = 64 }: { sprite: string | null; name: string; size?: number }) {
   const [error, setError] = useState(false);
@@ -176,6 +189,7 @@ function KindLabel({ item }: { item: CatalogItem }) {
 
 function ItemCard({ item, lang, match, onClick }: { item: CatalogItem; lang: BoostLang; match?: Boost; onClick: () => void }) {
   const featured = match ?? item.boosts[0];
+  const chapters = item.tags.filter(t => t.startsWith('chapter-')).map(t => TAG_LABELS[t]).filter(Boolean);
   return (
     <button className="bc-card" onClick={onClick} type="button" aria-haspopup="dialog">
       <span className="bc-card-top">
@@ -183,6 +197,7 @@ function ItemCard({ item, lang, match, onClick }: { item: CatalogItem; lang: Boo
         <span className="bc-card-copy">
           <strong className="bc-card-name">{item.name}</strong>
           <KindLabel item={item} />
+          {chapters.length > 0 && <span className="bc-kind"> · {chapters[0]}{chapters.length > 1 && ` +${chapters.length - 1}`}</span>}
         </span>
       </span>
       <span className="bc-card-effect">
@@ -222,45 +237,83 @@ function CatalogDialog({ titleId, children, onClose }: { titleId: string; childr
   );
 }
 
-function ResourcePicker({ options, selected, pick, back }: {
-  options: { resource: ResourceFilter; count: number }[];
-  selected: ResourceFilter | null;
-  pick: (resource: ResourceFilter | null) => void;
-  back: () => void;
+type ResourceChoice = { resources: ResourceFilter[]; all: boolean };
+const emptyChoice: ResourceChoice = { resources: [], all: false };
+
+function ResourcePicker({ initial, candidates, recent, apply }: {
+  initial: ResourceChoice;
+  candidates: Set<ResourceFilter>[];
+  recent: ResourceFilter[];
+  apply: (choice: ResourceChoice) => void;
 }) {
   const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  const [choice, setChoice] = useState(initial);
+  const { resources, all } = choice;
+  const [collapsed, setCollapsed] = useState<string[]>(['Фрукты', 'Ферма и рыбалка', 'Прочее']);
+  const counts = useMemo(() => {
+    const totals = new Map<ResourceFilter, number>();
+    for (const set of candidates) for (const r of set) totals.set(r, (totals.get(r) ?? 0) + 1);
+    return totals;
+  }, [candidates]);
   const terms = norm(query).split(' ').filter(Boolean);
-  const visible = options.filter(({ resource: r }) => terms.every(term => norm(`${r.name} ${r.english} ${r.aliases ?? ''}`).includes(term)));
-  const groups = [...new Set(visible.map(({ resource }) => resource.group))];
+  const visible = RESOURCE_FILTERS.filter(r => (counts.has(r) || resources.includes(r)) &&
+    terms.every(term => norm(`${r.name} ${r.english} ${r.aliases ?? ''} ${r.group}`).includes(term)));
+  const groups = [...new Set(visible.map(r => r.group))];
+  const count = candidates.filter(set => matchesSelection(set, choice)).length;
+  function toggle(r: ResourceFilter) {
+    setChoice({ all, resources: resources.includes(r) ? resources.filter(x => x !== r) : [...resources, r] });
+  }
+  const shortcuts = recent.filter(r => counts.has(r) && !resources.includes(r));
   return <>
-    <h2 className="bc-modal-name" id="bc-resource-title">Бонусы по ресурсу</h2>
-    <input ref={inputRef} className="bc-resource-search" type="search"
-      aria-label="Найти ресурс" placeholder="Например, древесина или Wood" value={query} onChange={event => setQuery(event.target.value)} />
-    <div className="bc-resource-picker-actions">
-      <button className="bc-filter-open" type="button" onClick={back}>К фильтрам</button>
-      {selected && <button className="bc-filter-open" type="button" onClick={() => pick(null)}>Убрать ресурс</button>}
+    <h2 className="bc-modal-name" id="bc-resource-title">Бонус к ресурсу</h2>
+    <input className="bc-resource-search" type="search" aria-label="Найти ресурс"
+      placeholder="Например, дерево или Wood" value={query} onChange={event => setQuery(event.target.value)} />
+    <div className="bc-applied">
+      {resources.map(r => <button key={r.id} className="bc-applied-resource" type="button" onClick={() => toggle(r)}>{r.name} ×</button>)}
+      {!terms.length && shortcuts.length > 0 && <div className="bc-recent">Недавно
+        {shortcuts.map(r => <button key={r.id} type="button" onClick={() => toggle(r)}>{r.name}</button>)}
+      </div>}
     </div>
-    {groups.map(group => <section key={group} className="bc-resource-section">
-      <h3>{group}</h3>
-      <div className="bc-resource-grid">
-        {visible.filter(({ resource }) => resource.group === group).map(({ resource, count }) => <button
-          key={resource.id} className="bc-resource-option" type="button" aria-pressed={selected?.id === resource.id}
-          onClick={() => pick(resource)}>
-          {resource.sprite && <img src={`/sprites/${resource.sprite}`} alt="" width="24" height="24" loading="lazy" />}
-          <span><strong>{resource.name}</strong><small>{resource.english}</small></span>
-          <small className="bc-resource-count" aria-label={`Предметов: ${count}`}>{count}</small>
-        </button>)}
-      </div>
-    </section>)}
-    {visible.length === 0 && <p className="bc-empty" role="status">Не нашли такой ресурс. Попробуй другое название.</p>}
+    <div className="bc-options">
+      {groups.map(group => {
+        const entries = visible.filter(r => r.group === group);
+        const expanded = !!terms.length || !collapsed.includes(group);
+        return <section key={group}>
+          <button type="button" className="bc-group" aria-expanded={expanded} disabled={!!terms.length}
+            onClick={() => setCollapsed(expanded ? [...collapsed, group] : collapsed.filter(g => g !== group))}>
+            {expanded ? '▾' : '▸'} {group} <span>{entries.filter(r => resources.includes(r)).length} / {entries.length}</span>
+          </button>
+          {expanded && <div className="bc-resource-grid">{entries.map(r => {
+            const selected = resources.includes(r);
+            const total = counts.get(r) ?? 0;
+            return <button key={r.id} className="bc-resource-option" type="button" aria-pressed={selected}
+              title={`${r.english} · Предметов: ${total}`} onClick={() => toggle(r)}>
+              {r.sprite && <img src={`/sprites/${r.sprite}`} alt="" width="29" height="29" />}
+              <span>{selected && '✓ '}{r.name}</span><small>{total}</small>
+            </button>;
+          })}</div>}
+        </section>;
+      })}
+      {!visible.length && <p className="bc-empty" role="status">{terms.length ? 'Ресурс не найден' : 'Нет бонусов с текущими фильтрами'}</p>}
+    </div>
+    <div className="bc-modal-actions bc-picker-actions">
+      {resources.length > 1 && <select aria-label="Совпадение ресурсов" value={all ? 'all' : 'any'}
+        onChange={event => setChoice({ resources, all: event.target.value === 'all' })}>
+        <option value="any">Любой ресурс</option><option value="all">Все сразу</option>
+      </select>}
+      <button className="bc-filter-open" type="button" onClick={() => { setChoice(emptyChoice); setQuery(''); }}>Очистить</button>
+      <button className="bc-filter-open bc-filter-done" type="button" aria-live="polite"
+        onClick={() => apply({ resources, all: all && resources.length > 1 })}>Показать · {formatCount(count)}</button>
+    </div>
   </>;
 }
 
-function ItemModal({ item, lang, resource, onClose }: { item: CatalogItem; lang: BoostLang; resource: ResourceFilter | null; onClose: () => void }) {
-  const matches = resource ? item.boosts.filter(boost => matchesResourceBoost(boost, resource)) : [];
-  const remaining = resource ? item.boosts.filter(boost => !matches.includes(boost)) : item.boosts;
+function matchesSelection(set: Set<ResourceFilter>, { resources, all }: ResourceChoice) {
+  return !resources.length || (all ? resources.every(r => set.has(r)) : resources.some(r => set.has(r)));
+}
+
+function ItemModal({ item, lang, matches, onClose }: { item: CatalogItem; lang: BoostLang; matches: Boost[]; onClose: () => void }) {
+  const remaining = item.boosts.filter(boost => !matches.includes(boost));
   return (
     <CatalogDialog titleId="bc-item-name" onClose={onClose}>
         <div className="bc-modal-header">
@@ -281,12 +334,12 @@ function ItemModal({ item, lang, resource, onClose }: { item: CatalogItem; lang:
           </div>
         </div>
 
-        {resource && matches.length > 0 && <div className="bc-modal-section bc-modal-matches">
-          <h3 className="bc-modal-section-title">{resource.name}: подходящие эффекты</h3>
+        {matches.length > 0 && <div className="bc-modal-section bc-modal-matches">
+          <h3 className="bc-modal-section-title">Подходящие эффекты</h3>
           <div className="bc-modal-boosts">{matches.map(boost => <BoostBadge key={boost.id} boost={boost} lang={lang} />)}</div>
         </div>}
-        {(!resource || remaining.length > 0) && <div className="bc-modal-section">
-          <h3 className="bc-modal-section-title">{resource ? 'Другие эффекты' : 'Бонусы'}</h3>
+        {(!matches.length || remaining.length > 0) && <div className="bc-modal-section">
+          <h3 className="bc-modal-section-title">{matches.length ? 'Другие эффекты' : 'Бонусы'}</h3>
           <div className="bc-modal-boosts">
             {remaining.length
               ? remaining.map(boost => <BoostBadge key={boost.id} boost={boost} lang={lang} />)
@@ -313,7 +366,10 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   const [selected, setSelected] = useState<CatalogItem | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [showResources, setShowResources] = useState(false);
-  const [resource, setResource] = useState<ResourceFilter | null>(null);
+  const [choice, setChoice] = useState(emptyChoice);
+  const { resources } = choice;
+  const [sort, setSort] = useState('rank');
+  const [recent, setRecent] = useState<ResourceFilter[]>([]);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const showBoostFilter = kindFilter !== 'misc';
   const searchBox = useRef<HTMLInputElement>(null);
@@ -377,55 +433,59 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   const index = useMemo(() => list.map(item => ({
     item,
     name: norm(item.name),
-    effects: item.boosts.map(boost => ({ boost, text: norm(`${boost.shortDescription} ${boost.shortDescriptionRu}`) })),
+    effects: item.boosts.map(boost => {
+      const resources = RESOURCE_FILTERS.filter(r => matchesResourceBoost(boost, r));
+      const type = resources.some(r => r.id === 'xp') ? 'xp' : boost.boostType;
+      const keywords = resources.map(r => [r.name, r.english, r.aliases].join(' ')).join(' ');
+      const label = BOOST_FILTERS.find(f => f.id === type)?.label ?? '';
+      return { boost, type, resources, text: norm(`${boost.shortDescription} ${boost.shortDescriptionRu} ${keywords} ${label}`) };
+    }),
   })), [items]);
 
-  const resourceOptions = useMemo(() => RESOURCE_FILTERS.flatMap(resource => {
-    const count = index.reduce((total, { item }) => total + Number(item.boosts.some(boost => matchesResourceBoost(boost, resource))), 0);
-    return count ? [{ resource, count }] : [];
-  }), [index]);
-  function pickResource(next: ResourceFilter | null) {
-    setResource(next);
-    setShowResources(false);
-  }
-
   const q = norm(search);
-  const filtered = useMemo(() => {
+  const candidates = useMemo(() => {
     const terms = q.split(' ').filter(Boolean);
     return index.flatMap(({ item, name, effects }) => {
       if (!matchesKind(item, kindFilter)) return [];
-      if (showBoostFilter && boostFilter === 'boost' && item.boosts.length === 0) return [];
-      if (showBoostFilter && boostFilter === 'decor' && item.boosts.length > 0) return [];
       if (tagFilter !== 'all' && !item.tags.includes(tagFilter)) return [];
       if (originFilter !== 'all' && !item.tags.includes(originFilter)) return [];
-      if (terms.some(term => !name.includes(term) && !effects.some(effect => effect.text.includes(term)))) return [];
-      const resourceEffects = resource ? effects.filter(effect => matchesResourceBoost(effect.boost, resource)) : [];
-      if (resource && !resourceEffects.length) return [];
-      const preferred = resource ? resourceEffects : effects;
-      const match = (terms.length ? preferred.find(effect => terms.some(term => !name.includes(term) && effect.text.includes(term)))?.boost : undefined)
-        ?? (resource ? resourceEffects[0]?.boost : undefined);
-      const rank = q && name === q ? 3 : q && name.startsWith(q) ? 2 : terms.length && terms.every(term => name.includes(term)) ? 1 : 0;
-      return [{ item, match, rank }];
-    }).sort((a, b) => b.rank - a.rank);
-  }, [index, kindFilter, boostFilter, showBoostFilter, tagFilter, originFilter, q, resource]);
+      if (boostFilter === 'decor' && effects.length) return [];
+      const effectTerms = terms.filter(term => !name.includes(term));
+      const matching = effects.filter(e =>
+        (boostFilter === 'all' || boostFilter === 'boost' || e.type === boostFilter) &&
+        effectTerms.every(term => e.text.includes(term)));
+      if (!matching.length && (effectTerms.length || (boostFilter !== 'all' && boostFilter !== 'decor'))) return [];
+      const rank = q && name === q ? 3 : q && name.startsWith(q) ? 2 : terms.length && !effectTerms.length ? 1 : 0;
+      return [{ item, matching, rank, set: new Set(matching.flatMap(e => e.resources)) }];
+    });
+  }, [index, kindFilter, boostFilter, tagFilter, originFilter, q]);
+  const sets = useMemo(() => candidates.map(row => row.set), [candidates]);
+  const filtered = useMemo(() => candidates.filter(row => matchesSelection(row.set, choice))
+    .map(({ item, matching, rank }) => {
+      const matches = matching.filter(e => !resources.length || e.resources.some(r => resources.includes(r))).map(e => e.boost);
+      return { item, matches, rank };
+    }).sort((a, b) => {
+      if (sort === 'asc' || sort === 'desc') return a.item.name.localeCompare(b.item.name, 'en') * (sort === 'asc' ? 1 : -1);
+      if (sort === 'count') return b.item.boosts.length - a.item.boosts.length || b.rank - a.rank;
+      return b.rank - a.rank;
+    }), [candidates, choice, resources, sort]);
 
-  useEffect(() => { setLimit(PAGE_SIZE); }, [kindFilter, boostFilter, tagFilter, originFilter, q, resource]);
-
+  useEffect(() => { setLimit(PAGE_SIZE); }, [filtered]);
   const activeFilters = [
     ...(showBoostFilter && boostFilter !== 'all' ? [{ label: BOOST_FILTERS.find(f => f.id === boostFilter)!.label, reset: () => setBoostFilter('all') }] : []),
     ...(tagFilter !== 'all' ? [{ label: TAG_FILTERS.find(f => f.id === tagFilter)!.label, reset: () => setTagFilter('all') }] : []),
     ...(originFilter !== 'all' ? [{ label: TAG_LABELS[originFilter], reset: () => setOriginFilter('all') }] : []),
   ];
   function resetFilters() {
-    setResource(null);
+    setChoice(emptyChoice);
     setBoostFilter('all');
     setTagFilter('all');
     setOriginFilter('all');
   }
-  const filterCount = activeFilters.length + Number(!!resource);
+  const filterCount = activeFilters.length + resources.length;
   function changeKind(kind: KindFilter) {
     setKindFilter(kind);
-    if (kind === 'misc') setBoostFilter('all');
+    if (kind === 'misc') { setBoostFilter('all'); setChoice(emptyChoice); }
   }
 
   return (
@@ -433,7 +493,7 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
       <header className="bc-header">
         <div className="bc-heading">
           <p>КАТАЛОГ SUNFLOWER LAND</p>
-          <h2 id="bc-title">Предметы</h2>
+          <h2 id="bc-title">Предметы и NFT</h2>
         </div>
         <div className="bc-search-bar">
           <div className="bc-search-wrap">
@@ -449,7 +509,7 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
             Фильтры{filterCount > 0 && <span>{filterCount}</span>}
           </button>
         </div>
-        <p className="bc-hint">Название на английском или описание бонуса на русском и английском.</p>
+        <p className="bc-hint">Ищите по названию или бонусу, например «дерево скорость» или «wood».</p>
       </header>
 
       {!items && <p className="bc-empty" role="status">Загрузка каталога…</p>}
@@ -464,16 +524,35 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
           </div>
           <span className="bc-count" role="status">Найдено: <strong>{formatCount(filtered.length)}</strong></span>
         </div>
-        {(resource || activeFilters.length > 0) && <div className="bc-applied" aria-label="Применённые фильтры">
-          {resource && <button className="bc-applied-resource" type="button" onClick={() => setResource(null)} aria-label={`Убрать ресурс: ${resource.name}`}>{resource.name} <span aria-hidden="true">×</span></button>}
+        <div className="bc-tools">
+          {showBoostFilter && <button className="bc-filter-open" type="button" aria-haspopup="dialog"
+            onClick={() => setShowResources(true)}>Ресурсы{resources.length > 0 && <span>{resources.length}</span>}</button>}
+          {availableChapterFilters.length > 0 && <select aria-label="Глава" value={originFilter.startsWith('chapter-') ? originFilter : 'all'}
+            onChange={event => setOriginFilter(event.target.value)}>
+            <option value="all">Все главы</option>
+            {availableChapterFilters.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>}
+          {showBoostFilter && <select aria-label="Эффекты" value={boostFilter} onChange={event => setBoostFilter(event.target.value as BoostFilter)}>
+            {BOOST_FILTERS.map(f => <option key={f.id} value={f.id}>{f.id === 'all' ? 'Все эффекты' : f.label}</option>)}
+          </select>}
+          <select aria-label="Сортировка" value={sort} onChange={event => setSort(event.target.value)}>
+            <option value="rank">По релевантности</option><option value="asc">Название A–Z</option>
+            <option value="desc">Название Z–A</option><option value="count">Больше эффектов</option>
+          </select>
+        </div>
+        {filterCount > 0 && <div className="bc-applied" aria-label="Применённые фильтры">
+          {resources.length > 1 && <span>{choice.all ? 'Все сразу' : 'Любой из'}</span>}
+          {resources.map(r => <button key={r.id} className="bc-applied-resource" type="button"
+            onClick={() => setChoice({ resources: resources.filter(x => x !== r), all: choice.all && resources.length > 2 })}
+            aria-label={`Убрать ресурс: ${r.name}`}>{r.name} <span aria-hidden="true">×</span></button>)}
           {activeFilters.map(filter => <button key={filter.label} type="button" onClick={filter.reset} aria-label={`Убрать фильтр: ${filter.label}`}>{filter.label} <span aria-hidden="true">×</span></button>)}
         </div>}
 
         {filtered.length > 0 ? <div className="bc-grid">
-          {filtered.slice(0, limit).map(({ item, match }) => <ItemCard key={item.name} item={item} lang={lang} match={match} onClick={() => setSelected(item)} />)}
+          {filtered.slice(0, limit).map(({ item, matches }) => <ItemCard key={item.type + item.name} item={item} lang={lang} match={matches[0]} onClick={() => setSelected(item)} />)}
         </div> : <div className="bc-empty">
           <p>Ничего не найдено. Попробуй другое название или бонус.</p>
-          {(q || resource || kindFilter !== 'all' || activeFilters.length > 0) && <button type="button" className="bc-filter-open" onClick={() => {
+          {(q || resources.length > 0 || kindFilter !== 'all' || activeFilters.length > 0) && <button type="button" className="bc-filter-open" onClick={() => {
             resetFilters(); setKindFilter('all'); setSearch(''); searchBox.current?.focus();
           }}>Сбросить поиск и фильтры</button>}
         </div>}
@@ -483,24 +562,16 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
         </div>}
       </>}
 
-      {showFilters && <CatalogDialog
-        titleId={showResources ? 'bc-resource-title' : 'bc-filter-title'}
-        onClose={() => showResources ? setShowResources(false) : setShowFilters(false)}
-      >
-        {showResources ? <ResourcePicker options={resourceOptions} selected={resource} pick={pickResource} back={() => setShowResources(false)} /> : <>
+      {showResources && <CatalogDialog titleId="bc-resource-title" onClose={() => setShowResources(false)}>
+        <ResourcePicker initial={choice} candidates={sets} recent={recent} apply={next => {
+          setChoice(next);
+          setRecent([...new Set([...next.resources, ...recent])].slice(0, 4));
+          setShowResources(false);
+        }} />
+      </CatalogDialog>}
+      {showFilters && <CatalogDialog titleId="bc-filter-title" onClose={() => setShowFilters(false)}>
         <h2 id="bc-filter-title" className="bc-modal-name">Фильтры предметов</h2>
         <div className="bc-modal-fields">
-          {resourceOptions.length > 0 && <div className="bc-resource-field">
-            <span>Ресурс для бонуса</span>
-            <button type="button" className="bc-resource-field-button" onClick={() => setShowResources(true)} aria-label={`Выбрать ресурс: ${resource?.name ?? 'все'}`}>
-              {resource?.sprite && <img src={`/sprites/${resource.sprite}`} alt="" width="22" height="22" />}
-              {resource?.name ?? 'Любой ресурс'}
-              <span>Выбрать</span>
-            </button>
-          </div>}
-          {showBoostFilter && <label>Эффекты<select value={boostFilter} onChange={event => setBoostFilter(event.target.value as BoostFilter)}>
-            {BOOST_FILTERS.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}
-          </select></label>}
           {availableTagFilters.length > 1 && <label>Категория<select value={tagFilter} onChange={event => setTagFilter(event.target.value as TagFilter)}>
             {availableTagFilters.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}
           </select></label>}
@@ -516,9 +587,8 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
           <button type="button" className="bc-filter-open" onClick={resetFilters} disabled={!filterCount}>Сбросить</button>
           <button type="button" className="bc-filter-open bc-filter-done" onClick={() => setShowFilters(false)}>Готово</button>
         </div>
-        </>}
       </CatalogDialog>}
-      {selected && <ItemModal item={selected} lang={lang} resource={resource} onClose={() => setSelected(null)} />}
+      {selected && <ItemModal item={selected} lang={lang} matches={resources.length || q || boostFilter !== 'all' ? filtered.find(row => row.item === selected)?.matches ?? [] : []} onClose={() => setSelected(null)} />}
     </section>
   );
 }

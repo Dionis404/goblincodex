@@ -1,4 +1,4 @@
-export type ResourceGroup = 'Добыча' | 'Урожай' | 'Ферма и рыбалка' | 'Прочее';
+export type ResourceGroup = 'Добыча' | 'Урожай' | 'Фрукты' | 'Ферма и рыбалка' | 'Прочее';
 export interface ResourceFilter {
   id: string;
   name: string;
@@ -13,6 +13,7 @@ export interface ResourceFilter {
 
 const mining = 'Добыча';
 const crops = 'Урожай';
+const fruits = 'Фрукты';
 const farm = 'Ферма и рыбалка';
 const other = 'Прочее';
 export const RESOURCE_FILTERS: ResourceFilter[] = [
@@ -21,11 +22,11 @@ export const RESOURCE_FILTERS: ResourceFilter[] = [
   { id: 'iron', name: 'Железо', english: 'Iron', aliases: 'железная руда', group: mining, sprite: 'resources/iron_ore.png', effect: /\biron\b/i, stat: 'iron' },
   { id: 'gold', name: 'Золото', english: 'Gold', aliases: 'золотая руда', group: mining, sprite: 'resources/gold_ore.png', effect: /\bgold\b/i, stat: 'gold' },
   { id: 'crimstone', name: 'Кримстоун', english: 'Crimstone', aliases: 'багровый камень', group: mining, sprite: 'resources/crimstone.png', effect: /\bcrimstones?\b/i, stat: 'crimstone' },
-  { id: 'sunstone', name: 'Солнечный камень', english: 'Sunstone', aliases: 'санстоун', group: mining, effect: /\bsunstones?\b/i },
+  { id: 'sunstone', name: 'Солнечный камень', english: 'Sunstone', aliases: 'санстоун', group: mining, sprite: 'resources/sunstone/sunstone.png', effect: /\bsunstones?\b/i },
   { id: 'oil', name: 'Нефть', english: 'Oil', group: mining, sprite: 'resources/oil.webp', effect: /\boil\b/i, stat: 'oil' },
   { id: 'salt', name: 'Соль', english: 'Salt', group: mining, sprite: 'resources/salt.webp', effect: /\bsalt\b/i, exclude: /\brefined salt\b/i },
   { id: 'obsidian', name: 'Обсидиан', english: 'Obsidian', group: mining, sprite: 'resources/obsidian.webp', effect: /\bobsidian\b/i },
-  { id: 'minerals', name: 'Минералы · общие эффекты', english: 'Minerals', aliases: 'руда добыча', group: mining, effect: /\b(?:minerals?|mining)\b/i },
+  { id: 'minerals', name: 'Минералы · общие эффекты', english: 'Minerals', aliases: 'руда добыча', group: mining, sprite: 'tools/pickaxe.png', effect: /\b(?:minerals?|mining)\b/i },
   { id: 'crop', name: 'Культуры · общие эффекты', english: 'Crops', aliases: 'урожай растения посадки', group: crops, sprite: 'resources/plot.png', effect: /\bcrops?\b/i, stat: 'crop' },
   { id: 'sunflower', name: 'Подсолнух', english: 'Sunflower', aliases: 'подсолнечник', group: crops, sprite: 'crops/sunflower/crop.png', effect: /\bsunflowers?\b/i },
   { id: 'potato', name: 'Картофель', english: 'Potato', aliases: 'картошка', group: crops, sprite: 'crops/potato/crop.png', effect: /\bpotato(?:es)?\b/i },
@@ -36,17 +37,17 @@ export const RESOURCE_FILTERS: ResourceFilter[] = [
   { id: 'cabbage', name: 'Капуста', english: 'Cabbage', group: crops, sprite: 'crops/cabbage/crop.png', effect: /\bcabbages?\b/i },
   { id: 'corn', name: 'Кукуруза', english: 'Corn', group: crops, sprite: 'crops/corn/crop.png', effect: /\bcorn\b/i },
   { id: 'eggplant', name: 'Баклажан', english: 'Eggplant', group: crops, sprite: 'crops/eggplant/crop.png', effect: /\beggplants?\b/i },
-  { id: 'fruit', name: 'Фрукты · общие эффекты', english: 'Fruit', group: crops, effect: /\bfruits?\b/i },
-  { id: 'apple', name: 'Яблоко', english: 'Apple', group: crops, sprite: 'resources/apple.png', effect: /\bapples?\b/i },
-  { id: 'lemon', name: 'Лимон', english: 'Lemon', group: crops, sprite: 'resources/lemon.webp', effect: /\blemons?\b/i },
-  { id: 'orange', name: 'Апельсин', english: 'Orange', group: crops, sprite: 'resources/orange.png', effect: /\boranges?\b/i },
-  { id: 'banana', name: 'Банан', english: 'Banana', group: crops, sprite: 'resources/banana.png', effect: /\bbananas?\b/i },
+  { id: 'fruit', name: 'Фрукты · общие эффекты', english: 'Fruit', group: fruits, sprite: 'resources/fruit_patch.png', effect: /\bfruits?\b/i },
+  { id: 'apple', name: 'Яблоко', english: 'Apple', group: fruits, sprite: 'resources/apple.png', effect: /\bapples?\b/i },
+  { id: 'lemon', name: 'Лимон', english: 'Lemon', group: fruits, sprite: 'resources/lemon.webp', effect: /\blemons?\b/i },
+  { id: 'orange', name: 'Апельсин', english: 'Orange', group: fruits, sprite: 'resources/orange.png', effect: /\boranges?\b/i },
+  { id: 'banana', name: 'Банан', english: 'Banana', group: fruits, sprite: 'resources/banana.png', effect: /\bbananas?\b/i },
   { id: 'flower', name: 'Цветы', english: 'Flowers', aliases: 'цветок семена', group: crops, sprite: 'icons/tulip_bulb.png', effect: /\bflowers?\b/i, exclude: /\bFLOWER\b/ },
   { id: 'fish', name: 'Рыба и рыбалка', english: 'Fish', aliases: 'улов удочка fishing', group: farm, sprite: 'icons/fish.png', effect: /\b(?:fish|fishing)\b/i, exclude: /\bnon[- ]fish\b/i },
   { id: 'egg', name: 'Яйца', english: 'Eggs', aliases: 'яйцо', group: farm, sprite: 'resources/animals/egg.png', effect: /\beggs?\b/i },
-  { id: 'milk', name: 'Молоко', english: 'Milk', group: farm, effect: /\bmilk\b/i },
-  { id: 'wool', name: 'Шерсть', english: 'Wool', group: farm, effect: /\bwool\b/i },
-  { id: 'feather', name: 'Перья', english: 'Feathers', aliases: 'перо', group: farm, effect: /\bfeathers?\b/i },
+  { id: 'milk', name: 'Молоко', english: 'Milk', group: farm, sprite: 'resources/animals/milk.webp', effect: /\bmilk\b/i },
+  { id: 'wool', name: 'Шерсть', english: 'Wool', group: farm, sprite: 'resources/animals/wool.webp', effect: /\bwool\b/i },
+  { id: 'feather', name: 'Перья', english: 'Feathers', aliases: 'перо', group: farm, sprite: 'resources/animals/feather.webp', effect: /\bfeathers?\b/i },
   { id: 'leather', name: 'Кожа', english: 'Leather', group: farm, sprite: 'resources/animals/leather.webp', effect: /\bleather\b/i },
   { id: 'honey', name: 'Мёд', english: 'Honey', aliases: 'пасека', group: farm, sprite: 'resources/honey.png', effect: /\bhoney\b/i },
   { id: 'wax', name: 'Воск', english: 'Wax', group: farm, effect: /\bwax\b/i },
