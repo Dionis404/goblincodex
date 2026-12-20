@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import ChapterAuctions from '../../../components/ChapterAuctions.tsx';
+import ChapterPass from '../../../components/ChapterPass.astro';
 import ChapterAuctionItems from '../../../components/ChapterAuctionItems.astro';
 import { getChapterBySlug, CHAPTERS } from '../../../lib/chapters';
 import { fetchAuctionsInRange } from '../../../lib/auctionsApi';
 import type { getCatalogItems } from '../../../lib/db';
+import { getOrigins } from '../../../lib/item-origins';
 import { getCachedCatalogItems } from '../../../lib/catalog-cache';
 
 const { slug } = Astro.params;
@@ -40,10 +42,6 @@ try {
   console.error('[codex/chapter/[slug]] DB fetch error:', err);
 }
 
-// Только предметы с явным тегом chapter-<slug> — заведён вручную в
-// scripts/lib/item-tags.ts и есть только для Bull Run (гл. 8) и новее;
-// у более старых глав список предметов в исходниках игры уже не сохранился
-// (см. комментарий в item-tags.ts), поэтому для них секция будет пустой.
 const chapterItems = Object.values(itemCatalog)
   .filter((i) => i.tags?.includes(`chapter-${chapter.slug}`))
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -107,6 +105,7 @@ const now = Date.now();
       </div>
     </div>
 
+    <ChapterPass chapter={chapter} catalog={itemCatalog} />
     <h2 class="gc-chapter-section-title">💎 Предметы главы</h2>
 
     {chapterItems.length > 0 ? (
@@ -122,6 +121,12 @@ const now = Date.now();
             </div>
             <div class="gc-chapter-item-info">
               <div class="gc-chapter-item-name">{item.name}</div>
+              {getOrigins(item.type, item.name).filter(o => o.chapter === 'chapter-' + chapter.slug).map(o => (
+                <div class="gc-chapter-item-no-boost">
+                  <a href={o.url} target="_blank" rel="noopener noreferrer">{o.label} ↗</a>
+                  {o.detail && ' · ' + o.detail}
+                </div>
+              ))}
               {item.boosts.length > 0 ? (
                 <div class="gc-chapter-item-boosts">
                   {item.boosts.map((b) => (
@@ -144,7 +149,7 @@ const now = Date.now();
         <p class="gc-past-empty-desc">
           {isUpcoming
             ? 'Предметы новой главы появятся здесь, как только попадут в базу.'
-            : 'У глав до Bull Run (глава 8) исходники игры уже не хранят список предметов главы — сохранился только баннер и артефакт выше.'}
+            : 'Данные о предметах главы пока недоступны.'}
         </p>
       </div>
     )}

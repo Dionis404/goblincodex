@@ -16,7 +16,10 @@ interface Boost {
   affectedStat: string | null;
 }
 
+import type { ItemOrigin } from '../lib/item-origins';
+
 interface CatalogItem {
+  origins?: ItemOrigin[];
   name: string;
   type: string;
   category: string | null;
@@ -47,7 +50,7 @@ const KIND_FILTERS: { id: KindFilter; label: string }[] = [
 
 /** Прочее = билеты/токены/мусор без бонуса (tag `misc`), не зависит от type. */
 function isMisc(item: CatalogItem): boolean {
-  return item.tags.includes('misc');
+  return item.type === 'fish' || item.tags.includes('misc');
 }
 
 function matchesKind(item: CatalogItem, kind: KindFilter): boolean {
@@ -83,6 +86,8 @@ const TAG_FILTERS: { id: TagFilter; label: string }[] = [
   { id: 'ticket', label: 'Билеты главы' },
   { id: 'raffle-ticket', label: 'Билеты розыгрыша' },
   { id: 'artefact', label: 'Артефакты' },
+  { id: 'weather', label: 'Погодные предметы' },
+  { id: 'trophy', label: 'Трофеи' },
   ...Object.entries({
     hat: 'Головные уборы', shirt: 'Рубашки', pants: 'Брюки', shoes: 'Обувь', coat: 'Верхняя одежда',
     tool: 'Инструменты', secondaryTool: 'Вторая рука', wings: 'Крылья', aura: 'Ауры',
@@ -100,7 +105,6 @@ const TAG_LABELS: Record<string, string> = {
   misc: 'Прочее',
 };
 
-/** Главы, для которых в исходниках игры ещё сохранилась привязка предметов (Bull Run и позже) + баннеры всех 14 глав. */
 const CHAPTER_FILTERS: { id: string; label: string }[] = [
   { id: 'chapter-solar-flare',       label: 'Solar Flare' },
   { id: 'chapter-dawn-breaker',      label: 'Dawn Breaker' },
@@ -184,7 +188,7 @@ const formatCount = (value: number) => value.toLocaleString('ru-RU');
 const norm = (value: string) => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 function KindLabel({ item }: { item: CatalogItem }) {
-  return <span className="bc-kind">{item.type === 'wearable' ? 'Одежда' : isMisc(item) ? 'Прочее' : 'Коллекционный'}</span>;
+  return <span className="bc-kind">{item.type === 'wearable' ? 'Одежда' : item.type === 'fish' ? 'Рыба' : isMisc(item) ? 'Прочее' : 'Коллекционный'}</span>;
 }
 
 function ItemCard({ item, lang, match, onClick }: { item: CatalogItem; lang: BoostLang; match?: Boost; onClick: () => void }) {
@@ -334,6 +338,14 @@ function ItemModal({ item, lang, matches, onClose }: { item: CatalogItem; lang: 
           </div>
         </div>
 
+        {item.origins?.length ? <section className="bc-modal-section bc-history">
+          <h3 className="bc-modal-section-title">История получения</h3>
+          {item.origins.map(o => <div key={o.url + o.chapter}>
+            {o.chapter && <><strong>{TAG_LABELS[o.chapter]} {o.year}</strong> · </>}{o.label}
+            {o.detail && <p>{o.detail}</p>}
+            <a href={o.url} target="_blank" rel="noopener noreferrer">Источник ↗</a>
+          </div>)}
+        </section> : null}
         {matches.length > 0 && <div className="bc-modal-section bc-modal-matches">
           <h3 className="bc-modal-section-title">Подходящие эффекты</h3>
           <div className="bc-modal-boosts">{matches.map(boost => <BoostBadge key={boost.id} boost={boost} lang={lang} />)}</div>
@@ -361,6 +373,7 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [boostFilter, setBoostFilter] = useState<BoostFilter>('all');
   const [tagFilter, setTagFilter] = useState<TagFilter>('all');
+  const [chapterFilter, setChapterFilter] = useState('all');
   const [originFilter, setOriginFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<CatalogItem | null>(null);
@@ -374,6 +387,18 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   const showBoostFilter = kindFilter !== 'misc';
   const searchBox = useRef<HTMLInputElement>(null);
   const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!items?.length) return;
+    const url = new URL(window.location.href);
+    const reward = url.searchParams.get('reward');
+    if (!reward || url.searchParams.get('tab') !== 'nft') return;
+    const item = items.find(row => row.name === reward);
+    if (item) setSelected(item);
+    else setSearch(reward);
+    url.searchParams.delete('reward');
+    window.history.replaceState(window.history.state, '', url);
+  }, [items]);
 
   // Данные каталога с API — только если не пришли пропсом (см. Props).
   useEffect(() => {
@@ -417,6 +442,17 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
     () => CHAPTER_FILTERS.filter(f => tagsInKind.has(f.id)),
     [tagsInKind],
   );
+  const sources = useMemo(() => {
+    const found = new Map<string, string>();
+    for (const item of list) {
+      if (!matchesKind(item, kindFilter)) continue;
+      for (const o of item.origins ?? []) {
+        const tag = 'source:' + o.method;
+        if (item.tags.includes(tag)) found.set(tag, o.label);
+      }
+    }
+    return [...found].sort((a,b) => a[1].localeCompare(b[1], 'ru'));
+  }, [list, kindFilter]);
   const availableOriginFilters = useMemo(
     () => ORIGIN_FILTERS.filter(f => tagsInKind.has(f.id)),
     [tagsInKind],
@@ -426,6 +462,7 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   // не встречается — сбросить его, а не показывать пустой список.
   useEffect(() => {
     if (tagFilter !== 'all' && !tagsInKind.has(tagFilter)) setTagFilter('all');
+    if (chapterFilter !== 'all' && !tagsInKind.has(chapterFilter)) setChapterFilter('all');
     if (originFilter !== 'all' && !tagsInKind.has(originFilter)) setOriginFilter('all');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tagsInKind]);
@@ -448,6 +485,9 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
     return index.flatMap(({ item, name, effects }) => {
       if (!matchesKind(item, kindFilter)) return [];
       if (tagFilter !== 'all' && !item.tags.includes(tagFilter)) return [];
+      if (chapterFilter !== 'all' && !item.tags.includes(chapterFilter)) return [];
+      if (chapterFilter !== 'all' && originFilter.startsWith('source:') &&
+          !item.origins?.some(o => o.chapter === chapterFilter && 'source:' + o.method === originFilter)) return [];
       if (originFilter !== 'all' && !item.tags.includes(originFilter)) return [];
       if (boostFilter === 'decor' && effects.length) return [];
       const effectTerms = terms.filter(term => !name.includes(term));
@@ -458,7 +498,7 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
       const rank = q && name === q ? 3 : q && name.startsWith(q) ? 2 : terms.length && !effectTerms.length ? 1 : 0;
       return [{ item, matching, rank, set: new Set(matching.flatMap(e => e.resources)) }];
     });
-  }, [index, kindFilter, boostFilter, tagFilter, originFilter, q]);
+  }, [index, kindFilter, boostFilter, tagFilter, chapterFilter, originFilter, q]);
   const sets = useMemo(() => candidates.map(row => row.set), [candidates]);
   const filtered = useMemo(() => candidates.filter(row => matchesSelection(row.set, choice))
     .map(({ item, matching, rank }) => {
@@ -474,13 +514,15 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
   const activeFilters = [
     ...(showBoostFilter && boostFilter !== 'all' ? [{ label: BOOST_FILTERS.find(f => f.id === boostFilter)!.label, reset: () => setBoostFilter('all') }] : []),
     ...(tagFilter !== 'all' ? [{ label: TAG_FILTERS.find(f => f.id === tagFilter)!.label, reset: () => setTagFilter('all') }] : []),
-    ...(originFilter !== 'all' ? [{ label: TAG_LABELS[originFilter], reset: () => setOriginFilter('all') }] : []),
+    ...(chapterFilter !== 'all' ? [{ label: TAG_LABELS[chapterFilter], reset: () => setChapterFilter('all') }] : []),
+    ...(originFilter !== 'all' ? [{ label: TAG_LABELS[originFilter] ?? sources.find(([id]) => id === originFilter)?.[1] ?? originFilter, reset: () => setOriginFilter('all') }] : []),
   ];
   function resetFilters() {
     setChoice(emptyChoice);
     setBoostFilter('all');
     setTagFilter('all');
     setOriginFilter('all');
+    setChapterFilter('all');
   }
   const filterCount = activeFilters.length + resources.length;
   function changeKind(kind: KindFilter) {
@@ -527,8 +569,8 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
         <div className="bc-tools">
           {showBoostFilter && <button className="bc-filter-open" type="button" aria-haspopup="dialog"
             onClick={() => setShowResources(true)}>Ресурсы{resources.length > 0 && <span>{resources.length}</span>}</button>}
-          {availableChapterFilters.length > 0 && <select aria-label="Глава" value={originFilter.startsWith('chapter-') ? originFilter : 'all'}
-            onChange={event => setOriginFilter(event.target.value)}>
+          {availableChapterFilters.length > 0 && <select aria-label="Глава" value={chapterFilter}
+            onChange={event => setChapterFilter(event.target.value)}>
             <option value="all">Все главы</option>
             {availableChapterFilters.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>}
@@ -575,10 +617,10 @@ export default function BoostsCatalog({ items: itemsProp }: Props) {
           {availableTagFilters.length > 1 && <label>Категория<select value={tagFilter} onChange={event => setTagFilter(event.target.value as TagFilter)}>
             {availableTagFilters.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}
           </select></label>}
-          {(availableChapterFilters.length > 0 || availableOriginFilters.length > 0) && <label>Глава или источник
+          {(sources.length > 0 || availableOriginFilters.length > 0) && <label>Способ получения или событие
             <select value={originFilter} onChange={event => setOriginFilter(event.target.value)}>
               <option value="all">Все источники</option>
-              {availableChapterFilters.length > 0 && <optgroup label="Главы">{availableChapterFilters.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}</optgroup>}
+              {sources.length > 0 && <optgroup label="Получение">{sources.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</optgroup>}
               {availableOriginFilters.length > 0 && <optgroup label="Источники">{availableOriginFilters.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}</optgroup>}
             </select>
           </label>}

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import pg from 'pg';
+import { chapterFish } from './item-origins';
 
 const { Pool } = pg;
 
@@ -44,7 +45,7 @@ interface SflBuff {
 
 interface SflItem {
   name: string;
-  type: 'collectible' | 'wearable';
+  type: 'collectible' | 'wearable' | 'fish';
   category: string | null;
   sprite: string | null;
   tags: string[];
@@ -85,15 +86,19 @@ export async function getCatalogItems(): Promise<SflItem[]> {
       ) AS boosts
     FROM sfl_items i
     LEFT JOIN sfl_buffs b ON b.item_id = i.id AND b.item_type = i.type
-    WHERE i.type IN ('collectible', 'wearable')
+    WHERE (i.type IN ('collectible', 'wearable') OR (
+      i.type = 'fish' AND i.id = ANY($1::text[]) AND NOT EXISTS (
+        SELECT 1 FROM sfl_items c WHERE c.id = i.id AND c.type = 'collectible' AND c.is_active
+      )
+    ))
       AND i.is_active = TRUE
     GROUP BY i.id, i.type, i.category, i.sprite, i.tags
     ORDER BY i.type, i.id
-  `);
+  `, [chapterFish]);
 
   return rows.map(r => ({
     name: r.name,
-    type: r.type as 'collectible' | 'wearable',
+    type: r.type as SflItem['type'],
     category: r.category,
     sprite: r.sprite,
     tags: r.tags ?? [],

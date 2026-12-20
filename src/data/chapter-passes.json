@@ -1,0 +1,2055 @@
+{
+  "sprites": {
+    "Монеты": "ui/coins.png",
+    "FLOWER": "icons/flower_token.webp",
+    "Gourmet Hourglass": "factions/boosts/cooking_boost_full.webp",
+    "Fish Hook Hat": "wearables/523.webp",
+    "Crabs and Traps Raffle Ticket": "icons/crab_chapter_raffle_ticket.png",
+    "Walrus Onesie": "wearables/518.webp",
+    "Treasure Key": "sfts/quest/sunflower_key.png",
+    "Floater": "icons/floater.webp",
+    "Crabs and Fish Rug": "sfts/crabs_and_fish_rug.webp",
+    "Silver Tool Box": "rewardBoxes/silver_tool_box.webp",
+    "Ore Hourglass": "factions/boosts/mineral_boost_full.webp",
+    "Diving Helmet": "sfts/diving_helmet.webp",
+    "Harvest Hourglass": "factions/boosts/crop_boost_full.webp",
+    "Timber Hourglass": "factions/boosts/wood_boost_full.webp",
+    "Rare Key": "sfts/quest/rare_key.png",
+    "Silver Flower Box": "rewardBoxes/silver_flower_box.webp",
+    "Bronze Flower Box": "rewardBoxes/bronze_flower_box.webp",
+    "Pearl Bed": "sfts/pearl_bed.webp",
+    "Orchard Hourglass": "factions/boosts/fruit_boost_full.webp",
+    "Fish Drying Rack": "sfts/fish_drying_rack.webp",
+    "Blossom Hourglass": "factions/boosts/flower_boost_full.webp",
+    "Fish Flags": "sfts/fish_flags.webp",
+    "Yellow Submarine Trophy": "sfts/yellow_submarine_trophy.webp",
+    "Dark Eyed Kissing Fish": "sfts/dark_eyed_kissing_fish.webp",
+    "Oaken": "sfts/oaken.webp",
+    "Pet Egg": "icons/pet_egg.png",
+    "Salt Rock": "icons/salt_rock_ticket.webp",
+    "Salt Awakening Raffle Ticket": "icons/salt_awakening_raffle_ticket.png",
+    "Bronze Food Box": "rewardBoxes/brzone_food_box.webp",
+    "Ripped Salt Bag": "sfts/ripped_salt_bag.webp",
+    "World Map Rug": "sfts/world_map_rug.webp",
+    "Salt Lamp": "sfts/salt_lamp.webp",
+    "Luxury Key": "sfts/quest/luxury_key.png",
+    "Clam Shell Hat": "wearables/561.webp",
+    "Shrimp Onesie": "wearables/562.webp",
+    "Fish Kite": "sfts/fish_kite.webp",
+    "Salt Crystal Bed": "sfts/salt_crystal_bed.webp",
+    "Gold Flower Box": "rewardBoxes/gold_flower_box.webp",
+    "Shiny Feather": "icons/shiny_feather.webp",
+    "Ascension Age Raffle Ticket": "icons/ascension_age_raffle_ticket.png",
+    "Ascended Wheel": "sfts/ascended_wheel.webp",
+    "Salt Bottle Onesie": "wearables/578.webp",
+    "Lampshade": "sfts/lampshade.webp",
+    "Blue Rose Dress": "wearables/302.webp",
+    "Marble Head": "sfts/marble_head.webp",
+    "Fairy Sandals": "wearables/288.webp",
+    "Cloud Bed": "bumpkins/cloud_bed.webp",
+    "Duende Cap": "icons/beetle_wing.webp",
+    "Cave Dwellers Raffle Ticket": "icons/cave_dwellers_raffle_ticket.png",
+    "TNT": "sfts/tnt.webp",
+    "Pig Onesie": "wearables/595.webp",
+    "Mushroom Log": "sfts/mushroom_log.webp",
+    "Mining Drill": "sfts/mining_drill.webp",
+    "Traveling Merchant Suit": "wearables/587.webp",
+    "Beetle Goggles": "wearables/589.webp",
+    "Duende in a Bottle": "sfts/duende_in_a_bottle.webp",
+    "Bronze Tool Box": "rewardBoxes/bronze_tool_box.webp",
+    "Traveling Merchant Bag": "wearables/588.webp",
+    "Ascension Staff": "wearables/576.webp",
+    "Spooky Bed": "bumpkins/spooky_bed.webp",
+    "Warning Sign": "sfts/warning_sign.webp"
+  },
+  "passes": {
+    "crabs-and-traps": [
+      {
+        "points": 330,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Fish Hook Hat": 1
+        }
+      },
+      {
+        "points": 670,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Walrus Onesie": 1
+        }
+      },
+      {
+        "points": 1030,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Floater": 10
+        }
+      },
+      {
+        "points": 1400,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 5
+        }
+      },
+      {
+        "points": 1790,
+        "free": {
+          "Crabs and Fish Rug": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 2190,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 5000
+        }
+      },
+      {
+        "points": 2610,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Ore Hourglass": 1
+        }
+      },
+      {
+        "points": 3040,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Floater": 10
+        }
+      },
+      {
+        "points": 3490,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 20
+        },
+        "premium": {
+          "Floater": 10
+        }
+      },
+      {
+        "points": 3960,
+        "free": {
+          "FLOWER": 1
+        },
+        "premium": {
+          "Diving Helmet": 1
+        }
+      },
+      {
+        "points": 4450,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Floater": 10
+        }
+      },
+      {
+        "points": 4960,
+        "free": {
+          "Harvest Hourglass": 1
+        },
+        "premium": {
+          "Монеты": 500
+        }
+      },
+      {
+        "points": 5490,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 5
+        }
+      },
+      {
+        "points": 6040,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Timber Hourglass": 1
+        }
+      },
+      {
+        "points": 6610,
+        "free": {
+          "Rare Key": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 7200,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 7820,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 20
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 8460,
+        "free": {
+          "Монеты": 5000
+        },
+        "premium": {
+          "Монеты": 500
+        }
+      },
+      {
+        "points": 9130,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Silver Flower Box": 1
+        }
+      },
+      {
+        "points": 9830,
+        "free": {
+          "Bronze Flower Box": 1
+        },
+        "premium": {
+          "Pearl Bed": 1
+        }
+      },
+      {
+        "points": 10550,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Orchard Hourglass": 1
+        }
+      },
+      {
+        "points": 11300,
+        "free": {
+          "FLOWER": 1
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 12080,
+        "free": {
+          "Fish Drying Rack": 1
+        },
+        "premium": {
+          "FLOWER": 5
+        }
+      },
+      {
+        "points": 12890,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 13740,
+        "free": {
+          "Timber Hourglass": 1
+        },
+        "premium": {
+          "Blossom Hourglass": 1
+        }
+      },
+      {
+        "points": 14620,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 15530,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 500
+        }
+      },
+      {
+        "points": 16480,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Harvest Hourglass": 1
+        }
+      },
+      {
+        "points": 17470,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 20
+        },
+        "premium": {
+          "Floater": 50
+        }
+      },
+      {
+        "points": 18500,
+        "free": {
+          "Fish Flags": 1
+        },
+        "premium": {
+          "Yellow Submarine Trophy": 1
+        }
+      },
+      {
+        "points": 19570,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Floater": 100
+        }
+      },
+      {
+        "points": 20680,
+        "free": {
+          "FLOWER": 5
+        },
+        "premium": {
+          "Floater": 100
+        }
+      },
+      {
+        "points": 21840,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 5000
+        }
+      },
+      {
+        "points": 23040,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Floater": 100
+        }
+      },
+      {
+        "points": 24290,
+        "free": {
+          "Ore Hourglass": 1
+        },
+        "premium": {
+          "Dark Eyed Kissing Fish": 1
+        }
+      },
+      {
+        "points": 25590,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 10
+        },
+        "premium": {
+          "Orchard Hourglass": 1
+        }
+      },
+      {
+        "points": 26940,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Silver Flower Box": 1
+        }
+      },
+      {
+        "points": 28350,
+        "free": {
+          "Crabs and Traps Raffle Ticket": 30
+        },
+        "premium": {
+          "Floater": 100
+        }
+      },
+      {
+        "points": 29810,
+        "free": {
+          "FLOWER": 10
+        },
+        "premium": {
+          "Монеты": 5000
+        }
+      },
+      {
+        "points": 31330,
+        "free": {
+          "Oaken": 1
+        },
+        "premium": {
+          "Pet Egg": 1
+        }
+      }
+    ],
+    "salt-awakening": [
+      {
+        "points": 10,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 20,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 66,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 134,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 213,
+        "free": {
+          "Ripped Salt Bag": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 300,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 395,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 495,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 600,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 710,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "World Map Rug": 1
+        }
+      },
+      {
+        "points": 824,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 942,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 1064,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 1189,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 1317,
+        "free": {
+          "Salt Lamp": 1
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 1448,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 1582,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 1719,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 1858,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 2000,
+        "free": {
+          "Bronze Flower Box": 1
+        },
+        "premium": {
+          "Clam Shell Hat": 1
+        }
+      },
+      {
+        "points": 2135,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 2395,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 2740,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 3155,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 3633,
+        "free": {
+          "Монеты": 1000
+        },
+        "premium": {
+          "Shrimp Onesie": 1
+        }
+      },
+      {
+        "points": 4166,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 4751,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 5383,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 6061,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 6781,
+        "free": {
+          "Rare Key": 1
+        },
+        "premium": {
+          "Fish Kite": 1
+        }
+      },
+      {
+        "points": 7542,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 8343,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 9180,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 10054,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 10963,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 11906,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 12882,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 13891,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 14930,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 16000,
+        "free": {
+          "Pet Egg": 1
+        },
+        "premium": {
+          "Salt Crystal Bed": 1
+        }
+      },
+      {
+        "points": 16133,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 16480,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 17017,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 17731,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 18616,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 19666,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 20875,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 22242,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 23761,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 25431,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 27250,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 29215,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 31324,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 33576,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 35968,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 38501,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 41171,
+        "free": {
+          "Salt Rock": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 43979,
+        "free": {
+          "Salt Awakening Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 46922,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Salt Rock": 10
+        }
+      },
+      {
+        "points": 50000,
+        "free": {
+          "Luxury Key": 1
+        },
+        "premium": {
+          "Gold Flower Box": 1
+        }
+      }
+    ],
+    "ascension-age": [
+      {
+        "points": 10,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 20,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 72,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 157,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 263,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Ascended Wheel": 1
+        }
+      },
+      {
+        "points": 383,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 516,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 660,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 814,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 978,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Salt Bottle Onesie": 1
+        }
+      },
+      {
+        "points": 1149,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 1329,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 1515,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 1709,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 1910,
+        "free": {
+          "Lampshade": 1
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 2116,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 2329,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 2547,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 2771,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 3000,
+        "free": {
+          "Bronze Flower Box": 1
+        },
+        "premium": {
+          "Blue Rose Dress": 1
+        }
+      },
+      {
+        "points": 3182,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 3553,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 4057,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 4675,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 5394,
+        "free": {
+          "Монеты": 1000
+        },
+        "premium": {
+          "Marble Head": 1
+        }
+      },
+      {
+        "points": 6205,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 7101,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 8078,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 9131,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 10257,
+        "free": {
+          "Rare Key": 1
+        },
+        "premium": {
+          "Fairy Sandals": 1
+        }
+      },
+      {
+        "points": 11453,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 12715,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 14043,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 15433,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 16884,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 18395,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 19963,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 21587,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 23267,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 25000,
+        "free": {
+          "Pet Egg": 1
+        },
+        "premium": {
+          "Cloud Bed": 1
+        }
+      },
+      {
+        "points": 25137,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 25494,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 26047,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 26782,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 27693,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 28773,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 30019,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 31425,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 32989,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 34709,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 36581,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 38603,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 40775,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 43093,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 45556,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 48162,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 50912,
+        "free": {
+          "Shiny Feather": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 53802,
+        "free": {
+          "Ascension Age Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 56831,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Shiny Feather": 10
+        }
+      },
+      {
+        "points": 60000,
+        "free": {
+          "Luxury Key": 1
+        },
+        "premium": {
+          "Gold Flower Box": 1
+        }
+      }
+    ],
+    "cave-dwellers": [
+      {
+        "points": 10,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 20,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 72,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 157,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 263,
+        "free": {
+          "Монеты": 1000
+        },
+        "premium": {
+          "TNT": 1
+        }
+      },
+      {
+        "points": 383,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 516,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 660,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 814,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 978,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Pig Onesie": 1
+        }
+      },
+      {
+        "points": 1149,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 1329,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 1515,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 1709,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 1910,
+        "free": {
+          "Mushroom Log": 1
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 2116,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 2329,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 2547,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 2771,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 3000,
+        "free": {
+          "Mining Drill": 1
+        },
+        "premium": {
+          "Traveling Merchant Suit": 1
+        }
+      },
+      {
+        "points": 3182,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 3553,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 4057,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 4675,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 5394,
+        "free": {
+          "Beetle Goggles": 1
+        },
+        "premium": {
+          "Duende in a Bottle": 1
+        }
+      },
+      {
+        "points": 6205,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 7101,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 8078,
+        "free": {
+          "Bronze Tool Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 9131,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 10257,
+        "free": {
+          "Rare Key": 1
+        },
+        "premium": {
+          "Traveling Merchant Bag": 1
+        }
+      },
+      {
+        "points": 11453,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 12715,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 14043,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 15433,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 16884,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Ascension Staff": 1
+        }
+      },
+      {
+        "points": 18395,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 19963,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 21587,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 23267,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 25000,
+        "free": {
+          "Pet Egg": 1
+        },
+        "premium": {
+          "Spooky Bed": 1
+        }
+      },
+      {
+        "points": 25137,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 25494,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 26047,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 26782,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 27693,
+        "free": {
+          "Gourmet Hourglass": 1
+        },
+        "premium": {
+          "Warning Sign": 1
+        }
+      },
+      {
+        "points": 28773,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 30019,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 31425,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 32989,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 34709,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Luxury Key": 1
+        }
+      },
+      {
+        "points": 36581,
+        "free": {
+          "Bronze Tool Box": 1
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 38603,
+        "free": {
+          "Cave Dwellers Raffle Ticket": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 40775,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 43093,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "FLOWER": 3
+        }
+      },
+      {
+        "points": 45556,
+        "free": {
+          "Treasure Key": 1
+        },
+        "premium": {
+          "Silver Tool Box": 1
+        }
+      },
+      {
+        "points": 48162,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 50912,
+        "free": {
+          "Bronze Food Box": 1
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 53802,
+        "free": {
+          "Монеты": 500
+        },
+        "premium": {
+          "Duende Cap": 10
+        }
+      },
+      {
+        "points": 56831,
+        "free": {
+          "Duende Cap": 10
+        },
+        "premium": {
+          "Монеты": 2000
+        }
+      },
+      {
+        "points": 60000,
+        "free": {
+          "Luxury Key": 1
+        },
+        "premium": {
+          "Gold Flower Box": 1
+        }
+      }
+    ]
+  }
+}

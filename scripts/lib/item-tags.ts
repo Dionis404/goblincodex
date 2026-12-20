@@ -26,6 +26,7 @@
  * rather than guessed.
  */
 
+import { originTags } from "../../src/lib/item-origins";
 import { extractNamedBlock } from "./sprite-map";
 
 // SFL stores these as flat, string-valued records. Ignore undefined releases.
@@ -149,181 +150,6 @@ const SHRINE_NAMES = new Set([
   "Trading Shrine",
   "Obsidian Shrine",
 ]);
-
-/**
- * Chapter-of-origin tags. Only the last ~7 chapters (Bull Run onward) have
- * per-item chapter data left in the live source — ChapterCollectibleName /
- * ChapterWearableName in megastore.ts are comment-grouped by chapter, and
- * MEGASTORE has structured per-chapter records. Older chapters' item lists
- * were already deleted from the source when those chapters ended (only
- * their chapter banner survives, via CHAPTER_BANNERS in chapters.ts), so
- * there's no way to recover which chapter e.g. a Solar Flare-era item
- * shipped in without scraping an external wiki — not attempted here.
- */
-const CHAPTER_ITEM_NAMES: Record<string, string> = {
-  // Bull Run
-  "Cow Scratcher": "chapter-bull-run",
-  "Spinning Wheel": "chapter-bull-run",
-  "Sleepy Rug": "chapter-bull-run",
-  "Meteorite": "chapter-bull-run",
-  "Sheaf of Plenty": "chapter-bull-run",
-  "Mechanical Bull": "chapter-bull-run",
-  "Crop Circle": "chapter-bull-run",
-  "Cowboy Hat": "chapter-bull-run",
-  "Cowgirl Skirt": "chapter-bull-run",
-  "Cowboy Shirt": "chapter-bull-run",
-  "Dream Scarf": "chapter-bull-run",
-  "Milk Apron": "chapter-bull-run",
-  "Cowboy Trouser": "chapter-bull-run",
-  // Winds of Change
-  "Kite": "chapter-winds-of-change",
-  "Acorn House": "chapter-winds-of-change",
-  "Spring Duckling": "chapter-winds-of-change",
-  "Igloo": "chapter-winds-of-change",
-  "Ugly Duckling": "chapter-winds-of-change",
-  "Lake Rug": "chapter-winds-of-change",
-  "Hammock": "chapter-winds-of-change",
-  "Mammoth": "chapter-winds-of-change",
-  "Cup of Chocolate": "chapter-winds-of-change",
-  "Acorn Hat": "chapter-winds-of-change",
-  "Ladybug Suit": "chapter-winds-of-change",
-  "Crab Hat": "chapter-winds-of-change",
-  "Sickle": "chapter-winds-of-change",
-  // Great Bloom
-  "Flower-Scribed Statue": "chapter-great-bloom",
-  "Balloon Rug": "chapter-great-bloom",
-  "Giant Yam": "chapter-great-bloom",
-  "Heart Air Balloon": "chapter-great-bloom",
-  "Giant Zucchini": "chapter-great-bloom",
-  "Giant Kale": "chapter-great-bloom",
-  "Mini Floating Island": "chapter-great-bloom",
-  "Bloomwarden Suit": "chapter-great-bloom",
-  "Embersteel Suit": "chapter-great-bloom",
-  "Amberfall Suit": "chapter-great-bloom",
-  "Glacierguard Suit": "chapter-great-bloom",
-  "Flower Mask": "chapter-great-bloom",
-  "Love Charm Shirt": "chapter-great-bloom",
-  "Frost Sword": "chapter-great-bloom",
-  "Oracle Syringe": "chapter-great-bloom",
-  // Better Together
-  "Floor Mirror": "chapter-better-together",
-  "Long Rug": "chapter-better-together",
-  "Garbage Bin": "chapter-better-together",
-  "Wheelbarrow": "chapter-better-together",
-  "Snail King": "chapter-better-together",
-  "Reelmaster's Chair": "chapter-better-together",
-  "Rat King": "chapter-better-together",
-  "Fruit Tune Box": "chapter-better-together",
-  "Double Bed": "chapter-better-together",
-  "Giant Artichoke": "chapter-better-together",
-  "Teamwork Monument": "chapter-better-together",
-  "Garbage Bin Hat": "chapter-better-together",
-  "Architect Ruler": "chapter-better-together",
-  "Raccoon Onesie": "chapter-better-together",
-  "Recycle Shirt": "chapter-better-together",
-  "Pickaxe Shark": "chapter-better-together",
-  // Paw Prints
-  "Petnip Plant": "chapter-paw-prints",
-  "Pet Kennel": "chapter-paw-prints",
-  "Pet Toys": "chapter-paw-prints",
-  "Pet Playground": "chapter-paw-prints",
-  "Fish Bowl": "chapter-paw-prints",
-  "Giant Acorn": "chapter-paw-prints",
-  "Giant Gold Bone": "chapter-paw-prints",
-  "Lunar Temple": "chapter-paw-prints",
-  "Magma Stone": "chapter-paw-prints",
-  "Cornucopia": "chapter-paw-prints",
-  "Messy Bed": "chapter-paw-prints",
-  "Pet Specialist Hat": "chapter-paw-prints",
-  "Pet Specialist Pants": "chapter-paw-prints",
-  "Pet Specialist Shirt": "chapter-paw-prints",
-  "Saw Fish": "chapter-paw-prints",
-  // Crabs and Traps
-  "Meerkat": "chapter-crabs-and-traps",
-  "Crimstone Clam": "chapter-crabs-and-traps",
-  "Poseidon's Throne": "chapter-crabs-and-traps",
-  "Oaken": "chapter-crabs-and-traps",
-  "Fish Hook Hat": "chapter-crabs-and-traps",
-  "Fish Hook Vest": "chapter-crabs-and-traps",
-  "Fish Hook Waders": "chapter-crabs-and-traps",
-  "Corn Silk Hair": "chapter-crabs-and-traps",
-  // Salt Awakening
-  "Crystal Altar": "chapter-salt-awakening",
-  "Dino Egg Trophy": "chapter-salt-awakening",
-  "Salt Lamp": "chapter-salt-awakening",
-  "Salt Crystal Bed": "chapter-salt-awakening",
-  "World Map Rug": "chapter-salt-awakening",
-  "Ripped Salt Bag": "chapter-salt-awakening",
-  "Spa Hat": "chapter-salt-awakening",
-  "Spa Robe": "chapter-salt-awakening",
-  "Spa Slippers": "chapter-salt-awakening",
-  "Bubble Aura": "chapter-salt-awakening",
-  "Deep Sea Salt Cave Background": "chapter-salt-awakening",
-  // Salt Awakening — from chapter-auctions.json (auction-only items, not in megastore)
-  "Navigation Table": "chapter-salt-awakening",
-  "Crab House": "chapter-salt-awakening",
-  "Fat Crab": "chapter-salt-awakening",
-  "Pufferfish": "chapter-salt-awakening",
-  "Giant Onion": "chapter-salt-awakening",
-  "Obsidian Turtle": "chapter-salt-awakening",
-  "Pistol Shrimp": "chapter-salt-awakening",
-  "Royal Crab Pot": "chapter-salt-awakening",
-  "Speed Trap": "chapter-salt-awakening",
-  "Summer Guardian": "chapter-salt-awakening",
-  // Ascension Age — from next-chapter-auctions.json (auction-only items)
-  "Salt Rug": "chapter-ascension-age",
-  "Coat Rack": "chapter-ascension-age",
-  "Vibraphone": "chapter-ascension-age",
-  "Surfer Hair": "chapter-ascension-age",
-  "Winged Vase": "chapter-ascension-age",
-  "Ascended Idol": "chapter-ascension-age",
-  "Salt Worker Gnome": "chapter-ascension-age",
-  "Quarry": "chapter-ascension-age",
-  "Autumn's Embrace": "chapter-ascension-age",
-  "Tomato Clown": "chapter-ascension-age",
-  "Rice Shirt": "chapter-ascension-age",
-  "Alchemist Apron": "chapter-ascension-age",
-  // Ascension Age — Stella's Megastore (ASCENSION_AGE_ITEMS in megastore.ts;
-  // no Hourglass type is tagged — they're the recurring "buy with chapter
-  // currency" collectible, sold every chapter under different names)
-  "Swamp Lily Hat": "chapter-ascension-age",
-  "Swamp Armor": "chapter-ascension-age",
-  "Swamp Pants": "chapter-ascension-age",
-  "Moon Hair": "chapter-ascension-age",
-  "Astrolabe": "chapter-ascension-age",
-  "Ascension Monument": "chapter-ascension-age",
-  "Otty the Otter": "chapter-ascension-age",
-  // Cave Dwellers — Stella's Megastore (CAVE_DWELLERS_ITEMS в megastore.ts;
-  // Hourglass не тегируются, см. выше)
-  "Duende Shoes": "chapter-cave-dwellers",
-  "Duende Pants": "chapter-cave-dwellers",
-  "Duende Shirt": "chapter-cave-dwellers",
-  "Duende Hat": "chapter-cave-dwellers",
-  "Straw House": "chapter-cave-dwellers",
-  "Duende Monument": "chapter-cave-dwellers",
-  "Mining Drill": "chapter-cave-dwellers",
-  // Cave Dwellers — декорации главы (decorations.ts), крафт (crafting.ts
-  // CHAPTER_CRAFTING_ITEMS) и аура (bumpkin.ts ITEM_IDS)
-  "Giant Truffle": "chapter-cave-dwellers",
-  "Piggy Bank": "chapter-cave-dwellers",
-  "Stick House": "chapter-cave-dwellers",
-  "Brick House": "chapter-cave-dwellers",
-  "Big Bad Wolf": "chapter-cave-dwellers",
-  "Pig Plush": "chapter-cave-dwellers",
-  "Pig Doll": "chapter-cave-dwellers",
-  "Firefly Aura": "chapter-cave-dwellers",
-  // Cave Dwellers — аукционы главы (Hercules Beetle Hat — новый; Antique Dress и
-  // Harpoon — старые предметы, получившие бонусы в этой главе, их не тегируем)
-  "Hercules Beetle Hat": "chapter-cave-dwellers",
-  // Cave Dwellers — мутанты и марвелы главы (chapterMutants.ts)
-  "Mushroom Chicken": "chapter-cave-dwellers",
-  "Ladybug Cow": "chapter-cave-dwellers",
-  "Beetle Sheep": "chapter-cave-dwellers",
-  "Cyclops Bloom": "chapter-cave-dwellers",
-  "Manatee": "chapter-cave-dwellers",
-  "Betta": "chapter-cave-dwellers",
-  "Macropinna": "chapter-cave-dwellers",
-};
 
 /** Chapter banners (`${ChapterName} Banner`) — chapter.ts CHAPTER_BANNERS, one per chapter. */
 const CHAPTER_BANNER_NAMES: Record<string, string> = {
@@ -456,7 +282,7 @@ const ORIGIN_NAME_SETS: Record<string, Set<string>> = {
 
 /** Tag a catalog item by what kind of placeable it is (node / monument / village-project / building / shrine), plus chapter-of-origin / event-origin tags where the source still has that data. */
 export function getItemTags(itemName: string, itemType: string, catalog?: ReturnType<typeof parseCatalogTags>): string[] {
-  const tags: string[] = [];
+  const tags = originTags(itemType, itemName);
   if (itemType === "wearable") {
     const slot = catalog?.slots.get(itemName);
     if (slot) tags.push("slot:" + slot);
@@ -469,9 +295,6 @@ export function getItemTags(itemName: string, itemType: string, catalog?: Return
   if (VILLAGE_PROJECT_NAMES.has(itemName)) tags.push("village-project");
   if (BUILDING_NAMES.has(itemName)) tags.push("building");
   if (SHRINE_NAMES.has(itemName)) tags.push("shrine");
-
-  const chapterTag = CHAPTER_BANNER_NAMES[itemName] ?? CHAPTER_ITEM_NAMES[itemName];
-  if (chapterTag) tags.push(chapterTag);
 
   for (const [origin, names] of Object.entries(ORIGIN_NAME_SETS)) {
     if (names.has(itemName)) tags.push(origin);

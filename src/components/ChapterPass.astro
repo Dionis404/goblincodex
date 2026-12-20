@@ -1,0 +1,106 @@
+---
+import data from '../data/chapter-passes.json';
+import type { ChapterInfo } from '../lib/chapters';
+
+interface Props {
+  chapter: ChapterInfo;
+  catalog: Record<string, unknown>;
+  expanded?: boolean;
+}
+type Rewards = Record<string, number>;
+type Level = {points: number; free: Partial<Rewards>; premium: Partial<Rewards>};
+const { chapter, catalog } = Astro.props;
+const passes: Record<string, Level[]> = data.passes;
+const levels = passes[chapter.slug] ?? [];
+const entries = (items: Partial<Rewards>) => Object.entries(items)
+  .filter((pair): pair is [string,number] => pair[1] !== undefined);
+const sprites: Record<string,string> = data.sprites;
+const format = (n: number) => n.toLocaleString('ru-RU');
+const lanes = ['free','premium'] as const;
+const totals = { free: {} as Rewards, premium: {} as Rewards };
+for (const level of levels) for (const lane of lanes) {
+  for (const [name,n] of entries(level[lane])) {
+    totals[lane][name] = (totals[lane][name] ?? 0) + n;
+  }
+}
+const names = [...new Set([...Object.keys(totals.free), ...Object.keys(totals.premium)])];
+const link = (name: string) => Object.hasOwn(catalog,name)
+  ? '/codex?tab=nft&nftSub=items&reward=' + encodeURIComponent(name) : undefined;
+---
+{levels.length > 0 && (
+  <details class="pass" id="chapter-pass-rewards" open={Astro.props.expanded}>
+    <summary>
+      <img src="/sprites/icons/gold-pass.png" alt="" width="34" height="34" />
+      <span><strong>Chapter Pass · {chapter.name}</strong>
+        <small>{levels.length} уровней · {format(levels[levels.length-1].points)} очков до финала</small>
+      </span>
+    </summary>
+    <div class="body">
+      <p>Очки указаны с начала главы. Бесплатные награды доступны всем. С активным VIP можно забрать награды обеих дорожек.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Уровни и награды Chapter Pass">
+        <table aria-label={`Награды ${chapter.name}`}>
+          <thead><tr><th scope="col">Ур.</th><th scope="col">Очки</th><th scope="col">Free</th><th scope="col" class="vip">VIP</th></tr></thead>
+          <tbody>
+            {levels.map((level,i) => (
+              <tr class:list={{ milestone: (i+1)%10 === 0 }}>
+                <th scope="row">{i+1}</th><td>{format(level.points)}</td>
+                {lanes.map(lane => <td>
+                  {entries(level[lane]).map(([name,n]) => (
+                    <div class="reward">
+                      {sprites[name] && <img src={'/sprites/'+sprites[name]} alt="" loading="lazy" width="28" height="28" />}
+                      <span>{n !== 1 && <b>{format(n)} × </b>}{link(name) ? <a href={link(name)}>{name}</a> : name}</span>
+                    </div>
+                  ))}
+                </td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details class="totals">
+        <summary>Все награды за главу</summary>
+        <table aria-label="Сумма наград по дорожкам">
+          <thead><tr><th scope="col">Награда</th><th scope="col">Free</th><th scope="col">VIP дополнительно</th></tr></thead>
+          <tbody>{names.map(name => <tr>
+            <th scope="row"><div class="reward">
+              {sprites[name] && <img src={'/sprites/'+sprites[name]} alt="" loading="lazy" width="22" height="22" />}
+              {name}
+            </div></th>
+            {lanes.map(lane => <td>{totals[lane][name] ? format(totals[lane][name]) : '—'}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </details>
+    </div>
+  </details>
+)}
+<style>
+  .pass { margin:0 0 22px; background:var(--card-bg); color:var(--text); border:1px solid var(--border); border-radius:14px; container-type:inline-size; }
+  .pass summary { display:flex; gap:12px; align-items:center; padding:15px; cursor:pointer; font-weight:700; list-style:none; }
+  .pass summary::-webkit-details-marker { display:none; }
+  .pass summary::after { content:'+'; margin-left:auto; font-size:20px; }
+  .pass details[open] > summary::after,.pass[open] > summary::after { content:'−'; }
+  .pass img { object-fit:contain; image-rendering:pixelated; flex:none; }
+  .pass small,.pass p { display:block; font-size:13px; font-weight:500; line-height:1.5; color:var(--text-sec); }
+  .pass small { margin-top:3px; }
+  .pass p { margin:0 15px 12px; }
+  .scroll { max-height:min(480px,65dvh); overflow:auto; }
+  .pass table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; font:500 13px/1.35 system-ui; font-variant-numeric:tabular-nums; }
+  .pass :is(th,td) { text-align:left; padding:9px 7px; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+  .pass thead th { position:sticky; top:0; background:var(--bg); z-index:1; }
+  .scroll tr > :first-child { width:46px; text-align:center; }
+  .scroll tr > :nth-child(2) { width:80px; white-space:nowrap; }
+  .pass .vip { background:var(--green-pale); }
+  .milestone { background:color-mix(in srgb,var(--green-pale) 42%,transparent); }
+  .reward { display:flex; gap:7px; align-items:center; }
+  .reward a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+  .totals { border-top:1px solid var(--border); font-size:14px; }
+  .totals tr > :first-child { width:50%; }
+  @container(max-width:500px) {
+    .pass table { font-size:12px; }
+    .pass :is(th,td) { padding:7px 3px; }
+    .scroll tr > :first-child { width:31px; }
+    .scroll tr > :nth-child(2) { width:52px; }
+    .scroll .reward { flex-direction:column; align-items:flex-start; gap:3px; }
+    .reward img { width:23px; height:23px; }
+  }
+</style>

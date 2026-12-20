@@ -73,6 +73,10 @@
 .bc-tag-badge { border:1px solid var(--border); padding:2px 5px; font-size:11px; color:var(--text-sec); border-radius:5px; }
 .bc-modal-token,.bc-modal-no-boosts { color:var(--text-sec); font-size:12px; margin-top:4px; }
 .bc-modal-section-title { font-size:13px; margin:0 0 6px; }
+.bc-history { margin:12px 0; }
+.bc-history > div { border-top:1px solid var(--border); padding:7px 0; font-size:13px; }
+.bc-history p { margin:4px 0; color:var(--text-sec); }
+.bc-history a { display:block; width:fit-content; margin-top:4px; color:var(--text); text-decoration:underline; font-size:12px; }
 .bc-modal-boosts { display:grid; }
 .bc-boost-badge { font-size:13px; padding:7px 0; border-top:1px solid var(--border); overflow-wrap:anywhere; }
 .bc-modal-fields { display:grid; gap:10px; }

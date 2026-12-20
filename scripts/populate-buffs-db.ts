@@ -1194,7 +1194,8 @@ async function populateDB(
       const tags = getItemTags(item.name, item.type, catalog);
       // A ticket keeps its inventory category even when its chapter is known.
       if (item.type === "collectible" && miscNames.has(item.name) &&
-          (!tags.length || tags.includes("ticket") || tags.includes("raffle-ticket"))) tags.push("misc");
+          (!tags.length || tags.includes("ticket") || tags.includes("raffle-ticket") ||
+           tags.includes("source:eventShop"))) tags.push("misc");
       // Skills aren't marketplace items and have no game_id of their own —
       // without this, a skill can accidentally pick up an unrelated item's ID
       // by name collision (e.g. skill "Green Thumb" vs. a same-named Bud).

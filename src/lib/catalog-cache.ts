@@ -6,6 +6,7 @@
 // the busiest pages never actually benefited from it.
 
 import { withTtlCache } from './cache';
+import { originTags } from './item-origins';
 import {
   getCatalogItems,
   getBudTraits,
@@ -23,7 +24,12 @@ import {
 const TTL_MS = 10 * 60 * 1000; // 10 min
 
 export function getCachedCatalogItems() {
-  return withTtlCache('catalog-items', TTL_MS, getCatalogItems, { swr: true });
+  return withTtlCache('catalog-items', TTL_MS, async () => {
+    const items = await getCatalogItems();
+    return items.map(item => ({
+      ...item, tags: [...new Set([...item.tags, ...originTags(item.type, item.name)])],
+    }));
+  }, { swr: true });
 }
 
 export function getCachedBuds() {
