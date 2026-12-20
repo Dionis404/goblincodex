@@ -6,6 +6,7 @@ const labels: Record<string, string> = {
   free: 'Chapter Pass · Free', premium: 'Chapter Pass · VIP',
   mutants: 'Редкие существа и растения', craft: 'Крафт', luxury: 'Роскошный сундук',
   jafar: 'Магазин Джафара', stylist: 'Магазин одежды', goblin: 'Кузница гоблинов',
+  factionShop: 'Магазин фракции', petShop: 'Магазин питомцев', potionHouse: 'Лавка зелий',
   pirate: 'Пиратская лавка гоблинов', helios: 'Кузница Гелиоса',
   other: 'Способ получения не установлен', ticket: 'Билет главы', 'raffle-ticket': 'Билет розыгрыша',
   artefact: 'Артефакт главы', banner: 'Баннер главы',

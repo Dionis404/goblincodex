@@ -102,6 +102,67 @@ if (process.argv.includes('--history')) {
 }
 
 const collections = source('collections');
+const collectibles = source('collectibles');
+// Expand named spreads (including imported recipe tables) without executing game code.
+function shopRows(ast: ts.SourceFile, id: string, imports: Record<string, ts.SourceFile> = {}): ts.PropertyAssignment[] {
+  const table = variable(ast, id);
+  if (!ts.isObjectLiteralExpression(table)) throw Error('Expected shop table ' + id);
+  return table.properties.flatMap(p => {
+    if (ts.isPropertyAssignment(p)) return [p];
+    if (ts.isSpreadAssignment(p) && ts.isIdentifier(p.expression)) {
+      const name = p.expression.text;
+      return shopRows(imports[name] ?? ast, name, imports);
+    }
+    throw Error('Unsupported shop entry in ' + id);
+  });
+}
+const recipeShops = [
+  ['jafar', 'collectible', shopRows(collectibles, 'TREASURE_COLLECTIBLE_ITEM')],
+  ['jafar', 'wearable', shopRows(source('artefactShop'), 'ARTEFACT_SHOP_WEARABLES')],
+  ['helios', 'collectible', shopRows(collectibles, 'HELIOS_BLACKSMITH_ITEMS')],
+  ['potionHouse', 'collectible', shopRows(collectibles, 'POTION_HOUSE_ITEMS')],
+  ['stylist', 'wearable', shopRows(source('stylist'), 'STYLIST_WEARABLES')],
+  ['petShop', 'collectible', shopRows(source('petShop'), 'PET_SHOP_ITEMS', { PET_SHRINES: source('pets') })],
+] as const;
+for (const [method, type, recipes] of recipeShops) for (const recipe of recipes) {
+  if (field(recipe.initializer, 'disabled')?.getText() === 'true') continue;
+  const from = field(recipe.initializer, 'from')?.getText();
+  const to = field(recipe.initializer, 'to')?.getText();
+  const chapter = CHAPTERS.find(c => {
+    const ref = `CHAPTERS[${JSON.stringify(c.name)}]`;
+    return from === ref + '.startDate' && to === ref + '.endDate';
+  });
+  if ((from || to) && !chapter) throw Error('Unknown shop dates for ' + key(recipe));
+  const price = cost(recipe.initializer);
+  if (!price) throw Error('Missing shop price for ' + key(recipe));
+  const parts = [price];
+  const limit = field(recipe.initializer, 'limit')?.getText();
+  const inventoryLimit = field(recipe.initializer, 'inventoryLimit')?.getText();
+  if (limit) parts.push('Лимит покупок: ' + limit);
+  if (inventoryLimit) parts.push('Лимит в инвентаре: ' + inventoryLimit);
+  if (method === 'jafar' && key(recipe).endsWith(' Key')) parts.push('Раз в день (UTC)');
+  if (key(recipe) === 'Community Bin') parts.push('Требуется доступ к Buddies');
+  add(chapter?.order ?? 0, type, key(recipe), method, recipe, parts.join(' · '));
+}
+for (const row of shopRows(source('factionShop'), 'FACTION_SHOP_ITEMS')) {
+  const read = (name: string) => {
+    const value = field(row.initializer, name);
+    return value && ts.isStringLiteral(value) ? value.text : undefined;
+  };
+  const type = read('type');
+  const currency = read('currency');
+  const price = field(row.initializer, 'price')?.getText().match(/^new Decimal\((\d+)\)$/)?.[1];
+  if (!type || !['collectible','wearable','food','keys'].includes(type) || !currency || !price)
+    throw Error('Invalid faction price or type for ' + key(row));
+  const faction = read('faction');
+  const requires = read('requires');
+  const parts = [price + ' ' + currency];
+  if (requires) parts.push('Снимите ' + requires + ' перед обменом. Предмет расходуется');
+  parts.push(faction ? 'Фракция ' + faction[0].toUpperCase() + faction.slice(1) : 'Любая фракция');
+  if (type === 'keys') parts.push('Раз в день (UTC)');
+  // The catalogue stores food and keys in the collectible inventory.
+  add(0, type === 'wearable' ? type : 'collectible', key(row), 'factionShop', row, parts.join(' · '));
+}
 const stores = source('megastore');
 const tracks = source('tracks');
 const sprites = parseSpriteMap(root);
@@ -147,7 +208,8 @@ for (const {order, name, slug} of CHAPTERS) {
       for (const item of list.initializer.elements) {
         if (!ts.isStringLiteral(item) || item.text.endsWith(' Banner')) continue;
         let method = key(group);
-        if (method === 'other' && order === 7 && ['Camel','Sunlit Citadel','Baobab Tree'].includes(item.text)) method = 'jafar';
+        if (method === 'other' && data[key(list).slice(0,-1) + ':' + item.text]
+          ?.some(e => e.chapter === order && e.method === 'jafar')) continue;
         if (method === 'other' && order === 16 && item.text === 'Fish Trap') method = 'luxury';
         add(order,key(list).slice(0,-1),item.text,method,item);
       }
@@ -204,9 +266,6 @@ for (const recipe of props(variable(weather, 'WEATHER_ITEM_RECIPES'))) {
   if (['Sandbag', 'Balk'].includes(key(recipe))) parts.push('Предварительный рецепт');
   add(0, 'collectible', key(recipe), 'weatherShop', recipe, parts.join(' · '));
 }
-const smith = variable(source('collectibles'), 'HELIOS_BLACKSMITH_ITEMS');
-const bin = props(smith).find(p => key(p) === 'Community Bin');
-if (bin) add(0, 'collectible', key(bin), 'helios', bin, cost(bin.initializer));
 
 // Holiday gifts and trophies are explicitly excluded from the event shop.
 const holiday = field(variable(source('eventCollections'), 'EVENT_COLLECTIONS'), 'Holiday 2026');

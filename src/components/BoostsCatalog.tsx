@@ -343,7 +343,6 @@ function ItemModal({ item, lang, matches, onClose }: { item: CatalogItem; lang: 
           {item.origins.map(o => <div key={o.url + o.chapter}>
             {o.chapter && <><strong>{TAG_LABELS[o.chapter]} {o.year}</strong> · </>}{o.label}
             {o.detail && <p>{o.detail}</p>}
-            <a href={o.url} target="_blank" rel="noopener noreferrer">Источник ↗</a>
           </div>)}
         </section> : null}
         {matches.length > 0 && <div className="bc-modal-section bc-modal-matches">
