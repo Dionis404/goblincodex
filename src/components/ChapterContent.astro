@@ -7,6 +7,7 @@ import { getCollection } from 'astro:content';
 import ChapterAuctionTabs from './ChapterAuctionTabs.tsx';
 import ChapterPass from './ChapterPass.astro';
 import { passes } from '../data/chapter-passes.json';
+import chapterWatchlists from '../data/chapter-watchlist.json';
 import ChapterTicketLeaderboard from './ChapterTicketLeaderboard.tsx';
 import { getCurrentChapter, getUpcomingChapter } from '../lib/chapters';
 import { chapterItemGroups as categories } from '../lib/chapterItemGroups';
@@ -102,6 +103,13 @@ const ownershipRows = currentChapter && ownershipSnapshot?.chapter === currentCh
 const formatCopies = new Intl.NumberFormat('ru-RU');
 const snapshotLabel = ownershipRows.length && ownershipDate ? ownershipDate.toLocaleDateString('ru-RU',
   { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+const chapterWatchlist = chapterWatchlists[currentChapter?.name as keyof typeof chapterWatchlists];
+const overviewHoldings = chapterWatchlist
+  ? chapterWatchlist.map(({ name, type }) => ({
+      item: name,
+      copies: ownershipRows.find(row => row.item === name && row.item_type === type)?.copies,
+    }))
+  : ownershipRows.slice(0, 3);
 const upcomingStart = upcomingChapter
   ? new Date(upcomingChapter.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   : '';
@@ -190,21 +198,23 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
   </div>
 
 <section class="gc-chapter-overview gc-chapter-section" id="chapter-overview" data-chapter-view>
-  {ownershipRows.length > 0 && (
+  {overviewHoldings.length > 0 && (
     <section class="gc-chapter-holdings-summary" aria-labelledby="gc-chapter-holdings-title">
       <div class="gc-chapter-holdings-head">
         <img src="/sprites/icons/gem.webp" alt="" width="24" height="24" />
         <div>
           <h3 id="gc-chapter-holdings-title">Предметы у игроков</h3>
-          <span>Снимок ферм от {snapshotLabel}</span>
+          <span>{snapshotLabel ? `Снимок ферм от ${snapshotLabel}` : 'Данные появятся после ночного снимка ферм.'}</span>
         </div>
-        <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-holdings" data-chapter-target="chapter-holdings">Подробнее</a>
+        {ownershipRows.length > 0 && (
+          <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-holdings" data-chapter-target="chapter-holdings">Подробнее</a>
+        )}
       </div>
       <dl>
-        {ownershipRows.slice(0, 3).map(row => (
+        {overviewHoldings.map(row => (
           <div>
             <dt>{row.item}</dt>
-            <dd>{formatCopies.format(row.copies)} шт.</dd>
+            <dd>{row.copies === undefined ? 'Нет данных' : `${formatCopies.format(row.copies)} шт.`}</dd>
           </div>
         ))}
       </dl>
