@@ -48,7 +48,6 @@ export default function FlowerHelper({
   const [target, setTarget] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [seedFilter, setSeedFilter] = useState('');
-  const [visibleCount, setVisibleCount] = useState(6);
   const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/[-_ ]+/g, ' ');
   const term = normalize(query);
   const results = SEED_ORDER.filter((seed) => !seedFilter || seed === seedFilter)
@@ -79,23 +78,18 @@ export default function FlowerHelper({
     <details className="ref-boost-disclosure">
       <summary className="ref-boost-disclosure-summary">Помощник: подобрать рецепт</summary>
       <div className="ref-marvel-boost-widget ref-flower-helper">
-        <p className="ref-section-desc ref-flower-helper-lead">
-          Выберите цветок — помощник соберёт всю цепочку посадок: что и из чего сажать, в каком порядке,
-          сколько это стоит и как долго. Учитываются выбранные бусты.
-        </p>
-
         <form className="ref-flower-find" onSubmit={(event) => {
           event.preventDefault();
           if (term && results[0]) setTarget(results[0].flower);
         }}>
           <label>
             <span>Название цветка</span>
-            <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(6); }}
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
               placeholder="Например, Pansy" />
           </label>
           <label>
             <span>Семя</span>
-            <select value={seedFilter} onChange={(event) => { setSeedFilter(event.target.value); setVisibleCount(6); }}>
+            <select value={seedFilter} onChange={(event) => setSeedFilter(event.target.value)}>
               <option value="">Все семена</option>
               {SEED_ORDER.map((seed) => <option value={seed} key={seed}>{seed}</option>)}
             </select>
@@ -103,22 +97,31 @@ export default function FlowerHelper({
         </form>
         {results.length === 0 ? (
           <p className="ref-price-hint" role="status">Цветок не найден.</p>
-        ) : <>
-          <div className="ref-flower-found-list" role="group" aria-label="Нужный цветок">
-            {results.slice(0, visibleCount).map(({ seed, flower }) => (
-              <button key={`${seed}-${flower}`} type="button" className="ref-flower-result-pick"
-                aria-pressed={target === flower} onClick={() => setTarget(flower)}>
-                <img src={flowerIcon(flower)} alt="" />
-                <span><strong>{flower}</strong><small>{seed}</small></span>
-              </button>
-            ))}
+        ) : (
+          <div className="ref-flower-picker" role="group" aria-label="Цветы по семенам" tabIndex={0}>
+            {SEED_ORDER.map((seed) => {
+              const flowers = results.filter((result) => result.seed === seed);
+              if (!flowers.length) return null;
+              return (
+                <div className="ref-flower-picker-group" key={seed}>
+                  <span className="ref-flower-picker-seed">
+                    <img src={seedIcon(seed)} alt="" width="18" height="18" />
+                    {seed}
+                  </span>
+                  <div className="ref-flower-picker-items">
+                    {flowers.map(({ flower }) => (
+                      <button key={flower} type="button" className="ref-flower-pick"
+                        aria-label={flower} aria-pressed={target === flower} title={flower}
+                        onClick={() => setTarget(flower)}>
+                        <img src={flowerIcon(flower)} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <div className="ref-flower-result-count">
-            <span role="status">Показано {Math.min(visibleCount, results.length)} из {results.length}</span>
-            {results.length > visibleCount && <button type="button" className="gc-btn-secondary"
-              onClick={() => setVisibleCount((count) => count + 6)}>Показать ещё</button>}
-          </div>
-        </>}
+        )}
 
         <div className="ref-flower-sort" role="group" aria-label="Что важнее">
           <span className="ref-price-hint">Что важнее:</span>
@@ -136,9 +139,7 @@ export default function FlowerHelper({
           ))}
         </div>
 
-        {!target ? (
-          <p className="ref-price-hint">Выберите цветок из списка.</p>
-        ) : !plans ? (
+        {target && (!plans ? (
           <p className="ref-price-hint">Загружаю цены…</p>
         ) : !plan ? (
           <p className="ref-price-hint">Для «{target}» не удалось посчитать рецепт: нет цены на предметы или курса монет.</p>
@@ -210,7 +211,7 @@ export default function FlowerHelper({
               <p className="ref-price-hint">Для этого цветка один рецепт одновременно самый дешёвый и самый быстрый.</p>
             )}
           </div>
-        )}
+        ))}
       </div>
     </details>
   );
