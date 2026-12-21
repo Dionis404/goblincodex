@@ -7,15 +7,13 @@ order: 17
 
 За каждую **Festive Tree** на ферме можно получить один случайный подарок. В рождественском сезоне 2026 года подарки можно забрать **с 20 декабря 2026 года по 5 января 2027 года включительно, по UTC**.
 
-| Награда | Шанс по весам в коде |
+| Награда | Шанс выпадения |
 | --- | ---: |
-| Treasure Key | 29,41% |
-| Bronze Food Box | 29,41% |
-| Bronze Love Box | 14,71% |
-| Bronze Tool Box | 14,71% |
-| Rare Key | 7,35% |
-| Candy Halbred | 1,47% |
-| Cookie Shield | 1,47% |
-| Cozy Reindeer Onesie | 1,47% |
-
-[Код получения подарка](https://github.com/sunflower-land/sunflower-land/blob/3e42a2f93/src/features/farmEngine/entities/collectibles/CollectibleRenderer.ts#L2511)
+| <img src="/sprites/sfts/quest/sunflower_key.png" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Treasure Key | 29,41% |
+| <img src="/sprites/rewardBoxes/brzone_food_box.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Bronze Food Box | 29,41% |
+| <img src="/sprites/rewardBoxes/bronze_love_box.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Bronze Love Box | 14,71% |
+| <img src="/sprites/rewardBoxes/bronze_tool_box.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Bronze Tool Box | 14,71% |
+| <img src="/sprites/sfts/quest/rare_key.png" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Rare Key | 7,35% |
+| <img src="/sprites/wearables/513.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Candy Halbred | 1,47% |
+| <img src="/sprites/wearables/514.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Cookie Shield | 1,47% |
+| <img src="/sprites/wearables/515.webp" width="32" height="32" alt="" style="object-fit: contain; vertical-align: middle"> Cozy Reindeer Onesie | 1,47% |
