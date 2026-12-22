@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { YkSpecies } from '../../lib/yakkamon';
 import {
-  projectYkStats, ykFarmerStaminaPerSlot, ykFarmerStaminaSlots, ykFarmerWorkSpeedBonus,
+  projectYkStats, ykFarmerPaces, ykFarmerStaminaPerSlot, ykFarmerStaminaSlots, ykFarmerWorkSpeedBonus,
   ykTierMidpoint, type YkRole, type YkStatProgression, type YkVariant,
 } from '../../lib/yakkamon-stats';
 import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
 import { yk, type YkLang } from './useYkLang';
+import { FarmerRankOptions } from './FarmerGrowthFields';
 
 interface Props {
   species: YkSpecies;
@@ -84,13 +85,14 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
           </select>
         </label>}
         <label>
-          {ru ? 'Тир роста' : 'Growth tier'}
+          {isFarmer ? yk(lang, 'Темп и ранг', 'Pace and rank') : yk(lang, 'Тир роста', 'Growth tier')}
           <select className="yk-select" value={tier} onChange={(event) => {
             const nextTier = event.target.value;
             setTier(nextTier);
             setGrowth(ykTierMidpoint(progression.growthTiers[nextTier]));
           }}>
-            {Object.keys(progression.growthTiers).map((grade) => <option key={grade}>{grade}</option>)}
+            {isFarmer ? <FarmerRankOptions lang={lang} />
+              : Object.keys(progression.growthTiers).map((grade) => <option key={grade}>{grade}</option>)}
           </select>
         </label>
       </div>
@@ -115,8 +117,14 @@ interface FarmerStatsProps {
 }
 
 function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
-  const speedBonus = ykFarmerWorkSpeedBonus(species.rarity, tier, level, variant);
-  const percent = speedBonus.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 });
+  const bonusFor = (rank: string) => ykFarmerWorkSpeedBonus(species.rarity, rank, level, variant);
+  const pace = ykFarmerPaces.find(({ ranks }) => ranks.includes(tier));
+  const formatBonus = (value: number) => `+${value.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })}%`;
+  const paceBonus = (ranks: string[]) => {
+    const min = bonusFor(ranks[0]);
+    const max = bonusFor(ranks[ranks.length - 1]);
+    return min === max ? formatBonus(min) : `${formatBonus(min)} – ${formatBonus(max)}`;
+  };
   return (
     <>
       <dl className="yk-stats yk-stats--farmer" aria-live="polite">
@@ -129,13 +137,40 @@ function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
         </div>
         <div>
           <dt>{ru ? 'Бонус к скорости работы' : 'Work speed bonus'}</dt>
-          <dd>+{percent}%</dd>
+          <dd>{formatBonus(bonusFor(tier))}</dd>
+          <span className="yk-stat-total">
+            {formatBonus(ykFarmerWorkSpeedBonus(species.rarity, tier, 2, variant))} {ru ? 'за уровень после первого' : 'per level after the first'}
+          </span>
+          {pace && <span className="yk-stat-total">{ru ? pace.ru : pace.en} · {paceBonus(pace.ranks)}</span>}
         </div>
       </dl>
       <p className="yk-dex-note">
-        {ru ? 'Бонус скорости зависит от уровня фермера, редкости вида, тира и расцветки. Навыки могут давать дополнительные бонусы.'
-          : 'Work speed scales with farmer level, species rarity, growth tier and colour variant. Skills can add further bonuses.'}
+        {ru ? 'Игра показывает темп работы. У каждого темпа несколько рангов, поэтому точная прибавка может различаться даже при одинаковом темпе.'
+          : 'The game shows work pace. Each pace groups several ranks, so the exact bonus can differ between farmers with the same pace.'}
       </p>
+      <details className="yk-stat-compare">
+        <summary>{ru ? 'Сравнить темпы работы' : 'Compare work paces'}</summary>
+        <div className="yk-tablewrap">
+          <table className="yk-table">
+            <thead>
+              <tr>
+                <th scope="col">{ru ? 'Темп' : 'Pace'}</th>
+                <th scope="col">{ru ? 'Ранги' : 'Ranks'}</th>
+                <th scope="col">{ru ? 'Бонус на уровне' : 'Bonus at level'} {level}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ykFarmerPaces.map(({ ru: russian, en, ranks }) => (
+                <tr key={en} className={ranks.includes(tier) ? 'yk-stat-selected' : undefined}>
+                  <th scope="row">{ru ? russian : en}</th>
+                  <td>{ranks.join(', ')}</td>
+                  <td>{paceBonus(ranks)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </>
   );
 }

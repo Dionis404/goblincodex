@@ -15,8 +15,8 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
 
 <BaseLayout
   currentPage="yakkamon"
-  title="События Yakkamon — Salu, Kova и Sleeping Malandrix | GoblinCodex"
-  description="Расписание особых встреч Yakkamon, условия поимки Kova, кормление Malandrix, награды рейда и архив результатов."
+  title="События Yakkamon — конкурс охоты, особые встречи и рейды | GoblinCodex"
+  description="Расписание конкурса охоты и особых встреч Yakkamon, условия участия и архив результатов."
 >
   <div class="gc-content gc-page-enter yk-section" data-ap-blacklist="">
     <PageHead
@@ -27,6 +27,7 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
 
     <nav class="yk-events-navigation" aria-label="На странице">
       <a class="yk-nav-link" href="#festive-arok"><YkIcon name="star" size={16} /> Праздничный Arok</a>
+      <a class="yk-nav-link" href="#hunting-contest"><YkIcon name="hunting" size={16} /> Конкурс охоты</a>
       <a class="yk-nav-link" href="#appearances"><YkIcon name="clock" size={16} /> Появления</a>
       <a class="yk-nav-link" href="#results"><YkIcon name="progress" size={16} /> Архив результатов</a>
     </nav>
@@ -58,6 +59,16 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
               <div><dt>{name}</dt><dd>{chance}%</dd></div>
             ))}
           </dl>
+        </div>
+      </article>
+    </section>
+
+    <section class="yk-events-section" id="hunting-contest" aria-labelledby="hunting-contest-title">
+      <article class="yk-event-card yk-event-card--hunt">
+        <div class="yk-event-summary">
+          <h2 class="yk-h3" id="hunting-contest-title">Конкурс охоты</h2>
+          <p>С 22 декабря конкурс проходит <strong>по вторникам и воскресеньям, по времени UTC</strong>. Вид для текущего конкурса указан в Центре тренера.</p>
+          <p>Поймай Яккамона нужного вида в день конкурса. Если поймаешь несколько, в зачёт пойдёт самый тяжёлый. На вес влияют ранг роста, ген здоровья и случайный разброс.</p>
         </div>
       </article>
     </section>

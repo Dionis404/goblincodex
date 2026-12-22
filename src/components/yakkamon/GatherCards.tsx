@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ykRoleLevelCap } from '../../lib/yakkamon-stats';
+import { ykFarmerWorkSpeedBonus, ykRoleLevelCap } from '../../lib/yakkamon-stats';
 import type { ResourceNode } from './FarmTables';
-import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill, type WorkMilestone } from './farm-work';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill } from './farm-work';
 import ClayExcavation from './ClayExcavation';
+import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 import './farm-cards.css';
@@ -28,13 +29,13 @@ interface Props {
   skills: FarmWorkSkill[];
   regenerationSkills: FarmWorkSkill[];
   excavationSkills: FarmWorkSkill[];
-  workMilestones: WorkMilestone[];
+  rarityLabels: FarmerRarityLabels;
   labels: Record<string, { en: string; ru: string | null }>;
   typeLabels: Props['labels'];
   lang: YkLang;
 }
 
-interface RegenerationSettings {
+interface RegenerationSettings extends FarmerGrowth {
   active: boolean;
   level: number;
   skillId: string;
@@ -50,10 +51,10 @@ const regeneratorLevels = Array.from(
   (_, index) => minimumRegenerationLevel + index,
 );
 const defaultRegeneration: RegenerationSettings = {
-  active: false, level: minimumRegenerationLevel, skillId: '', wellFed: false,
+  ...defaultFarmerGrowth, active: false, level: minimumRegenerationLevel, skillId: '', wellFed: false,
 };
 
-export default function GatherCards({ nodes, skills, regenerationSkills, excavationSkills, workMilestones, labels, typeLabels, lang }: Props) {
+export default function GatherCards({ nodes, skills, regenerationSkills, excavationSkills, rarityLabels, labels, typeLabels, lang }: Props) {
   const ru = lang === 'ru';
   const [skillIds, setSkillIds] = useState<Record<string, string[]>>({});
   const toggleSkill = (nodeId: string, skillId: string, checked: boolean) => {
@@ -95,8 +96,6 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
   const resourceName = (id: string) => yk(lang, labels[id]?.ru, labels[id]?.en ?? id);
   const typeName = (id: string) => yk(lang, typeLabels[id]?.ru, typeLabels[id]?.en ?? id);
   const time = (ms: number) => formatFarmTime(ms, lang);
-  const levelBonus = (level: number) => workMilestones.reduce((sum, milestone) =>
-    sum + (level >= milestone.level ? milestone.workSpeedPercent ?? 0 : 0), 0);
   const regenerationBonuses = regenerationSkills.flatMap((item) => {
     const rule = item.work?.rules.find(({ effect, when, reach }) =>
       effect.kind === 'speed' && effect.percent && when?.job === 'work' && !reach);
@@ -121,7 +120,8 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
               const regeneration = regenerationByNode[id] ?? defaultRegeneration;
               const regenerate = canRegenerate && regeneration.active;
               const skillBonus = regenerationBonuses.find((item) => item.id === regeneration.skillId)?.percent ?? 0;
-              const regenerationSpeed = (1 + levelBonus(regeneration.level) / 100)
+              const growthBonus = ykFarmerWorkSpeedBonus(regeneration.rarity, regeneration.tier, regeneration.level, regeneration.variant);
+              const regenerationSpeed = (1 + growthBonus / 100)
                 * (1 + skillBonus / 100)
                 * (regeneration.wellFed ? 1 + fedSpeedPercent / 100 : 1);
               const regenerationTime = Math.round(activeRegenerationMs / regenerationSpeed);
@@ -151,7 +151,9 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                     </span>
                     <div>
                       <h4>{ru ? nodeNames[id] : node.name}</h4>
-                      <span>{resource} ×{node.yield} · {node.staminaCost} {ru ? 'выносливости' : 'stamina'}</span>
+                      <span>{resource} ×{node.yield} · {node.staminaCost === 0
+                        ? (ru ? 'без расхода выносливости' : 'no stamina cost')
+                        : `${node.staminaCost} ${ru ? 'выносливости' : 'stamina'}`}</span>
                     </div>
                   </header>
                   {eligible.length > 0 && (
@@ -187,12 +189,11 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                         <label>
                           <span>{ru ? 'Уровень фермера' : 'Farmer level'}</span>
                           <select className="yk-select" value={regeneration.level} onChange={(event) => setRegeneration(id, { level: Number(event.target.value) })}>
-                            {regeneratorLevels.map((level) => {
-                              const bonus = levelBonus(level);
-                              return <option key={level} value={level}>{level}{bonus > 0 && ` · +${bonus}%`}</option>;
-                            })}
+                            {regeneratorLevels.map((level) => <option key={level} value={level}>{level}</option>)}
                           </select>
                         </label>
+                        <FarmerGrowthFields growth={regeneration} rarityLabels={rarityLabels} lang={lang}
+                          onChange={(patch) => setRegeneration(id, patch)} />
                         <label>
                           <span>{ru ? 'Навык травяного Яккамона' : 'Grass Yakkamon skill'}</span>
                           <select className="yk-select" value={regeneration.skillId} onChange={(event) => setRegeneration(id, { skillId: event.target.value })}>
@@ -256,7 +257,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                       </dd>
                     </div>
                   </dl>}
-                  {isClayPit && <ClayExcavation skills={excavationSkills} workMilestones={workMilestones} typeLabels={typeLabels} lang={lang} />}
+                  {isClayPit && <ClayExcavation skills={excavationSkills} rarityLabels={rarityLabels} typeLabels={typeLabels} lang={lang} />}
                 </article>
               );
             })}

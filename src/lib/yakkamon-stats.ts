@@ -16,13 +16,18 @@ export const ykFarmerStaminaPerSlot = 25;
 
 const rarityIndex: Record<string, number> = { common: 0, uncommon: 1, exotic: 2, rare: 3, legendary: 4 };
 const variantGrowthSteps: Record<YkVariant, number> = { 2: 2, 3: 4, 4: 4, 5: 4 };
-const farmerGrowthTiers = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+export const ykFarmerPaces = [
+  { ru: 'Ленивый', en: 'Lazy', ranks: ['F', 'E'] },
+  { ru: 'Ровный', en: 'Steady', ranks: ['D', 'C', 'B'] },
+  { ru: 'Шустрый', en: 'Speedy', ranks: ['A', 'S'] },
+];
+export const ykFarmerGrowthTiers = ykFarmerPaces.flatMap(({ ranks }) => ranks);
 
 export function ykFarmerWorkSpeedBonus(rarity: YkSpecies['rarity'], tier: string, level: number, variant?: YkVariant) {
   const raritySteps = 2 * rarityIndex[rarity];
-  const tierSteps = Math.max(0, farmerGrowthTiers.indexOf(tier));
+  const tierSteps = ykFarmerGrowthTiers.findIndex((rank) => rank === tier);
   const variantSteps = variant ? variantGrowthSteps[variant] : 0;
-  const growthStep = Math.min(14, raritySteps + tierSteps + variantSteps);
+  const growthStep = Math.min(14, raritySteps + Math.max(0, tierSteps) + variantSteps);
   const percentPerLevel = Math.round(2 * 3.25 ** ((growthStep - 6) / 8) * 10) / 10;
   return Math.round(percentPerLevel * Math.max(0, level - 1) * 10) / 10;
 }

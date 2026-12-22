@@ -217,7 +217,8 @@ function resourcesSection(cfg, nodes) {
     resources: Object.keys(cfg.I),
     crops: cfg.R,
     cropResources: cfg.aB,
-    resourceNodes: nodes.N,
+    // The farm engine waives stamina for gathering from bushes.
+    resourceNodes: { ...nodes.N, bush: { ...nodes.N.bush, staminaCost: 0 } },
     nodeConstants: { staminaCost: nodes.S, fullAmount: nodes.A, tickMs: nodes.J, workChunk: nodes.p },
   };
 }

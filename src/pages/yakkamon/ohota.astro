@@ -20,6 +20,12 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
   .sprites.filter(({ id, ok }) => ok && ids.has(id)).map(({ id }) => [id, true]));
 const huntGuides = [
   {
+    href: '/yakkamon/sobytiya#hunting-contest',
+    title: 'Конкурс охоты',
+    description: 'По вторникам и воскресеньям по UTC. В зачёт идёт самый тяжёлый улов нужного вида.',
+    sprite: 'waddla',
+  },
+  {
     href: '/yakkamon/sobytiya',
     title: 'События и результаты',
     description: 'Расписание, условия особых встреч и итоги прошедших событий.',

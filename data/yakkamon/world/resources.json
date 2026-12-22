@@ -136,7 +136,7 @@
    "full": 1,
    "regenMs": 48000,
    "regrowAmount": 1,
-   "staminaCost": 25,
+   "staminaCost": 0,
    "yield": 1,
    "tickMs": 2000,
    "regen": {

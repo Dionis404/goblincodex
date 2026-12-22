@@ -1,10 +1,5 @@
 import type { YkLang } from './useYkLang';
 
-export interface WorkMilestone {
-  level: number;
-  workSpeedPercent?: number;
-}
-
 export interface FarmWorkSkill {
   id: string;
   name: string;

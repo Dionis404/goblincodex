@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ykRoleLevelCap } from '../../lib/yakkamon-stats';
-import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill, type WorkMilestone } from './farm-work';
+import { ykFarmerWorkSpeedBonus, ykRoleLevelCap } from '../../lib/yakkamon-stats';
+import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill } from './farm-work';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 
@@ -10,12 +11,12 @@ export const excavationSkillIds = [
 
 interface Props {
   skills: FarmWorkSkill[];
-  workMilestones: WorkMilestone[];
+  rarityLabels: FarmerRarityLabels;
   typeLabels: Record<string, { en: string; ru: string | null }>;
   lang: YkLang;
 }
 
-interface Digger {
+interface Digger extends FarmerGrowth {
   level: number;
   skillIds: string[];
   wellFed: boolean;
@@ -27,7 +28,7 @@ const requiredSteps = 720;
 const wellFedBonus = 5;
 const workerCounts = [1, 2, 3, 4];
 const levels = Array.from({ length: ykRoleLevelCap.farmer - minimumLevel + 1 }, (_, index) => index + minimumLevel);
-const defaultDigger: Digger = { level: minimumLevel, skillIds: [], wellFed: false };
+const defaultDigger: Digger = { ...defaultFarmerGrowth, level: minimumLevel, skillIds: [], wellFed: false };
 
 function excavationTime(intervals: number[]) {
   // A step contributes the same amount of progress whoever completes it.
@@ -41,13 +42,11 @@ function excavationTime(intervals: number[]) {
   return Math.round(time / 1000) * 1000;
 }
 
-export default function ClayExcavation({ skills, workMilestones, typeLabels, lang }: Props) {
+export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang }: Props) {
   const ru = lang === 'ru';
   const [workerCount, setWorkerCount] = useState(1);
   const [diggers, setDiggers] = useState<Digger[]>(() => workerCounts.map(() => defaultDigger));
   const [miningAura, setMiningAura] = useState(false);
-  const levelBonus = (level: number) => workMilestones.reduce((total, milestone) =>
-    total + (level >= milestone.level ? milestone.workSpeedPercent ?? 0 : 0), 0);
   const typeName = (id: string) => yk(lang, typeLabels[id]?.ru, typeLabels[id]?.en ?? id);
   const activeDiggers = diggers.slice(0, workerCount);
   const mineMaster = skills.find((skill) => skill.id === 'mine-master');
@@ -75,7 +74,7 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
       otherIndex !== index && other.skillIds.includes('motivational-leader'));
     const teamBonus = (miningAura ? auraPercent : 0) + (nearbyLeader ? leaderAura : 0);
     return (1 + (skillBonus + teamBonus) / 100)
-      * (1 + levelBonus(digger.level) / 100)
+      * (1 + ykFarmerWorkSpeedBonus(digger.rarity, digger.tier, digger.level, digger.variant) / 100)
       * (digger.wellFed ? 1 + wellFedBonus / 100 : 1);
   });
   const baseTime = excavationTime(activeDiggers.map(() => stepMs));
@@ -118,9 +117,11 @@ export default function ClayExcavation({ skills, workMilestones, typeLabels, lan
                   const level = Number(event.target.value);
                   updateDigger(index, ({ skillIds }) => ({ level, skillIds: skillIds.slice(0, skillLimit(level)) }));
                 }}>
-                  {levels.map((level) => <option key={level} value={level}>{level}{levelBonus(level) > 0 && ` · +${levelBonus(level)}%`}</option>)}
+                  {levels.map((level) => <option key={level} value={level}>{level}</option>)}
                 </select>
               </label>
+              <FarmerGrowthFields growth={digger} rarityLabels={rarityLabels} lang={lang}
+                onChange={(patch) => updateDigger(index, () => patch)} />
               <label className="yk-check">
                 <input type="checkbox" checked={digger.wellFed} onChange={(event) => {
                   const wellFed = event.target.checked;
