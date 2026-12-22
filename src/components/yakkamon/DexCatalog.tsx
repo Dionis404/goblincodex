@@ -39,6 +39,13 @@ export interface DexProps {
   encounters: LiveEncounters;
 }
 
+const cardStats = [
+  { key: 'baseHp', ru: 'Здоровье', en: 'Health', color: '#269d78' },
+  { key: 'baseAtk', ru: 'Атака', en: 'Attack', color: '#e47848' },
+  { key: 'baseDef', ru: 'Защита', en: 'Defense', color: '#518edc' },
+  { key: 'baseSpd', ru: 'Скорость', en: 'Speed', color: '#9870d6' },
+] as const;
+
 type SortKey = 'dex' | 'hp' | 'atk' | 'def' | 'spd' | 'name';
 
 const variantLabels: Record<YkVariant, { en: string; ru: string }> = {
@@ -87,6 +94,10 @@ export default function DexCatalog(props: DexProps) {
     () => [...new Set(species.map((s) => s.type))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), 'ru')),
     [species, lang]
   );
+
+  const statScales = useMemo(() => cardStats.map(stat => ({
+    ...stat, max: Math.max(1, ...species.map(mon => mon[stat.key])),
+  })), [species]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -201,15 +212,35 @@ export default function DexCatalog(props: DexProps) {
       </div>
 
       {/* ---- grid ---- */}
-      <ul className="yk-grid">
+      <p className="yk-scale-note">{lang === 'ru'
+        ? 'Базовые характеристики бойца. Полная шкала — максимум среди всех яккамонов для этого параметра.'
+        : 'Base fighter stats. Each full bar marks the highest value for that stat across all Yakkamon.'}</p>
+      <ul className="yk-grid yk-species">
         {visible.map((s) => (
           <li key={s.id}>
-            <button type="button" className="yk-card" onClick={() => { setRole('fighter'); setOpenId(s.id); }}>
-              <Sprite id={s.id} has={spriteMap[s.id] === true} name={nameOf(s)} size={52} />
+            <button type="button" className="yk-card" aria-haspopup="dialog"
+              style={{ '--element': TYPE_COLOR[s.type] ?? '#899499' } as React.CSSProperties}
+              onClick={() => { setRole('fighter'); setOpenId(s.id); }}>
+              <span className="yk-portrait" aria-hidden="true">
+                <Sprite id={s.id} has={spriteMap[s.id] === true} name="" size={80} />
+              </span>
               <span className="yk-card-body">
-                <span className="yk-card-name">{nameOf(s)}</span>
                 <span className="yk-card-dex">{s.dexId}</span>
-                <TypeChip type={s.type} label={typeLabel(s.type)} small />
+                <span className="yk-card-name">{nameOf(s)}</span>
+                <span className="yk-badges">
+                  <TypeChip type={s.type} label={typeLabel(s.type)} small />
+                  <RarityChip rarity={s.rarity} label={rarityLabel(s.rarity)} />
+                </span>
+              </span>
+              <span className="yk-comparison">
+                {statScales.map(stat => (
+                  <span key={stat.key}>
+                    {stat[lang]} <b>{s[stat.key]}</b>
+                    <span className="yk-meter" aria-hidden="true">
+                      <span style={{ width: (100 * s[stat.key] / stat.max) + '%', background: stat.color }} />
+                    </span>
+                  </span>
+                ))}
               </span>
             </button>
           </li>
