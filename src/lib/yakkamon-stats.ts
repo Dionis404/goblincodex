@@ -11,9 +11,21 @@ export interface YkStatProgression {
 }
 
 export const ykRoleLevelCap: Record<YkRole, number> = { fighter: 60, farmer: 10 };
+export const ykFarmerStaminaSlots = 5;
+export const ykFarmerStaminaPerSlot = 25;
 
 const rarityIndex: Record<string, number> = { common: 0, uncommon: 1, exotic: 2, rare: 3, legendary: 4 };
 const variantGrowthSteps: Record<YkVariant, number> = { 2: 2, 3: 4, 4: 4, 5: 4 };
+const farmerGrowthTiers = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+
+export function ykFarmerWorkSpeedBonus(rarity: YkSpecies['rarity'], tier: string, level: number, variant?: YkVariant) {
+  const raritySteps = 2 * rarityIndex[rarity];
+  const tierSteps = Math.max(0, farmerGrowthTiers.indexOf(tier));
+  const variantSteps = variant ? variantGrowthSteps[variant] : 0;
+  const growthStep = Math.min(14, raritySteps + tierSteps + variantSteps);
+  const percentPerLevel = Math.round(2 * 3.25 ** ((growthStep - 6) / 8) * 10) / 10;
+  return Math.round(percentPerLevel * Math.max(0, level - 1) * 10) / 10;
+}
 
 export const ykTierMidpoint = (tier: { min: number; max: number }) => Math.round((tier.min + tier.max) * 50);
 
@@ -27,16 +39,16 @@ function scaledStat(raw: number, level: number, offset: number) {
   return Math.floor(raw * (0.05 + 0.95 * progress));
 }
 
-/** Neutral genes. Based on the growth and variant formulas in config-Cxqk1eCF.js. */
+/** Fighter stats with neutral genes, or the independent genetic bounds for each stat. */
 export function projectYkStats(
   species: YkSpecies,
   progression: YkStatProgression,
   archetype: YkStats,
-  role: YkRole,
   level: number,
   tier: string,
   growthPercent: number,
   variant?: YkVariant,
+  geneBound?: 'min' | 'max',
 ): YkStats {
   const tiers = Object.keys(progression.growthTiers)
     .sort((a, b) => progression.growthTiers[a].min - progression.growthTiers[b].min);
@@ -45,41 +57,41 @@ export function projectYkStats(
   const budgetPosition = 2 * rarityIndex[species.rarity] + tierPosition;
   const base = { hp: species.baseHp, atk: species.baseAtk, def: species.baseDef, spd: species.baseSpd };
   const statKeys = ['hp', 'atk', 'def', 'spd'] as const;
-  const rawHp = base.hp * archetype.hp;
-  const rawAtk = base.atk * archetype.atk;
-  const rawDef = base.def * archetype.def;
-  const rawSpd = base.spd * archetype.spd;
+  const raw = {
+    hp: base.hp * archetype.hp,
+    atk: base.atk * archetype.atk,
+    def: base.def * archetype.def,
+    spd: base.spd * archetype.spd,
+  };
+  const totalRaw = raw.hp + raw.atk + raw.def + raw.spd;
   // The client rounds the species and archetype adjustment before scaling stats.
   const growthAt = (position: number) =>
-    Math.round(278.7 * 1.1 ** position / (rawHp + rawAtk + rawDef + rawSpd) * 1000) / 1000;
+    Math.round(278.7 * 1.1 ** position / totalRaw * 1000) / 1000;
   const growth = growthAt(budgetPosition);
   const primary = variant && statKeys.reduce((best, stat) => {
     if (archetype[stat] === archetype[best]) return base[stat] > base[best] ? stat : best;
     return archetype[stat] > archetype[best] ? stat : best;
   });
   const variantGrowth = variant ? growthAt(budgetPosition + variantGrowthSteps[variant]) : growth;
-  const growthFor = (stat: keyof YkStats) => primary === stat ? variantGrowth : growth;
-  const growthLevel = 1 + 98 * (level - 1) / (ykRoleLevelCap[role] - 1);
-  const atk = scaledStat(rawAtk * growthFor('atk'), growthLevel, 8);
-  const def = scaledStat(rawDef * growthFor('def'), growthLevel, 6);
-  const spd = scaledStat(rawSpd * growthFor('spd'), growthLevel, 7);
+  const grownStat = (stat: keyof YkStats) => {
+    const adjusted = raw[stat] * (primary === stat ? variantGrowth : growth);
+    if (!geneBound) return adjusted;
 
-  if (role === 'farmer') {
-    const hpAdjustment = species.rarity === 'rare' || species.rarity === 'legendary'
-      ? Math.max(1, progression.archetypes.balanced.hp / archetype.hp)
-      : 1;
-    const startingHp = scaledHp(rawHp * 0.7 * hpAdjustment, 1);
-    if (level === 1) return { hp: startingHp, atk, def, spd };
-    const grownHp = rawHp * growthFor('hp') * hpAdjustment;
-    const gainedHp = scaledHp(grownHp, growthLevel) - scaledHp(grownHp, 1);
-    const minimumHp = (Math.floor(startingHp / 25) + level - 1) * 25;
-    return { hp: Math.max(startingHp + gainedHp, minimumHp), atk, def, spd };
-  }
+    // At either extreme, this stat rolls against the opposite rolls of all other stats.
+    const otherWeight = 1 - raw[stat] / totalRaw;
+    const difference = geneBound === 'max' ? otherWeight : -otherWeight;
+    const gene = Math.round((0.5 + difference * 0.166) * 1000) / 1000;
+    return adjusted * 1.1 ** (3 * (2 * gene - 1));
+  };
+  const growthLevel = 1 + 98 * (level - 1) / (ykRoleLevelCap.fighter - 1);
+  const atk = scaledStat(grownStat('atk'), growthLevel, 8);
+  const def = scaledStat(grownStat('def'), growthLevel, 6);
+  const spd = scaledStat(grownStat('spd'), growthLevel, 7);
 
   const bonusPercent = progression.monsterLevelMilestones.reduce(
     (total, milestone) => level >= milestone.level ? total + milestone.statPercent : total,
     0,
   );
   const applyBonus = (value: number) => Math.round(value * (1 + bonusPercent / 100));
-  return { hp: applyBonus(scaledHp(rawHp * growthFor('hp'), growthLevel)), atk: applyBonus(atk), def: applyBonus(def), spd: applyBonus(spd) };
+  return { hp: applyBonus(scaledHp(grownStat('hp'), growthLevel)), atk: applyBonus(atk), def: applyBonus(def), spd: applyBonus(spd) };
 }

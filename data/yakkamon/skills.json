@@ -6608,7 +6608,7 @@
   "id": "rocky-shell",
   "dex": "#184",
   "name": "Rocky Shell",
-  "description": "Gain +120 DEF for 12s. This bonus decays by 12 every second.",
+  "description": "Gain +120 DEF for 12s. This bonus decays by 10 every second.",
   "usage": "battle",
   "type": "rock",
   "pool": "species",
@@ -6634,7 +6634,7 @@
      "to": "self",
      "flat": 120,
      "for": 12,
-     "decayPerSec": 12
+     "decayPerSec": 10
     }
    ]
   },
@@ -6651,7 +6651,7 @@
   "workSummary": null,
   "battleSummary": "def +120 (сам, 12с)",
   "nameRu": "Каменный панцирь",
-  "descriptionRu": "Получает +120 ЗАЩ на 12 с. Этот бонус снижается на 12 каждую секунду.",
+  "descriptionRu": "Получи +120 ЗАЩ на 12 с. Это усиление уменьшается на 10 каждую секунду.",
   "typeRu": "Камень",
   "rarityRu": "Обычный"
  },
@@ -9424,7 +9424,7 @@
   "work": null,
   "duel": {
    "range": "magic",
-   "aim": "any",
+   "aim": "enemy",
    "fx": [
     {
      "fx": "aura",
@@ -12548,7 +12548,7 @@
   "id": "reversal",
   "dex": "#340",
   "name": "Reversal",
-  "description": "Stun target enemy for 2s for each buff it has.",
+  "description": "Deal medium Psychic damage to target enemy. Stun it for 2s for each buff it has.",
   "usage": "battle",
   "type": "psychic",
   "pool": "species",
@@ -12557,7 +12557,7 @@
    "debuff"
   ],
   "condition": null,
-  "power": null,
+  "power": "40",
   "levelBand": [
    10,
    20
@@ -12573,6 +12573,11 @@
      "to": "target",
      "secs": 2,
      "perBuff": true
+    },
+    {
+     "fx": "hit",
+     "power": 40,
+     "type": "psychic"
     }
    ]
   },
@@ -12587,9 +12592,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "оглушение на 2с",
+  "battleSummary": "оглушение на 2с; 40 урона",
   "nameRu": "Обращение",
-  "descriptionRu": "Оглуши выбранного врага на 2 с за каждое его усиление.",
+  "descriptionRu": "Наносит средний Психо-урон выбранному врагу. Оглушает его на 2 с за каждое усиление на нём.",
   "typeRu": "Психо",
   "rarityRu": "Редкий"
  },
@@ -12597,7 +12602,7 @@
   "id": "psychic-claws",
   "dex": "#341",
   "name": "Psychic Claws",
-  "description": "Deal low damage to 2 random targets. Swap their slots.",
+  "description": "Deal medium Psychic damage to 2 random targets. Swap their slots.",
   "usage": "battle",
   "type": "psychic",
   "pool": "species",
@@ -12607,7 +12612,7 @@
    "attack"
   ],
   "condition": null,
-  "power": "25",
+  "power": "40",
   "levelBand": [
    10,
    20
@@ -12620,7 +12625,8 @@
    "fx": [
     {
      "fx": "hit",
-     "power": 25,
+     "power": 40,
+     "type": "psychic",
      "times": 2,
      "random": true,
      "distinct": true
@@ -12640,9 +12646,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "25 урона ×2; обмен местами",
+  "battleSummary": "40 урона ×2; обмен местами",
   "nameRu": "Психокогти",
-  "descriptionRu": "Нанеси малый урон 2 случайным целям. Поменяй их местами.",
+  "descriptionRu": "Наносит средний Психо-урон 2 случайным целям. Меняет их местами.",
   "typeRu": "Психо",
   "rarityRu": "Редкий"
  },
@@ -12650,7 +12656,7 @@
   "id": "teleport",
   "dex": "#342",
   "name": "Teleport",
-  "description": "Swap with target ally. Both gain +20% Skill Gauge.",
+  "description": "Swap with target ally. Both gain +40% Skill Gauge.",
   "usage": "battle",
   "type": "psychic",
   "pool": "species",
@@ -12677,12 +12683,12 @@
     {
      "fx": "gauge",
      "to": "self",
-     "pct": 20
+     "pct": 40
     },
     {
      "fx": "gauge",
      "to": "target",
-     "pct": 20
+     "pct": 40
     }
    ]
   },
@@ -12695,9 +12701,9 @@
   ],
   "isAbility": false,
   "workSummary": null,
-  "battleSummary": "обмен местами; шкала навыка +20%; шкала навыка +20%",
+  "battleSummary": "обмен местами; шкала навыка +40%; шкала навыка +40%",
   "nameRu": "Телепорт",
-  "descriptionRu": "Поменяйся местами с выбранным союзником. Оба получают +20% к шкале навыка.",
+  "descriptionRu": "Меняется местами с выбранным союзником. Оба получают +40% к Шкале навыка.",
   "typeRu": "Психо",
   "rarityRu": "Редкий"
  },
@@ -12705,7 +12711,7 @@
   "id": "regal",
   "dex": "#344",
   "name": "Regal",
-  "description": "Yakkamon lose 5 ATK for this battle each time they attack you.",
+  "description": "For 24s, Yakkamon lose 5 ATK and 5 DEF each time they attack you.",
   "usage": "battle",
   "type": "psychic",
   "pool": "species",
@@ -12731,10 +12737,10 @@
      "aura": {
       "kind": "weaken_attackers",
       "flat": 5,
-      "for": "battle"
+      "flatDef": 5
      },
      "to": "self",
-     "for": "battle"
+     "for": 24
     }
    ]
   },
@@ -12749,7 +12755,7 @@
   "workSummary": null,
   "battleSummary": "аура: weaken_attackers 5",
   "nameRu": "Царственный",
-  "descriptionRu": "Каждый раз, когда Yakkamon атакуют тебя, они теряют 5 АТК до конца боя.",
+  "descriptionRu": "В течение 24 с Yakkamon теряют 5 АТК и 5 ЗАЩ каждый раз, когда атакуют тебя.",
   "typeRu": "Психо",
   "rarityRu": "Необычный"
  },
@@ -17930,7 +17936,7 @@
   "id": "unsleeping",
   "dex": "#485",
   "name": "Unsleeping",
-  "description": "Never uses stamina. Aura: other Yakkamon have a 50% chance to not use stamina.",
+  "description": "Never uses stamina. Aura: other Yakkamon have a 75% chance to not use stamina. Yakkamon doing the same job never use stamina.",
   "usage": "work",
   "type": "dragon",
   "pool": "species",
@@ -17959,11 +17965,25 @@
     {
      "effect": {
       "kind": "stamina_free",
-      "percent": 50
+      "percent": 75
      },
      "reach": {
       "who": "others",
       "doing": "work"
+     }
+    },
+    {
+     "effect": {
+      "kind": "stamina_free",
+      "percent": 100
+     },
+     "when": {
+      "job": "work"
+     },
+     "reach": {
+      "who": "others",
+      "doing": "work",
+      "sameJobType": true
      }
     }
    ]
@@ -17977,10 +17997,10 @@
    "placeholder51"
   ],
   "isAbility": true,
-  "workSummary": "100% шанс не тратить выносливость; 50% шанс не тратить выносливость — действует на: остальные (любая работа)",
+  "workSummary": "100% шанс не тратить выносливость; 75% шанс не тратить выносливость — действует на: остальные (любая работа); 100% шанс не тратить выносливость — действует на: остальные (любая работа), на работе того же вида",
   "battleSummary": null,
   "nameRu": "Неусыпный",
-  "descriptionRu": "Никогда не расходует выносливость. Аура: другие Yakkamon с вероятностью 50% не расходуют выносливость.",
+  "descriptionRu": "Никогда не расходует выносливость. Аура: другие Yakkamon с вероятностью 75% не расходуют выносливость. Yakkamon на той же работе никогда не расходуют выносливость.",
   "typeRu": "Дракон",
   "rarityRu": "Легендарный"
  },

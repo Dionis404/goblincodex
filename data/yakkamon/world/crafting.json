@@ -1,6 +1,6 @@
 {
  "note": "Рецепты крафта: что, в какой постройке, из чего и сколько делается.",
- "count": 20,
+ "count": 21,
  "recipes": {
   "lumber": {
    "id": "lumber",
@@ -328,7 +328,7 @@
    "id": "plant-feed",
    "building": "cookingPot",
    "inputs": {
-    "grass": 2
+    "grass": 1
    },
    "coins": 0,
    "craftMs": 10000,
@@ -350,7 +350,7 @@
    "id": "mineral-feed",
    "building": "cookingPot",
    "inputs": {
-    "rockfruit": 2
+    "rockfruit": 1
    },
    "coins": 0,
    "craftMs": 10000,
@@ -455,6 +455,28 @@
    "description": null,
    "nameRu": "Корм из тлеющего злака",
    "descriptionRu": null
+  },
+  "cook-pot": {
+   "id": "cook-pot",
+   "building": "farmhouseWorkshop",
+   "inputs": {
+    "lumber": 2
+   },
+   "coins": 100,
+   "craftMs": 30000,
+   "staminaCost": 4,
+   "output": {
+    "kind": "furniture",
+    "resource": null,
+    "item": "cookPot",
+    "food": null,
+    "tier": null,
+    "amount": 1
+   },
+   "name": "Cooking Pot",
+   "description": "One more pot for a cook and a hauler. Set it to one feed, or leave it to cook whatever is asked for.",
+   "nameRu": "Котёл",
+   "descriptionRu": "Дополнительный котёл для повара и доставщика. Можно выбрать один вид корма или готовить корм по запросам кормушек."
   }
  }
 }

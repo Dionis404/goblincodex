@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { YkSpecies } from '../../lib/yakkamon';
-import { projectYkStats, ykTierMidpoint, type YkRole, type YkStatProgression, type YkStats, type YkVariant } from '../../lib/yakkamon-stats';
+import {
+  projectYkStats, ykFarmerStaminaPerSlot, ykFarmerStaminaSlots, ykFarmerWorkSpeedBonus,
+  ykTierMidpoint, type YkRole, type YkStatProgression, type YkVariant,
+} from '../../lib/yakkamon-stats';
 import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
 import { yk, type YkLang } from './useYkLang';
 
@@ -34,36 +37,15 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
 
   const maxLevel = ykRoleUpgradeCap[role];
   const level = Math.max(1, Math.min(maxLevel, Math.round(Number(levelInput))));
-  const range = progression.growthTiers[tier];
-  const multipliers = progression.archetypes[archetype];
-  if (!multipliers) return null;
-
-  const calculate = (grade: string, percent: number) =>
-    projectYkStats(species, progression, multipliers, role, level, grade, percent, variant);
-  const stats = calculate(tier, growth);
-  const startingStats = projectYkStats(species, progression, multipliers, role, 1, tier, growth, variant);
-  const usualStats = variant
-    ? projectYkStats(species, progression, multipliers, role, level, tier, growth)
-    : stats;
-  const compareTier = 'F';
-  const compareGrowth = ykTierMidpoint(progression.growthTiers[compareTier]);
-  const compareStats = calculate(compareTier, compareGrowth);
-  const statRows = role === 'farmer' ? STAT_LABELS.slice(0, 1) : STAT_LABELS;
-  const statLabel = (key: keyof YkStats, label: string) =>
-    key === 'hp' && role === 'farmer' ? (ru ? 'Выносливость' : 'Stamina') : label;
+  const isFarmer = role === 'farmer';
   const archetypeLabel = (id: string) => yk(lang, archetypeLabels[id]?.ru, archetypeLabels[id]?.en ?? id);
-  const archetypeHint = role === 'farmer'
-    ? (ru ? 'Архетип влияет на запас выносливости. Скорость работы зависит от навыков и бонусов.'
-      : 'Archetype affects stamina capacity. Work speed depends on skills and bonuses.')
-    : (ru ? 'Архетип распределяет характеристики между здоровьем, атакой, защитой и скоростью.'
-      : 'Archetype distributes stats across health, attack, defence and speed.');
 
   return (
     <section className="yk-stat-preview" aria-labelledby="yk-preview-heading">
       <h4 id="yk-preview-heading" className="yk-dex-stats-title">
         {ru ? 'Расчёт характеристик' : 'Stat preview'}
       </h4>
-      <div className="yk-stat-controls">
+      <div className={isFarmer ? 'yk-stat-controls yk-stat-controls--farmer' : 'yk-stat-controls'}>
         <label>
           {ru ? 'Роль' : 'Role'}
           <select className="yk-select" value={role} onChange={(event) => {
@@ -88,7 +70,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
             onBlur={() => setLevelInput(String(level))}
           />
         </label>
-        <label>
+        {!isFarmer && <label>
           {ru ? 'Архетип' : 'Archetype'}
           <select
             className="yk-select"
@@ -100,7 +82,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
               <option key={id} value={id}>{archetypeLabel(id)}</option>
             ))}
           </select>
-        </label>
+        </label>}
         <label>
           {ru ? 'Тир роста' : 'Growth tier'}
           <select className="yk-select" value={tier} onChange={(event) => {
@@ -112,7 +94,86 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
           </select>
         </label>
       </div>
-      <p className="yk-dex-note yk-dex-note--after" id="yk-archetype-hint">{archetypeHint}</p>
+      {isFarmer ? (
+        <FarmerStats species={species} tier={tier} level={level} variant={variant} ru={ru} />
+      ) : (
+        <FighterStats
+          species={species} progression={progression} archetype={archetype} archetypeLabel={archetypeLabel}
+          level={level} tier={tier} variant={variant} growth={growth} onGrowthChange={setGrowth} ru={ru}
+        />
+      )}
+    </section>
+  );
+}
+
+interface FarmerStatsProps {
+  species: YkSpecies;
+  tier: string;
+  level: number;
+  variant?: YkVariant;
+  ru: boolean;
+}
+
+function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
+  const speedBonus = ykFarmerWorkSpeedBonus(species.rarity, tier, level, variant);
+  const percent = speedBonus.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 });
+  return (
+    <>
+      <dl className="yk-stats yk-stats--farmer" aria-live="polite">
+        <div>
+          <dt>{ru ? 'Базовая выносливость' : 'Base stamina'}</dt>
+          <dd>{ykFarmerStaminaSlots} {ru ? 'делений' : 'slots'}</dd>
+          <span className="yk-stat-total">
+            {ykFarmerStaminaSlots * ykFarmerStaminaPerSlot} {ru ? 'ед.' : 'points'}
+          </span>
+        </div>
+        <div>
+          <dt>{ru ? 'Бонус к скорости работы' : 'Work speed bonus'}</dt>
+          <dd>+{percent}%</dd>
+        </div>
+      </dl>
+      <p className="yk-dex-note">
+        {ru ? 'Бонус скорости зависит от уровня фермера, редкости вида, тира и расцветки. Навыки могут давать дополнительные бонусы.'
+          : 'Work speed scales with farmer level, species rarity, growth tier and colour variant. Skills can add further bonuses.'}
+      </p>
+    </>
+  );
+}
+
+interface FighterStatsProps extends FarmerStatsProps {
+  progression: YkStatProgression;
+  archetype: string;
+  archetypeLabel: (id: string) => string;
+  growth: number;
+  onGrowthChange: (growth: number) => void;
+}
+
+function FighterStats({
+  species, progression, archetype, archetypeLabel, level, tier, variant, growth, onGrowthChange, ru,
+}: FighterStatsProps) {
+  const range = progression.growthTiers[tier];
+  const multipliers = progression.archetypes[archetype];
+  if (!multipliers) return null;
+
+  const calculate = (grade: string, percent: number) =>
+    projectYkStats(species, progression, multipliers, level, grade, percent, variant);
+  const stats = calculate(tier, growth);
+  const startingStats = projectYkStats(species, progression, multipliers, 1, tier, growth, variant);
+  const minStats = projectYkStats(species, progression, multipliers, level, tier, growth, variant, 'min');
+  const maxStats = projectYkStats(species, progression, multipliers, level, tier, growth, variant, 'max');
+  const usualStats = variant
+    ? projectYkStats(species, progression, multipliers, level, tier, growth)
+    : stats;
+  const compareTier = 'F';
+  const compareGrowth = ykTierMidpoint(progression.growthTiers[compareTier]);
+  const compareStats = calculate(compareTier, compareGrowth);
+
+  return (
+    <>
+      <p className="yk-dex-note yk-dex-note--after" id="yk-archetype-hint">
+        {ru ? 'Архетип распределяет характеристики между здоровьем, атакой, защитой и скоростью.'
+          : 'Archetype distributes stats across health, attack, defence and speed.'}
+      </p>
       <label className="yk-stat-growth">
         <span>{ru ? 'Процент тира' : 'Tier roll'} <b>{growth}%</b></span>
         <input
@@ -121,19 +182,29 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
           max={Math.round(range.max * 100)}
           step="1"
           value={growth}
-          onChange={(event) => setGrowth(event.target.valueAsNumber)}
+          onChange={(event) => onGrowthChange(event.target.valueAsNumber)}
         />
       </label>
-      <p className="yk-stat-growth-caption">
-        {ru ? `Прирост с 1-го до ${level}-го уровня` : `Gain from level 1 to level ${level}`}
+      <p className="yk-dex-note" id="yk-fighter-genes-hint">
+        <strong>{ru ? 'Гены индивидуальны.' : 'Genes vary by individual.'}</strong>{' '}
+        {ru
+          ? 'Они определяются при получении Яккамона. Даже при одинаковых уровне, архетипе, ранге роста и расцветке статы могут различаться. Диапазон показывает возможные значения без экипировки.'
+          : 'Genes are set when you obtain a Yakkamon. Two with the same level, archetype, growth rank and colour variant can have different stats. The range shows possible values without equipment.'}
       </p>
-      <dl className={role === 'farmer' ? 'yk-stats yk-stats--farmer' : 'yk-stats'} aria-live="polite">
-        {statRows.map(([key, label]) => (
+      <p className="yk-stat-growth-caption">
+        {ru ? `Прирост с 1-го до ${level}-го уровня при нейтральных генах`
+          : `Gain from level 1 to level ${level} with neutral genes`}
+      </p>
+      <dl className="yk-stats" aria-describedby="yk-fighter-genes-hint" aria-live="polite">
+        {STAT_LABELS.map(([key, label]) => (
           <div key={key}>
-            <dt>{statLabel(key, label)}</dt>
+            <dt>{label}</dt>
             <dd>{formatGain(stats[key] - startingStats[key])}</dd>
             <span className="yk-stat-total">
-              {ru ? 'Старт' : 'Start'} {startingStats[key]} · {ru ? 'Итог' : 'Total'} {stats[key]}
+              {ru ? 'Старт' : 'Start'} {startingStats[key]} · {ru ? 'Ориентир' : 'Estimate'} {stats[key]}
+            </span>
+            <span className="yk-stat-total">
+              {ru ? 'Диапазон с генами' : 'Range with genes'} {minStats[key]}–{maxStats[key]}
             </span>
             {stats[key] > usualStats[key] && (
               <span className="yk-stat-total">
@@ -143,10 +214,6 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
           </div>
         ))}
       </dl>
-      <p className="yk-dex-note">
-        {ru ? 'Расчёт для нейтральных генов и без экипировки.'
-          : 'Calculated with neutral genes and no equipment.'}
-      </p>
       {species.archetypes.length > 1 && (
         <details className="yk-stat-compare yk-archetype-compare">
           <summary>{ru ? 'Сравнить архетипы' : 'Compare archetypes'}</summary>
@@ -159,7 +226,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
               <thead>
                 <tr>
                   <th scope="col">{ru ? 'Архетип' : 'Archetype'}</th>
-                  {statRows.map(([key, label]) => <th key={key} scope="col">{statLabel(key, label)}</th>)}
+                  {STAT_LABELS.map(([key, label]) => <th key={key} scope="col">{label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -167,11 +234,11 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
                   const selected = id === archetype;
                   const values = selected
                     ? stats
-                    : projectYkStats(species, progression, progression.archetypes[id], role, level, tier, growth, variant);
+                    : projectYkStats(species, progression, progression.archetypes[id], level, tier, growth, variant);
                   return (
                     <tr key={id} className={selected ? 'yk-stat-selected' : undefined}>
                       <th scope="row">{archetypeLabel(id)}</th>
-                      {statRows.map(([key]) => <td key={key}>{values[key]}</td>)}
+                      {STAT_LABELS.map(([key]) => <td key={key}>{values[key]}</td>)}
                     </tr>
                   );
                 })}
@@ -192,7 +259,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
             <thead>
               <tr>
                 <th scope="col">{ru ? 'Тир' : 'Tier'}</th>
-                {statRows.map(([key, label]) => <th key={key} scope="col">{statLabel(key, label)}</th>)}
+                {STAT_LABELS.map(([key, label]) => <th key={key} scope="col">{label}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -202,7 +269,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
                 return (
                   <tr key={grade} className={grade === tier ? 'yk-stat-selected' : undefined}>
                     <th scope="row">{grade} · {percent}%</th>
-                    {statRows.map(([key]) => <td key={key}>{formatGain(values[key] - compareStats[key])}</td>)}
+                    {STAT_LABELS.map(([key]) => <td key={key}>{formatGain(values[key] - compareStats[key])}</td>)}
                   </tr>
                 );
               })}
@@ -213,6 +280,6 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
           {ru ? 'Для остальных тиров показана середина диапазона роста.' : 'Other tiers use the midpoint of their growth range.'}
         </p>
       </details>
-    </section>
+    </>
   );
 }

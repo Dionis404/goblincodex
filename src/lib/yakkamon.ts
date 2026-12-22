@@ -37,7 +37,7 @@ export interface YkWorkRule {
     finds?: string[]; resource?: string; max?: number; feed?: string; actions?: number; partner?: number;
   };
   when?: { job?: string; resource?: string; time?: string; while?: { kind: string; percent?: number } };
-  reach?: { who: 'self' | 'all' | 'others'; doing?: string; type?: string; sameJob?: boolean };
+  reach?: { who: 'self' | 'all' | 'others'; doing?: string; type?: string; sameJob?: boolean; sameJobType?: boolean };
 }
 
 export interface YkSkill {

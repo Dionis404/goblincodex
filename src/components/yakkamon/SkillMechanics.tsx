@@ -60,6 +60,7 @@ function ruleDetails({ effect, when, reach }: YkWorkRule, lang: YkLang, types: L
     reach?.doing && translate(jobLabels[reach.doing]),
     reach?.type && yk(lang, types[reach.type]?.ru, types[reach.type]?.en ?? reach.type),
     reach?.sameJob && text('На той же работе', 'Doing the same job'),
+    reach?.sameJobType && text('На работе того же вида', 'Doing the same kind of work'),
   ].filter(Boolean).join(' · ');
   const { kind, percent, times, every, count, amount, gain, slots, forMs, everyMs, finds, max, actions, partner } = effect;
   const signed = (number: number) => number > 0 ? `+${number}` : String(number);

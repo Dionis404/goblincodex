@@ -32,7 +32,7 @@
    "resource": "grass",
    "noun": "grass",
    "name": "Grass|crop",
-   "cycleMs": 30000,
+   "cycleMs": 13200,
    "budget": {
     "grower": 25
    },
@@ -67,7 +67,7 @@
    "resource": "chargrass",
    "noun": "chargrass",
    "name": "Chargrass",
-   "cycleMs": 30000,
+   "cycleMs": 13200,
    "budget": {
     "grower": 25,
     "partner": 25

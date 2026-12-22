@@ -255,12 +255,16 @@ export default function DexCatalog(props: DexProps) {
                   <button type="button" aria-pressed={!variant} onClick={() => setSelectedVariant(undefined)}>
                     {lang === 'ru' ? 'Обычная' : 'Usual'}
                   </button>
-                  {variants.map((id) => (
-                    <button key={id} type="button" aria-pressed={variant === id} onClick={() => setSelectedVariant(id)}>
-                      {id === 5 && <YkIcon name="star" size={14} />}
-                      {variantLabels[id][lang]}
-                    </button>
-                  ))}
+                  {variants.map((id) => {
+                    // Lunasaw's gold variant badge uses the species rarity in the game.
+                    const hasRareBadge = open.id === 'placeholder14' && id === 2;
+                    return (
+                      <button key={id} type="button" aria-pressed={variant === id} onClick={() => setSelectedVariant(id)}>
+                        {(hasRareBadge || id === 5) && <YkIcon name="star" size={14} />}
+                        {hasRareBadge ? rarityLabel(open.rarity) : variantLabels[id][lang]}
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
             )}

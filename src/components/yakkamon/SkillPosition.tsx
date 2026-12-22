@@ -7,6 +7,7 @@ const targets = {
   'back-enemy': ['Крайний задний противник', 'Rearmost enemy'],
   'next-enemy': ['Следующий противник за целью', 'Next enemy behind the target'],
   'pick-enemy': ['Противник на выбор', 'Choose an enemy'],
+  'two-random-enemies': ['Два случайных противника', 'Two random enemies'],
   'pick-ally': ['Союзник на выбор', 'Choose an ally'],
   'pick-any': ['Участник боя на выбор', 'Choose a fighter'],
   'auto-magic': ['Противник напротив или ближе к переднему ряду', 'Enemy opposite or closer to the front'],

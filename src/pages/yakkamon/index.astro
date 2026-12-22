@@ -158,7 +158,7 @@ const released = species.filter((s) => spriteMap[s.id]).length;
   .yk-dex-skill-pool ul { padding: 0 8px 8px; }
   .yk-dex-skill-pool .yk-learn-name { flex-wrap: wrap; }
   .yk-dex-dialog .yk-stats { margin-bottom: 8px; }
-  .yk-dex-dialog .yk-stats--farmer { grid-template-columns: minmax(0, 1fr); }
+  .yk-dex-dialog .yk-stats--farmer { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
   .yk-dex-note {
     margin: 0 0 14px;
     color: var(--text-sec);
@@ -168,6 +168,7 @@ const released = species.filter((s) => spriteMap[s.id]).length;
   .yk-dex-note--after { margin: 8px 0 0; }
   .yk-dex-dialog .yk-unlocks b { min-width: 90px; }
   .yk-stat-controls { display: grid; grid-template-columns: 1fr 0.65fr 1.4fr 0.7fr; gap: 8px; }
+  .yk-stat-controls.yk-stat-controls--farmer { grid-template-columns: 1fr 0.65fr 0.7fr; }
   .yk-stat-controls label { display: grid; min-width: 0; gap: 4px; font-size: 12px; }
   .yk-stat-controls .yk-select { width: 100%; min-width: 0; }
   .yk-stat-growth { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; }

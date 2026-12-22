@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import { YkIcon } from '../../components/yakkamon/icons';
 import { RarityChip, Sprite, TypeChip } from '../../components/yakkamon/ui';
-import { eventResults, kovaHunt, malandrixFeeding, saluRaid, ykEventsCheckedAt } from '../../lib/yakkamon-events';
+import { eventResults, festiveArok, kovaHunt, malandrixFeeding, saluRaid, ykEventsCheckedAt } from '../../lib/yakkamon-events';
 import '../../components/yakkamon/yakkamon.css';
 import '../../components/yakkamon/events.css';
 
@@ -26,9 +26,41 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
     />
 
     <nav class="yk-events-navigation" aria-label="На странице">
+      <a class="yk-nav-link" href="#festive-arok"><YkIcon name="star" size={16} /> Праздничный Arok</a>
       <a class="yk-nav-link" href="#appearances"><YkIcon name="clock" size={16} /> Появления</a>
       <a class="yk-nav-link" href="#results"><YkIcon name="progress" size={16} /> Архив результатов</a>
     </nav>
+
+    <section class="yk-events-section" id="festive-arok" aria-labelledby="festive-arok-title">
+      <article class="yk-event-card yk-event-card--hunt">
+        <div class="yk-event-summary">
+          <header class="yk-event-heading">
+            <a class="yk-event-portrait" href="/yakkamon?species=arok#yakkamon-dex" aria-label="Arok в Дексе">
+              <Sprite id="arok" has name="" size={64} />
+            </a>
+            <div>
+              <span class="yk-event-kind"><YkIcon name="star" size={15} /> Сезонное событие</span>
+              <h2 class="yk-h3" id="festive-arok-title">Праздничный Arok</h2>
+              <TypeChip type="rock" label="Камень" small />
+            </div>
+          </header>
+          <p>
+            Задания доступны с <time datetime={festiveArok.opensAt}>21 декабря</time>
+            до <time datetime={festiveArok.endsAt}>1 января, 00:00 UTC</time>.
+            Выполни оба задания дня, чтобы получить одну марку. После {festiveArok.stampsRequired} марок появится праздничный Arok.
+            Текущие задания и прогресс можно посмотреть в игре.
+          </p>
+        </div>
+        <div class="yk-event-facts">
+          <h3 class="yk-h3">Шанс каждой расцветки</h3>
+          <dl class="yk-event-metrics">
+            {festiveArok.variants.map(({ name, chance }) => (
+              <div><dt>{name}</dt><dd>{chance}%</dd></div>
+            ))}
+          </dl>
+        </div>
+      </article>
+    </section>
 
     <section class="yk-events-section" id="appearances" aria-labelledby="appearances-title">
       <h2 class="yk-h3" id="appearances-title">Последние появления по расписанию</h2>

@@ -207,7 +207,8 @@ function renderRule(rule) {
     const who = WHO_RU[rule.reach.who] ?? rule.reach.who;
     const doing = rule.reach.doing ? ` (${JOB_RU[rule.reach.doing] ?? rule.reach.doing})` : '';
     const type = rule.reach.type ? `, тип: ${rule.reach.type}` : '';
-    const same = rule.reach.sameJob ? ', на той же работе' : '';
+    const same = rule.reach.sameJob ? ', на той же работе'
+      : rule.reach.sameJobType ? ', на работе того же вида' : '';
     reach = ` — действует на: ${who}${doing}${type}${same}`;
   }
   return `${job}${text}${extra.length ? ` (${extra.join(', ')})` : ''}${reach}`;

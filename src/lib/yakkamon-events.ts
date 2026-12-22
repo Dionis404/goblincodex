@@ -1,6 +1,19 @@
 // Event parameters verified against the game client on 13 December 2026.
 export const ykEventsCheckedAt = '2026-12-13';
 
+export const festiveArok = {
+  opensAt: '2026-12-21T00:00:00Z',
+  endsAt: '2027-01-01T00:00:00Z',
+  stampsRequired: 5,
+  variants: [
+    { name: 'Пудинг', chance: 40 },
+    { name: 'Пряник', chance: 35 },
+    { name: 'Леденец', chance: 17 },
+    { name: 'Санта', chance: 7 },
+    { name: 'Ёлка', chance: 1 },
+  ],
+};
+
 export const saluRaid = {
   opensAt: '2026-12-10T09:00:00Z',
   health: 54_690_656,
