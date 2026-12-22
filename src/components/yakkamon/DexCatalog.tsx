@@ -114,6 +114,11 @@ export default function DexCatalog(props: DexProps) {
   const open = openId ? species.find((s) => s.id === openId) ?? null : null;
   const variants = open ? props.variantsBySpecies[open.id] ?? [] : [];
   const variant = selectedVariant && variants.includes(selectedVariant) ? selectedVariant : undefined;
+  const variantLabel = (id?: YkVariant) => {
+    if (!id) return yk(lang, 'Обычная', 'Usual');
+    // Lunasaw's gold variant badge uses the species rarity in the game.
+    return open?.id === 'placeholder14' && id === 2 ? rarityLabel(open.rarity) : variantLabels[id][lang];
+  };
   const safariEncounter = open ? props.encounters.bySpecies[open.id] : undefined;
   const farmArrival = open ? props.encounters.farmArrivals[open.id] : undefined;
   const isFarmer = role === 'farmer';
@@ -253,15 +258,14 @@ export default function DexCatalog(props: DexProps) {
                 <legend>{lang === 'ru' ? 'Расцветка' : 'Colour variant'}</legend>
                 <div className="yk-dex-variant-options">
                   <button type="button" aria-pressed={!variant} onClick={() => setSelectedVariant(undefined)}>
-                    {lang === 'ru' ? 'Обычная' : 'Usual'}
+                    {variantLabel()}
                   </button>
                   {variants.map((id) => {
-                    // Lunasaw's gold variant badge uses the species rarity in the game.
                     const hasRareBadge = open.id === 'placeholder14' && id === 2;
                     return (
                       <button key={id} type="button" aria-pressed={variant === id} onClick={() => setSelectedVariant(id)}>
                         {(hasRareBadge || id === 5) && <YkIcon name="star" size={14} />}
-                        {hasRareBadge ? rarityLabel(open.rarity) : variantLabels[id][lang]}
+                        {variantLabel(id)}
                       </button>
                     );
                   })}
@@ -321,6 +325,9 @@ export default function DexCatalog(props: DexProps) {
               onRoleChange={setRole}
               progression={props.statProgression}
               archetypeLabels={archetypeLabels}
+              rarityLabels={rarityLabels}
+              availableVariants={variants}
+              variantLabel={variantLabel}
             />
             {spriteMap[open.id] && (
               <a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>

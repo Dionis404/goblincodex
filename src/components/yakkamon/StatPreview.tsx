@@ -16,6 +16,9 @@ interface Props {
   onRoleChange: (role: YkRole) => void;
   progression: YkStatProgression;
   archetypeLabels: Record<string, { en: string; ru: string | null }>;
+  rarityLabels: Record<string, { en: string; ru: string | null }>;
+  availableVariants: YkVariant[];
+  variantLabel: (variant?: YkVariant) => string;
 }
 
 const STAT_LABELS = [
@@ -29,7 +32,9 @@ function formatGain(value: number) {
   return value > 0 ? `+${value}` : String(value);
 }
 
-export default function StatPreview({ species, variant, lang, role, onRoleChange, progression, archetypeLabels }: Props) {
+export default function StatPreview({
+  species, variant, lang, role, onRoleChange, progression, archetypeLabels, rarityLabels, availableVariants, variantLabel,
+}: Props) {
   const [levelInput, setLevelInput] = useState('20');
   const [archetype, setArchetype] = useState(species.archetypes[0]);
   const [tier, setTier] = useState('C');
@@ -102,7 +107,8 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
         </label>}
       </div>
       {isFarmer ? (
-        <FarmerStats species={species} pace={pace} level={level} variant={variant} ru={ru} />
+        <FarmerStats species={species} pace={pace} level={level} variant={variant} lang={lang}
+          rarityLabels={rarityLabels} availableVariants={availableVariants} variantLabel={variantLabel} />
       ) : (
         <FighterStats
           species={species} progression={progression} archetype={archetype} archetypeLabel={archetypeLabel}
@@ -117,15 +123,72 @@ interface FarmerStatsProps {
   species: YkSpecies;
   level: number;
   variant?: YkVariant;
-  ru: boolean;
 }
 
-function FarmerStats({ species, pace, level, variant, ru }: FarmerStatsProps & { pace: YkFarmerPace }) {
-  const formatBonus = (value: number) => `+${value.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })}%`;
-  const paceBonus = (selected: YkFarmerPace, atLevel: number) => {
-    const [min, max] = ykFarmerWorkSpeedRange(species.rarity, selected, atLevel, variant);
-    return min === max ? formatBonus(min) : `${formatBonus(min)} – ${formatBonus(max)}`;
-  };
+interface FarmerComparisonRow {
+  label: string;
+  rarity: string;
+  pace: YkFarmerPace;
+  variant?: YkVariant;
+  selected: boolean;
+}
+
+interface FarmerComparisonProps {
+  title: string;
+  rows: FarmerComparisonRow[];
+  level: number;
+  lang: YkLang;
+}
+
+function FarmerComparison({ title, rows, level, lang }: FarmerComparisonProps) {
+  return (
+    <div className="yk-tablewrap">
+      <table className="yk-table">
+        <thead>
+          <tr>
+            <th scope="col">{title}</th>
+            <th scope="col">{yk(lang, 'За уровень', 'Per level')}</th>
+            <th scope="col">{yk(lang, 'На уровне', 'At level')} {level}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ label, rarity, pace, variant, selected }) => (
+            <tr key={label} className={selected ? 'yk-stat-selected' : undefined}>
+              <th scope="row">{label}</th>
+              <td>{formatFarmerBonus(rarity, pace, 2, variant, lang)}</td>
+              <td>{formatFarmerBonus(rarity, pace, level, variant, lang)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function formatFarmerBonus(rarity: string, pace: YkFarmerPace, level: number, variant: YkVariant | undefined, lang: YkLang) {
+  const formatBonus = (value: number) => `+${value.toLocaleString(lang, { maximumFractionDigits: 1 })}%`;
+  const [min, max] = ykFarmerWorkSpeedRange(rarity, pace, level, variant);
+  return min === max ? formatBonus(min) : `${formatBonus(min)} – ${formatBonus(max)}`;
+}
+
+interface FarmerCardProps extends FarmerStatsProps, Pick<Props, 'rarityLabels' | 'availableVariants' | 'variantLabel' | 'lang'> {
+  pace: YkFarmerPace;
+}
+
+function FarmerStats({ species, pace, level, variant, lang, rarityLabels, availableVariants, variantLabel }: FarmerCardProps) {
+  const ru = lang === 'ru';
+  const rarity = species.rarity;
+  const paceLabel = ykFarmerPaces.find(({ id }) => id === pace);
+  const selection = { rarity, pace, variant };
+  const paceRows = ykFarmerPaces.map(({ id, ru: russian, en }) => ({
+    ...selection, label: yk(lang, russian, en), pace: id, selected: id === pace,
+  }));
+  const variantRows = [undefined, ...availableVariants].map((id) => ({
+    ...selection, label: variantLabel(id), variant: id, selected: id === variant,
+  }));
+  const rarityRows = Object.entries(rarityLabels).map(([id, label]) => ({
+    ...selection, label: yk(lang, label.ru, label.en), rarity: id, selected: id === rarity,
+  }));
   return (
     <>
       <dl className="yk-stats yk-stats--farmer" aria-live="polite">
@@ -138,42 +201,33 @@ function FarmerStats({ species, pace, level, variant, ru }: FarmerStatsProps & {
         </div>
         <div>
           <dt>{ru ? 'Бонус к скорости работы' : 'Work speed bonus'}</dt>
-          <dd>{paceBonus(pace, level)}</dd>
+          <dd>{formatFarmerBonus(rarity, pace, level, variant, lang)}</dd>
           <span className="yk-stat-total">
-            {paceBonus(pace, 2)} {ru ? 'за уровень после первого' : 'per level after the first'}
+            {formatFarmerBonus(rarity, pace, 2, variant, lang)} {ru ? 'за уровень после первого' : 'per level after the first'}
           </span>
         </div>
       </dl>
       <p className="yk-dex-note">
-        {ru ? 'Игра показывает темп работы. У каждого темпа несколько рангов, поэтому точная прибавка может различаться даже при одинаковом темпе.'
-          : 'The game shows work pace. Each pace groups several ranks, so the exact bonus can differ between farmers with the same pace.'}
+        {ru ? 'В диапазоне учтены скрытые ранги выбранного темпа. Бонусы навыков, аур и сытости считаются отдельно.'
+          : 'The range covers the hidden ranks within the selected pace. Skills, auras and Well Fed are calculated separately.'}
       </p>
       <details className="yk-stat-compare">
-        <summary>{ru ? 'Сравнить темпы работы' : 'Compare work paces'}</summary>
-        <div className="yk-tablewrap">
-          <table className="yk-table">
-            <thead>
-              <tr>
-                <th scope="col">{ru ? 'Темп' : 'Pace'}</th>
-                <th scope="col">{ru ? 'Бонус на уровне' : 'Bonus at level'} {level}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ykFarmerPaces.map(({ id, ru: russian, en }) => (
-                <tr key={id} className={id === pace ? 'yk-stat-selected' : undefined}>
-                  <th scope="row">{ru ? russian : en}</th>
-                  <td>{paceBonus(id, level)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <summary>{yk(lang, 'Сравнить бонусы к скорости', 'Compare work speed bonuses')}</summary>
+        <FarmerComparison title={yk(lang, 'Темп работы', 'Work pace')} rows={paceRows} level={level} lang={lang} />
+        {availableVariants.length > 0 && (
+          <FarmerComparison title={yk(lang, 'Расцветка', 'Colour variant')} rows={variantRows} level={level} lang={lang} />
+        )}
+        <p className="yk-dex-note yk-dex-note--after">
+          {yk(lang, 'Сравнение редкостей видов', 'Species rarity comparison')} · {paceLabel && yk(lang, paceLabel.ru, paceLabel.en)} · {variantLabel(variant)}
+        </p>
+        <FarmerComparison title={yk(lang, 'Редкость вида', 'Species rarity')} rows={rarityRows} level={level} lang={lang} />
       </details>
     </>
   );
 }
 
 interface FighterStatsProps extends FarmerStatsProps {
+  ru: boolean;
   tier: string;
   progression: YkStatProgression;
   archetype: string;
