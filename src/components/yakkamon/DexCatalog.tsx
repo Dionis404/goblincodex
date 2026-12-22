@@ -82,10 +82,8 @@ export default function DexCatalog(props: DexProps) {
   const { species, spriteMap, abilityNames, skills, jobNames, typeLabels, rarityLabels, archetypeLabels } = props;
   const lang = useYkLang();
 
-  const [query, setQuery] = useState('');
   const [types, setTypes] = useState<string[]>([]);
   const [rarity, setRarity] = useState<string>('');
-  const [releasedOnly, setReleasedOnly] = useState(true);
   const [sort, setSort] = useState<SortKey>('dex');
   const [openId, setOpenId] = useState<string | null>(null);
   const [cardRole, setCardRole] = useState<YkRole>('fighter');
@@ -112,25 +110,21 @@ export default function DexCatalog(props: DexProps) {
   const percent = useMemo(() => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }), [lang]);
   const nameOf = (s: YkSpecies) => yk(lang, s.nameRu, s.name) || s.id;
 
+  const speciesWithArt = useMemo(() => species.filter(({ id }) => spriteMap[id]), [species, spriteMap]);
+
   const allTypes = useMemo(
-    () => [...new Set(species.map((s) => s.type))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), 'ru')),
-    [species, lang]
+    () => [...new Set(speciesWithArt.map((s) => s.type))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), 'ru')),
+    [speciesWithArt, lang]
   );
 
   const statScales = useMemo(() => cardStats.map(stat => ({
-    ...stat, max: Math.max(1, ...species.map(mon => mon[stat.key])),
-  })), [species]);
+    ...stat, max: Math.max(1, ...speciesWithArt.map(mon => mon[stat.key])),
+  })), [speciesWithArt]);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let list = species.filter((s) => {
-      if (releasedOnly && !spriteMap[s.id]) return false;
+    const list = speciesWithArt.filter((s) => {
       if (types.length && !types.includes(s.type)) return false;
       if (rarity && s.rarity !== rarity) return false;
-      if (q) {
-        const hay = [s.id, s.name ?? '', s.nameRu ?? '', s.dexId, ...(s.jobs ?? []).map((j) => j.name)].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
     const by = {
@@ -142,7 +136,7 @@ export default function DexCatalog(props: DexProps) {
       spd: (a: YkSpecies, b: YkSpecies) => b.baseSpd - a.baseSpd,
     }[sort];
     return [...list].sort(by);
-  }, [species, query, types, rarity, releasedOnly, sort, spriteMap, lang]);
+  }, [speciesWithArt, types, rarity, sort, lang]);
 
   const open = openId ? species.find((s) => s.id === openId) ?? null : null;
   const variants = open ? props.variantsBySpecies[open.id] ?? [] : [];
@@ -187,16 +181,6 @@ export default function DexCatalog(props: DexProps) {
           setCardRole(nextRole);
           if (nextRole === 'farmer' && sort !== 'dex' && sort !== 'name') setSort('dex');
         }} />
-        <label className="yk-search">
-          <YkIcon name="search" size={16} />
-          <input
-            type="search"
-            value={query}
-            placeholder={lang === 'ru' ? 'Найти по имени, номеру или id…' : 'Search by name, dex or id…'}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Поиск"
-          />
-        </label>
         <select className="yk-select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Сортировка">
           <option value="dex">{lang === 'ru' ? 'По номеру' : 'By dex'}</option>
           <option value="name">{lang === 'ru' ? 'По имени' : 'By name'}</option>
@@ -207,10 +191,6 @@ export default function DexCatalog(props: DexProps) {
             <option value="spd">SPD</option>
           </>}
         </select>
-        <label className="yk-check">
-          <input type="checkbox" checked={releasedOnly} onChange={(e) => setReleasedOnly(e.target.checked)} />
-          {lang === 'ru' ? 'Только с артом' : 'With art only'}
-        </label>
         <LangToggle lang={lang} onPick={pickLang} />
       </div>
 
@@ -228,15 +208,15 @@ export default function DexCatalog(props: DexProps) {
             {typeLabel(t)}
           </button>
         ))}
-        {(types.length > 0 || rarity || query) && (
-          <button type="button" className="yk-clear" onClick={() => { setTypes([]); setRarity(''); setQuery(''); }}>
+        {(types.length > 0 || rarity) && (
+          <button type="button" className="yk-clear" onClick={() => { setTypes([]); setRarity(''); }}>
             {lang === 'ru' ? 'Сбросить' : 'Reset'}
           </button>
         )}
       </div>
 
       <div className="yk-count">
-        {lang === 'ru' ? `Показано: ${visible.length} из ${species.length}` : `Showing ${visible.length} of ${species.length}`}
+        {lang === 'ru' ? `Показано: ${visible.length} из ${speciesWithArt.length}` : `Showing ${visible.length} of ${speciesWithArt.length}`}
       </div>
 
       {/* ---- grid ---- */}
@@ -244,8 +224,8 @@ export default function DexCatalog(props: DexProps) {
         ? yk(lang, `Бонус к скорости работы на ${farmerLevel}-м уровне для обычной расцветки.`,
           `Work speed bonus at level ${farmerLevel} for the usual colour variant.`)
         : lang === 'ru'
-        ? 'Базовые характеристики бойца. Полная шкала — максимум среди всех яккамонов для этого параметра.'
-        : 'Base fighter stats. Each full bar marks the highest value for that stat across all Yakkamon.'}</p>
+        ? 'Базовые характеристики бойца. Полная шкала — максимум среди яккамонов в каталоге для этого параметра.'
+        : 'Base fighter stats. Each full bar marks the highest value for that stat across the catalog.'}</p>
       <ul className="yk-grid yk-species">
         {visible.map((s) => (
           <li key={s.id}>
