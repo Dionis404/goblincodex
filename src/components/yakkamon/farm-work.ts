@@ -1,5 +1,11 @@
 import type { YkLang } from './useYkLang';
 
+export function formatFarmRange(min: number, max: number, format: (value: number) => string) {
+  const first = format(min);
+  const last = format(max);
+  return first === last ? first : `${first} – ${last}`;
+}
+
 export interface FarmWorkSkill {
   id: string;
   name: string;

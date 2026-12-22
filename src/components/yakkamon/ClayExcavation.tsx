@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ykFarmerWorkSpeedBonus, ykRoleLevelCap } from '../../lib/yakkamon-stats';
+import { ykFarmerWorkSpeedRange, ykRoleLevelCap } from '../../lib/yakkamon-stats';
 import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
-import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill } from './farm-work';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, formatFarmRange, type FarmWorkSkill } from './farm-work';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 
@@ -73,12 +73,14 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang 
     const nearbyLeader = activeDiggers.some((other, otherIndex) =>
       otherIndex !== index && other.skillIds.includes('motivational-leader'));
     const teamBonus = (miningAura ? auraPercent : 0) + (nearbyLeader ? leaderAura : 0);
-    return (1 + (skillBonus + teamBonus) / 100)
-      * (1 + ykFarmerWorkSpeedBonus(digger.rarity, digger.tier, digger.level, digger.variant) / 100)
+    const multiplier = (1 + (skillBonus + teamBonus) / 100)
       * (digger.wellFed ? 1 + wellFedBonus / 100 : 1);
+    const [min, max] = ykFarmerWorkSpeedRange(digger.rarity, digger.pace, digger.level, digger.variant);
+    return { min: multiplier * (1 + min / 100), max: multiplier * (1 + max / 100) };
   });
   const baseTime = excavationTime(activeDiggers.map(() => stepMs));
-  const time = excavationTime(speeds.map((speed) => Math.round(stepMs / speed)));
+  const fastest = excavationTime(speeds.map(({ max }) => Math.round(stepMs / max)));
+  const slowest = excavationTime(speeds.map(({ min }) => Math.round(stepMs / min)));
   const updateDigger = (index: number, update: (digger: Digger) => Partial<Digger>) => setDiggers((previous) =>
     previous.map((digger, diggerIndex) => diggerIndex === index ? { ...digger, ...update(digger) } : digger));
   const skillLimit = (level: number) => farmerWorkSkillLevels.filter((unlock) => unlock <= level).length;
@@ -88,7 +90,8 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang 
       <h5>{ru ? 'Повторное открытие карьера' : 'Reopen the clay pit'}</h5>
       <dl className="yk-production-time">
         <div><dt>{ru ? 'Время раскопки' : 'Excavation time'}</dt>
-          <dd>{formatFarmTime(baseTime, lang)}{time !== baseTime && ` → ${formatFarmTime(time, lang)}`}</dd></div>
+          <dd>{formatFarmTime(baseTime, lang)}{(fastest !== baseTime || slowest !== baseTime) &&
+            ` → ${formatFarmRange(fastest, slowest, (ms) => formatFarmTime(ms, lang))}`}</dd></div>
       </dl>
       <p className="yk-production-effect">
         <TypeChip type="rock" label={typeName('rock')} small />{' '}
@@ -108,7 +111,8 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang 
           <details key={index} className="yk-dig-worker" open={workerCount === 1}>
             <summary>
               {ru ? 'Яккамон' : 'Yakkamon'} {index + 1} · {digger.level} {ru ? 'ур.' : 'Lv'}{' '}
-              <span>· {Math.round(speeds[index] * 1000) / 10}%</span>
+              <span>· {formatFarmRange(speeds[index].min, speeds[index].max,
+                (speed) => `${(speed * 100).toLocaleString(lang, { maximumFractionDigits: 1 })}%`)}</span>
             </summary>
             <div className="yk-dig-controls">
               <label className="yk-field">

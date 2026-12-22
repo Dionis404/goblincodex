@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ykFarmerWorkSpeedBonus, ykRoleLevelCap } from '../../lib/yakkamon-stats';
+import { ykFarmerWorkSpeedRange, ykRoleLevelCap } from '../../lib/yakkamon-stats';
 import type { ResourceNode } from './FarmTables';
-import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, type FarmWorkSkill } from './farm-work';
+import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, formatFarmRange, type FarmWorkSkill } from './farm-work';
 import ClayExcavation from './ClayExcavation';
 import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
 import { TypeChip } from './ui';
@@ -120,11 +120,11 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
               const regeneration = regenerationByNode[id] ?? defaultRegeneration;
               const regenerate = canRegenerate && regeneration.active;
               const skillBonus = regenerationBonuses.find((item) => item.id === regeneration.skillId)?.percent ?? 0;
-              const growthBonus = ykFarmerWorkSpeedBonus(regeneration.rarity, regeneration.tier, regeneration.level, regeneration.variant);
-              const regenerationSpeed = (1 + growthBonus / 100)
-                * (1 + skillBonus / 100)
+              const [minBonus, maxBonus] = ykFarmerWorkSpeedRange(regeneration.rarity, regeneration.pace, regeneration.level, regeneration.variant);
+              const regenerationSpeed = (1 + skillBonus / 100)
                 * (regeneration.wellFed ? 1 + fedSpeedPercent / 100 : 1);
-              const regenerationTime = Math.round(activeRegenerationMs / regenerationSpeed);
+              const fastestRegeneration = Math.round(activeRegenerationMs / (regenerationSpeed * (1 + maxBonus / 100)));
+              const slowestRegeneration = Math.round(activeRegenerationMs / (regenerationSpeed * (1 + minBonus / 100)));
               const isClayPit = id === 'clay';
               const resource = resourceName(node.resource);
               const eligible = gatherBonuses.filter((bonus) =>
@@ -139,8 +139,10 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                 effect.kind === 'node_recharge' ? Math.max(fastest, effect.times ?? 1) : fastest, 1);
               const refillTime = baseRefill !== null
                 ? baseRefill - Math.round(baseRefill * (1 - 1 / recharge)) : null;
-              const nextRefill = node.bottomless ? 0
-                : (regenerate ? Math.min(refillTime ?? Infinity, regenerationTime) : refillTime);
+              const nextRefill = (regenerationMs: number) => node.bottomless ? 0
+                : (regenerate ? Math.min(refillTime ?? Infinity, regenerationMs) : refillTime);
+              const fastestRefill = nextRefill(fastestRegeneration);
+              const slowestRefill = nextRefill(slowestRegeneration);
               const yieldBonuses = selected.filter(({ effect }) =>
                 effect.kind === 'bonus_per' || effect.kind === 'bonus_chance');
               return (
@@ -223,11 +225,12 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                     </div>}
                     {regenerate && <div>
                       <dt>{ru ? 'С активным восстановлением' : 'With active regeneration'}</dt>
-                      <dd>{time(activeRegenerationMs)}{regenerationTime !== activeRegenerationMs && ` → ${time(regenerationTime)}`}</dd>
+                      <dd>{time(activeRegenerationMs)}{(fastestRegeneration !== activeRegenerationMs || slowestRegeneration !== activeRegenerationMs)
+                        && ` → ${formatFarmRange(fastestRegeneration, slowestRegeneration, time)}`}</dd>
                     </div>}
-                    {nextRefill !== null && <div>
+                    {fastestRefill !== null && slowestRefill !== null && <div>
                       <dt>{ru ? 'Сбор + ожидание' : 'Gathering + wait'}</dt>
-                      <dd>{time(gatherTime + nextRefill)}</dd>
+                      <dd>{formatFarmRange(gatherTime + fastestRefill, gatherTime + slowestRefill, time)}</dd>
                     </div>}
                   </dl>
                   {yieldBonuses.map(({ id, effect }) => (

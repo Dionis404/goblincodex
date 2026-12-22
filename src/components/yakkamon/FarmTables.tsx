@@ -82,8 +82,11 @@ export default function FarmTables(props: FarmProps) {
       <details className="yk-stat-compare" id="work-speed">
         <summary>{yk(lang, 'Как считается скорость работы', 'How work speed is calculated')}</summary>
         <p>{yk(lang,
-          'Базовая скорость — 100%. На 1-м уровне прибавка за уровни равна нулю. Каждый следующий уровень добавляет столько же процентных пунктов, сколько указано в карточке фермера. Эта прибавка зависит от ранга, редкости вида и расцветки.',
-          'Base speed is 100%. At level 1 there is no level bonus. Each later level adds the same number of percentage points shown in the farmer card. That amount depends on rank, species rarity and colour variant.')}</p>
+          'Базовая скорость — 100%. На 1-м уровне прибавка за уровни равна нулю. Каждый следующий уровень добавляет одинаковое число процентных пунктов. Оно зависит от темпа, редкости вида и расцветки. Для выбранного темпа карточка показывает диапазон.',
+          'Base speed is 100%. At level 1 there is no level bonus. Each later level adds a fixed number of percentage points that depends on work pace, species rarity and colour variant. The farmer card shows the range for the selected pace.')}</p>
+        <p>{yk(lang,
+          'У «Шустрого» фермера обычного вида и обычной расцветки прибавка составляет от +1,7% до +2% за уровень, или от +15,3% до +18% на 10-м уровне. Редкость вида и особая расцветка могут поднять прибавку до +6,5% за уровень, то есть до +58,5% на 10-м. Это бонусы от прокачки до учёта навыков, аур и сытости.',
+          'A Speedy farmer of a common species with its usual colour gains +1.7% to +2% per level, or +15.3% to +18% at level 10. Species rarity and rare colours can raise the bonus to +6.5% per level, or +58.5% at level 10. These are level bonuses before skills, auras and Well Fed.')}</p>
         <p>{yk(lang,
           'Процентные бонусы подходящих навыков и аур сначала складываются. Множители уровня, навыков и сытости затем перемножаются. Сытость добавляет 5% за каждый заряд к своему множителю. Эффекты вида ×2 и бонусы от зелий применяются отдельно, если действуют на эту работу.',
           'Add the applicable percentage bonuses from skills and auras first. Then multiply the factors for levels, skills and Well Fed. Each Well Fed stack adds 5% to its factor. Effects such as ×2 and potion buffs apply separately when relevant.')}</p>

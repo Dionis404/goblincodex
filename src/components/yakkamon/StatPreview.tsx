@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { YkSpecies } from '../../lib/yakkamon';
 import {
-  projectYkStats, ykFarmerPaces, ykFarmerStaminaPerSlot, ykFarmerStaminaSlots, ykFarmerWorkSpeedBonus,
-  ykTierMidpoint, type YkRole, type YkStatProgression, type YkVariant,
+  projectYkStats, ykFarmerPaces, ykFarmerStaminaPerSlot, ykFarmerStaminaSlots, ykFarmerWorkSpeedRange,
+  ykTierMidpoint, type YkFarmerPace, type YkRole, type YkStatProgression, type YkVariant,
 } from '../../lib/yakkamon-stats';
 import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
 import { yk, type YkLang } from './useYkLang';
-import { FarmerRankOptions } from './FarmerGrowthFields';
+import { FarmerPaceOptions } from './FarmerGrowthFields';
 
 interface Props {
   species: YkSpecies;
@@ -33,6 +33,7 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
   const [levelInput, setLevelInput] = useState('20');
   const [archetype, setArchetype] = useState(species.archetypes[0]);
   const [tier, setTier] = useState('C');
+  const [pace, setPace] = useState<YkFarmerPace>('steady');
   const [growth, setGrowth] = useState(() => ykTierMidpoint(progression.growthTiers.C));
   const ru = lang === 'ru';
 
@@ -84,20 +85,24 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
             ))}
           </select>
         </label>}
-        <label>
-          {isFarmer ? yk(lang, 'Темп и ранг', 'Pace and rank') : yk(lang, 'Тир роста', 'Growth tier')}
+        {isFarmer ? <label>
+          {yk(lang, 'Темп работы', 'Work pace')}
+          <select className="yk-select" value={pace} onChange={(event) => setPace(event.target.value as YkFarmerPace)}>
+            <FarmerPaceOptions lang={lang} />
+          </select>
+        </label> : <label>
+          {yk(lang, 'Тир роста', 'Growth tier')}
           <select className="yk-select" value={tier} onChange={(event) => {
             const nextTier = event.target.value;
             setTier(nextTier);
             setGrowth(ykTierMidpoint(progression.growthTiers[nextTier]));
           }}>
-            {isFarmer ? <FarmerRankOptions lang={lang} />
-              : Object.keys(progression.growthTiers).map((grade) => <option key={grade}>{grade}</option>)}
+            {Object.keys(progression.growthTiers).map((grade) => <option key={grade}>{grade}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
       {isFarmer ? (
-        <FarmerStats species={species} tier={tier} level={level} variant={variant} ru={ru} />
+        <FarmerStats species={species} pace={pace} level={level} variant={variant} ru={ru} />
       ) : (
         <FighterStats
           species={species} progression={progression} archetype={archetype} archetypeLabel={archetypeLabel}
@@ -110,19 +115,15 @@ export default function StatPreview({ species, variant, lang, role, onRoleChange
 
 interface FarmerStatsProps {
   species: YkSpecies;
-  tier: string;
   level: number;
   variant?: YkVariant;
   ru: boolean;
 }
 
-function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
-  const bonusFor = (rank: string) => ykFarmerWorkSpeedBonus(species.rarity, rank, level, variant);
-  const pace = ykFarmerPaces.find(({ ranks }) => ranks.includes(tier));
+function FarmerStats({ species, pace, level, variant, ru }: FarmerStatsProps & { pace: YkFarmerPace }) {
   const formatBonus = (value: number) => `+${value.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })}%`;
-  const paceBonus = (ranks: string[]) => {
-    const min = bonusFor(ranks[0]);
-    const max = bonusFor(ranks[ranks.length - 1]);
+  const paceBonus = (selected: YkFarmerPace, atLevel: number) => {
+    const [min, max] = ykFarmerWorkSpeedRange(species.rarity, selected, atLevel, variant);
     return min === max ? formatBonus(min) : `${formatBonus(min)} – ${formatBonus(max)}`;
   };
   return (
@@ -137,11 +138,10 @@ function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
         </div>
         <div>
           <dt>{ru ? 'Бонус к скорости работы' : 'Work speed bonus'}</dt>
-          <dd>{formatBonus(bonusFor(tier))}</dd>
+          <dd>{paceBonus(pace, level)}</dd>
           <span className="yk-stat-total">
-            {formatBonus(ykFarmerWorkSpeedBonus(species.rarity, tier, 2, variant))} {ru ? 'за уровень после первого' : 'per level after the first'}
+            {paceBonus(pace, 2)} {ru ? 'за уровень после первого' : 'per level after the first'}
           </span>
-          {pace && <span className="yk-stat-total">{ru ? pace.ru : pace.en} · {paceBonus(pace.ranks)}</span>}
         </div>
       </dl>
       <p className="yk-dex-note">
@@ -155,16 +155,14 @@ function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
             <thead>
               <tr>
                 <th scope="col">{ru ? 'Темп' : 'Pace'}</th>
-                <th scope="col">{ru ? 'Ранги' : 'Ranks'}</th>
                 <th scope="col">{ru ? 'Бонус на уровне' : 'Bonus at level'} {level}</th>
               </tr>
             </thead>
             <tbody>
-              {ykFarmerPaces.map(({ ru: russian, en, ranks }) => (
-                <tr key={en} className={ranks.includes(tier) ? 'yk-stat-selected' : undefined}>
+              {ykFarmerPaces.map(({ id, ru: russian, en }) => (
+                <tr key={id} className={id === pace ? 'yk-stat-selected' : undefined}>
                   <th scope="row">{ru ? russian : en}</th>
-                  <td>{ranks.join(', ')}</td>
-                  <td>{paceBonus(ranks)}</td>
+                  <td>{paceBonus(id, level)}</td>
                 </tr>
               ))}
             </tbody>
@@ -176,6 +174,7 @@ function FarmerStats({ species, tier, level, variant, ru }: FarmerStatsProps) {
 }
 
 interface FighterStatsProps extends FarmerStatsProps {
+  tier: string;
   progression: YkStatProgression;
   archetype: string;
   archetypeLabel: (id: string) => string;

@@ -1,13 +1,13 @@
-import { ykFarmerPaces, type YkVariant } from '../../lib/yakkamon-stats';
+import { ykFarmerPaces, type YkFarmerPace, type YkVariant } from '../../lib/yakkamon-stats';
 import { yk, type YkLang } from './useYkLang';
 
 export interface FarmerGrowth {
   rarity: string;
-  tier: string;
+  pace: YkFarmerPace;
   variant?: YkVariant;
 }
 
-export const defaultFarmerGrowth: FarmerGrowth = { rarity: 'common', tier: 'C' };
+export const defaultFarmerGrowth: FarmerGrowth = { rarity: 'common', pace: 'steady' };
 
 export type FarmerRarityLabels = Record<string, { en: string; ru: string | null }>;
 
@@ -18,11 +18,9 @@ const colourLabels = {
   5: ['Голо', 'Holo'],
 } as const;
 
-export function FarmerRankOptions({ lang }: { lang: YkLang }) {
-  return ykFarmerPaces.map(({ ru, en, ranks }) => (
-    <optgroup key={en} label={yk(lang, ru, en)}>
-      {ranks.map((rank) => <option key={rank} value={rank}>{yk(lang, ru, en)} · {rank}</option>)}
-    </optgroup>
+export function FarmerPaceOptions({ lang }: { lang: YkLang }) {
+  return ykFarmerPaces.map(({ id, ru, en }) => (
+    <option key={id} value={id}>{yk(lang, ru, en)}</option>
   ));
 }
 
@@ -45,9 +43,9 @@ export default function FarmerGrowthFields({ growth, rarityLabels, lang, onChang
         </select>
       </label>
       <label className="yk-field">
-        <span>{yk(lang, 'Темп и ранг', 'Pace and rank')}</span>
-        <select className="yk-select" value={growth.tier} onChange={(event) => onChange({ tier: event.target.value })}>
-          <FarmerRankOptions lang={lang} />
+        <span>{yk(lang, 'Темп работы', 'Work pace')}</span>
+        <select className="yk-select" value={growth.pace} onChange={(event) => onChange({ pace: event.target.value as YkFarmerPace })}>
+          <FarmerPaceOptions lang={lang} />
         </select>
       </label>
       <label className="yk-field">
