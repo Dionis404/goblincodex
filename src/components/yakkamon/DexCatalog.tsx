@@ -6,7 +6,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { YkSkill, YkSpecies } from '../../lib/yakkamon';
-import type { YkRole, YkStatProgression, YkVariant } from '../../lib/yakkamon-stats';
+import { ykFarmerPaces, ykFarmerWorkSpeedRange, type YkRole, type YkStatProgression, type YkVariant } from '../../lib/yakkamon-stats';
+import { ykRoleUpgradeCap } from '../../lib/yakkamon-leveling';
 import { duelAutoattackRange, type DuelAutoattackData } from '../../lib/yakkamon-duel';
 import { type YkLang, useYkLang, yk } from './useYkLang';
 import { Sprite, TypeChip, TypeIcon, RarityChip, LangToggle, TYPE_COLOR } from './ui';
@@ -60,6 +61,23 @@ function fighterUnlockLevel(level: number) {
   return level <= 50 ? level : Math.min(60, 50 + Math.round((level - 50) / 2));
 }
 
+const roleLabels = {
+  fighter: { ru: 'Боец', en: 'Fighter' },
+  farmer: { ru: 'Фермер', en: 'Farmer' },
+} satisfies Record<YkRole, Record<YkLang, string>>;
+
+function RolePicker({ role, onChange, lang }: { role: YkRole; onChange: (role: YkRole) => void; lang: YkLang }) {
+  return (
+    <div className="yk-dex-roles" role="group" aria-label={yk(lang, 'Роль', 'Role')}>
+      {(['fighter', 'farmer'] as const).map((id) => (
+        <button key={id} type="button" aria-pressed={role === id} onClick={() => onChange(id)}>
+          {roleLabels[id][lang]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function DexCatalog(props: DexProps) {
   const { species, spriteMap, abilityNames, skills, jobNames, typeLabels, rarityLabels, archetypeLabels } = props;
   const lang = useYkLang();
@@ -70,6 +88,7 @@ export default function DexCatalog(props: DexProps) {
   const [releasedOnly, setReleasedOnly] = useState(true);
   const [sort, setSort] = useState<SortKey>('dex');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [cardRole, setCardRole] = useState<YkRole>('fighter');
   const [role, setRole] = useState<YkRole>('fighter');
   const [selectedVariant, setSelectedVariant] = useState<YkVariant>();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -88,6 +107,9 @@ export default function DexCatalog(props: DexProps) {
 
   const typeLabel = (t: string) => yk(lang, typeLabels[t]?.ru, typeLabels[t]?.en ?? t);
   const rarityLabel = (r: string) => yk(lang, rarityLabels[r]?.ru, rarityLabels[r]?.en ?? r);
+  const jobLabel = (job: YkSpecies['jobs'][number]) => yk(lang, jobNames[job.id]?.ru, jobNames[job.id]?.en ?? job.name);
+  const farmerLevel = ykRoleUpgradeCap.farmer;
+  const percent = useMemo(() => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }), [lang]);
   const nameOf = (s: YkSpecies) => yk(lang, s.nameRu, s.name) || s.id;
 
   const allTypes = useMemo(
@@ -161,6 +183,10 @@ export default function DexCatalog(props: DexProps) {
     <div className="yk-dex">
       {/* ---- controls ---- */}
       <div className="yk-toolbar">
+        <RolePicker role={cardRole} lang={lang} onChange={(nextRole) => {
+          setCardRole(nextRole);
+          if (nextRole === 'farmer' && sort !== 'dex' && sort !== 'name') setSort('dex');
+        }} />
         <label className="yk-search">
           <YkIcon name="search" size={16} />
           <input
@@ -174,10 +200,12 @@ export default function DexCatalog(props: DexProps) {
         <select className="yk-select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Сортировка">
           <option value="dex">{lang === 'ru' ? 'По номеру' : 'By dex'}</option>
           <option value="name">{lang === 'ru' ? 'По имени' : 'By name'}</option>
-          <option value="hp">HP</option>
-          <option value="atk">ATK</option>
-          <option value="def">DEF</option>
-          <option value="spd">SPD</option>
+          {cardRole === 'fighter' && <>
+            <option value="hp">HP</option>
+            <option value="atk">ATK</option>
+            <option value="def">DEF</option>
+            <option value="spd">SPD</option>
+          </>}
         </select>
         <label className="yk-check">
           <input type="checkbox" checked={releasedOnly} onChange={(e) => setReleasedOnly(e.target.checked)} />
@@ -212,7 +240,10 @@ export default function DexCatalog(props: DexProps) {
       </div>
 
       {/* ---- grid ---- */}
-      <p className="yk-scale-note">{lang === 'ru'
+      <p className="yk-scale-note">{cardRole === 'farmer'
+        ? yk(lang, `Бонус к скорости работы на ${farmerLevel}-м уровне для обычной расцветки.`,
+          `Work speed bonus at level ${farmerLevel} for the usual colour variant.`)
+        : lang === 'ru'
         ? 'Базовые характеристики бойца. Полная шкала — максимум среди всех яккамонов для этого параметра.'
         : 'Base fighter stats. Each full bar marks the highest value for that stat across all Yakkamon.'}</p>
       <ul className="yk-grid yk-species">
@@ -220,7 +251,7 @@ export default function DexCatalog(props: DexProps) {
           <li key={s.id}>
             <button type="button" className="yk-card" aria-haspopup="dialog"
               style={{ '--element': TYPE_COLOR[s.type] ?? '#899499' } as React.CSSProperties}
-              onClick={() => { setRole('fighter'); setOpenId(s.id); }}>
+              onClick={() => { setRole(cardRole); setOpenId(s.id); }}>
               <span className="yk-portrait" aria-hidden="true">
                 <Sprite id={s.id} has={spriteMap[s.id] === true} name="" size={80} />
               </span>
@@ -232,7 +263,23 @@ export default function DexCatalog(props: DexProps) {
                   <RarityChip rarity={s.rarity} label={rarityLabel(s.rarity)} />
                 </span>
               </span>
-              <span className="yk-comparison">
+              {cardRole === 'farmer' ? (
+                <span className="yk-comparison yk-card-farmer">
+                  {ykFarmerPaces.map((pace) => {
+                    const [min, max] = ykFarmerWorkSpeedRange(s.rarity, pace.id, farmerLevel);
+                    return (
+                      <span key={pace.id}>
+                        {pace[lang]} <b>{min === max ? `+${percent.format(min)}%` : `+${percent.format(min)}–${percent.format(max)}%`}</b>
+                      </span>
+                    );
+                  })}
+                  <span className="yk-card-job">
+                    {s.jobs.length > 0
+                      ? s.jobs.map(job => yk(lang, `${jobLabel(job)} с ${job.level} ур.`, `${jobLabel(job)} from Lv ${job.level}`)).join(' · ')
+                      : yk(lang, 'Без врождённой работы', 'No innate job')}
+                  </span>
+                </span>
+              ) : <span className="yk-comparison">
                 {statScales.map(stat => (
                   <span key={stat.key}>
                     {stat[lang]} <b>{s[stat.key]}</b>
@@ -241,7 +288,7 @@ export default function DexCatalog(props: DexProps) {
                     </span>
                   </span>
                 ))}
-              </span>
+              </span>}
             </button>
           </li>
         ))}
@@ -273,14 +320,6 @@ export default function DexCatalog(props: DexProps) {
                   <RarityChip rarity={open.rarity} label={rarityLabel(open.rarity)} />
                   {open.supply ? <span className="yk-supply">{lang === 'ru' ? 'тираж' : 'supply'} {open.supply}</span> : null}
                 </div>
-                {!isFarmer && autoattack && (
-                  <p className="yk-dex-autoattack">
-                    <YkIcon name="battle" size={14} />
-                    <span>{lang === 'ru' ? 'Автоатака' : 'Auto-attack'}</span>
-                    <strong>{duelAutoattackRange[autoattack.range][lang]}</strong>
-                    <span>· {yk(lang, autoattack.nameRu, autoattack.name)}</span>
-                  </p>
-                )}
               </div>
             </header>
 
@@ -304,8 +343,153 @@ export default function DexCatalog(props: DexProps) {
               </fieldset>
             )}
 
+            <RolePicker role={role} onChange={setRole} lang={lang} />
+            <div className="yk-dex-role-content">
+              <StatPreview
+                key={open.id}
+                species={open}
+                variant={variant}
+                lang={lang}
+                role={role}
+                progression={props.statProgression}
+                archetypeLabels={archetypeLabels}
+                rarityLabels={rarityLabels}
+                availableVariants={variants}
+                variantLabel={variantLabel}
+              />
+              {spriteMap[open.id] && (
+                <a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
+                  {lang === 'ru' ? 'Где брать амулеты для прокачки' : 'Find charms for leveling'}
+                </a>
+              )}
+
+              <div className="yk-modal-cols">
+                {!isFarmer && autoattack && (
+                  <p className="yk-dex-autoattack">
+                    <YkIcon name="battle" size={14} />
+                    <span>{lang === 'ru' ? 'Автоатака' : 'Auto-attack'}</span>
+                    <strong>{duelAutoattackRange[autoattack.range][lang]}</strong>
+                    <span>· {yk(lang, autoattack.nameRu, autoattack.name)}</span>
+                  </p>
+                )}
+                {isFarmer && open.jobs.length > 0 && (
+                  <section>
+                    <h4>{lang === 'ru' ? 'Врождённая работа' : 'Innate job'}</h4>
+                    <ul className="yk-inline">
+                      {open.jobs.map((j) => (
+                        <li key={j.id}>
+                          {jobLabel(j)}
+                          <span className="yk-muted"> · {lang === 'ru' ? `с ${j.level} ур.` : `from lv ${j.level}`}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {ability && (
+                  <section>
+                    <h4>{lang === 'ru' ? 'Способность' : 'Ability'}</h4>
+                    <p>{yk(lang, ability.ru, ability.en)}</p>
+                  </section>
+                )}
+              </div>
+
+              {pools.length > 0 && (
+                <section className="yk-learn" aria-labelledby="yk-dex-pool-title">
+                  <h4 id="yk-dex-pool-title">{isFarmer
+                    ? (lang === 'ru' ? 'Пул рабочих навыков' : 'Work skill pool')
+                    : (lang === 'ru' ? 'Пул боевых навыков' : 'Battle skill pool')}</h4>
+                  <p className="yk-dex-note">
+                    {lang === 'ru' ? 'Из этих навыков игра подбирает набор при получении Яккамона.'
+                      : 'The game draws a set from these skills when you obtain a Yakkamon.'}
+                  </p>
+                  {pools.map((pool) => (
+                    <details key={`${usage}-${pool.key}`} className="yk-dex-skill-pool" open={pool.key === 'species' || pool.key === 'variant'}>
+                      <summary>{pool.title} <span className="yk-muted">· {pool.ids.length}</span></summary>
+                      <ul>
+                        {pool.ids.map((id) => {
+                          const skill = skills[id];
+                          return (
+                            <li key={id} className={isFarmer ? 'is-work' : undefined}>
+                              <span className="yk-learn-name">
+                                <a className="yk-dex-hunt-link" href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`}>
+                                  {yk(lang, skill.nameRu, skill.name)}
+                                </a>
+                                <RarityChip rarity={skill.rarity} label={rarityLabel(skill.rarity)} />
+                                {skill.position && <SkillPositionBadge position={skill.position} lang={lang} />}
+                                {open.startingSkills.includes(id) && (
+                                  <em className="yk-start">{lang === 'ru' ? 'стартовый' : 'starting'}</em>
+                                )}
+                              </span>
+                              <span className="yk-learn-desc">{yk(lang, skill.descriptionRu, skill.description)}</span>
+                              {skill.power && (
+                                <span className="yk-power">
+                                  {lang === 'ru' ? 'Сила навыка' : 'Skill power'} {skill.power}
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  ))}
+                  {!isFarmer && (
+                    <p className="yk-dex-note yk-dex-note--after">
+                      {lang === 'ru' ? 'Фактический урон зависит от атаки, защиты, стихий и эффектов боя.'
+                        : 'Actual damage depends on attack, defence, type matchups and battle effects.'}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {(unlocks.length > 0 || isFarmer) && (
+                <section className="yk-unlocks">
+                  <h4>{lang === 'ru' ? 'Как подбираются навыки' : 'How skills are rolled'}</h4>
+                  {unlocks.length > 0 && (
+                    <>
+                      <p className="yk-dex-note">
+                        {lang === 'ru'
+                          ? `Проценты — веса выбора пула. «${nameOf(open)}» означает навыки вида, «${typeLabel(open.type)}» — навыки его типа. При 50/50 оба пула равновероятны, если в обоих есть подходящие навыки. Конкретный навык выбирается с учётом его редкости.`
+                          : `Percentages are weights for choosing a pool. “${nameOf(open)}” is the species pool and “${typeLabel(open.type)}” is the type pool. A 50/50 split is even when both pools contain eligible skills. The individual skill is then weighted by rarity.`}
+                      </p>
+                      <ul>
+                        {unlocks.map((u, i) => (
+                          <li key={i}>
+                            <b>{isFarmer
+                              ? (lang === 'ru' ? 'Фермер' : 'Farmer')
+                              : (lang === 'ru' ? `Боец · ${fighterUnlockLevel(u.level)} ур.` : `Fighter · Lv ${fighterUnlockLevel(u.level)}`)}</b>
+                            <span>
+                              {u.pools
+                                ? Object.entries(u.pools).map(([pool, weight], index) => (
+                                  <span key={pool}>
+                                    {index > 0 && ' / '}
+                                    <span className="yk-type-label">
+                                      {pool === 'type' && <TypeIcon type={open.type} size={14} />}
+                                      {poolLabel(pool)} {weight}%
+                                    </span>
+                                  </span>
+                                ))
+                                : (lang === 'ru' ? 'Заданный навык' : 'Fixed skill')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {isFarmer && (
+                    <p className="yk-dex-note yk-dex-note--after">
+                      {lang === 'ru'
+                        ? 'Рабочие навыки фермера распределяются по слотам на 1, 4 и 8 уровнях.'
+                        : 'Farmer skills are assigned to slots at levels 1, 4 and 8.'}
+                    </p>
+                  )}
+                </section>
+              )}
+            </div>
+
             <section className="yk-dex-hunt" aria-labelledby="yk-dex-hunt-title">
               <h4 id="yk-dex-hunt-title" className="yk-dex-stats-title">{lang === 'ru' ? 'Где встретить' : 'Where to find'}</h4>
+              <p className="yk-dex-note">{yk(lang, 'Активность', 'Activity')} · {yk(lang, open.activityRu, open.activityPattern)}</p>
               {safariEncounter || farmArrival ? (
                 <ul className="yk-dex-hunt-spots">
                   {safariEncounter && (
@@ -347,144 +531,6 @@ export default function DexCatalog(props: DexProps) {
               </a>
             </section>
 
-            <StatPreview
-              key={open.id}
-              species={open}
-              variant={variant}
-              lang={lang}
-              role={role}
-              onRoleChange={setRole}
-              progression={props.statProgression}
-              archetypeLabels={archetypeLabels}
-              rarityLabels={rarityLabels}
-              availableVariants={variants}
-              variantLabel={variantLabel}
-            />
-            {spriteMap[open.id] && (
-              <a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
-                {lang === 'ru' ? 'Где брать амулеты для прокачки' : 'Find charms for leveling'}
-              </a>
-            )}
-
-            <div className="yk-modal-cols">
-              <section>
-                <h4>{lang === 'ru' ? 'Активность' : 'Activity'}</h4>
-                <p>{yk(lang, open.activityRu, open.activityPattern)}</p>
-              </section>
-
-              {isFarmer && open.jobs.length > 0 && (
-                <section>
-                  <h4>{lang === 'ru' ? 'Врождённая работа' : 'Innate job'}</h4>
-                  <ul className="yk-inline">
-                    {open.jobs.map((j) => (
-                      <li key={j.id}>
-                        {yk(lang, jobNames[j.id]?.ru, jobNames[j.id]?.en ?? j.name)}
-                        <span className="yk-muted"> · {lang === 'ru' ? `с ${j.level} ур.` : `from lv ${j.level}`}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {ability && (
-                <section>
-                  <h4>{lang === 'ru' ? 'Способность' : 'Ability'}</h4>
-                  <p>{yk(lang, ability.ru, ability.en)}</p>
-                </section>
-              )}
-            </div>
-
-            {pools.length > 0 && (
-              <section className="yk-learn" aria-labelledby="yk-dex-pool-title">
-                <h4 id="yk-dex-pool-title">{isFarmer
-                  ? (lang === 'ru' ? 'Пул рабочих навыков' : 'Work skill pool')
-                  : (lang === 'ru' ? 'Пул боевых навыков' : 'Battle skill pool')}</h4>
-                <p className="yk-dex-note">
-                  {lang === 'ru' ? 'Из этих навыков игра подбирает набор при получении Яккамона.'
-                    : 'The game draws a set from these skills when you obtain a Yakkamon.'}
-                </p>
-                {pools.map((pool) => (
-                  <details key={`${usage}-${pool.key}`} className="yk-dex-skill-pool" open={pool.key === 'species' || pool.key === 'variant'}>
-                    <summary>{pool.title} <span className="yk-muted">· {pool.ids.length}</span></summary>
-                    <ul>
-                      {pool.ids.map((id) => {
-                        const skill = skills[id];
-                        return (
-                          <li key={id} className={isFarmer ? 'is-work' : undefined}>
-                            <span className="yk-learn-name">
-                              <a className="yk-dex-hunt-link" href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`}>
-                                {yk(lang, skill.nameRu, skill.name)}
-                              </a>
-                              <RarityChip rarity={skill.rarity} label={rarityLabel(skill.rarity)} />
-                              {skill.position && <SkillPositionBadge position={skill.position} lang={lang} />}
-                              {open.startingSkills.includes(id) && (
-                                <em className="yk-start">{lang === 'ru' ? 'стартовый' : 'starting'}</em>
-                              )}
-                            </span>
-                            <span className="yk-learn-desc">{yk(lang, skill.descriptionRu, skill.description)}</span>
-                            {skill.power && (
-                              <span className="yk-power">
-                                {lang === 'ru' ? 'Сила навыка' : 'Skill power'} {skill.power}
-                              </span>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </details>
-                ))}
-                {!isFarmer && (
-                  <p className="yk-dex-note yk-dex-note--after">
-                    {lang === 'ru' ? 'Фактический урон зависит от атаки, защиты, стихий и эффектов боя.'
-                      : 'Actual damage depends on attack, defence, type matchups and battle effects.'}
-                  </p>
-                )}
-              </section>
-            )}
-
-            {(unlocks.length > 0 || isFarmer) && (
-              <section className="yk-unlocks">
-                <h4>{lang === 'ru' ? 'Как подбираются навыки' : 'How skills are rolled'}</h4>
-                {unlocks.length > 0 && (
-                  <>
-                    <p className="yk-dex-note">
-                      {lang === 'ru'
-                        ? `Проценты — веса выбора пула. «${nameOf(open)}» означает навыки вида, «${typeLabel(open.type)}» — навыки его типа. При 50/50 оба пула равновероятны, если в обоих есть подходящие навыки. Конкретный навык выбирается с учётом его редкости.`
-                        : `Percentages are weights for choosing a pool. “${nameOf(open)}” is the species pool and “${typeLabel(open.type)}” is the type pool. A 50/50 split is even when both pools contain eligible skills. The individual skill is then weighted by rarity.`}
-                    </p>
-                    <ul>
-                      {unlocks.map((u, i) => (
-                        <li key={i}>
-                          <b>{isFarmer
-                            ? (lang === 'ru' ? 'Фермер' : 'Farmer')
-                            : (lang === 'ru' ? `Боец · ${fighterUnlockLevel(u.level)} ур.` : `Fighter · Lv ${fighterUnlockLevel(u.level)}`)}</b>
-                          <span>
-                            {u.pools
-                              ? Object.entries(u.pools).map(([pool, weight], index) => (
-                                <span key={pool}>
-                                  {index > 0 && ' / '}
-                                  <span className="yk-type-label">
-                                    {pool === 'type' && <TypeIcon type={open.type} size={14} />}
-                                    {poolLabel(pool)} {weight}%
-                                  </span>
-                                </span>
-                              ))
-                              : (lang === 'ru' ? 'Заданный навык' : 'Fixed skill')}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                {isFarmer && (
-                  <p className="yk-dex-note yk-dex-note--after">
-                    {lang === 'ru'
-                      ? 'Рабочие навыки фермера распределяются по слотам на 1, 4 и 8 уровнях.'
-                      : 'Farmer skills are assigned to slots at levels 1, 4 and 8.'}
-                  </p>
-                )}
-              </section>
-            )}
           </div>
         </dialog>
       )}

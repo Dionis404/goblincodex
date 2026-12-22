@@ -13,7 +13,6 @@ interface Props {
   variant?: YkVariant;
   lang: YkLang;
   role: YkRole;
-  onRoleChange: (role: YkRole) => void;
   progression: YkStatProgression;
   archetypeLabels: Record<string, { en: string; ru: string | null }>;
   rarityLabels: Record<string, { en: string; ru: string | null }>;
@@ -33,9 +32,14 @@ function formatGain(value: number) {
 }
 
 export default function StatPreview({
-  species, variant, lang, role, onRoleChange, progression, archetypeLabels, rarityLabels, availableVariants, variantLabel,
+  species, variant, lang, role, progression, archetypeLabels, rarityLabels, availableVariants, variantLabel,
 }: Props) {
-  const [levelInput, setLevelInput] = useState('20');
+  const [levels, setLevels] = useState<Record<YkRole, string>>({
+    fighter: '20',
+    farmer: String(ykRoleUpgradeCap.farmer),
+  });
+  const levelInput = levels[role];
+  const setLevelInput = (value: string) => setLevels((previous) => ({ ...previous, [role]: value }));
   const [archetype, setArchetype] = useState(species.archetypes[0]);
   const [tier, setTier] = useState('C');
   const [pace, setPace] = useState<YkFarmerPace>('steady');
@@ -53,17 +57,6 @@ export default function StatPreview({
         {ru ? 'Расчёт характеристик' : 'Stat preview'}
       </h4>
       <div className={isFarmer ? 'yk-stat-controls yk-stat-controls--farmer' : 'yk-stat-controls'}>
-        <label>
-          {ru ? 'Роль' : 'Role'}
-          <select className="yk-select" value={role} onChange={(event) => {
-            const nextRole = event.target.value as YkRole;
-            onRoleChange(nextRole);
-            setLevelInput(String(Math.min(level, ykRoleUpgradeCap[nextRole])));
-          }}>
-            <option value="fighter">{ru ? 'Боец' : 'Fighter'}</option>
-            <option value="farmer">{ru ? 'Фермер' : 'Farmer'}</option>
-          </select>
-        </label>
         <label>
           {ru ? 'Уровень' : 'Level'}
           <input

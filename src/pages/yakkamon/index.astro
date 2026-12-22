@@ -113,7 +113,7 @@ const released = species.filter((s) => spriteMap[s.id]).length;
     margin: auto;
     box-shadow: 0 16px 48px rgba(8, 14, 16, 0.24);
   }
-  .yk-dex-dialog::backdrop { background: transparent; }
+  .yk-dex-dialog::backdrop { background: rgb(8 14 16 / 55%); }
   .yk-dex-dialog-content { padding: 22px; }
   .yk-dex-autoattack { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0 0; color: var(--text-sec); font-size: 12px; }
   .yk-dex-autoattack strong, .yk-dex-autoattack svg { color: var(--yk-accent); }
@@ -140,7 +140,14 @@ const released = species.filter((s) => spriteMap[s.id]).length;
     background: var(--yk-accent);
     color: #fff;
   }
-  .yk-dex-hunt { margin-bottom: 16px; }
+  .yk-dex-dialog .yk-dex-roles { margin-bottom: 12px; }
+  .yk-dex-role-content, .yk-dex-hunt {
+    padding: clamp(10px, 2.5vw, 16px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .yk-dex-role-content > .yk-modal-cols:not(:empty) { margin-top: 14px; }
+  .yk-dex-hunt { margin-top: 14px; }
   .yk-dex-hunt-spots {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -167,8 +174,8 @@ const released = species.filter((s) => spriteMap[s.id]).length;
   }
   .yk-dex-note--after { margin: 8px 0 0; }
   .yk-dex-dialog .yk-unlocks b { min-width: 90px; }
-  .yk-stat-controls { display: grid; grid-template-columns: 1fr 0.65fr 1.4fr 0.7fr; gap: 8px; }
-  .yk-stat-controls.yk-stat-controls--farmer { grid-template-columns: 1fr 0.65fr 0.7fr; }
+  .yk-stat-controls { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+  .yk-stat-controls.yk-stat-controls--farmer { grid-template-columns: minmax(0, .7fr) minmax(0, 1.4fr); }
   .yk-stat-controls label { display: grid; min-width: 0; gap: 4px; font-size: 12px; }
   .yk-stat-controls .yk-select { width: 100%; min-width: 0; }
   .yk-stat-growth { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; }
