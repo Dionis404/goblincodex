@@ -164,7 +164,10 @@ const released = species.filter((s) => spriteMap[s.id]).length;
   .yk-dex-skill-pool summary { padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
   .yk-dex-skill-pool ul { padding: 0 8px 8px; }
   .yk-dex-skill-pool .yk-learn-name { flex-wrap: wrap; }
-  .yk-dex-dialog .yk-stats { margin-bottom: 8px; }
+  .yk-dex-dialog .yk-stats { margin: 12px 0 8px; }
+  .yk-stat-details { margin: 12px 0; border-top: 1px solid var(--border); }
+  .yk-stat-details > summary { padding: 10px 0; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .yk-stat-details > .yk-stat-compare { margin: 10px 0; }
   .yk-dex-dialog .yk-stats--farmer { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
   .yk-dex-note {
     margin: 0 0 14px;
@@ -181,7 +184,6 @@ const released = species.filter((s) => spriteMap[s.id]).length;
   .yk-stat-growth { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; }
   .yk-stat-growth span { min-width: 85px; }
   .yk-stat-growth input { flex: 1; min-width: 0; accent-color: var(--yk-accent); }
-  .yk-stat-growth-caption { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
   .yk-stat-total { font-size: 12px; color: var(--text-sec); }
   .yk-stat-compare { margin: 0 0 12px; }
   .yk-stat-compare summary { width: fit-content; cursor: pointer; font-size: 13px; font-weight: 600; }
