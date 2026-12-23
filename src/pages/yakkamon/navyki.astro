@@ -121,9 +121,10 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
     padding: 0;
     box-shadow: 0 16px 48px rgba(8, 14, 16, 0.24);
   }
-  .yk-skill-dialog::backdrop { background: transparent; }
+  .yk-skill-dialog::backdrop { background: rgb(8 14 16 / 55%); }
   .yk-skill-dialog-content { padding: 22px; }
   .yk-skill-dialog-content .yk-modal-title { padding-right: 36px; }
+  .yk-skill-recipients + .yk-skill-recipients { margin-top: 10px; }
   .yk-skill-recipients .yk-splist { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
   .yk-skill-recipients .yk-splist-name { color: var(--text); text-underline-offset: 3px; }
 

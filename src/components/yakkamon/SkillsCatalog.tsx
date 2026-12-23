@@ -3,7 +3,7 @@ import type { YkSkill } from '../../lib/yakkamon';
 import { YkIcon } from './icons';
 import TypePicker from './TypePicker';
 import { LangToggle, RarityChip, Sprite, TypeChip } from './ui';
-import { SkillPositionBadge, type DuelSkillPosition } from './SkillPosition';
+import type { DuelSkillPosition } from './SkillPosition';
 import SkillMechanics from './SkillMechanics';
 import { yk, useYkLang, type YkLang } from './useYkLang';
 
@@ -140,7 +140,8 @@ export default function SkillsCatalog({ skills, species, recipients, autoattackU
   const limit = page.key === filterKey ? page.limit : PAGE_SIZE;
   const shown = visible.slice(0, limit);
   const dirty = Boolean(query || usage || type || learner || pool || rarity || sort !== 'match' || selectedTags.length);
-  const extraFilters = Number(Boolean(pool)) + Number(Boolean(rarity)) + Number(sort !== 'match');
+  const extraFilters = Number(Boolean(pool)) + Number(Boolean(rarity)) + Number(sort !== 'match') + selectedTags.length;
+  const openAutoattackUsers = open ? autoattackUsers[open.id] ?? [] : [];
   const openRecipients = open ? recipients[open.id] ?? [] : [];
   const conditionLabel = (condition: string) => ru ? WORK_CONDITIONS[condition] ?? condition : condition;
 
@@ -177,20 +178,20 @@ export default function SkillsCatalog({ skills, species, recipients, autoattackU
           {learnerOptions.map((id) => <option key={id} value={id}>{speciesName(id)}</option>)}
         </select>
       </div>
-      <div className="yk-skill-tags" role="group" aria-labelledby="yk-skill-tags-label">
-        <span className="yk-skill-tags-label" id="yk-skill-tags-label">{ru ? 'Теги' : 'Tags'}</span>
-        <div className="yk-skill-tag-options">
-          {[...Object.keys(TAGS), ...[...availableTags].filter((tag) => !(tag in TAGS))]
-            .filter((tag) => availableTags.has(tag)).map((tag) => (
-              <button key={tag} type="button" className="yk-skill-tag-option" aria-pressed={selectedTags.includes(tag)}
-                onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag])}>
-                {tagLabel(tag)}
-              </button>
-            ))}
-        </div>
-      </div>
       <details className="yk-skill-options">
-        <summary>{ru ? 'Пул, редкость и сортировка' : 'Pool, rarity and sorting'}{extraFilters > 0 && ` · ${extraFilters}`}</summary>
+        <summary>{ru ? 'Дополнительные фильтры' : 'More filters'}{extraFilters > 0 && ` · ${extraFilters}`}</summary>
+        <div className="yk-skill-tags" role="group" aria-labelledby="yk-skill-tags-label">
+          <span className="yk-skill-tags-label" id="yk-skill-tags-label">{ru ? 'Теги' : 'Tags'}</span>
+          <div className="yk-skill-tag-options">
+            {[...Object.keys(TAGS), ...[...availableTags].filter((tag) => !(tag in TAGS))]
+              .filter((tag) => availableTags.has(tag)).map((tag) => (
+                <button key={tag} type="button" className="yk-skill-tag-option" aria-pressed={selectedTags.includes(tag)}
+                  onClick={() => setSelectedTags((current) => current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag])}>
+                  {tagLabel(tag)}
+                </button>
+              ))}
+          </div>
+        </div>
         <div className="yk-skill-filters">
           <select className="yk-select" value={pool} onChange={(event) => setPool(event.target.value)} aria-label={ru ? 'Пул навыка' : 'Skill pool'}>
             <option value="">{ru ? 'Все пулы' : 'All pools'}</option>
@@ -228,7 +229,6 @@ export default function SkillsCatalog({ skills, species, recipients, autoattackU
         <ul className="yk-skgrid">
           {shown.map(({ skill, tags }) => {
             const power = fixedPower(skill.power);
-            const position = positions[skill.id];
             return (
               <li key={skill.id}>
                 <button type="button" className="yk-skcard" onClick={() => setOpenId(skill.id)} aria-haspopup="dialog">
@@ -243,9 +243,8 @@ export default function SkillsCatalog({ skills, species, recipients, autoattackU
                       ? (ru ? 'Рабочий' : 'Work') : (ru ? 'Боевой' : 'Battle')}</span>
                     <TypeChip type={skill.type} label={label(typeLabels, skill.type)} small />
                     <RarityChip rarity={skill.rarity} label={label(rarityLabels, skill.rarity)} />
-                    {tags.map(renderTag)}
+                    {tags.includes('autoattack') && renderTag('autoattack')}
                     {power && <span className="yk-power">{ru ? 'Сила' : 'Power'} {power}</span>}
-                    {position && <SkillPositionBadge position={position} lang={lang} />}
                     {skill.pending && <span className="yk-tag yk-tag--pending">{ru ? 'Механика уточняется' : 'Mechanics pending'}</span>}
                   </span>
                 </button>
@@ -285,21 +284,25 @@ export default function SkillsCatalog({ skills, species, recipients, autoattackU
             {(open.id === 'unique-pattern' || open.id === 'shiny-aura') && (
               <p className="yk-sk-desc">{ru ? 'Навык особого варианта фермера.' : 'A special farmer variant skill.'}</p>
             )}
-            {openRecipients.length > 0 && (
-              <details className="yk-skill-recipients" open={openRecipients.length <= 6}>
-                <summary>{open.isAbility ? (ru ? 'У кого есть способность' : 'Species with this ability')
-                  : (ru ? 'Кто может получить' : 'Who can roll this skill')} · {openRecipients.length}</summary>
+            {[
+              { key: 'autoattack', ids: openAutoattackUsers, title: ru ? 'Кто использует автоатаку' : 'Who uses this auto-attack' },
+              { key: 'pool', ids: openRecipients, title: open.isAbility
+                ? (ru ? 'У кого есть способность' : 'Species with this ability')
+                : (ru ? 'Кто может получить' : 'Who can roll this skill') },
+            ].filter(({ ids }) => ids.length > 0).map(({ key, ids, title }) => (
+              <details key={key} className="yk-skill-recipients" open={ids.length <= 6}>
+                <summary>{title} · {ids.length}</summary>
                 <ul className="yk-splist">
-                  {openRecipients.map((id) => (
+                  {ids.map((id) => (
                     <li key={id}>
-                      <Sprite id={id} has={spriteMap[id] === true} name={speciesName(id)} size={32} />
+                      <Sprite id={id} has={spriteMap[id] === true} name="" size={32} />
                       <a className="yk-splist-name" href={`/yakkamon?species=${encodeURIComponent(id)}#yakkamon-dex`}>{speciesName(id)}</a>
-                      {open.startingSpecies.includes(id) && <span className="yk-tag">{ru ? 'Стартовый' : 'Starting'}</span>}
+                      {key === 'pool' && open.startingSpecies.includes(id) && <span className="yk-tag">{ru ? 'Стартовый' : 'Starting'}</span>}
                     </li>
                   ))}
                 </ul>
               </details>
-            )}
+            ))}
           </div>
         </dialog>
       )}
