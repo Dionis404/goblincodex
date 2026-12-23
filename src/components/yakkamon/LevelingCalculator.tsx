@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { charmRarities, ykLevelingCost, ykRoleUpgradeCap, type CharmRarity } from '../../lib/yakkamon-leveling';
-import type { YkRole } from '../../lib/yakkamon-stats';
+import { ykFarmerPaces, ykFarmerWorkSpeedRange, type YkRole, type YkStatProgression } from '../../lib/yakkamon-stats';
 import type { YkSpecies } from '../../lib/yakkamon';
 import { huntTimeLabel, huntZoneLabel, type LiveEncounters } from './hunt-labels';
 import { YkIcon } from './icons';
@@ -9,6 +9,7 @@ import { RarityChip, Sprite, TypeIcon } from './ui';
 type LevelingSpecies = Pick<YkSpecies, 'id' | 'name' | 'dexId' | 'type' | 'rarity'>;
 
 export interface LevelingCalculatorProps {
+  progression: Pick<YkStatProgression, 'monsterLevelMilestones'> & { skillSlots: { fighter: number[] } };
   species: LevelingSpecies[];
   initialSpecies?: string;
   encounters: LiveEncounters;
@@ -120,7 +121,7 @@ function CharmFinder({ species, encounters, typeLabels, rarityLabels }: Leveling
   );
 }
 
-function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, rarityLabels }: LevelingCalculatorProps) {
+function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, rarityLabels, progression }: LevelingCalculatorProps) {
   const [speciesId, setSpeciesId] = useState(initialSpecies ?? species[0].id);
   const [role, setRole] = useState<YkRole>('fighter');
   const [current, setCurrent] = useState(1);
@@ -129,10 +130,20 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
   const cap = ykRoleUpgradeCap[role];
   const levels = Array.from({ length: cap }, (_, index) => index + 1);
   const cost = ykLevelingCost(selectedSpecies, role, current, target);
+  const milestones = [
+    ...progression.skillSlots.fighter.map((level, i) => ({ level, label: `Слот навыка №${i + 1}` })),
+    ...progression.monsterLevelMilestones.map(({ level, statPercent }) => ({ level, label: `+${statPercent}% к характеристикам` })),
+  ].sort((a, b) => a.level - b.level);
+  const speed = (pace: typeof ykFarmerPaces[number]['id'], level: number) =>
+    [...new Set(ykFarmerWorkSpeedRange(selectedSpecies.rarity, pace, level))]
+      .map(value => value.toLocaleString('ru-RU')).join('–') + '%';
 
   return (
     <section className="yk-leveling-calculator" id="charm-calculator" aria-labelledby="charm-calculator-title">
-      <h2 id="charm-calculator-title">Сколько амулетов нужно</h2>
+      <div className="yk-plan-head">
+        <h2 id="charm-calculator-title">План прокачки</h2>
+        <a href="#charm-sources">Найти амулет ↓</a>
+      </div>
       <div className="yk-leveling-controls">
         <div className="yk-leveling-species">
           <Sprite id={selectedSpecies.id} has name="" size={52} />
@@ -173,6 +184,32 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
           </select>
         </label>
       </div>
+      <div className="yk-plan-actions">
+        <TypeIcon type={selectedSpecies.type} size={18} />
+        {typeLabels[selectedSpecies.type]?.ru ?? selectedSpecies.type} · {rarityLabels[selectedSpecies.rarity]?.ru ?? selectedSpecies.rarity}
+        <button type="button" disabled={target === cap} onClick={() => setTarget(cap)}>До максимума · {cap} ур.</button>
+      </div>
+      {role === 'fighter' ? <>
+        <h3>Этапы бойца</h3>
+        <div className="yk-plan-steps">
+          {milestones.map(({level, label}) => (
+            <div key={label} data-gain={level > current && level <= target}>
+              <small>{level} ур. · {level <= current ? 'Уже есть' : level <= target ? 'Получишь' : 'Позже'}</small>
+              <strong>{label}</strong>
+            </div>
+          ))}
+        </div>
+      </> : <>
+        <h3>Бонус к скорости работы · базовая расцветка</h3>
+        <div className="yk-plan-steps">
+          {ykFarmerPaces.map(({id, ru, ranks}) => (
+            <div key={id} data-gain="true">
+              <small>{ru} · {ranks.join(', ')}</small>
+              <strong>{speed(id, current)} → {speed(id, target)}</strong>
+            </div>
+          ))}
+        </div>
+      </>}
       <p className="yk-leveling-total" aria-live="polite">
         <span className="yk-leveling-total-range">
           <span>{current} ур.</span>
@@ -185,6 +222,20 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
           <strong>{cost.reduce((total, [, count]) => total + count, 0)}</strong>
         </span>
       </p>
+      <details className="yk-plan-list">
+        <summary>Расход по уровням</summary>
+        {levels.slice(current, target).map(level => (
+          <div key={level}>
+            <strong>{level} ур.</strong>
+            {ykLevelingCost(selectedSpecies, role, level - 1, level).map(([key, amount]) => {
+              const [type, grade] = key.split('.');
+              return <span key={key}><img src={`/sprites/yakkamon/charms/${key}.svg`} alt="" width={18} height={20} />
+                {typeLabels[type]?.ru ?? type} · {rarityLabels[grade]?.ru ?? grade} ×{amount}</span>;
+            })}
+          </div>
+        ))}
+      </details>
+      <h3>Какие амулеты нужны и где их получить</h3>
       <ul className="yk-leveling-costs">
         {cost.map(([charm, count]) => {
           const [type, rarityId] = charm.split('.');

@@ -17,6 +17,8 @@ const species = ykData<YkSpecies[]>('species.json')
 const speciesParam = Astro.url.searchParams.get('species');
 const initialSpecies = species.find(({ id }) => id === speciesParam)?.id;
 const encounters = ykData<LevelingCalculatorProps['encounters']>('world/encounters.json');
+const { monsterLevelMilestones, skillSlots } = ykData<LevelingCalculatorProps['progression']>('world/progression.json');
+const progression = { monsterLevelMilestones, skillSlots };
 const { types: typeLabels, rarities: rarityLabels } = ykData<{
   types: LevelingCalculatorProps['typeLabels'];
   rarities: LevelingCalculatorProps['rarityLabels'];
@@ -35,11 +37,13 @@ const { types: typeLabels, rarities: rarityLabels } = ykData<{
       current="prokachka"
     />
 
+    <LevelingTools client:load {species} {initialSpecies} {encounters} {typeLabels} {rarityLabels} {progression} />
     <div class="yk-leveling-guide">
       <section>
         <h2><YkIcon name="progress" size={18} /> Как повысить уровень</h2>
         <p>Открой карточку Яккамона в отряде, перейди на вкладку «Уровни», выбери новый уровень и потрать амулеты. Можно повысить сразу несколько уровней.</p>
-        <p><strong>Боец</strong> прокачивается до {ykRoleUpgradeCap.fighter}-го уровня. На 10-м и 20-м уровнях получает по +10% к боевым характеристикам.</p>
+        <p><strong>Боец</strong> прокачивается до {ykRoleUpgradeCap.fighter}-го уровня. Слоты навыков открываются на уровнях {skillSlots.fighter.join(', ')}.</p>
+        <p><strong>Редкие и легендарные</strong> Яккамоны требуют вдвое больше амулетов за каждый уровень в обеих ролях.</p>
         <p><strong>Фермер</strong> прокачивается до {ykRoleUpgradeCap.farmer}-го уровня. Базовая выносливость составляет пять делений. Каждый уровень после первого повышает скорость работы. Размер прибавки зависит от редкости вида, тира и расцветки.</p>
         <a href="/yakkamon/kak-vybrat-yakkamona">Как выбрать Яккамона для прокачки</a>
       </section>
@@ -55,6 +59,5 @@ const { types: typeLabels, rarities: rarityLabels } = ykData<{
       </section>
     </div>
 
-    <LevelingTools client:load {species} {initialSpecies} {encounters} {typeLabels} {rarityLabels} />
   </div>
 </BaseLayout>
