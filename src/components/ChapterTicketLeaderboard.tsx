@@ -73,6 +73,7 @@ export default function ChapterTicketLeaderboard() {
   // Архив по дням: dayOffset 0 — живое окно «за 24 часа»; 1..N — дни архива.
   const [days, setDays] = useState<DayInfo[] | null>(null);
   const [dayOffset, setDayOffset] = useState(0);
+  const [unavailableDay, setUnavailableDay] = useState('');
   const [archive, setArchive] = useState<ArchiveState>({ status: 'idle' });
 
   useEffect(() => {
@@ -93,7 +94,9 @@ export default function ChapterTicketLeaderboard() {
     let cancelled = false;
     fetch('/api/top500-changes.json')
       .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
-      .then((data: { days?: DayInfo[] }) => { if (!cancelled) setDays(data.days ?? []); })
+      .then((data: { days?: DayInfo[] }) => {
+        if (!cancelled) setDays((data.days ?? []).sort((a, b) => b.day.localeCompare(a.day)));
+      })
       .catch(() => { if (!cancelled) setDays([]); });
     return () => { cancelled = true; };
   }, [showDropped, days]);
@@ -136,6 +139,14 @@ export default function ChapterTicketLeaderboard() {
 
   const viewDropped = dayOffset === 0 ? dropped : archive.status === 'ready' ? archive.dropped : [];
 
+  const selectPeriod = (next: number) => {
+    setUnavailableDay('');
+    if (next === dayOffset) return;
+    if (next !== 0) setArchive({ status: 'loading' });
+    setDayOffset(next);
+    setAllDropped(false);
+  };
+
   const changesList = (entries: DroppedEntry[]) => entries.length === 0
     ? <p className="ctl-changes-empty">За этот период никто не выбыл из топ‑500.</p>
     : <>
@@ -165,7 +176,7 @@ export default function ChapterTicketLeaderboard() {
       </div>
       <div className="ctl-actions" aria-label="Изменения рейтинга">
         <button type="button" className="ctl-action" aria-expanded={showDropped} aria-controls="ctl-exits"
-          onClick={() => { setShowDropped(v => !v); setDayOffset(0); setAllDropped(false); }}>
+          onClick={() => { setShowDropped(v => !v); selectPeriod(0); setAllDropped(false); }}>
           <img src="/sprites/icons/trophy.png" alt="" width="24" height="24" />
           <span><strong>Кто вышел</strong><small>За последние сутки</small></span>
           <span className="ctl-action-badge" aria-label={`Выбыли: ${dropped.length}`}>{dropped.length}</span>
@@ -178,18 +189,35 @@ export default function ChapterTicketLeaderboard() {
       <section id="ctl-exits" className="ctl-exits" hidden={!showDropped} aria-labelledby="ctl-exits-title">
         <div className="ctl-exits-head">
           <div><h4 id="ctl-exits-title">Выбыли из топ‑500</h4><p>Место и билеты до выхода</p></div>
-          <label>
-            <span className="ctl-exits-day-label">Период</span>
-            <select aria-label="Период изменений рейтинга" value={dayOffset} onChange={(e) => {
-              const next = Number(e.target.value);
-              if (next !== 0) setArchive({ status: 'loading' });
-              setDayOffset(next); setAllDropped(false);
-            }}>
-              <option value="0">За последние сутки</option>
-              {days?.map((d, i) => <option value={i + 1} key={d.day}>{formatDayLabel(d.day)}</option>)}
-            </select>
-          </label>
+          <div className="ctl-exits-controls">
+            <label>
+              <span className="ctl-exits-day-label">Период</span>
+              <select aria-label="Период изменений рейтинга" value={dayOffset}
+                onChange={(e) => selectPeriod(Number(e.target.value))}>
+                <option value="0">За последние сутки</option>
+                {days?.map((d, i) => <option value={i + 1} key={d.day}>{formatDayLabel(d.day)}</option>)}
+              </select>
+            </label>
+            <button type="button" className="ctl-exits-prev" aria-label="Предыдущая дата" title="Предыдущая дата"
+              disabled={dayOffset >= (days?.length ?? 0)} onClick={() => selectPeriod(dayOffset + 1)}>
+              <span aria-hidden="true">←</span>
+            </button>
+            <input type="date" aria-label="Выбрать день в архиве" disabled={!days?.length}
+              min={days?.[days.length - 1]?.day} max={days?.[0]?.day}
+              value={unavailableDay || days?.[dayOffset - 1]?.day || ''}
+              onChange={(e) => {
+                const day = e.currentTarget.value;
+                if (!day) {
+                  selectPeriod(0);
+                  return;
+                }
+                const index = days?.findIndex((entry) => entry.day === day) ?? -1;
+                if (index >= 0) selectPeriod(index + 1);
+                else setUnavailableDay(day);
+              }} />
+          </div>
         </div>
+        {unavailableDay && <p className="ctl-changes-empty" role="status">За {formatDayLabel(unavailableDay)} в архиве нет данных. Показан выбранный период.</p>}
         {dayOffset > 0 && archive.status === 'loading' ? <p className="ctl-changes-empty">Загрузка дня…</p>
           : dayOffset > 0 && archive.status === 'error' ? <p className="ctl-changes-empty">Не удалось загрузить этот день.</p>
           : showDropped ? changesList(viewDropped) : null}

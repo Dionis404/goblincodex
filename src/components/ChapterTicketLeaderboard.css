@@ -306,7 +306,10 @@
 .ctl-exits-head h4 { margin:0; font-size:13px; }
 .ctl-exits-head p { margin:1px 0 0; color:var(--text-sec); font-size:10px; }
 .ctl-exits-head label { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--text-sec); }
-.ctl-exits-head select,.ctl-exits-more { min-height:30px; border:1px solid var(--border); border-radius:6px; padding:3px 6px; background:var(--card-bg); color:var(--text); font:inherit; font-size:11px; }
+.ctl-exits-controls { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+.ctl-exits-head select,.ctl-exits-controls input,.ctl-exits-prev,.ctl-exits-more { min-height:30px; border:1px solid var(--border); border-radius:6px; padding:3px 6px; background:var(--card-bg); color:var(--text); font:inherit; font-size:11px; }
+.ctl-exits-prev { min-width:30px; font-size:15px; cursor:pointer; }
+.ctl-exits-controls :disabled { opacity:.5; cursor:default; }
 .ctl-exits-more { margin-top:5px; cursor:pointer; }
 .ctl-exits-list { list-style:none; margin:0; padding:0; display:grid; gap:3px; }
 .ctl-exit-line { display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:5px; padding:3px 6px; border:1px solid var(--border); border-radius:5px; background:var(--card-bg); font-size:12px; }
