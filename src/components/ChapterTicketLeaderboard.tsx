@@ -190,18 +190,11 @@ export default function ChapterTicketLeaderboard() {
         <div className="ctl-exits-head">
           <div><h4 id="ctl-exits-title">Выбыли из топ‑500</h4><p>Место и билеты до выхода</p></div>
           <div className="ctl-exits-controls">
-            <label>
-              <span className="ctl-exits-day-label">Период</span>
-              <select aria-label="Период изменений рейтинга" value={dayOffset}
-                onChange={(e) => selectPeriod(Number(e.target.value))}>
-                <option value="0">За последние сутки</option>
-                {days?.map((d, i) => <option value={i + 1} key={d.day}>{formatDayLabel(d.day)}</option>)}
-              </select>
-            </label>
-            <button type="button" className="ctl-exits-prev" aria-label="Предыдущая дата" title="Предыдущая дата"
+            <button type="button" className="ctl-exits-arrow" aria-label="Предыдущая дата" title="Предыдущая дата"
               disabled={dayOffset >= (days?.length ?? 0)} onClick={() => selectPeriod(dayOffset + 1)}>
-              <span aria-hidden="true">←</span>
+              <span className="ctl-exits-chevron ctl-exits-chevron--prev" aria-hidden="true" />
             </button>
+            {dayOffset === 0 && <span className="ctl-exits-day-label">За последние сутки</span>}
             <input type="date" aria-label="Выбрать день в архиве" disabled={!days?.length}
               min={days?.[days.length - 1]?.day} max={days?.[0]?.day}
               value={unavailableDay || days?.[dayOffset - 1]?.day || ''}
@@ -215,6 +208,12 @@ export default function ChapterTicketLeaderboard() {
                 if (index >= 0) selectPeriod(index + 1);
                 else setUnavailableDay(day);
               }} />
+            <button type="button" className="ctl-exits-arrow"
+              aria-label={dayOffset === 1 ? 'За последние сутки' : 'Следующая дата'}
+              title={dayOffset === 1 ? 'За последние сутки' : 'Следующая дата'}
+              disabled={dayOffset === 0} onClick={() => selectPeriod(dayOffset - 1)}>
+              <span className="ctl-exits-chevron" aria-hidden="true" />
+            </button>
           </div>
         </div>
         {unavailableDay && <p className="ctl-changes-empty" role="status">За {formatDayLabel(unavailableDay)} в архиве нет данных. Показан выбранный период.</p>}
