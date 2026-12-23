@@ -194,7 +194,6 @@ export default function ChapterTicketLeaderboard() {
               disabled={dayOffset >= (days?.length ?? 0)} onClick={() => selectPeriod(dayOffset + 1)}>
               <span className="ctl-exits-chevron ctl-exits-chevron--prev" aria-hidden="true" />
             </button>
-            {dayOffset === 0 && <span className="ctl-exits-day-label">За последние сутки</span>}
             <input type="date" aria-label="Выбрать день в архиве" disabled={!days?.length}
               min={days?.[days.length - 1]?.day} max={days?.[0]?.day}
               value={unavailableDay || days?.[dayOffset - 1]?.day || ''}
@@ -216,6 +215,7 @@ export default function ChapterTicketLeaderboard() {
             </button>
           </div>
         </div>
+        {dayOffset === 0 && <p className="ctl-exits-day-label">За последние сутки</p>}
         {unavailableDay && <p className="ctl-changes-empty" role="status">За {formatDayLabel(unavailableDay)} в архиве нет данных. Показан выбранный период.</p>}
         {dayOffset > 0 && archive.status === 'loading' ? <p className="ctl-changes-empty">Загрузка дня…</p>
           : dayOffset > 0 && archive.status === 'error' ? <p className="ctl-changes-empty">Не удалось загрузить этот день.</p>

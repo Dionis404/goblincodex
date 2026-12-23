@@ -306,7 +306,7 @@
 .ctl-exits-head h4 { margin:0; font-size:13px; }
 .ctl-exits-head p { margin:1px 0 0; color:var(--text-sec); font-size:10px; }
 .ctl-exits-controls { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
-.ctl-exits-day-label { font-size:11px; color:var(--text-sec); }
+.ctl-exits-day-label { margin:0 0 5px; font-size:11px; color:var(--text-sec); }
 .ctl-exits-controls input,.ctl-exits-arrow,.ctl-exits-more { min-height:30px; border:1px solid var(--border); border-radius:6px; padding:3px 6px; background:var(--card-bg); color:var(--text); font:inherit; font-size:11px; }
 .ctl-exits-arrow { display:grid; place-items:center; min-width:30px; cursor:pointer; }
 .ctl-exits-arrow:hover:enabled { background:var(--bg); }
