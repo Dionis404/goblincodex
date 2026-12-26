@@ -5,7 +5,7 @@ import {formatFarmTime} from './farm-work';
 import {YkIcon} from './icons';
 
 interface Props{
- species:YkSpecies; skills:Record<string,IdealSkill>; rolls:Record<string,Roll[]>; tasks:IdealTask[]; samples:number;
+ species:YkSpecies; skills:Record<string,IdealSkill>; rolls:Record<string,Roll[]>; tasks:IdealTask[]; samples:number; onOpenSkill:(id:string,trigger:HTMLElement)=>void;
 }
 const fmt=(n:number)=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
 const time=(ms:number)=>formatFarmTime(ms,'ru');
@@ -22,7 +22,7 @@ function Metrics({result}:{result:Estimate}){
  </div>;
 }
 
-export default function FarmerComparison({species,skills,rolls,tasks,samples}:Props){
+export default function FarmerComparison({species,skills,rolls,tasks,samples,onOpenSkill}:Props){
  const available=tasks.filter(t=>!t.requiresType||t.requiresType===species.type);
  const [taskId,setTaskId]=useState(available[0]?.id??'');
  const task=available.find(t=>t.id===taskId)??available[0];
@@ -38,7 +38,7 @@ export default function FarmerComparison({species,skills,rolls,tasks,samples}:Pr
  const best=reference[0];
  const bestProfile=best?sProfiles.find(p=>p.ids.length===best.ids.length&&best.ids.every(id=>p.ids.includes(id))):undefined;
  const skillName=(id:string)=>skills[id]?.nameRu||skills[id]?.name||id;
- const referenceSkills=(ids:string[])=>ids.map(id=><a key={id} href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`} className="yk-ideal-skill">{skillName(id)}</a>);
+ const referenceSkills=(ids:string[])=>ids.map(id=><button type="button" key={id} className="yk-ideal-skill" aria-haspopup="dialog" onClick={e=>onOpenSkill(id,e.currentTarget)}>{skillName(id)}</button>);
  const diff=result&&best?result.perHour-best.perHour:0;
  const ratio=result&&best&&best.perHour>0?100*result.perHour/best.perHour:0;
  const same=Math.abs(diff)<0.00001;
@@ -72,7 +72,7 @@ export default function FarmerComparison({species,skills,rolls,tasks,samples}:Pr
     <p className="yk-ideal-note">Лучший найденный набор для задачи «{task?.name??'—'}».</p>
     {best&&<><Metrics result={best}/>
       <div className="yk-farmer-skill-heading">Рекомендуемые навыки</div>
-      <div className="yk-farmer-reference-skills">{bestProfile?[...bestProfile.innate,...bestProfile.slots].map(([id,lv])=><a className="yk-ideal-skill" href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`} key={id}><span>{skillName(id)}</span><small>{bestProfile.innate.some(([a])=>a===id)?'Врождённый':`Ур. ${lv}`}</small></a>):referenceSkills(best.ids)}</div>
+      <div className="yk-farmer-reference-skills">{bestProfile?[...bestProfile.innate,...bestProfile.slots].map(([id,lv])=><button type="button" className="yk-ideal-skill" aria-haspopup="dialog" onClick={e=>onOpenSkill(id,e.currentTarget)} key={id}><span>{skillName(id)}</span><small>{bestProfile.innate.some(([a])=>a===id)?'Врождённый':`Ур. ${lv}`}</small></button>):referenceSkills(best.ids)}</div>
       <p className="yk-ideal-note">Уровень: +{fmt(best.growth)}% · навыки: {signed(best.percent)}% к скорости.</p>
       <button type="button" className="yk-picker-page-btn yk-farmer-copy" disabled={!bestProfile} onClick={applyExample}>Подставить эталон в сравнение</button>
     </>}
@@ -83,12 +83,12 @@ export default function FarmerComparison({species,skills,rolls,tasks,samples}:Pr
     <div className="yk-farmer-own-form">
      <label>Тир твоего мона<select className="yk-select" value={tier} onChange={e=>{setTier(e.target.value);setOwn([])}}>{tiers.map(t=><option key={t} value={t}>{t}{t==='S'?' · лучший':t==='F'?' · базовый':''}</option>)}</select></label>
      {innate.length>0&&<div className="yk-farmer-innate"><small>Врождённый навык (учтён автоматически)</small><div className="yk-ideal-skills">{referenceSkills(innate.map(([id])=>id))}</div></div>}
-     {slotLevels.map((lv,i)=><label key={lv}>Навык на {lv} уровне
+     {slotLevels.map((lv,i)=><div key={lv} className="yk-farmer-own-skill"><label>Навык на {lv} уровне
        <select className="yk-select" value={chosen[i]??''} disabled={i>0&&!chosen[i-1]} onChange={e=>setOwn(prev=>[...prev.slice(0,i),e.target.value])}>
         <option value="">Выбери навык</option>
         {farmerSlotOptions(profiles,chosen,i).sort((a,b)=>skillName(a).localeCompare(skillName(b),'ru')).map(id=><option key={id} value={id}>{skillName(id)}</option>)}
        </select>
-     </label>)}
+     </label>{chosen[i]&&<button type="button" className="yk-ideal-skill yk-own-skill-description" aria-haspopup="dialog" onClick={e=>onOpenSkill(chosen[i],e.currentTarget)}>Описание навыка</button>}</div>)}
      <div className="yk-farmer-own-actions"><small>{chosen.filter(Boolean).length} из {slotLevels.length} навыков</small><button type="button" className="yk-picker-page-btn" onClick={()=>setOwn([])} disabled={!own.some(Boolean)}>Очистить</button></div>
     </div>
     <p className="yk-ideal-note">Показаны только навыки в подтверждённых сочетаниях для этого тира и уровня. Список по выборке может не включать все редкие наборы.</p>

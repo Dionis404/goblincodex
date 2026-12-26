@@ -3,8 +3,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import IdealCalculator from '../../components/yakkamon/IdealCalculator';
 import {decodeFarmRolls,type EncodedFarmRollIndex} from '../../lib/yakkamon-farm-optimal';
-import { ykData,type YkSpecies } from '../../lib/yakkamon';
+import { ykData,type YkSpecies,type YkSkillOverride } from '../../lib/yakkamon';
 import type { YkStatProgression } from '../../lib/yakkamon-stats';
+import type { DuelSkillPosition } from '../../components/yakkamon/SkillPosition';
 import type { DuelRules } from '../../lib/yakkamon-duel';
 import type { IdealTask,IdealSkill,Roll } from '../../lib/yakkamon-ideal';
 import '../../components/yakkamon/yakkamon.css';
@@ -16,9 +17,12 @@ const mon=all.find(m=>m.id===Astro.url.searchParams.get('species'))??all[0];
 const farmRolls=decodeFarmRolls(ykData<EncodedFarmRollIndex>('world/farm-rolls.json'));
 const baseFarmer=farmRolls.bySpecies[mon.id];
 const roles={...rolls.bySpecies[mon.id],farmer:baseFarmer?{S:baseFarmer['S:0'],B:baseFarmer['B:0']}:rolls.bySpecies[mon.id].farmer};
-const positions=ykData<{bySkill:Record<string,{from:string}>}>('world/duel-skill-positions.json').bySkill;
+const positions=ykData<{bySkill:Record<string,DuelSkillPosition>}>('world/duel-skill-positions.json').bySkill;
 const ids=new Set(Object.values(roles).flatMap(r=>Object.values(r).flatMap(s=>s.flatMap(roll=>roll.map(([id])=>id)))));
 const skills=Object.fromEntries(ykData<IdealSkill[]>('skills.json').filter(s=>ids.has(s.id)).map(s=>[s.id,{...s,position:positions[s.id]}]));
+const skillPositions=Object.fromEntries([...ids].flatMap(id=>positions[id]?[[id,positions[id]]]:[]));
+const {skillOverrides:allSkillOverrides}=ykData<{skillOverrides:Partial<Record<string,YkSkillOverride>>}>('skill-pools.json');
+const skillOverrides=Object.fromEntries([...ids].flatMap(id=>allSkillOverrides[id]?[[id,allSkillOverrides[id]]]:[]));
 const progression=ykData<YkStatProgression>('world/progression.json');
 const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');
 const {rules}=ykData<{rules:DuelRules}>('world/duel-guide.json');
@@ -57,7 +61,7 @@ const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>
       <p class="yk-ideal-picker-empty" id="yk-ideal-empty" hidden>Ничего не найдено. Попробуй другое имя или стихию.</p>
     </section>
 
-    <div id="yk-ideal-result" class="yk-ideal-result-anchor"><IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase} farmerSamples={baseFarmer?farmRolls.samplesPerCase:rolls.samplesPerCase}/></div>
+    <div id="yk-ideal-result" class="yk-ideal-result-anchor"><IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} {rarities} resources={r.labels} {skillPositions} {skillOverrides} samples={rolls.samplesPerCase} farmerSamples={baseFarmer?farmRolls.samplesPerCase:rolls.samplesPerCase}/></div>
   </div>
 </BaseLayout>
 
