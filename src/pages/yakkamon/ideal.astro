@@ -2,7 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import IdealCalculator from '../../components/yakkamon/IdealCalculator';
-import { ykData,type YkSpecies,type YkSkill } from '../../lib/yakkamon';
+import {decodeFarmRolls,type EncodedFarmRollIndex} from '../../lib/yakkamon-farm-optimal';
+import { ykData,type YkSpecies } from '../../lib/yakkamon';
 import type { YkStatProgression } from '../../lib/yakkamon-stats';
 import type { DuelRules } from '../../lib/yakkamon-duel';
 import type { IdealTask,IdealSkill,Roll } from '../../lib/yakkamon-ideal';
@@ -12,7 +13,9 @@ import '../../components/yakkamon/tool-pages.css';
 const rolls=ykData<{samplesPerCase:number;bySpecies:Record<string,Record<'farmer'|'fighter',Record<string,Roll[]>>>}>('world/ideal-rolls.json');
 const all=ykData<YkSpecies[]>('species.json').filter(m=>rolls.bySpecies[m.id]);
 const mon=all.find(m=>m.id===Astro.url.searchParams.get('species'))??all[0];
-const roles=rolls.bySpecies[mon.id];
+const farmRolls=decodeFarmRolls(ykData<EncodedFarmRollIndex>('world/farm-rolls.json'));
+const baseFarmer=farmRolls.bySpecies[mon.id];
+const roles={...rolls.bySpecies[mon.id],farmer:baseFarmer?{S:baseFarmer['S:0'],B:baseFarmer['B:0']}:rolls.bySpecies[mon.id].farmer};
 const positions=ykData<{bySkill:Record<string,{from:string}>}>('world/duel-skill-positions.json').bySkill;
 const ids=new Set(Object.values(roles).flatMap(r=>Object.values(r).flatMap(s=>s.flatMap(roll=>roll.map(([id])=>id)))));
 const skills=Object.fromEntries(ykData<IdealSkill[]>('skills.json').filter(s=>ids.has(s.id)).map(s=>[s.id,{...s,position:positions[s.id]}]));
@@ -25,7 +28,7 @@ const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>
 ---
 <BaseLayout currentPage="yakkamon" title="Идеальный Яккамон — наборы навыков и статы | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
-    <PageHead showcase={{"eyebrow": "ЛАБОРАТОРИЯ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp"], "tags": ["Фермеры и бойцы", "Тиры и навыки", "Сравнение с твоей особью"]}} current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя." note="Проверенный прототип: публичная сборка 26.12.2026. Только базовые расцветки и моделируемые эффекты."/>
+    <PageHead showcase={{"eyebrow": "ЛАБОРАТОРИЯ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp"], "tags": ["Фермеры и бойцы", "Тиры и навыки", "Сравнение с твоей особью"]}} current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя."/>
     <section class="yk-ideal-picker" aria-labelledby="yk-ideal-picker-title">
       <div class="yk-ideal-picker-head">
         <div class="yk-tool-form-title"><span class="yk-tool-step">01</span><div><b id="yk-ideal-picker-title">Выбери Яккамона</b><small>Нажми на карточку, чтобы сразу рассчитать</small></div></div>
@@ -50,11 +53,11 @@ const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>
           </a>
         })}
       </div>
+      <div class="yk-ideal-picker-pagination" id="yk-ideal-pagination" hidden><button type="button" class="yk-picker-page-btn" id="yk-ideal-prev">Назад</button><span id="yk-ideal-page-info" aria-live="polite"></span><button type="button" class="yk-picker-page-btn" id="yk-ideal-next">Далее</button></div>
       <p class="yk-ideal-picker-empty" id="yk-ideal-empty" hidden>Ничего не найдено. Попробуй другое имя или стихию.</p>
     </section>
 
-    <p class="yk-ideal-note yk-tool-caption">Глина требует отдельной раскопки карьера. <a class="yk-dex-hunt-link" href="/yakkamon/ferma#gather-clay">Калькулятор глины</a>.</p>
-    <div id="yk-ideal-result" class="yk-ideal-result-anchor"><IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase}/></div>
+    <div id="yk-ideal-result" class="yk-ideal-result-anchor"><IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase} farmerSamples={baseFarmer?farmRolls.samplesPerCase:rolls.samplesPerCase}/></div>
   </div>
 </BaseLayout>
 
@@ -64,25 +67,38 @@ const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>
     const grid=document.querySelector<HTMLElement>('#yk-ideal-choices');
     const count=document.querySelector<HTMLElement>('#yk-ideal-count');
     const empty=document.querySelector<HTMLElement>('#yk-ideal-empty');
-    if(!search||!grid||!count||!empty||search.dataset.ready)return;
+    const pagination=document.querySelector<HTMLElement>('#yk-ideal-pagination');
+    const prev=document.querySelector<HTMLButtonElement>('#yk-ideal-prev');
+    const next=document.querySelector<HTMLButtonElement>('#yk-ideal-next');
+    const info=document.querySelector<HTMLElement>('#yk-ideal-page-info');
+    if(!search||!grid||!count||!empty||!pagination||!prev||!next||!info||search.dataset.ready)return;
     const cards=[...grid.querySelectorAll<HTMLAnchorElement>('.yk-ideal-choice')];
+    const compact=window.matchMedia('(max-width: 720px)');
+    const pageSize=()=>compact.matches?6:18;
+    let page=Math.max(0,Math.floor(cards.findIndex(card=>card.classList.contains('is-selected'))/pageSize()));
     search.dataset.ready='true';
     search.disabled=false;
-    const filter=()=>{
+    const matches=()=>{
       const terms=search.value.trim().toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
-      let visible=0;
-      for(const card of cards){
-        const matches=terms.every(term=>(card.dataset.search||'').includes(term));
-        card.hidden=!matches;
-        if(matches)visible++;
-      }
-      count.textContent=`${visible} из ${cards.length}`;
-      empty.hidden=visible!==0;
-      grid.scrollTop=0;
+      return cards.filter(card=>terms.every(term=>(card.dataset.search||'').includes(term)));
     };
-    search.addEventListener('input',filter);
-    filter();
-    if(!search.value){const selected=grid.querySelector<HTMLElement>('.is-selected');if(selected)grid.scrollTop=Math.max(0,selected.offsetTop-8);}
+    const render=()=>{
+      const filtered=matches(), size=pageSize(), pages=Math.max(1,Math.ceil(filtered.length/size));
+      page=Math.max(0,Math.min(page,pages-1));
+      const shown=new Set(filtered.slice(page*size,(page+1)*size));
+      for(const card of cards)card.hidden=!shown.has(card);
+      count.textContent=`${filtered.length} из ${cards.length}`;
+      empty.hidden=filtered.length!==0;
+      pagination.hidden=pages<=1;
+      prev.disabled=page===0;
+      next.disabled=page>=pages-1;
+      info.textContent=`Страница ${page+1} из ${pages}`;
+    };
+    search.addEventListener('input',()=>{page=0;render()});
+    prev.addEventListener('click',()=>{page--;render()});
+    next.addEventListener('click',()=>{page++;render()});
+    compact.addEventListener('change',()=>{const selected=matches().findIndex(card=>card.classList.contains('is-selected'));page=selected>=0?Math.floor(selected/pageSize()):0;render()});
+    render();
   }
   setupIdealPicker();
   document.addEventListener('astro:page-load',setupIdealPicker);

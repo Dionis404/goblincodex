@@ -35,13 +35,36 @@ export function farmEstimate(species:YkSpecies,tier:string,level:number,ids:stri
  const growth=ykFarmerWorkSpeedBonus(species.rarity,tier,level);
  const factor=workSpeed(growth,percent,fed,mult);
  const harvestMs=task.job==='farm'?cropTime(task.cycleMs,factor):workInterval(task.cycleMs,factor);
- const cycle=harvestMs+refillInterval(task.refillMs??0,regen);
+ const refillMs=refillInterval(task.refillMs??0,regen);
+ const cycle=harvestMs+refillMs;
  const yieldPerCycle=task.yield*outputMultiplier*auraOutput+extra;
  const stamina=task.resource==='berry'?0:task.stamina*Math.max(0,1+staminaPercent/100);
- return {perHour:3600000/Math.max(1,cycle)*yieldPerCycle, staminaPerHour:3600000/Math.max(1,cycle)*stamina*(1-Math.min(100,free)/100),cycleMs:cycle,growth,percent,excluded};
+ return {perHour:3600000/Math.max(1,cycle)*yieldPerCycle, staminaPerHour:3600000/Math.max(1,cycle)*stamina*(1-Math.min(100,free)/100),cycleMs:cycle,harvestMs,refillMs,yieldPerCycle,speedFactor:factor,growth,percent,excluded};
 }
 export function rankFarmer(rolls:Roll[],species:YkSpecies,tier:string,level:number,skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
  const seen=new Set<string>();return rolls.map(r=>availableSkills(r,level,4)).filter(ids=>{const key=[...ids].sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).map(ids=>({ids,...farmEstimate(species,tier,level,ids,skills,task,phase,fed)})).sort((a,b)=>b.perHour-a.perHour||a.staminaPerHour-b.staminaPerHour);
+}
+/** Complete work profiles for one exact species, tier bucket and level.
+ * Intrinsic work abilities are tracked separately from the 1/4/8 slots.
+ * The sample can omit rare valid combinations, but we never mix unrelated rolls.
+ */
+export interface FarmerProfile {slots:Roll;innate:Roll;ids:string[]}
+export function farmerProfiles(rolls:Roll[],level:number,ability?:string|null):FarmerProfile[]{
+ const unique=new Map<string,FarmerProfile>();
+ for(const roll of rolls){
+  const active=roll.filter(([,lv])=>lv<=level);
+  const slots=active.filter(([id])=>id!==ability),innate=active.filter(([id])=>id===ability);
+  const key=JSON.stringify(active);
+  unique.set(key,{slots,innate,ids:active.map(([id])=>id)});
+ }
+ return [...unique.values()];
+}
+export function farmerSlotOptions(profiles:FarmerProfile[],chosen:string[],index:number):string[]{
+ const preceding=chosen.slice(0,index);
+ return [...new Set(profiles.filter(p=>preceding.every((id,i)=>!id||p.slots[i]?.[0]===id)).map(p=>p.slots[index]?.[0]).filter(Boolean))];
+}
+export function completeFarmerProfile(profiles:FarmerProfile[],chosen:string[]):FarmerProfile|undefined{
+ return profiles.find(p=>p.slots.length===chosen.length&&p.slots.every(([id],i)=>chosen[i]===id));
 }
 export function fighterStats(species:YkSpecies,progression:YkStatProgression,level:number,tier:string,objective:Objective) {
  const p=progression.growthTiers[tier];const focus = objective==='damage'?'atk':objective==='tank'?'hp':'spd';

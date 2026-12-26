@@ -25,3 +25,27 @@ assert.equal(nextFeedOdds(pudgeOdds,0,'calm',0,false,false,false).catchChance,.1
 assert.equal(nextFeedOdds(pudgeOdds,12,'calm',0,false,false,false).catchChance,1);
 assert.equal(nextFeedOdds(pudgeOdds,12,'calm',0,false,false,true).catchChance,0);
 console.log('Catch odds fixtures: OK');
+import {farmerProfiles,farmerSlotOptions,completeFarmerProfile,type Roll} from '../src/lib/yakkamon-ideal';
+import {decodeFarmRolls,type EncodedFarmRollIndex} from '../src/lib/yakkamon-farm-optimal';
+const farmIndex=decodeFarmRolls(ykData<EncodedFarmRollIndex>('world/farm-rolls.json'));
+for(const mon of mons.filter(m=>farmIndex.bySpecies[m.id])){
+ for(const level of [1,4,8,10]){
+  const rolls=farmIndex.bySpecies[mon.id]['S:0'];
+  const profiles=farmerProfiles(rolls,level,mon.ability);
+  const best=rankFarmer(rolls,mon,'S',level,skills,task,'day',0)[0];
+  const example=profiles.find(p=>p.ids.length===best.ids.length&&best.ids.every(id=>p.ids.includes(id)))!;
+  assert.ok(example,mon.id+' example');
+  const choices=example.slots.map(([id])=>id);
+  for(let i=0;i<choices.length;i++)assert.ok(farmerSlotOptions(profiles,choices,i).includes(choices[i]));
+  assert.equal(completeFarmerProfile(profiles,choices)?.ids.join(),example.ids.join());
+  assert.equal(farmEstimate(mon,'S',level,example.ids,skills,task,'day',0).perHour,best.perHour);
+  assert.equal(completeFarmerProfile(profiles,choices.map(()=>'')),undefined);
+  assert.equal(best.cycleMs,best.harvestMs+best.refillMs);
+  assert.ok(Math.abs(best.perHour-3600000/best.cycleMs*best.yieldPerCycle)<0.0001);
+ }
+}
+const incompatible:Roll[]=[[['a',1],['b',4],['c',8]],[['a',1],['d',4],['e',8]]];
+const profiles=farmerProfiles(incompatible,10);
+assert.deepEqual(farmerSlotOptions(profiles,['a','d'],2),['e']);
+assert.equal(completeFarmerProfile(profiles,['a','d','c']),undefined);
+console.log('Farmer comparison: full level-appropriate profiles, reference copy and cycle metrics verified for all 39 species.');
