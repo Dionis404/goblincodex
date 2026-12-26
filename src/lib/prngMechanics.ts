@@ -132,7 +132,16 @@ function buildTreeTierMechanics(): PrngMechanic[] {
   });
 }
 
-export const PRNG_MECHANICS: PrngMechanic[] = [
+/** Higher-tier rocks have independent item IDs and activity counters. */
+function buildRockTierMechanics(base:PrngMechanic):PrngMechanic[]{
+ const tiers:Partial<Record<PrngResourceGroup,{label:string,id:number}[]>>={
+  stone:[{label:'Fused Stone Rock',id:2700},{label:'Reinforced Stone Rock',id:2701}],
+  iron:[{label:'Refined Iron Rock',id:2704},{label:'Tempered Iron Rock',id:2705}],
+  gold:[{label:'Pure Gold Rock',id:2706},{label:'Prime Gold Rock',id:2707}],
+ };
+ return (tiers[base.group]??[]).map(t=>({...base,id:base.id+'-'+t.id,label:base.label+' ('+t.label+')',itemLabel:t.label,itemId:t.id,counterKey:t.label+' Mined'}));
+}
+const ROCK_BASE_MECHANICS:PrngMechanic[] = [
   {
     id: 'gold-native',
     group: 'gold',
@@ -156,6 +165,18 @@ export const PRNG_MECHANICS: PrngMechanic[] = [
     defaultChance: 10,
     effect: 'Скала восстанавливается мгновенно',
     requirement: { kind: 'wearable', name: 'Pickaxe Shark' },
+  },
+  {
+    id: 'stone-native',
+    group: 'stone',
+    label: 'Native — +1 камень',
+    itemId: 619,
+    itemLabel: 'Stone Rock',
+    counterKey: 'Stone Rock Mined',
+    criticalHitName: 'Native',
+    defaultChance: 20,
+    effect: '+1 к базовой добыче камня',
+    requirement: { kind: 'always' },
   },
   {
     id: 'stone-rock-golem',
@@ -193,8 +214,8 @@ export const PRNG_MECHANICS: PrngMechanic[] = [
     effect: 'Скала восстанавливается мгновенно',
     requirement: { kind: 'collectible', name: 'Crimstone Clam' },
   },
-  ...buildTreeTierMechanics(),
-];
+ ];
+export const PRNG_MECHANICS:PrngMechanic[]=[...ROCK_BASE_MECHANICS,...ROCK_BASE_MECHANICS.flatMap(buildRockTierMechanics),...buildTreeTierMechanics()];
 
 /** Урожай: itemId и criticalHitName зависят от конкретной культуры, поэтому считаются отдельно. */
 export const HARVEST_CROP_IDS: Record<string, number> = {

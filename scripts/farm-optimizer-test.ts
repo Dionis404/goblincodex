@@ -28,3 +28,14 @@ assert.ok(bestCrop('crop',1,EMPTY_SETUP,market,opts).every(r=>r.entry.name!=='Cr
 const nodes:PlanEntry[]=[{id:'wood',group:'mining',name:'Wood',count:2,tiers:[{tier:1,multiplier:1,count:1,areaBonus:0},{tier:2,multiplier:4,count:1,areaBonus:0}]}];
 const mining=evaluatePortfolio(nodes,EMPTY_SETUP,market,opts);near(mining.rows[0].perUnit,2.75);near(mining.rows[0].perDay,12*(1.2+5.3));assert.ok(mining.rows[0].cost!==null);
 console.log('Farm optimizer: one-tile yield, income, realistic visits, ROI, wearables, virtual plan, unknown prices, oil and mining passed');
+const processingMarket={...market,Potato:q(.1),Cabbage:q(.2),Radish:q(.5),'Pickled Radish':q(10),Truffle:q(1)};
+const compost=evaluatePortfolio([{id:'c',group:'compost',name:'Compost Bin',count:1}],EMPTY_SETUP,processingMarket,opts);
+assert.ok(compost.rows[0].cost!>0);assert.equal(compost.total,null);assert.ok(Object.keys(compost.rows[0].output).length===2);
+const fermentation=evaluatePortfolio([{id:'f',group:'fermentation',name:'Pickled Radish',count:1}],EMPTY_SETUP,processingMarket,opts);
+near(fermentation.rows[0].perDay,24);near(fermentation.rows[0].cost,132);near(fermentation.total,108);
+const nonexistent=evaluatePortfolio([{id:'f',group:'fermentation',name:'Pickled Radish',count:1}],EMPTY_SETUP,{...processingMarket,'Pickled Radish':{...q(10),tradeable:false}},opts);assert.equal(nonexistent.total,null);
+const pig=evaluatePortfolio([{id:'p',group:'animal',name:'Pig',count:1}],EMPTY_SETUP,processingMarket,opts);assert.ok(pig.rows[0].output.Truffle>0);assert.equal(pig.rows[0].output['Pig Bristles'],undefined);
+const fish=evaluatePortfolio([{id:'fish',group:'fishing',name:'basic',count:10}],EMPTY_SETUP,processingMarket,opts);
+near(fish.rows[0].expectedPerUnit,1);near(Object.values(fish.rows[0].output)[0],10);assert.equal(fish.total,null);assert.ok(fish.rows[0].cost!>0);
+const freeTrap=evaluatePortfolio([{id:'trap',group:'traps',name:'Crab Pot | none',count:1}],{...EMPTY_SETUP,items:['Royal Crab Pot','Crab House']},processingMarket,opts);
+near(freeTrap.rows[0].expectedPerUnit,3);near(freeTrap.rows[0].cost,0);assert.equal(freeTrap.total,null);
