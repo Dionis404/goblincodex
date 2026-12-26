@@ -7,8 +7,11 @@ interface Props {
 }
 
 const { current } = Astro.props;
+const currentLabel = current === 'dex' ? 'Декс' : SECTIONS.find(section => section.slug === current)?.title ?? 'Справочник';
 ---
 
+<details class="yk-section-menu" data-yk-section-menu open>
+  <summary><span><YkIcon name="dex" size={18}/><span>Разделы справочника<small>{currentLabel}</small></span></span><i aria-hidden="true"></i></summary>
 <nav class="yk-nav" aria-label="Разделы справочника">
   <a class="yk-nav-link" href={current === 'dex' ? '#yakkamon-dex' : '/yakkamon'} aria-current={current === 'dex' ? 'page' : undefined}>
     <YkIcon name="dex" size={17} />
@@ -21,3 +24,59 @@ const { current } = Astro.props;
     </a>
   ))}
 </nav>
+
+</details>
+
+<script>
+  const mobile = window.matchMedia('(max-width: 640px)');
+  const menus = document.querySelectorAll<HTMLDetailsElement>('[data-yk-section-menu]');
+  function setLayout() {
+    menus.forEach(menu => { menu.open = !mobile.matches; });
+  }
+  setLayout();
+  mobile.addEventListener('change', setLayout);
+  menus.forEach(menu => menu.addEventListener('click', event => {
+    if (mobile.matches && event.target instanceof Element && event.target.closest('a')) menu.open = false;
+  }));
+</script>
+
+<style>
+  .yk-section-menu > summary { display: none; }
+  @media(max-width: 640px) {
+    .yk-section-menu {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card-bg);
+    }
+    .yk-section-menu > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      min-height: 52px;
+      padding: 8px 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      box-sizing: border-box;
+    }
+    .yk-section-menu > summary::-webkit-details-marker { display:none; }
+    .yk-section-menu > summary > span { display:flex; gap:9px; align-items:center; }
+    .yk-section-menu > summary > span > span { display:grid; gap:2px; }
+    .yk-section-menu > summary small { font-size:11px; font-weight:500; color:var(--text-sec); }
+    .yk-section-menu > summary i {
+      display:grid; place-items:center; width:28px; height:28px; border-radius:7px;
+      border:1px solid var(--yk-accent-line); color:var(--yk-accent);
+      font-size:18px; font-style:normal; line-height:1;
+    }
+    .yk-section-menu > summary i::before { content:'+'; }
+    .yk-section-menu[open] > summary i::before { content:'−'; }
+    .yk-section-menu[open] > summary { border-bottom:1px solid var(--border); }
+    .yk-section-menu .yk-nav {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+      border:0; border-radius:0 0 12px 12px; margin:0; padding:7px; gap:4px;
+    }
+    .yk-section-menu .yk-nav .yk-nav-link { min-height:36px; box-sizing:border-box; padding:7px 8px; }
+  }
+</style>

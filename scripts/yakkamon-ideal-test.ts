@@ -18,7 +18,19 @@ const {recipes}=ykData<{recipes:Record<string,Recipe>}>('world/crafting.json');
 assert.equal(storageCapacity(0),50);assert.equal(storageCapacity(6),16000);
 assert.deepEqual(recipeCost(recipes,[{id:'ore',quantity:2}],true),{inputs:{stone:4},coins:60,batches:2});
 assert.deepEqual(recipeCost(recipes,[{id:'storage-upgrade-2',quantity:1}],true),{inputs:{stone:6,wood:24},coins:570,batches:12});
-console.log('Production fixtures: OK');
+assert.deepEqual(recipeCost(recipes,[{id:'embercrop-feed',quantity:3}],true),{inputs:{embercrop:6},coins:0,batches:3});
+const contracts=ykData<{contracts:Record<string,{asks:{food?:string;amount:number}[]}>}>('world/contracts.json').contracts;
+for(const [id,amount] of Object.entries({'farm-lunch':4,'picnic-order':6,'kiln-canteen':8,'mineral-lunch':2,'trough-fill':8,'trainers-tonic':6,'stable-rations':16,'winter-troughs':24,'mineral-troughs':8,'quarry-rations':20})){
+ assert.equal(contracts[id].asks.find(a=>a.food==='plant-feed'||a.food==='mineral-feed')?.amount,amount);
+}
+console.log('Production and contract fixtures: OK');
+import {duelAutoattackForSpecies,type DuelAutoattackData} from '../src/lib/yakkamon-duel';
+const autos=ykData<DuelAutoattackData>('world/duel-guide.json');
+assert.equal(duelAutoattackForSpecies({id:'an-ice-type',type:'ice'},autos)?.type,'normal');
+assert.equal(duelAutoattackForSpecies({id:'a-bug-type',type:'bug'},autos)?.type,'normal');
+assert.equal(duelAutoattackForSpecies({id:'bruin',type:'normal'},autos)?.name,'Furry Swipes');
+assert.equal(duelAutoattackForSpecies({id:'placeholder50',type:'psychic'},autos)?.name,"Queen's Slap");
+
 import {nextFeedOdds} from '../src/lib/yakkamon-catch';
 const pudgeOdds={stars:1,appetite:18,baseCrit:.1,alwaysCalm:true,randomFlee:false,fleeShare:.3};
 assert.equal(nextFeedOdds(pudgeOdds,0,'calm',0,false,false,false).catchChance,.1);

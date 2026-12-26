@@ -438,7 +438,7 @@
    "id": "embercrop-feed",
    "building": "cookingPot",
    "inputs": {
-    "embercrop": 1
+    "embercrop": 2
    },
    "coins": 0,
    "craftMs": 10000,
@@ -449,7 +449,7 @@
     "item": null,
     "food": "embercrop-feed",
     "tier": null,
-    "amount": 3
+    "amount": 1
    },
    "name": "Embercrop Feed",
    "description": null,

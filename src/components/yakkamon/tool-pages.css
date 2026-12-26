@@ -240,3 +240,13 @@
 .yk-tool-page .yk-regen-skills{grid-column:1/-1;display:grid;gap:6px;min-width:0}
 .yk-tool-page #gather-clay{scroll-margin-top:85px}
 .yk-tool-page .yk-tool--home .yk-page-head{margin-top:20px}
+
+/* Keep the actual autoattack legible beside the species badge. */
+.yk-team-autoattack{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--text-sec)}
+.yk-team-autoattack b{color:var(--text)}
+/* Native table scrolling stays available, with a matching section accent. */
+.yk-section .yk-tablewrap{scrollbar-width:thin;scrollbar-color:var(--yk-accent) var(--card-bg)}
+.yk-section .yk-tablewrap::-webkit-scrollbar{height:8px;width:8px}
+.yk-section .yk-tablewrap::-webkit-scrollbar-thumb{background:var(--yk-accent);border:2px solid var(--card-bg);border-radius:8px}
+.yk-section select.yk-select{color-scheme:light}
+[data-theme='dark'] .yk-section select.yk-select{color-scheme:dark}

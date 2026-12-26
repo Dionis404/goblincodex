@@ -2837,7 +2837,7 @@
   "farm-lunch": {
    "id": "farm-lunch",
    "name": "Farm Lunch",
-   "description": "Four rockfruit and two bags of Plant Feed - a working crew eats, and so do their Yakkamon.",
+   "description": "Four rockfruit and four bags of Plant Feed - a working crew eats, and so do their Yakkamon.",
    "asks": [
     {
      "kind": "resource",
@@ -2853,17 +2853,17 @@
      "food": "plant-feed",
      "type": null,
      "rarity": null,
-     "amount": 2
+     "amount": 4
     }
    ],
    "rewardCoins": 55,
    "nameRu": "Фермерский обед",
-   "descriptionRu": "Четыре камнеплода и два мешка Растительного корма - рабочей бригаде и её Yakkamon тоже нужно есть."
+   "descriptionRu": "Четыре камнеплода и четыре мешка растительного корма для рабочей бригады и её Яккамонов."
   },
   "picnic-order": {
    "id": "picnic-order",
    "name": "Picnic Order",
-   "description": "Eight rockfruit and three bags of Plant Feed for a meadow outing, Yakkamon included.",
+   "description": "Eight rockfruit and six bags of Plant Feed for a meadow outing, Yakkamon included.",
    "asks": [
     {
      "kind": "resource",
@@ -2879,12 +2879,12 @@
      "food": "plant-feed",
      "type": null,
      "rarity": null,
-     "amount": 3
+     "amount": 6
     }
    ],
    "rewardCoins": 95,
    "nameRu": "Заказ для пикника",
-   "descriptionRu": "Восемь камнеплодов и три мешка растительного корма для прогулки по лугу вместе с Yakkamon."
+   "descriptionRu": "Восемь камнеплодов и шесть мешков растительного корма для прогулки по лугу вместе с Яккамонами."
   },
   "potters-order": {
    "id": "potters-order",
@@ -2915,7 +2915,7 @@
   "kiln-canteen": {
    "id": "kiln-canteen",
    "name": "Kiln Canteen",
-   "description": "A brick for the kiln's door and four bags of Plant Feed for the crew's Yakkamon.",
+   "description": "A brick for the kiln's door and eight bags of Plant Feed for the crew's Yakkamon.",
    "asks": [
     {
      "kind": "resource",
@@ -2931,17 +2931,17 @@
      "food": "plant-feed",
      "type": null,
      "rarity": null,
-     "amount": 4
+     "amount": 8
     }
    ],
    "rewardCoins": 510,
    "nameRu": "Столовая у печи",
-   "descriptionRu": "Кирпич для дверцы печи и четыре мешка растительного корма для Yakkamon рабочих."
+   "descriptionRu": "Кирпич для дверцы печи и восемь мешков растительного корма для Яккамонов рабочих."
   },
   "mineral-lunch": {
    "id": "mineral-lunch",
    "name": "Mineral Lunch",
-   "description": "Two rockfruit and a bag of Mineral Feed for a rock type's keeper.",
+   "description": "Two rockfruit and two bags of Mineral Feed for a rock type's keeper.",
    "asks": [
     {
      "kind": "resource",
@@ -2957,12 +2957,12 @@
      "food": "mineral-feed",
      "type": null,
      "rarity": null,
-     "amount": 1
+     "amount": 2
     }
    ],
    "rewardCoins": 100,
    "nameRu": "Минеральный обед",
-   "descriptionRu": "Два камнеплода и мешок минерального корма для смотрителя Yakkamon типа Камень."
+   "descriptionRu": "Два камнеплода и два мешка минерального корма для смотрителя каменных Яккамонов."
   },
   "cavern-rations": {
    "id": "cavern-rations",
@@ -3079,7 +3079,7 @@
   "trough-fill": {
    "id": "trough-fill",
    "name": "Trough Fill",
-   "description": "Four bags of Plant Feed for a neighbour whose grass types eat faster than the meadow grows.",
+   "description": "Eight bags of Plant Feed for a neighbour whose grass types eat faster than the meadow grows.",
    "asks": [
     {
      "kind": "food",
@@ -3087,12 +3087,12 @@
      "food": "plant-feed",
      "type": null,
      "rarity": null,
-     "amount": 4
+     "amount": 8
     }
    ],
    "rewardCoins": 70,
    "nameRu": "Полная кормушка",
-   "descriptionRu": "Четыре мешка Растительного корма для соседа, чьи Yakkamon типа Трава едят быстрее, чем растёт луг."
+   "descriptionRu": "Восемь мешков растительного корма для соседа, чьи травяные Яккамоны едят быстрее, чем растёт луг."
   },
   "sparring-supper": {
    "id": "sparring-supper",
@@ -3185,7 +3185,7 @@
   "trainers-tonic": {
    "id": "trainers-tonic",
    "name": "Trainer's Tonic",
-   "description": "Four bags of Firefruit Feed and three of Mineral Feed for a trainer's travelling kit.",
+   "description": "Four bags of Firefruit Feed and six of Mineral Feed for a trainer's travelling kit.",
    "asks": [
     {
      "kind": "food",
@@ -3201,12 +3201,12 @@
      "food": "mineral-feed",
      "type": null,
      "rarity": null,
-     "amount": 3
+     "amount": 6
     }
    ],
    "rewardCoins": 150,
    "nameRu": "Тоник тренера",
-   "descriptionRu": "Четыре мешка корма из огнеплода и три мешка минерального корма в дорожный набор тренера."
+   "descriptionRu": "Четыре мешка корма из огнеплода и шесть мешков минерального корма в дорожный набор тренера."
   },
   "champions-spread": {
    "id": "champions-spread",
@@ -3237,61 +3237,61 @@
   "stable-rations": {
    "id": "stable-rations",
    "name": "Stable Rations",
-   "description": "Eight bags of Plant Feed for a coaching inn's stable of Yakkamon.",
+   "description": "Sixteen bags of Plant Feed for a coaching inn's stable of Yakkamon.",
    "asks": [
     {
      "kind": "food",
      "resource": null,
      "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 16
+    }
+   ],
+   "rewardCoins": 145,
+   "nameRu": "Рацион для конюшни",
+   "descriptionRu": "Шестнадцать мешков растительного корма для Яккамонов в конюшне постоялого двора."
+  },
+  "winter-troughs": {
+   "id": "winter-troughs",
+   "name": "Winter Troughs",
+   "description": "Twenty-four bags of Plant Feed laid down before the frost.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "plant-feed",
+     "type": null,
+     "rarity": null,
+     "amount": 24
+    }
+   ],
+   "rewardCoins": 215,
+   "nameRu": "Зимние кормушки",
+   "descriptionRu": "Двадцать четыре мешка растительного корма в запас до морозов."
+  },
+  "mineral-troughs": {
+   "id": "mineral-troughs",
+   "name": "Mineral Troughs",
+   "description": "Eight bags of Mineral Feed for a quarry crew's rock types.",
+   "asks": [
+    {
+     "kind": "food",
+     "resource": null,
+     "food": "mineral-feed",
      "type": null,
      "rarity": null,
      "amount": 8
     }
    ],
-   "rewardCoins": 145,
-   "nameRu": "Рацион для конюшни",
-   "descriptionRu": "Восемь мешков растительного корма для Yakkamon в конюшне постоялого двора для тренеров."
-  },
-  "winter-troughs": {
-   "id": "winter-troughs",
-   "name": "Winter Troughs",
-   "description": "Twelve bags of Plant Feed laid down before the frost.",
-   "asks": [
-    {
-     "kind": "food",
-     "resource": null,
-     "food": "plant-feed",
-     "type": null,
-     "rarity": null,
-     "amount": 12
-    }
-   ],
-   "rewardCoins": 215,
-   "nameRu": "Зимние кормушки",
-   "descriptionRu": "Двенадцать мешков растительного корма в запас до морозов."
-  },
-  "mineral-troughs": {
-   "id": "mineral-troughs",
-   "name": "Mineral Troughs",
-   "description": "Four bags of Mineral Feed for a quarry crew's rock types.",
-   "asks": [
-    {
-     "kind": "food",
-     "resource": null,
-     "food": "mineral-feed",
-     "type": null,
-     "rarity": null,
-     "amount": 4
-    }
-   ],
    "rewardCoins": 50,
    "nameRu": "Минеральные кормушки",
-   "descriptionRu": "Четыре мешка Минерального корма для Yakkamon типа Камень из бригады каменоломни."
+   "descriptionRu": "Восемь мешков минерального корма для каменных Яккамонов из бригады каменоломни."
   },
   "quarry-rations": {
    "id": "quarry-rations",
    "name": "Quarry Rations",
-   "description": "Ten bags of Mineral Feed for the quarry's whole crew, water types included.",
+   "description": "Twenty bags of Mineral Feed for the quarry's whole crew, water types included.",
    "asks": [
     {
      "kind": "food",
@@ -3299,12 +3299,12 @@
      "food": "mineral-feed",
      "type": null,
      "rarity": null,
-     "amount": 10
+     "amount": 20
     }
    ],
    "rewardCoins": 120,
    "nameRu": "Паёк для каменоломни",
-   "descriptionRu": "Десять мешков минерального корма для всей команды каменоломни, включая тип Вода."
+   "descriptionRu": "Двадцать мешков минерального корма для всей команды каменоломни, включая водных Яккамонов."
   },
   "energy-rations": {
    "id": "energy-rations",

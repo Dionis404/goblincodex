@@ -31,6 +31,12 @@ export interface DuelAutoattackData {
   }>;
 }
 
+/** The attack's own type, not necessarily the species' type. */
+export function duelAutoattackForSpecies(species: { id: string; type: string }, data: DuelAutoattackData) {
+  const id = data.overrides[species.id] ?? data.byType[species.type];
+  return id ? data.autoattacks[id] : undefined;
+}
+
 export function duelTypeMultiplier(matchup: number, rules: Pick<DuelRules, 'superPct' | 'resistPct'>) {
   return matchup > 1 ? rules.superPct / 100 : matchup < 1 ? rules.resistPct / 100 : 1;
 }

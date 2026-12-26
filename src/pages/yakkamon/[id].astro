@@ -17,6 +17,18 @@ if (!guide || guide.data.draft) {
 }
 
 const { Content } = await render(guide);
+const replacements: Record<string, { href: string; title: string }> = {
+  'bitvy': { href: '/yakkamon/stikhii', title: 'Стихии и бой' },
+  'boi-i-stikhii': { href: '/yakkamon/stikhii', title: 'Стихии и бой' },
+  'chasy-mira': { href: '/yakkamon/ohota', title: 'Охота и игровые часы' },
+  'ferma-resursy-i-mutatsii': { href: '/yakkamon/ferma', title: 'Ферма и калькуляторы ресурсов' },
+  'rabota-monstrov': { href: '/yakkamon/ferma', title: 'Ферма и калькуляторы ресурсов' },
+  'regiony': { href: '/yakkamon/ohota', title: 'Зоны охоты' },
+  'spawn-i-biomy': { href: '/yakkamon/ohota', title: 'Зоны охоты' },
+  'sushchestva-yakkamon': { href: '/yakkamon#yakkamon-dex', title: 'Яккамон-декс' },
+  'chasto-zadavaemye-voprosy': { href: '/yakkamon/pervye-shagi', title: 'Первые шаги' },
+};
+const replacement = replacements[id ?? ''] ?? { href: '/yakkamon', title: 'Справочник Yakkamon' };
 const skillIds = [...new Set(
   [...(guide.body ?? '').matchAll(/\]\(\/yakkamon\/navyki\?skill=([\w-]+)\)/g)].map((match) => match[1]),
 )];
@@ -33,9 +45,14 @@ const speciesIds = id === 'reidy'
 >
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--guide">
 
-    <PageHead current={id??'guide'} title={guide.data.title} lede={guide.data.description} showcase={{eyebrow:"ГАЙД YAKKAMON",images:["/sprites/yakkamon/species/waddla.webp","/sprites/yakkamon/species/arok.webp","/sprites/yakkamon/resources/berry.webp"],tags:[guide.data.category,guide.data.readTime+' мин чтения']}} />
+    <PageHead current={id??'guide'} title={guide.data.title} lede={guide.data.description} showcase={{eyebrow:guide.data.archived?"АРХИВ YAKKAMON":"ГАЙД YAKKAMON",images:["/sprites/yakkamon/species/waddla.webp","/sprites/yakkamon/species/arok.webp","/sprites/yakkamon/resources/berry.webp"],tags:[guide.data.category,guide.data.readTime+' мин чтения']}} />
     <div class="gc-guide-layout">
       <div class="gc-guide-main">
+        {guide.data.archived && <aside class="yk-archive-notice">
+          <strong>Архивный материал</strong>
+          <p>Статья сохранена для истории. Баланс и механики могли измениться после её публикации.</p>
+          <a href={replacement.href}>Актуальные данные: {replacement.title}</a>
+        </aside>}
         {speciesIds.length > 0 && <GuideSpeciesCards ids={speciesIds} />}
         <article class="gc-guide-article">
           <Content />
@@ -87,6 +104,9 @@ const speciesIds = id === 'reidy'
 
 .gc-guide-layout { max-width: 760px; margin: 0 auto 40px; }
 .gc-guide-main { min-width: 0; }
+.yk-archive-notice { padding:14px 16px; border:1px solid var(--border); border-left:3px solid var(--yk-accent); border-radius:12px; background:var(--card-bg); margin-bottom:18px; font-size:14px; }
+.yk-archive-notice p { margin:6px 0; color:var(--text-sec); }
+.yk-archive-notice a { color:var(--yk-accent); font-weight:600; }
 
 .gc-guide-divider {
   border: none;
