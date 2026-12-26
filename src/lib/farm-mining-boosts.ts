@@ -9,13 +9,13 @@ const baseHours:Record<MiningName,number>={Wood:2,Stone:4,Iron:8,Gold:24,Crimsto
 const digit=(v:number)=>Number(v.toFixed(4));
 const format=(v:number)=>digit(v).toLocaleString('ru-RU',{maximumFractionDigits:4});
 const signed=(v:number)=>(v<0?'−':'+')+format(Math.abs(v));
-export function miningBreakdown(name:MiningName,ctx:Ctx):MiningBreakdown {
+export function miningBreakdown(name:MiningName,ctx:Ctx,critical?:(name:string,probability:number)=>boolean):MiningBreakdown {
  const {has,owns,worn,skill,bud,shieldName,volcano}=ctx;
  const effects:MiningEffect[]=[];
  let regular=1,extraExpected=0,speed=1,instantChance=0,fifthBonus=0;
  const add=(name:string,value:number)=>{if(!value)return;regular+=value;effects.push({name,value:signed(value),kind:'yield'});};
  const mul=(name:string,value:number)=>{if(value===1)return;regular*=value;effects.push({name,value:'×'+format(value),kind:'yield'});};
- const chance=(name:string,probability:number,value:number,description:string)=>{if(!probability)return;extraExpected+=value*probability/100;effects.push({name,value:format(probability)+'% · '+description,kind:'chance'});};
+ const chance=(name:string,probability:number,value:number,description:string)=>{if(!probability)return;if(critical){if(critical(name,probability)){regular+=value;effects.push({name,value:'Сработало '+description,kind:'chance'});}}else{extraExpected+=value*probability/100;effects.push({name,value:format(probability)+'% · '+description,kind:'chance'});}};
  const reduce=(name:string,value:number)=>{if(!value||value===1)return;speed*=value;effects.push({name,value:format((1-value)*100)+'% меньше времени',kind:'speed'});};
  const instant=(name:string,prob:number)=>{if(!prob)return;instantChance=prob;effects.push({name,value:format(prob)+'% мгновенно',kind:'speed'});};
  const streak=(name:string,value:number)=>{if(!value)return;fifthBonus+=value;effects.push({name,value:signed(value)+' на 5-й сбор',kind:'streak'});};

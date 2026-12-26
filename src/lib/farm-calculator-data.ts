@@ -1,3 +1,4 @@
+import type {PrngCounters} from './farm-prng-data';
 /** Public allowlisted snapshot for existing calculator presets.
  * No private game session, coordinates, wallet, Telegram ID or unrestricted
  * inventory object is sent by this endpoint. */
@@ -7,7 +8,7 @@ import type { FarmReadiness } from './farm-readiness';
 import type { FarmOperations } from './farm-operations';
 import type { FarmEconomy } from './farm-economy';
 export type FarmCalculatorData={mechanics:MechanicSnapshot;
- skills:Record<string,number>;placed:string[];equipped:string[];badges:string[];ownedBoosts?:string[];equipmentSets?:Record<string,string>[];
+ skills:Record<string,number>;placed:string[];equipped:string[];badges:string[];prngCounters?:PrngCounters|null;ownedBoosts?:string[];equipmentSets?:Record<string,string>[];
  temporary:string[];buds:{type:string;stem:string;aura:string}[];
  land:number|null;season:string;faction:string;saltSculptureLevel:number;animalCounts:Record<string,number>;animalLevels:Record<string,Record<string,number>>;buildingCounts:Record<string,number>;buildingLevels:Record<string,number>;stocks:Record<string,number|null>;
 };

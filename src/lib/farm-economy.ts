@@ -1,3 +1,5 @@
+import {projectPrngCounters} from './farm-prng-data';
+import {miningAreaBonus} from './farm-mine-area';
 import {MECHANIC_BOOST_NAMES} from './mechanic-boost-catalog';
 import { SKILLS, SKILL_TREE_LABELS, liveSkillDescription } from './skills';
 import { BUD_BOOST_CATEGORIES, computeBudCategoryValue, isBudCategoryActive, formatBudCategoryValue, type BudBoostTraits } from './budBoosts';
@@ -172,7 +174,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
     const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
   }
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
-  return {mechanics:mechanicSnapshot(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+  return {mechanics:mechanicSnapshot(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
     animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
     buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
 }
@@ -218,12 +220,6 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const valuer=createValuer(floorByName,coinRate);
   // The mining game checks the adjacent eight anchors on the farm.
   // Continuous harvests assume the per-cycle AoE is available.
-  const adjacent=(node:Obj,name:string)=>{
-    const entries=obj(f.collectibles)[name],p=obj(Array.isArray(entries)?entries[0]:null),c=obj(p.coordinates);
-    if(p.used||p.removedAt||(n(p.readyAt)??0)>now||typeof c.x!=='number'||typeof c.y!=='number')return false;
-    const dx=Math.abs(Number(node.x)-c.x),dy=Math.abs(Number(node.y)-c.y);
-    return dx<=1&&dy<=1&&(dx!==0||dy!==0);
-  };
   const ctx={has,owns,worn:(name:string)=>worn.has(name),skill:(name:string,field?:'ranks'|'buff'|'debuff')=>skillNumber(sk,name,field),bud,shieldName,volcano};
   const production=PROD.map<ProductionRow>(def=>{
     const nodes=activeNodes(f[def.field]);
@@ -237,9 +233,8 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
       if(recorded==null)legacy++;
       const multiplier=def.name==='Crimstone'?1:n(node.multiplier)??1;
       const tier=def.name==='Crimstone'?1:n(node.tier)??1;
-      let areaBonus=0;
-      if(['Stone','Iron','Gold'].includes(def.name)&&adjacent(node,'Emerald Turtle')){areaBonus+=.5;emerald++;}
-      if(def.name==='Stone'&&adjacent(node,'Tin Turtle')){areaBonus+=.1;tin++;}
+      const areaBonus=miningAreaBonus(f,node,def.name,now);
+      if(areaBonus>=.5)emerald++;if(def.name==='Stone'&&areaBonus% .5>.05)tin++;
       const perNode=miningTier(boosts,def.name,tier,multiplier,areaBonus);
       const group=boosts.tiers.find(t=>t.tier===tier&&t.multiplier===multiplier&&t.areaBonus===areaBonus);
       if(group)group.count++;else boosts.tiers.push(perNode);

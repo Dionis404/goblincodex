@@ -8,10 +8,10 @@ const opts={...DEFAULT_OPTIONS,visits:0,fee:0,coinRate:100,season:'winter',level
 const entries:PlanEntry[]=[{id:'Wheat',group:'crop',name:'Wheat',count:10}];
 const near=(x:number|null,y:number)=>assert.ok(x!==null&&Math.abs(x-y)<1e-8,`${x} != ${y}`);
 near(cyclesPerDay(5,4),4);near(cyclesPerDay(7,4),2);near(cyclesPerDay(24,4),1);near(cyclesPerDay(5,0),4.8);
-const base=evaluatePortfolio(entries,EMPTY_SETUP,market,opts);near(base.rows[0].perUnit,1);near(base.rows[0].perDay,10);near(base.total,19.5);
+const base=evaluatePortfolio(entries,EMPTY_SETUP,market,opts);near(base.rows[0].perUnit,1);near(base.rows[0].perDay,10);near(base.total,19.5625);
 const upgrades=suggestUpgrades(entries,EMPTY_SETUP,market,opts,[],undefined,null,now);
-const sickle=upgrades.find(u=>u.name==='Sickle')!;near(sickle.delta,40);near(sickle.payback,5);near(sickle.impacts[0].before,19.5);near(sickle.impacts[0].after,59.5);
-const added=evaluatePortfolio(sickle.next.entries,sickle.next.setup,market,{...opts,saltLevel:sickle.next.saltLevel});near(added.total,59.5);
+const sickle=upgrades.find(u=>u.name==='Sickle')!;near(sickle.delta,40);near(sickle.payback,5);near(sickle.impacts[0].before,19.5625);near(sickle.impacts[0].after,59.5625);
+const added=evaluatePortfolio(sickle.next.entries,sickle.next.setup,market,{...opts,saltLevel:sickle.next.saltLevel});near(added.total,59.5625);
 const after=suggestUpgrades(sickle.next.entries,sickle.next.setup,market,opts,['Sickle'],undefined,null,now);
 const pitch=after.find(u=>u.name==='Infernal Pitchfork')!;assert.equal(pitch.removed,'Sickle');near(pitch.delta,20);assert.ok(!pitch.next.setup.items.includes('Sickle'));
 const withOutfit=suggestUpgrades(entries,{...EMPTY_SETUP,items:['Sickle']},market,opts,['Sickle'],[{tool:'Sickle'},{tool:'Basic Axe'}],null,now).find(u=>u.name==='Infernal Pitchfork')!;

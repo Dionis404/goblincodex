@@ -1,3 +1,5 @@
+import FarmScheduleFields from './FarmScheduleFields';
+import {localSchedule} from '../../lib/farm-schedule';
 import {useMemo,useState} from 'react';
 import {useFarmCalculator,useFarmSetting} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
@@ -14,7 +16,7 @@ export const PERIODS=[[1,'1 час'],[8,'8 часов'],[12,'12 часов'],[24
 export function useResourceEconomics(){
  const ctx=useFarmCalculator(),s=ctx?.selection.mode==='farm'?ctx.snapshot:null;
  // Same market and conditions as the optimizer. Changes do not modify game data.
- const [opts,setOpts]=useFarmSetting('optimizer-conditions',DEFAULT_OPTIONS,s=>({...DEFAULT_OPTIONS,fee:s.resourceFee??null,volcano:['volcano','swamp','spooky','crystal','galaxy','marble'].includes(s.island),level:s.level,ascended:s.ascension>0,season:s.season.toLowerCase(),saltLevel:s.mechanics.saltLevel}));
+ const [opts,setOpts]=useFarmSetting('optimizer-conditions',{...DEFAULT_OPTIONS,schedule:localSchedule()},s=>({...DEFAULT_OPTIONS,schedule:localSchedule(),fee:s.resourceFee??null,volcano:['volcano','swamp','spooky','crystal','galaxy','marble'].includes(s.island),level:s.level,ascended:s.ascension>0,season:s.season.toLowerCase(),saltLevel:s.mechanics.saltLevel}));
  const {market,error,reload}=useOptimizerMarket();
  const rate=useMemo(()=>market?coinRateSummary(coinRateRows(Object.fromEntries(Object.entries(market).map(([n,q])=>[n,q.floor])),s?coinsFromFarm(s):NO_COIN_SELL_BOOSTS)).rate:null,[market,s]);
  const options={...opts,coinRate:opts.coinRate??rate};
@@ -24,12 +26,12 @@ export function useResourceEconomics(){
 }
 export type ResourceEconomicsState=ReturnType<typeof useResourceEconomics>;
 export function EconomicsFields({state,includePeriod=true}:{state:ResourceEconomicsState;includePeriod?:boolean}){
- return <div className="gcm-controls gcm-income-fields">
+ return <><div className="gcm-controls gcm-income-fields">
  {includePeriod&&<label className="gcm-field"><span>Период расчёта</span><select value={state.period} onChange={e=>state.setPeriod(Number(e.target.value))}>{PERIODS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
  <label className="gcm-field"><span>Заходов в сутки</span><select value={state.options.visits} onChange={e=>state.update('visits',Number(e.target.value))}>{[[1,'1 раз'],[2,'2 раза'],[3,'3 раза'],[4,'4 раза'],[6,'6 раз'],[12,'12 раз'],[24,'24 раза'],[0,'Без простоев']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
  <label className="gcm-field"><span>Комиссия рынка (%)</span><input type="number" min={0} max={100} step={.5} value={state.options.fee===null?'':state.options.fee*100} placeholder="Неизвестна" onChange={e=>state.update('fee',e.target.value===''?null:Math.min(100,Math.max(0,Number(e.target.value)))/100)}/></label>
- </div>;
+ </div><FarmScheduleFields options={state.options} update={state.update}/></>;
 }
 export function DailyEconomics({state,row,resource,label,extra,note}:{state:ResourceEconomicsState;row:OptRow|undefined;resource:string;label?:string;extra?:ReactNode;note?:string}){
  const factor=state.period/24,scaled=(v:number|null|undefined)=>v==null?null:v*factor;
@@ -42,7 +44,7 @@ export function DailyEconomics({state,row,resource,label,extra,note}:{state:Reso
  <div className="gcm-profit-layout"><div className={'gcm-profit-main '+(net!==null&&net<0?'gcm-profit-negative':'')}><small>Чистая прибыль</small><strong>{money(net)}</strong><span>{net===null?'Не хватает цены или курса монет':'После комиссии и всех учтённых затрат'}</span>{state.fx&&net!==null&&<span>≈ ${fmt(net*state.fx.usdPerFlower,2)}</span>}</div><div className="gcm-profit-lines">
  <div><span>Средняя добыча за период</span><b>{fmt(scaled(row.perDay))} шт.</b></div>
  <div><span>Цена одной единицы</span><b>{money(price)}</b></div>
- {row.toolsUsed!==undefined&&<div><span>Расход инструментов</span><b>{fmt(scaled(row.toolsUsed),3)} шт.</b></div>}
+ {!!row.bonusCoins&&<div><span>Средняя награда Money Tree</span><b>{fmt(scaled(row.bonusCoins),3)} монет</b></div>}{row.toolsUsed!==undefined&&<div><span>Расход инструментов</span><b>{fmt(scaled(row.toolsUsed),3)} шт.</b></div>}
  {row.oil>0&&<div><span>Расход нефти</span><b>{fmt(scaled(row.oil),3)} ед.</b></div>}
  <div><span>Выручка до комиссии</span><b>{money(gross)}</b></div>
  <div><span>Выручка после комиссии</span><b>{money(revenue)}</b></div>

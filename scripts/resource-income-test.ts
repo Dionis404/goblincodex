@@ -6,7 +6,7 @@ import {miningToolsPerHarvest,relevantMining} from '../src/lib/mechanic-relevanc
 import type {OptimizerMarket} from '../src/lib/farm-optimizer-market';
 const q=(p:number)=>({floor:p,sale:p,offer:p,capturedAt:new Date().toISOString(),tradeable:true});
 const m:OptimizerMarket={Wood:q(1),Stone:q(.1),Iron:q(.5),Gold:q(1),Leather:q(.1),Salt:q(1),Honey:q(2),Potato:q(.5)};
-const o={...DEFAULT_OPTIONS,coinRate:100,fee:.15,visits:4,saltLevel:4};
+const o={...DEFAULT_OPTIONS,schedule:undefined,coinRate:100,fee:.15,visits:4,saltLevel:4};
 const close=(v:number|null|undefined,n:number)=>assert.ok(v!=null&&Math.abs(v-n)<1e-8,`${v} != ${n}`);
 const e:PlanEntry={id:'wood',group:'mining',name:'Wood',count:3,tiers:[{tier:1,multiplier:1,count:2,areaBonus:0},{tier:2,multiplier:4,count:1,areaBonus:0}]};
 const r=evaluatePortfolio([e],EMPTY_SETUP,m,o).rows[0];close(r.perUnit,(1*2+4.5)/3);close(r.expectedPerUnit,(1.2*2+5.3)/3);close(r.perDay,(1.2*2+5.3)*4);close(r.toolsUsed,24);close(r.cost,4.8);close(r.net,((1.2*2+5.3)*4)*.85-4.8);

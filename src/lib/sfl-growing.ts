@@ -13,14 +13,14 @@ const fixed=(n:number)=>Number(n.toFixed(5));
 const quiver:Record<string,string>={bumpkins:'Bumpkin Quiver',goblins:'Goblin Quiver',nightshades:'Nightshade Quiver',sunflorians:'Sunflorian Quiver'};
 export type Effect={name:string;value:string;kind:'yield'|'chance'|'time'|'cost'|'oil'|'harvests'};
 export const CROP_ITEMS=['Green Amulet','Golden Cauliflower','Easter Bunny','Victoria Sisters','Parsnip','Beetroot Amulet','Sunflower Amulet','Scarecrow','Kuebiko','Nancy','Lunar Calendar','Peeled Potato','Potent Potato','Stellar Sunflower','Radical Radish','Cabbage Boy','Cabbage Girl','Karkinos','Pablo The Bunny','Foliant','Purple Trail','Maximus','Eggplant Onesie','Giant Artichoke','Giant Yam','Tofu Mask','Corn Onesie','Corn Silk Hair','Sickle','Sheaf of Plenty','Giant Kale','Knowledge Crab','Blossom Ward','Frozen Heart','Infernal Pitchfork','Hoot','Poppy','Freya Fox','Lab Grown Carrot','Lab Grown Pumpkin','Lab Grown Radish','Soybliss','Giant Onion','Solflare Aegis',"Autumn's Embrace",'Duende Hat','Mysterious Parsnip','Carrot Amulet','Obie','Kernaldo','Red Pepper Onesie','Broccoli Hat','Giant Zucchini','Giant Turnip','Sunflower Shield','Ladybug Suit',...Object.values(quiver)];
-export const CROP_SKILLS=['Strong Roots','Green Thumb','Young Farmer','Experienced Farmer','Old Farmer','Acre Farm','Hectare Farm'];
+export const CROP_SKILLS=['Strong Roots','Green Thumb','Young Farmer','Experienced Farmer','Old Farmer','Acre Farm','Hectare Farm','Golden Sunflower'];
 export const FRUIT_ITEMS=['Lady Bug','Black Bearry','Moon Hair','Macaw','Camel Onesie','Fruit Picker Apron','Banana Amulet','Banana Chicken','Lemon Shark','Lemon Shield','Reveling Lemon','Tomato Bombard','Squirrel Monkey','Nana','Banana Onesie','Fruit Tune Box','Duende Hat','Lemon Tea Bath','Lemon Frog','Tomato Clown','Cannonball','Immortal Pear','Kuebiko',...Object.values(quiver)];
 export const FRUIT_SKILLS=['Generous Orchard','Loyal Macaw','Fruitful Fumble','Fruitful Bounty','Zesty Vibes','Catchup','Long Pickings','Short Pickings','Pear Turbocharge','Fruity Heaven'];
 export const GREENHOUSE_ITEMS=['Vinny','Grape Granny','Grape Pants','Olive Royalty Shirt','Olive Shield','Non La Hat','Rice Panda','Rice Shirt','Pharaoh Gnome','Antique Dress','Turbo Sprout',...CROP_ITEMS];
 export const GREENHOUSE_SKILLS=['Greenhouse Gamble','Glass Room','Seeded Bounty','Greasy Plants','Slick Saver','Rice and Shine','Olive Express','Rice Rocket','Vine Velocity','Seedy Business',...CROP_SKILLS];
 export type GrowScenario={fertiliser:string;localYield:number;localTimeFactor:number;extraCostFlower:number;manualBudYield:number|null;manualBudSpeed:number|null};
 export const EMPTY_SCENARIO:GrowScenario={fertiliser:'none',localYield:0,localTimeFactor:1,extraCostFlower:0,manualBudYield:null,manualBudSpeed:null};
-export type GrowModel={normal:number;expected:number;hours:number;seedPrice:number;seedsPerPlant:number;oil:number;harvestMin:number;harvestMax:number;harvestMean:number;effects:Effect[]};
+export type GrowModel={normal:number;expected:number;hours:number;seedPrice:number;seedsPerPlant:number;oil:number;harvestMin:number;harvestMax:number;harvestMean:number;goldPerHarvest:number;effects:Effect[]};
 const category=(d:ProduceDef)=>d.family!=='crop'?'none':d.hours<=PRODUCE_BY_NAME.get('Pumpkin')!.hours?'basic':d.hours>=PRODUCE_BY_NAME.get('Eggplant')!.hours?'advanced':'medium';
 const overnight=(d:ProduceDef)=>d.family==='crop'?d.hours>=PRODUCE_BY_NAME.get('Radish')!.hours:d.family==='greenhouse'&&d.name!=='Grape'&&d.hours>=24&&d.hours<=36;
 const moon=(d:ProduceDef)=>d.limited==='moon';
@@ -32,13 +32,13 @@ function budYield(s:MechanicSetup,d:ProduceDef){
  const cat=BUD_BOOST_CATEGORIES.find(c=>c.key===key);return cat?Math.max(0,...s.buds.map(b=>computeBudCategoryValue(b,cat))):0;
 }
 function budSpeed(s:MechanicSetup){const cat=BUD_BOOST_CATEGORIES.find(c=>c.key==='crop-speed')!;return Math.min(1,...s.buds.map(b=>computeBudCategoryValue(b,cat)));}
-export function growModel(d:ProduceDef,s:MechanicSetup,scenario:GrowScenario=EMPTY_SCENARIO):GrowModel{
+export function growModel(d:ProduceDef,s:MechanicSetup,scenario:GrowScenario=EMPTY_SCENARIO,critical?:(name:string,probability:number)=>boolean):GrowModel{
  const effects:Effect[]=[];let normal=1,extra=0,hours=d.hours,price=d.seedPrice,seeds=1,oil=0,minHarvest=1,maxHarvest=1;
  const r=(name:string,field='ranks')=>mechanicSkill(s,name,field),a=(name:string)=>has(s,name),c=category(d),fruit=d.family==='fruit',green=d.family==='greenhouse',isGrape=d.name==='Grape',crop=!fruit&&!isGrape;
  const effect=(name:string,value:string,kind:Effect['kind'])=>effects.push({name,value,kind});
  const add=(name:string,v:number)=>{if(v){normal+=v;effect(name,(v>0?'+':'')+fixed(v),'yield');}};
  const mul=(name:string,v:number)=>{normal*=v;effect(name,'×'+v,'yield');};
- const chance=(name:string,p:number,amount:number,txt:string)=>{if(p){extra+=p*amount/100;effect(name,fixed(p)+'% · '+txt,'chance');}};
+ const chance=(name:string,p:number,amount:number,txt:string)=>{if(p){if(critical){if(critical(name,p)){normal+=amount;effect(name,'Сработало '+txt,'chance');}}else{extra+=p*amount/100;effect(name,fixed(p)+'% · '+txt,'chance');}}};
  const time=(name:string,m:number)=>{if(m&&m!==1){hours*=m;effect(name,'×'+fixed(m),'time');}};
  const cost=(name:string,m:number)=>{if(m!==1){price*=m;effect(name,m===0?'Бесплатно':'×'+fixed(m),'cost');}};
  const condAdd=(name:string,v:number)=>{if(a(name))add(name,v);};
@@ -136,16 +136,21 @@ export function growModel(d:ProduceDef,s:MechanicSetup,scenario:GrowScenario=EMP
  }
  add('Локальные прибавки (вручную)',scenario.localYield);
  time('Локальное время (вручную)',scenario.localTimeFactor);
- return {normal:fixed(Math.max(0,normal)),expected:fixed(Math.max(0,normal+extra)),hours:Math.max(1/3600,hours),seedPrice:fixed(price),seedsPerPlant:seeds,oil:fixed(Math.max(0,oil)),harvestMin:minHarvest,harvestMax:maxHarvest,harvestMean:(minHarvest+maxHarvest)/2,effects};
+ const goldPerHarvest=d.family==='crop'&&d.name==='Sunflower'?r('Golden Sunflower')*.35/100:0;
+ if(goldPerHarvest>0)effect('Golden Sunflower',fixed(r('Golden Sunflower'))+'% · +0.35 Gold (отдельная награда)','chance');
+ return {goldPerHarvest,normal:fixed(Math.max(0,normal)),expected:fixed(Math.max(0,normal+extra)),hours:Math.max(1/3600,hours),seedPrice:fixed(price),seedsPerPlant:seeds,oil:fixed(Math.max(0,oil)),harvestMin:minHarvest,harvestMax:maxHarvest,harvestMean:(minHarvest+maxHarvest)/2,effects};
 }
-export function growPlan(_d:ProduceDef,m:GrowModel,count:number,periodHours:number,tax:number|null,market:number|null,coinRate:number|null,oilPrice:number|null,extraCost:number){
- const collections=count*periodHours/m.hours,output=collections*m.expected,seedCount=collections*m.seedsPerPlant/m.harvestMean,coins=seedCount*m.seedPrice,oil=collections*m.oil;
- const gross=market==null||market<=0?null:output*market;
+export function growPlan(_d:ProduceDef,m:GrowModel,count:number,periodHours:number,tax:number|null,market:number|null,coinRate:number|null,oilPrice:number|null,extraCost:number,goldPrice:number|null=null){
+ const collections=count*periodHours/m.hours,output=collections*m.expected,seedPlanted=collections*m.seedsPerPlant/m.harvestMean,seedRefund=_d.family==='crop'?collections*.125:0,seedCount=Math.max(0,seedPlanted-seedRefund),coins=seedCount*m.seedPrice,oil=collections*m.oil;
+ const bonusGold=collections*m.goldPerHarvest;
+ const cropGross=market==null||market<=0?null:output*market;
+ const goldGross=bonusGold===0?0:goldPrice!==null&&goldPrice>0?bonusGold*goldPrice:null;
+ const gross=cropGross===null||goldGross===null?null:cropGross+goldGross;
  const afterFee=gross===null||tax===null?null:gross*(1-tax);
  const cost=(coins===0?0:coinRate&&coinRate>0?coins/coinRate:null);
  const oilCost=oil===0?0:oilPrice===null?null:oil*oilPrice;
  const margin=afterFee===null||cost===null||oilCost===null?null:afterFee-cost-oilCost-extraCost*(collections/m.harvestMean);
- return {collections,output,seedCount,coins,oil,gross,afterFee,margin};
+ return {collections,output,bonusGold,seedPlanted,seedRefund,seedCount,coins,oil,gross,afterFee,margin};
 }
 
 /** Recompute the same scenario with/without one bonus. Selected but unrelated
@@ -155,5 +160,5 @@ export function growEffectApplies(d:ProduceDef,setup:MechanicSetup,scenario:Grow
  const source=kind==='item'?{items:[...new Set([...setup.items.filter(x=>x!==n),n])]}:kind==='skill'?{skills:{...setup.skills,[n]:Math.max(1,mechanicRank(setup,n))}}:{badges:[...new Set([...setup.badges,n])]};
  const neutral=kind==='item'?{items:setup.items.filter(x=>x!==n)}:kind==='skill'?{skills:{...setup.skills,[n]:0}}:{badges:setup.badges.filter(x=>x!==n)};
  const a=growModel(d,{...setup,...source},scenario),b=growModel(d,{...setup,...neutral},scenario);
- return (['normal','expected','hours','seedPrice','seedsPerPlant','oil','harvestMean'] as const).some(k=>a[k]!==b[k]);
+ return (['normal','expected','hours','seedPrice','seedsPerPlant','oil','harvestMean','goldPerHarvest'] as const).some(k=>a[k]!==b[k]);
 }

@@ -1,3 +1,5 @@
+import {prngNode,type PrngNode} from './farm-prng-data';
+import {miningAreaBonus} from './farm-mine-area';
 /** Read-only timeline derived from a saved farm. No game calls, IDs or coordinates
  * are returned. Windowed speed model follows SFL boostWindows.ts; weather schedule
  * and weather protection are intentionally not reconstructed from private flags.
@@ -16,7 +18,7 @@ const hour=3600000;
 const day=24*hour;
 export type TimerGroup='crops'|'fruit'|'greenhouse'|'mining'|'animals'|'flowers'|'production'|'deliveries';
 export type FarmTimer={group:TimerGroup;name:string;label:string;icon?:string;at:number|null;count:number;approx:boolean;action?:string};
-export type FarmReadiness={timers:FarmTimer[];emptyPlots:number;emptyFruit:number;emptyPots:number;unavailable:number};
+export type FarmReadiness={timers:FarmTimer[];emptyPlots:number;emptyFruit:number;emptyPots:number;unavailable:number;prngNodes?:PrngNode[]};
 type Window={from:number;to:number;speed:number};
 const duration:Record<string,number>={'Time Warp Totem':4*hour,'Super Totem':7*day,'Gourmet Hourglass':6*hour,'Harvest Hourglass':9*hour,'Timber Hourglass':4*hour,'Ore Hourglass':5*hour,'Orchard Hourglass':8*hour,'Blossom Hourglass':12*hour,'Fisher\'s Hourglass':4*hour,'Legendary Shrine':day};
 const shrines=new Set(['Sparrow Shrine','Badger Shrine','Mole Shrine','Toucan Shrine','Moth Shrine','Stag Shrine','Collie Shrine','Bantam Shrine','Boar Shrine','Fox Shrine','Tortoise Shrine']);
@@ -57,7 +59,7 @@ function makeWindows(f:Obj){
  return {per,totems};
 }
 export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
- const rows=new Map<string,FarmTimer>();let unavailable=0,emptyPlots=0,emptyFruit=0,emptyPots=0;
+ const rows=new Map<string,FarmTimer>(),prngNodes:PrngNode[]=[];let unavailable=0,emptyPlots=0,emptyFruit=0,emptyPots=0;
  const {per,totems}=makeWindows(f);
  const put=(group:TimerGroup,name:string,at:number|null,approx=false,extra:{label?:string;icon?:string;action?:string;count?:number}={})=>{
   if(at!==null&&(!Number.isFinite(at)||at<0||at>now+5*365*day))at=null;
@@ -74,17 +76,17 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
  const fert=(raw:unknown,types:Record<string,number>):Window[]=>{const p=obj(raw),from=number(p.fertilisedAt),speed=types[str(p.name)];return from!==null&&speed?[{from,to:Number.MAX_SAFE_INTEGER,speed}]:[];};
  for(const p of nodes(f.crops)){
   const c=obj(p.crop),name=str(c.name);if(!name){emptyPlots++;continue;}
-  put('crops',name,ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],baseGrowMs(name)),true);
+  const at=ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],baseGrowMs(name));put('crops',name,at,true);prngNodes.push(prngNode('crop',name,at,c,p));
  }
  for(const p of nodes(f.fruitPatches)){
   const c=obj(p.fruit),name=str(c.name);if(!name){emptyFruit++;continue;}
   if(number(c.harvestsLeft)===0){put('fruit',name,0,false,{action:'Пересадить'});continue;}
   const start=number(c.harvestedAt)||number(c.plantedAt)||0;
-  put('fruit',name,start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],baseGrowMs(name)):null,true);
+  const at=start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],baseGrowMs(name)):null;put('fruit',name,at,true);prngNodes.push(prngNode('fruit',name,at,c,p));
  }
  for(const raw of Object.values(obj(obj(f.greenhouse).pots))){
   const p=obj(raw),c=obj(p.plant),name=str(c.name);if(!name){emptyPots++;continue;}
-  put('greenhouse',name,ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],baseGrowMs(name)),true);
+  const at=ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],baseGrowMs(name));put('greenhouse',name,at,true);prngNodes.push(prngNode('greenhouse',name,at,c,p));
  }
  const ores=[
   ['trees','wood','choppedAt','Wood','Древесина','wood.png',2,[...totems,...per('Timber Hourglass',1.35),...per('Badger Shrine',1.35)]],
@@ -94,7 +96,7 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   ['crimstones','stone','minedAt','Crimstone','Кримстоун','crimstone.png',24,per('Mole Shrine',1.35)],
   ['oilReserves','oil','drilledAt','Oil','Нефть','oil.webp',20,per('Stag Shrine',1.35)],
  ] as const;
- for(const [field,sub,start,name,label,icon,h,windows] of ores)for(const p of nodes(f[field]))put('mining',name,ready(obj(p[sub]),start,[...windows],h*hour),true,{label,icon:'/sprites/resources/'+icon});
+ for(const [field,sub,start,name,label,icon,h,windows] of ores)for(const p of nodes(f[field])){const at=ready(obj(p[sub]),start,[...windows],h*hour);put('mining',name,at,true,{label,icon:'/sprites/resources/'+icon});if(name!=='Oil')prngNodes.push(prngNode('mining',name,at,obj(p[sub]),p,miningAreaBonus(f,p,name,now)));}
  for(const raw of Object.values(obj(obj(f.saltFarm).nodes))){
   const s=obj(obj(raw).salt),charge=number(s.storedCharges),next=number(s.nextChargeAt);
   put('mining','Salt',charge!==null&&charge>0?0:next,false,{label:'Соль',icon:'/sprites/resources/salt.webp',action:'Заряд для сбора'});
@@ -132,5 +134,5 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   const hasItems=items.length>0&&items.every(([name,q])=>{const have=Number(name.toLowerCase()==='coins'?f.coins:inv[name]??obj(f.wardrobe)[name]??0);return Number.isFinite(have)&&have>=Number(q);});
   if(hasItems)put('deliveries',str(o.from)||'NPC',number(o.readyAt),false,{action:'Сдать заказ'});
  }
- return {timers:[...rows.values()].sort((a,b)=>(a.at??Infinity)-(b.at??Infinity)||a.label.localeCompare(b.label)),emptyPlots,emptyFruit,emptyPots,unavailable};
+ return {timers:[...rows.values()].sort((a,b)=>(a.at??Infinity)-(b.at??Infinity)||a.label.localeCompare(b.label)),emptyPlots,emptyFruit,emptyPots,unavailable,prngNodes:prngNodes.slice(0,5000)};
 }

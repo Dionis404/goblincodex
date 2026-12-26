@@ -1,0 +1,13 @@
+import {dailyVisits,localSchedule,normalizeSchedule,type FarmSchedule} from '../../lib/farm-schedule';
+import type {OptimizerOptions} from '../../lib/farm-optimizer';
+import './FarmMechanicSections.css';
+const time=(h:number)=>{const minutes=((Math.round(h*60)%1440)+1440)%1440;return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');};
+const hour=(s:string)=>{const [h,m]=s.split(':').map(Number);return h+m/60;};
+export default function FarmScheduleFields({options,update}:{options:OptimizerOptions;update:(key:'schedule',value:FarmSchedule)=>void}){
+ const s=normalizeSchedule(options.schedule??localSchedule()),patch=<K extends keyof FarmSchedule>(key:K,value:FarmSchedule[K])=>update('schedule',{...s,[key]:value});
+ return <details className="gcm-adjust gcm-schedule"><summary>Реальный график: {options.visits===0?'без простоев (теория)':time(s.wakeHour)+'–'+time(s.wakeHour+24-s.sleepHours)+' · сон '+s.sleepHours+' ч · задержка '+s.delayMinutes+' мин'}</summary>
+ <div className="gcm-controls"><label className="gcm-field"><span>Время пробуждения</span><input type="time" value={time(s.wakeHour)} onChange={e=>{if(e.target.value)patch('wakeHour',hour(e.target.value))}}/></label><label className="gcm-field"><span>Сон / недоступность, часов</span><input type="number" min={0} max={23} step={.5} value={s.sleepHours} onChange={e=>patch('sleepHours',Math.max(0,Math.min(23,Number(e.target.value))))}/></label><label className="gcm-field"><span>Минимальная задержка сбора, мин</span><input type="number" min={0} max={1440} step={5} value={s.delayMinutes} onChange={e=>patch('delayMinutes',Math.min(1440,Math.max(0,Number(e.target.value))))}/></label><label className="gcm-field"><span>Часовой пояс UTC</span><input type="number" min={-12} max={14} step={.5} value={s.utcOffsetMinutes/60} onChange={e=>patch('utcOffsetMinutes',Math.max(-720,Math.min(840,Number(e.target.value)*60)))}/></label></div>
+ <label className="gcm-checkbox"><input type="checkbox" checked={s.repeatInstant} onChange={e=>patch('repeatInstant',e.target.checked)}/> При мгновенном восстановлении собирать повторно сразу</label>
+ {options.visits>0&&<div className="gcm-chips">{dailyVisits(options.visits,s).map((t,i)=><span key={i}>{time(t)}</span>)}</div>}
+ <p className="gcm-muted">Во время сна ресурсы продолжают расти, но не собираются. Заходы распределены по времени бодрствования; если ресурс не успел созреть с заданной задержкой, сбор переносится на следующий заход. Соль накапливает заряды, машина расходует топливо между заходами. При «без простоев» сон и задержка отключаются.</p></details>;
+}
