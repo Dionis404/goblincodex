@@ -9,7 +9,7 @@ import { RarityChip, Sprite, TypeIcon } from './ui';
 type LevelingSpecies = Pick<YkSpecies, 'id' | 'name' | 'dexId' | 'type' | 'rarity'>;
 
 export interface LevelingCalculatorProps {
-  progression: Pick<YkStatProgression, 'monsterLevelMilestones'> & { skillSlots: { fighter: number[] } };
+  progression: Pick<YkStatProgression, 'monsterLevelMilestones'> & { skillSlots: { fighter: number[]; farmer: number[] } };
   species: LevelingSpecies[];
   initialSpecies?: string;
   encounters: LiveEncounters;
@@ -200,6 +200,8 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
           ))}
         </div>
       </> : <>
+        <h3>Рабочие навыки</h3>
+        <div className="yk-plan-steps">{progression.skillSlots.farmer.map((level, i) => <div key={level} data-gain={level > current && level <= target}><small>{level} ур. · {level <= current ? 'Уже есть' : level <= target ? 'Получишь' : 'Позже'}</small><strong>Навык №{i + 1}</strong></div>)}</div>
         <h3>Бонус к скорости работы · базовая расцветка</h3>
         <div className="yk-plan-steps">
           {ykFarmerPaces.map(({id, ru, ranks}) => (

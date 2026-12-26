@@ -163,10 +163,14 @@
  "skillSlots": {
   "fighter": [
    1,
+   10,
+   20
+  ],
+  "farmer": [
+   1,
    4,
    8
-  ],
-  "farmer": 1
+  ]
  },
  "poolSizes": {
   "battle": 8,

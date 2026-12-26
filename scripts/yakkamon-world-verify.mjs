@@ -336,6 +336,9 @@ for (const [chain, list] of Object.entries(boxes.boxes)) {
 if (boxes.all.length !== new Set(boxes.all).size) problems.push('боксы: есть дубликаты имён');
 if (!boxes.tiers.length) problems.push('боксы: пустой список уровней');
 
+// Regression check for the 26 Dec client.
+if (JSON.stringify(progression.skillSlots.fighter) !== '[1,10,20]') problems.push('боевые слоты: ожидаются 1, 10, 20');
+if (JSON.stringify(progression.skillSlots.farmer) !== '[1,4,8]') problems.push('рабочие навыки: ожидаются 1, 4, 8');
 console.log('');
 if (problems.length) {
   console.log(`!!! ПРОБЛЕМЫ (${problems.length}):`);

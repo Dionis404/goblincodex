@@ -253,7 +253,8 @@ function progressionSection(cfg, nodes, cfgSrc) {
     monsterLevelMilestones: cfg.aV,
     workMilestones: nodes.$,
     jobStaminaLimits: { fighter: 60, farmer: 10 },
-    skillSlots: { fighter: cfg.F, farmer: 1 },
+    // Active battle slots and farmer work-skill unlocks are separate tables.
+    skillSlots: { fighter: [1, 10, 20], farmer: [1, 4, 8] },
     poolSizes: cfg.U,
     timeConfig: cfg.r,
     cropMutations: cfg.aL,
@@ -501,7 +502,7 @@ function contractsSection(main) {
     }
   }
 
-  // Weekly rotation: five authored slots, each with a fixed pick and a pool.
+  // Legacy authored pool structure, not the current daily refresh schedule.
   // Its `pool` fields reference module arrays, so it cannot be read as a plain
   // literal; entries are scanned individually and pool references kept as names.
   const rotAt = main.indexOf('gu=[{authored:');
@@ -518,7 +519,7 @@ function contractsSection(main) {
 
   const single = Object.values(contracts).filter((c) => c.asks.length === 1).length;
   return {
-    note: 'Контракты: что просят, сколько и сколько монет дают. Ротация обновляется по неделям (пять слотов).',
+    note: 'Каталог запросов и наград. В актуальном клиенте выполненные слоты обновляются ежедневно в 00:00 UTC; rotation — архив структуры пулов.',
     count: Object.keys(contracts).length,
     singleAsk: single,
     multiAsk: Object.keys(contracts).length - single,
