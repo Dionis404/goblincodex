@@ -79,19 +79,24 @@ export function useFarmSetting<T>(key:string,initial:T,importer:(s:FarmCalculato
 }
 export function FarmSettingsBar({supported=true,statusOnly=false}:{supported?:boolean;statusOnly?:boolean}){
  const ctx=useContext(Context);
- const [input,setInput]=useState(''),[error,setError]=useState('');
- const inputId=useId();
+ const [input,setInput]=useState(''),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
+ const inputId=useId(),fieldsId=useId();
  useEffect(()=>{setInput(ctx?.selection.id??'')},[ctx?.selection.id]);
  if(!ctx)return null;
  const {selection,snapshot,busy,refreshing,message}=ctx;
+ const hasFarm=selection.mode==='farm'&&!!snapshot;
+ const captured=snapshot?new Date(snapshot.capturedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':null;
  const submit=(e:FormEvent)=>{e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');if(!validFarmSelectionId(clean)){setError('Введите корректный Farm ID.');return;}setError('');ctx.choose(clean);};
  return <section className="gcf-config" aria-label="Режим расчётов">
   <div className="gcf-config-head"><div><p>Режим справочника</p><h3>{selection.mode==='farm'&&snapshot?snapshot.name+' · #'+snapshot.id:'Расчёты и настройки'}</h3></div><div className="gcf-mode" role="group" aria-label="Режим"><button type="button" aria-pressed={selection.mode==='manual'} onClick={()=>ctx.mode('manual')}>Вручную</button><button type="button" aria-pressed={selection.mode==='farm'} disabled={!selection.id} onClick={()=>ctx.mode('farm')}>По ферме</button></div></div>
+  {hasFarm&&<div className="gcf-mobile-summary"><small>Снимок: {captured} · Ур. {snapshot?.level??'—'}{supported&&snapshot?.temporary.length?' · Временные эффекты не включены':''}</small><button type="button" className="gc-btn-secondary" aria-controls={fieldsId} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Свернуть настройки':'Настройки фермы'}</button></div>}
+  <div className="gcf-config-fields" id={fieldsId} data-compact={hasFarm&&!expanded}>
   <form className="gcf-select" onSubmit={submit}><label htmlFor={inputId}>Farm ID</label><input id={inputId} inputMode="numeric" autoComplete="off" placeholder="Например, 62559" value={input} onChange={e=>{setInput(e.target.value);setError('')}} required/><button type="submit" className="gc-btn-secondary">Загрузить ферму</button>{selection.id&&<a href={'/codex/farms?id='+selection.id} className="gc-btn-secondary">Обзор фермы</a>}</form>
   {error&&<p role="alert" className="gcf-error">{error}</p>}
-  {selection.mode==='farm'&&<div className="gcf-state" aria-busy={busy}><span>{busy?'Загружаем настройки…':snapshot?'Снимок: '+new Date(snapshot.capturedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':'Нет снимка · пока используются ручные настройки'}</span>{snapshot&&<div><button type="button" className="gc-btn-secondary" disabled={busy||refreshing} onClick={ctx.refresh}>{refreshing?'Обновляем…':'Обновить снимок'}</button><button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить к ферме</button></div>}</div>}
-  {message&&<p role="status">{message}</p>}
+  {selection.mode==='farm'&&<div className="gcf-state" aria-busy={busy}><span>{busy?'Загружаем настройки…':snapshot?'Снимок: '+captured:'Нет снимка · пока используются ручные настройки'}</span>{snapshot&&<div><button type="button" className="gc-btn-secondary" disabled={busy||refreshing} onClick={ctx.refresh}>{refreshing?'Обновляем…':'Обновить снимок'}</button><button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить к ферме</button></div>}</div>}
   {selection.mode==='farm'&&snapshot&&<p className="gcf-profile-note">Уровень {snapshot.level??'—'} · Участков {snapshot.land??'—'} · Навыков {Object.keys(snapshot.skills).length} · {snapshot.vip?'VIP':'Без VIP'}</p>}
   {selection.mode==='farm'&&snapshot&&<p className="gcf-note">{statusOnly?'Показано сохранённое состояние выбранной фермы.':supported?'Постоянные бонусы подставлены из снимка. Можно менять их для сравнения; реальные данные фермы не меняются. Временные усиления, локальные условия и расходники выбираются вручную.':'В этом разделе пока общий справочник, персональные значения не подставляются.'}{snapshot.temporary.length>0&&supported?' Есть временные эффекты: '+snapshot.temporary.slice(0,5).join(', ')+(snapshot.temporary.length>5?'…':'')+'.':''}</p>}
+  </div>
+  {message&&<p role="status">{message}</p>}
  </section>;
 }
