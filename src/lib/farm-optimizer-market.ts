@@ -1,0 +1,11 @@
+import {MECHANIC_BOOST_FALLBACK} from './mechanic-boost-catalog';
+import {PRODUCE} from './sfl-produce-data';
+import {ANIMAL_PRICE_NAMES} from './animals';
+import {TOOL_PRICE_NAMES} from './toolCosts';
+import {SELLABLE_PRICE_NAMES} from './coinRate';
+import {SALT_FARM_COSTS,SALT_SCULPTURE_COSTS} from './sfl-production';
+export type OptimizerQuote={floor:number|null;sale:number|null;offer:number|null;capturedAt:string|null;tradeable:boolean};
+export type OptimizerMarket=Record<string,OptimizerQuote>;
+export const OPTIMIZER_RESOURCES=[...new Set([...PRODUCE.map(x=>x.name),...SELLABLE_PRICE_NAMES,...TOOL_PRICE_NAMES,...ANIMAL_PRICE_NAMES,'Salt','Honey',...SALT_FARM_COSTS.flatMap(x=>Object.keys(x.items)),...SALT_SCULPTURE_COSTS.flatMap(x=>Object.keys(x.items))])];
+export const OPTIMIZER_NAMES=[...new Set([...MECHANIC_BOOST_FALLBACK.filter(x=>['collectible','wearable'].includes(x.type)).map(x=>x.name),...OPTIMIZER_RESOURCES])];
+export type OptimizerSaleMode='floor'|'sale'|'offer';

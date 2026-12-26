@@ -36,3 +36,26 @@ assert.equal(snap.plotCount,2);assert.equal(snap.crops[0].meanHours,24);assert.e
 assert.equal(snap.fruits[0].harvestsLeft,3);assert.equal(snap.oil,25);assert.equal(snap.hives[0].produced,.5);assert.equal(snap.machine.queue[0].seedCount,100);
 assert.ok(!JSON.stringify(snap).includes('secretKey'));assert.ok(!JSON.stringify(snap).includes('coordinates'));
 console.log('SFL mechanics passed: cultivation, machine, salt, honey, sanitized snapshot');
+
+// Upstream 32a0a47af83610f2fe7ff142948ac9ec006d7183:
+// plantGreenhouse.ts, harvestGreenHouse.ts, plant.ts, harvest.ts, fruitHarvested.ts.
+import {growEffectApplies,EMPTY_SCENARIO,GREENHOUSE_ITEMS,GREENHOUSE_SKILLS} from '../src/lib/sfl-growing';
+const wheatSkills=['Young Farmer','Experienced Farmer','Old Farmer','Green Thumb','Strong Roots'];
+const expectedSkills:Record<string,string[]>={Grape:['Greenhouse Gamble','Glass Room','Seeded Bounty','Greasy Plants','Slick Saver','Rice and Shine','Vine Velocity','Seedy Business'],Rice:['Greenhouse Gamble','Glass Room','Seeded Bounty','Greasy Plants','Slick Saver','Rice and Shine','Rice Rocket','Seedy Business'],Olive:['Greenhouse Gamble','Glass Room','Seeded Bounty','Greasy Plants','Slick Saver','Rice and Shine','Olive Express','Seedy Business']};
+const allSkills=Object.fromEntries(GREENHOUSE_SKILLS.map(n=>[n,1]));
+for(const crop of ['Grape','Rice','Olive']){
+ const actual=GREENHOUSE_SKILLS.filter(n=>growEffectApplies(p(crop),{...EMPTY_SETUP,skills:allSkills},EMPTY_SCENARIO,n,'skill'));
+ assert.deepEqual([...new Set(actual)].sort(),expectedSkills[crop].slice().sort(),crop+' strictly applicable skill filter');
+}
+const grapeItems=GREENHOUSE_ITEMS.filter(n=>growEffectApplies(p('Grape'),EMPTY_SETUP,EMPTY_SCENARIO,n,'item'));
+assert.deepEqual([...new Set(grapeItems)].sort(),['Antique Dress','Grape Granny','Grape Pants','Kuebiko','Pharaoh Gnome','Turbo Sprout','Vinny'].sort());
+for(const [crop,expect] of [['Sunflower',['Young Farmer','Green Thumb']],['Carrot',['Experienced Farmer','Green Thumb']],['Wheat',['Old Farmer','Green Thumb','Strong Roots']]] as const){
+ const all=Object.fromEntries(wheatSkills.map(n=>[n,3]));
+ assert.deepEqual(wheatSkills.filter(n=>growEffectApplies(p(crop),{...EMPTY_SETUP,skills:all},EMPTY_SCENARIO,n,'skill')).sort(),[...expect].sort());
+}
+assert.equal(growEffectApplies(p('Rice'),EMPTY_SETUP,EMPTY_SCENARIO,'Hoot','item'),true);
+assert.equal(growEffectApplies(p('Olive'),EMPTY_SETUP,EMPTY_SCENARIO,'Hoot','item'),false);
+assert.equal(growEffectApplies(p('Grape'),EMPTY_SETUP,EMPTY_SCENARIO,'Rice Shirt','item'),false);
+assert.equal(growEffectApplies(p('Grape'),{...EMPTY_SETUP,items:['Grape Granny']},EMPTY_SCENARIO,'Grape Granny','item'),true);
+assert.equal(growEffectApplies(p('Wheat'),{...EMPTY_SETUP,items:['Kuebiko']},EMPTY_SCENARIO,'Scarecrow','item'),false);
+console.log('Strict crop-specific boost matrix passed: greenhouse, crop categories, selected irrelevant skills, nonstacking');

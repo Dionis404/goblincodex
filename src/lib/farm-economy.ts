@@ -1,9 +1,10 @@
+import {MECHANIC_BOOST_NAMES} from './mechanic-boost-catalog';
 import { SKILLS, SKILL_TREE_LABELS, liveSkillDescription } from './skills';
 import { BUD_BOOST_CATEGORIES, computeBudCategoryValue, isBudCategoryActive, formatBudCategoryValue, type BudBoostTraits } from './budBoosts';
 import { TOOLS, NO_TOOL_BOOSTS, toolUnitPrice, toolIngredients, type ToolName, type SkillRank } from './toolCosts';
 import { coinRateRows, coinRateSummary } from './coinRate';
 import { createValuer } from './rewardValue';
-import { FARM_COLLECTIBLE_IDS } from './farm-market-ids.generated';
+import { FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isTradeResource, isWearableTradeable, isPetTradeable } from './tradeable';
 import { RESOURCE_FILTERS, matchesResourceBoost } from './catalog-resource-filters';
 import { buildReadiness, type FarmReadiness } from './farm-readiness';
@@ -155,7 +156,10 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
   }));
   const placed=[...placementMap(f,now).keys()].filter(name=>!Object.hasOwn(TEMPORARY_DURATION,name));
   const equipped=[...equipment(f)];
-  const badges=['Artist','Green Thumb','Bale Economy','Buckaroo','Coder','Seed Specialist'].filter(name=>(n(inv[name])??0)>0);
+  const ownedBoosts=[...MECHANIC_BOOST_NAMES].filter(name=>(n(inv[name])??0)>0||(n(obj(f.wardrobe)[name])??0)>0||placed.includes(name)||equipped.includes(name));
+  const equipmentSets=[obj(obj(f.bumpkin).equipped),...Object.values(obj(obj(f.farmHands).bumpkins)).map(v=>obj(obj(v).equipped))].slice(0,30).map(set=>Object.fromEntries(Object.entries(set).filter(([slot,value])=>/^[a-zA-Z]+$/.test(slot)&&typeof value==='string'&&Object.hasOwn(FARM_WEARABLE_IDS,value))) as Record<string,string>);
+
+  const badges=['Artist','Green Thumb','Bale Economy','Buckaroo','Coder','Seed Specialist','Discord Mod','Lumberjack','Prospector','Gold Rush','Logger','Barn Manager','Wrangler'].filter(name=>(n(inv[name])??0)>0);
   const buds=Object.values(obj(f.buds)).flatMap(raw=>{const b=obj(raw);return b.coordinates?[{type:str(b.type),stem:str(b.stem),aura:str(b.aura)}]:[];}).slice(0,100);
   const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,'Gem','Salt','Honey',...PRODUCE.flatMap(x=>[x.name,x.seed])])];
   const stocks=Object.fromEntries(stockNames.map(name=>[name,n(inv[name])??(f.inventory?0:null)]));
@@ -168,7 +172,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
     const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
   }
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
-  return {mechanics:mechanicSnapshot(f),skills,placed,equipped,badges,stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+  return {mechanics:mechanicSnapshot(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
     animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
     buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
 }

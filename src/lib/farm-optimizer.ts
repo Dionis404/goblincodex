@@ -1,0 +1,171 @@
+import {PRODUCE,PRODUCE_BY_NAME,type ProduceFamily} from './sfl-produce-data';
+import {EMPTY_SCENARIO,growModel,growPlan,mechanicRank,mechanicSkill,type MechanicSetup} from './sfl-growing';
+import {saltModel,honeyModel,machineModel,MACHINE_CROPS,SALT_FARM_COSTS,SALT_SCULPTURE_COSTS,SALT_NODES} from './sfl-production';
+import {miningBreakdown,miningTier,type MiningName,type MiningTier} from './farm-mining-boosts';
+import {BUD_BOOST_CATEGORIES,computeBudCategoryValue} from './budBoosts';
+import {TOOLS,NO_TOOL_BOOSTS,oilUnitCost,oilFlowerPrice,NO_OIL_BOOSTS,toolUnitPrice,toolIngredients,type SkillRank,type ToolName} from './toolCosts';
+import {cycleRow,NO_ANIMAL_BOOSTS,ITEM_BOOSTS,BUD_AURA,type AnimalBoosts,type BudAura,type SkillName} from './animals';
+import {ANIMAL_SKILL_EFFECTS} from './animalData.generated';
+import {MECHANIC_BOOST_FALLBACK,type MechanicBoostEntry} from './mechanic-boost-catalog';
+import {SKILLS,costForSkillRank} from './skills';
+import type {FarmCalculatorSnapshot} from './farm-calculator-data';
+import type {OptimizerMarket,OptimizerSaleMode} from './farm-optimizer-market';
+
+export const OPT_GROUPS=['crop','fruit','greenhouse','mining','salt','honey','machine','animal'] as const;
+export type OptGroup=typeof OPT_GROUPS[number];
+export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:Pick<MiningTier,'tier'|'multiplier'|'count'|'areaBonus'>[]};
+export type OptimizerOptions={visits:number;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number};
+export const DEFAULT_OPTIONS:OptimizerOptions={visits:4,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
+export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные'};
+export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number};
+export type OptResult={rows:OptRow[];knownNet:number;missing:number;total:number|null;oilCost:number|null;oilDemand:number};
+const finite=(n:number|null|undefined):n is number=>typeof n==='number'&&Number.isFinite(n);
+const positive=(n:number|null|undefined):n is number=>finite(n)&&n>0;
+const rank=(s:MechanicSetup,n:string)=>mechanicRank(s,n) as SkillRank;
+const has=(s:MechanicSetup,n:string)=>s.items.includes(n);
+const buy=(m:OptimizerMarket,n:string)=>positive(m[n]?.floor)?m[n].floor:null;
+const sale=(m:OptimizerMarket,n:string,mode:OptimizerSaleMode)=>positive(m[n]?.[mode])?m[n][mode]:null;
+const cost=(n:number,p:number|null)=>n===0?0:positive(p)?n*p:null;
+const sum=(values:(number|null)[])=>values.every(finite)?values.reduce<number>((a,v)=>a+v!,0):null;
+const coins=(n:number,r:number|null)=>n===0?0:positive(r)?n/r:null;
+const basket=(items:Record<string,number|undefined>,m:OptimizerMarket)=>sum(Object.entries(items).map(([k,v])=>cost(v??0,buy(m,k))));
+/** At evenly spaced visits one harvest occurs on the next visit after readiness.
+ * Fractional cycles are a long-term mean, not today’s exact timer. 0 = instant collection. */
+export function cyclesPerDay(hours:number,visits:number):number{
+ if(!positive(hours))return 0;if(visits<=0)return 24/hours;
+ const gap=24/visits;return 24/(Math.max(1,Math.ceil(hours/gap-1e-10))*gap);
+}
+function row(entry:PlanEntry,hours:number,normal:number|null,mean:number|null,output:Record<string,number>,costValue:number|null,m:OptimizerMarket,o:OptimizerOptions,note:string,unitLabel='шт.',oil=0):OptRow{
+ const perDay=Object.keys(output).length===1?Object.values(output)[0]:null,gross=sum(Object.entries(output).map(([n,q])=>cost(q,sale(m,n,o.saleMode))));
+ const revenue=gross!==null&&o.fee!==null?gross*(1-o.fee):null,net=revenue!==null&&costValue!==null?revenue-costValue:null;
+ return {...entry,hours,perUnit:normal,expectedPerUnit:mean,perDay,unitLabel,gross,revenue,cost:costValue,net,note,output,oil};
+}
+function tools(s:MechanicSetup){return {...NO_TOOL_BOOSTS,fellersDiscount:rank(s,"Feller's Discount"),frugalMiner:rank(s,'Frugal Miner'),cheapRakes:rank(s,'Cheap Rakes'),oilRig:rank(s,'Oil Rig'),artist:s.badges.includes('Artist'),saltSculpture:s.sculpture>=4};}
+function toolCost(name:ToolName,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
+ const t=TOOLS.find(x=>x.name===name)!,b=tools(s);return sum([coins(toolUnitPrice(t,b),o.coinRate),basket(toolIngredients(t,b),m)]);
+}
+function oilCost(s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
+ const b={...NO_OIL_BOOSTS,oilCan:has(s,'Oil Can'),oilOveralls:has(s,'Oil Overalls'),oilGallon:has(s,'Oil Gallon'),knightChicken:has(s,'Knight Chicken'),battleFish:has(s,'Battle Fish'),oilExtraction:rank(s,'Oil Extraction'),infernalDrill:has(s,'Infernal Drill')};
+ const unit=oilUnitCost(tools(s),b);
+ const p=Object.fromEntries(Object.keys(unit.resources).map(n=>[n,buy(m,n)]));
+ return sum([oilFlowerPrice(unit,p),coins(unit.coins,o.coinRate)]);
+}
+function animalBoosts(s:MechanicSetup,o:OptimizerOptions):AnimalBoosts{
+ const items=Object.fromEntries(ITEM_BOOSTS.filter(b=>!b.temporary&&b.name!=='Bale'&&(has(s,b.name)||s.badges.includes(b.name))).map(b=>[b.name,true]));
+ const skills=Object.fromEntries(Object.keys(ANIMAL_SKILL_EFFECTS).map(n=>[n,rank(s,n)])) as Partial<Record<SkillName,SkillRank>>;
+ const budYield=(egg:boolean)=>Math.max(0,...s.buds.map(b=>(BUD_AURA[b.aura as BudAura]??1)*((b.type==='Retreat'?.2:0)+(egg&&b.stem==='Egg Head'?.2:0))));
+ return {...NO_ANIMAL_BOOSTS,items,skills,loves:Math.max(0,Math.min(2,Math.floor(o.animalLoves))) as 0|1|2,baleEconomy:s.badges.includes('Bale Economy')||rank(s,'Bale Economy')>0,importedBudYields:{egg:budYield(true),other:budYield(false)}};
+}
+const MINING_TOOLS:Record<MiningName,ToolName>={Wood:'Axe',Stone:'Pickaxe',Iron:'Stone Pickaxe',Gold:'Iron Pickaxe',Crimstone:'Gold Pickaxe'};
+function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,oil:number|null):OptRow|null{
+ const count=e.count;if(!positive(count))return null;
+ if(['crop','fruit','greenhouse'].includes(e.group)){
+  const d=PRODUCE_BY_NAME.get(e.name);if(!d||d.family!==e.group)return null;
+  const md=growModel(d,s,EMPTY_SCENARIO),cycles=cyclesPerDay(md.hours,o.visits);
+  const p=growPlan(d,md,count,cycles*md.hours,o.fee??0,sale(m,d.name,o.saleMode),o.coinRate,oil,0);
+  return row(e,md.hours,md.normal,md.expected,{[d.name]:p.output},sum([coins(p.coins,o.coinRate),p.oil===0?0:oil===null?null:oil*p.oil]),m,o,d.family==='fruit'?'Цена растения распределена на серию сборов':d.family==='greenhouse'?'Семена и нефть':'Семена и время роста','шт.',p.oil);
+ }
+ if(e.group==='mining'){
+  const n=e.name as MiningName;if(!Object.hasOwn(MINING_TOOLS,n))return null;
+  const bcat=BUD_BOOST_CATEGORIES.find(c=>c.key===n.toLowerCase()&&c.kind==='yield');
+  const shield=({bumpkins:'Bumpkin Shield',goblins:'Goblin Shield',nightshades:'Nightshade Shield',sunflorians:'Sunflorian Shield'} as Record<string,string>)[s.faction];
+  const b=miningBreakdown(n,{has:x=>has(s,x),worn:x=>has(s,x),owns:x=>s.badges.includes(x),skill:(x,f)=>mechanicSkill(s,x,f),bud:()=>bcat?Math.max(0,...s.buds.map(x=>computeBudCategoryValue(x,bcat))):0,shieldName:shield&&has(s,shield)?shield:null,volcano:o.volcano});
+  const tiers=e.tiers&&e.tiers.reduce((a,t)=>a+t.count,0)===count?e.tiers:[{tier:1,multiplier:1,count,areaBonus:0}];
+  let total=0,normal=0,mean=0,toolCount=0;
+  // Instant refresh is an independent geometric retry within a visit, then the
+  // ordinary cooldown governs the next visit. This avoids applying boost twice.
+  const cycles=cyclesPerDay(b.normalHours,o.visits)/(1-b.instantChance/100);
+  for(const g of tiers){const t=miningTier(b,n,g.tier,g.multiplier,g.areaBonus);normal+=t.normal*g.count;mean+=t.expected*g.count;total+=t.expected*g.count*cycles;
+   const uses=n==='Wood'?(has(s,'Foreman Beaver')?0:s.badges.includes('Logger')?g.multiplier*.5:g.multiplier):n==='Stone'&&has(s,'Quarry')?0:n==='Crimstone'?(has(s,'Crimstone Spikes Hair')?0:1):g.multiplier;toolCount+=uses*g.count*cycles;
+  }
+  const tc=toolCost(MINING_TOOLS[n],s,m,o);return row(e,b.normalHours,normal/count,mean/count,{[n]:total},toolCount===0?0:tc===null?null:toolCount*tc,m,o,e.tiers&&tiers===e.tiers?'Реальные уровни нод и зоны действия':'Ноды 1-го уровня; инструменты учтены');
+ }
+ if(e.group==='salt'){
+  const sm=saltModel(s,o.saltLevel),cycles=Math.min(24/sm.hours,o.visits<=0?Infinity:o.visits*sm.maxCharges),rakes=cycles*count,tc=toolCost('Salt Rake',s,m,o);
+  return row(e,sm.hours,sm.perRake,sm.perRake,{Salt:rakes*sm.perRake},rakes===0?0:tc===null?null:rakes*tc,m,o,'Заряды, грабли; Sea Blessed не включён в среднее');
+ }
+ if(e.group==='honey'){
+  const hm=honeyModel(s,count,o.honeyDuty),cycles=o.honeyDuty>0?cyclesPerDay(hm.hours/o.honeyDuty,o.visits):0;
+  return row(e,hm.hours,hm.yieldPerHive,hm.yieldPerHive,{Honey:cycles*hm.yieldPerHive*count},o.honeyCost*count,m,o,'Доля времени с цветами; дополнительная стоимость цветов задаётся вручную');
+ }
+ if(e.group==='machine'){
+  const d=PRODUCE_BY_NAME.get(e.name);if(!d)return null;const md=machineModel(s,d,100);if(!md.allowed||!positive(md.hours))return null;
+  const runtime=o.visits>0?Math.min(24,o.visits*md.tankHours):24,cycles=runtime/md.hours*count;
+  const oilUsed=cycles*md.totalOil;
+  const g=growModel(d,s);return row(e,md.hours,g.normal,g.expected,{[d.name]:cycles*md.output},sum([coins(cycles*md.seedCoins,o.coinRate),oilUsed===0?0:oil===null?null:oilUsed*oil]),m,o,'Партия 100 семян, достаточная очередь и заправка','шт./семя',oilUsed);
+ }
+ if(e.group==='animal'){
+  if(!['Chicken','Sheep','Cow'].includes(e.name))return null;
+  const a=e.name as 'Chicken'|'Sheep'|'Cow',boosts=animalBoosts(s,o),prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n)])),p=cycleRow(a,15,boosts,prices);
+  const cycles=cyclesPerDay(p.sleepHours,o.visits)*count,output=Object.fromEntries(p.produce.map(x=>[x.name,x.amount*cycles]));
+  return row(e,p.sleepHours,p.produce.length===1?p.produce[0].amount:null,p.produce.length===1?p.produce[0].amount:null,output,p.feedCost===null?null:p.feedCost*cycles,m,o,'Стабильный цикл уровня 15, стоимость любимого корма');
+ }
+ return null;
+}
+export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions):OptResult{
+ const unit=oilCost(s,m,o),rows=entries.flatMap(e=>{const r=evaluateEntry(e,s,m,o,unit);return r?[r]:[];}),knownNet=rows.reduce((a,r)=>a+(r.net??0),0),missing=rows.filter(r=>r.net===null).length;
+ return {rows,knownNet,missing,total:missing||!rows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0)};
+}
+export function farmPlan(s:FarmCalculatorSnapshot):PlanEntry[]{
+ const m=s.mechanics;const groups:PlanEntry[]=[...(['crop','fruit','greenhouse'] as const).flatMap(group=>(group==='crop'?m.crops:group==='fruit'?m.fruits:m.greenhouse).filter(g=>PRODUCE_BY_NAME.has(g.name)).map(g=>({id:group+':'+g.name,group,name:g.name,count:g.count}))),...(s.economy?.production??[]).filter(r=>r.nodes>0).map(r=>({id:'mine:'+r.name,group:'mining' as const,name:r.name,count:r.nodes,tiers:r.boosts.tiers.map(t=>({tier:t.tier,multiplier:t.multiplier,count:t.count,areaBonus:t.areaBonus}))})),{id:'salt',group:'salt',name:'Salt',count:SALT_NODES[m.saltLevel]??0},{id:'honey',group:'honey',name:'Honey',count:m.hives.length},{id:'machine',group:'machine',name:m.machine.queue[0]?.crop??'Potato',count:m.machine.placed},...['Chicken','Sheep','Cow'].map(name=>({id:'animal:'+name,group:'animal' as const,name,count:s.animalCounts[name]??0}))];
+ return groups.filter(e=>e.count>0);
+}
+export function compareCrops(group:ProduceFamily|'machine',count:number,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
+ const defs=group==='machine'?MACHINE_CROPS:PRODUCE.filter(d=>d.family===group);
+ const valid=defs.filter(d=>!d.limited&&d.season.includes(o.season)&&(o.ascended||o.level===null||d.level<=o.level)&&(group!=='machine'||machineModel(s,d,100).allowed));
+ return valid.map(d=>{const e:PlanEntry={id:group+':'+d.name,group,name:d.name,count};return {entry:e,row:evaluatePortfolio([e],s,m,o).rows[0]};}).filter(x=>x.row).sort((a,b)=>(b.row.net??-Infinity)-(a.row.net??-Infinity));
+}
+export function bestCrop(group:ProduceFamily|'machine',count:number,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){return compareCrops(group,count,s,m,o).filter(x=>x.row.net!==null);
+}
+export function optimizedPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapshot|null,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
+ const changes:PlanEntry[]=[];
+ for(const group of ['crop','fruit','greenhouse','machine'] as const){
+  const count=snapshot?(group==='crop'?snapshot.mechanics.plotCount:group==='fruit'?snapshot.mechanics.fruitCount:group==='greenhouse'?snapshot.mechanics.potCount:snapshot.mechanics.machine.placed):entries.filter(e=>e.group===group).reduce((a,e)=>a+e.count,0);
+  if(count>0){const best=bestCrop(group,count,s,m,o)[0];if(best)changes.push(best.entry);else changes.push(...entries.filter(e=>e.group===group));}
+ }
+ return [...entries.filter(e=>!['crop','fruit','greenhouse','machine'].includes(e.group)),...changes];
+}
+export type UpgradeNext={setup:MechanicSetup;entries:PlanEntry[];saltLevel:number;equipment?:Record<string,string>[]};
+export type UpgradeSuggestion={next:UpgradeNext;impacts:{name:string;before:number|null;after:number|null}[];name:string;kind:'buy'|'activate'|'skill'|'infrastructure'|'unknown';cost:number|null;delta:number;payback:number|null;affected:string[];removed:string|null;partial:boolean;note:string;rank?:number};
+const diff=(a:OptResult,b:OptResult)=>{
+ const byId=new Map(a.rows.map(r=>[r.id,r]));let delta=0,partial=false;const affected:string[]=[];
+ for(const r of b.rows){const prev=byId.get(r.id);if(!prev)continue;
+  const changed=JSON.stringify(prev.output)!==JSON.stringify(r.output)||prev.cost!==r.cost||prev.oil!==r.oil||prev.hours!==r.hours;
+  if(!changed)continue;affected.push(r.name);if(prev.net===null||r.net===null){partial=true;continue;}delta+=r.net-prev.net;
+ }
+ return {delta,partial,affected:[...new Set(affected)]};
+};
+function equipmentVariants(entry:MechanicBoostEntry,s:MechanicSetup,equipped:Record<string,string>[]|undefined):{setup:MechanicSetup;removed:string|null;equipment?:Record<string,string>[]}[]{
+ if(entry.type!=='wearable')return [{setup:{...s,items:[...s.items,entry.name]},removed:null,equipment:equipped}];
+ if(!entry.slot)return [];
+ if(equipped?.length){const variants=equipped.map((outfit,i)=>{const prev=outfit[entry.slot!],stillWorn=prev&&equipped.some((other,j)=>i!==j&&Object.values(other).includes(prev));return {setup:{...s,items:[...s.items.filter(n=>!prev||stillWorn||n!==prev),entry.name]},removed:prev||null,equipment:equipped.map((other,j)=>j===i?{...other,[entry.slot!]:entry.name}:other)};});return [...new Map(variants.map(v=>[v.setup.items.slice().sort().join('|'),v])).values()];}
+ // Manual scenario: at most one item per slot; existing slots are read from
+ // canonical catalogue rather than blindly adding incompatible wearables.
+ const same=MECHANIC_BOOST_FALLBACK.filter(x=>x.type==='wearable'&&x.slot===entry.slot&&s.items.includes(x.name)).map(x=>x.name);
+ return [{setup:{...s,items:[...s.items.filter(n=>!same.includes(n)),entry.name]},removed:same.join(', ')||null,equipment:undefined}];
+}
+export function suggestUpgrades(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,owned:string[]|undefined,equipment:Record<string,string>[]|undefined,budget:number|null,now=Date.now()):UpgradeSuggestion[]{
+ const baseline=evaluatePortfolio(entries,s,m,o),out:UpgradeSuggestion[]=[];
+ const push=(name:string,kind:UpgradeSuggestion['kind'],price:number|null,after:OptResult,removed:string|null,note:string,next:UpgradeNext,rank?:number)=>{
+  const d=diff(baseline,after);if(d.delta<=.000001)return;if(budget!==null&&price!==null&&price>budget)return;
+  const impacts=after.rows.filter(r=>d.affected.includes(r.name)).map(r=>({name:r.name,before:baseline.rows.find(b=>b.id===r.id)?.net??null,after:r.net}));
+  out.push({next,impacts,name,kind,cost:price,delta:d.delta,payback:price!==null&&!d.partial?price/d.delta:null,affected:d.affected,removed,partial:d.partial,note,rank});
+ };
+ for(const item of MECHANIC_BOOST_FALLBACK){
+  if(!['collectible','wearable'].includes(item.type)||s.items.includes(item.name)||item.name==='Bale')continue;
+  const already=owned?.includes(item.name)??false,quote=m[item.name],fresh=quote?.capturedAt&&now-Date.parse(quote.capturedAt)>=0&&now-Date.parse(quote.capturedAt)<=48*3600000;
+  const price=already?0:fresh?buy(m,item.name):null,kind:UpgradeSuggestion['kind']=already?'activate':price!==null?'buy':'unknown';
+  if(!already&&!quote?.tradeable)continue;
+  const variants=equipmentVariants(item,s,equipment);
+  let best:{after:OptResult;removed:string|null;delta:number;next:UpgradeNext}|null=null;
+  for(const v of variants){const after=evaluatePortfolio(entries,v.setup,m,o),d=diff(baseline,after);if(!best||d.delta>best.delta)best={after,removed:v.removed,delta:d.delta,next:{setup:v.setup,entries,saltLevel:o.saltLevel,equipment:v.equipment}};}
+  if(best)push(item.name,kind,price,best.after,best.removed,already?'Есть на ферме, но бонус не активирован':price===null?'Нет актуального лота по floor':'Цена покупки по floor; нужна возможность разместить/экипировать',best.next);
+ }
+ for(const skill of SKILLS){const r=mechanicRank(s,skill.name),max=skill.upgrade?.maxLevel??1;if(r>=max)continue;
+  const next=r+1,prevCost=costForSkillRank(skill,r),nextCost=costForSkillRank(skill,next);
+  const nextSetup={...s,skills:{...s.skills,[skill.name]:next}};push(skill.name,'skill',null,evaluatePortfolio(entries,nextSetup,m,o),null,(nextCost.points-prevCost.points)+' очк. навыков, '+(nextCost.shards-prevCost.shards)+' осколков; требования ветки проверяй в игре',{setup:nextSetup,entries,saltLevel:o.saltLevel,equipment},next);
+ }
+ if(o.saltLevel>=1&&o.saltLevel<4&&entries.some(e=>e.group==='salt')){const next=SALT_FARM_COSTS.find(x=>x.level===o.saltLevel+1)!;const price=sum([coins(next.coins,o.coinRate),basket(next.items,m)]);push('Соляная ферма · уровень '+next.level,'infrastructure',price,evaluatePortfolio(entries.map(e=>e.group==='salt'?{...e,count:SALT_NODES[next.level]}:e),s,m,{...o,saltLevel:next.level}),null,'Ресурсы и монеты для следующего уровня',{setup:s,entries:entries.map(e=>e.group==='salt'?{...e,count:SALT_NODES[next.level]}:e),saltLevel:next.level,equipment});}
+ if(o.saltLevel>0&&s.sculpture>=1&&s.sculpture<6&&entries.some(e=>e.group==='salt')){const next=SALT_SCULPTURE_COSTS.find(x=>x.level===s.sculpture+1)!;const price=sum([coins(next.coins,o.coinRate),basket(next.items,m)]);push('Salt Sculpture · уровень '+next.level,'infrastructure',price,evaluatePortfolio(entries,{...s,sculpture:next.level},m,o),null,'Ресурсы и монеты для следующего уровня',{setup:{...s,sculpture:next.level},entries,saltLevel:o.saltLevel,equipment});}
+ return out.sort((a,b)=>(a.payback??Infinity)-(b.payback??Infinity)||b.delta-a.delta);
+}

@@ -1,3 +1,4 @@
+import FarmOptimizer from './tools/FarmOptimizer';
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
 import {FarmCalculatorProvider,FarmSettingsBar,useFarmSetting} from './FarmCalculatorContext';
@@ -1616,6 +1617,7 @@ interface RefSection {
 }
 
 const REF_SECTIONS: RefSection[] = [
+  { id: 'optimizer', icon: '📊', label: 'Калькулятор фермы', Content: FarmOptimizer },
   { id: 'skills', icon: '🎓', label: 'Навыки', Content: SkillsSection },
   { id: 'chests', icon: '🗝️', label: 'Награды из сундуков', Content: ChestRewards },
   { id: 'expansions', icon: '🌋', label: 'Стоимость расширений', Content: ExpansionTablesSection },
@@ -1696,7 +1698,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

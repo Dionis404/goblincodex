@@ -3,7 +3,8 @@ import { SFL_API_BASE, fetchWithTimeout } from '../../lib/sflApi';
 import { getCachedCatalogItems } from '../../lib/catalog-cache';
 import { withTtlCache } from '../../lib/cache';
 import { clientIp } from '../../lib/rate-limit';
-import { ASSET_GROUPS, PRICE_MODES, buildFarmProfile, validFarmId, type FarmProfile, type MarketQuote, type PriceMode } from '../../lib/farm-valuation';
+import { ASSET_GROUPS, PRICE_MODES, buildFarmProfile, validFarmId, type FarmProfile, type PriceMode } from '../../lib/farm-valuation';
+import {farmMarketQuotes} from '../../lib/farm-market-quotes';
 import { getCurrentChapter } from '../../lib/chapters';
 import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
 import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
@@ -26,17 +27,6 @@ function limit(ip:string,id:string) {
 function json(data:unknown,status=200,extra:Record<string,string>={}) {
   return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow',...extra}});
 }
-async function market():Promise<MarketQuote[]> {
-  const {data}=await withTtlCache('farm-profile:market',5*60_000,async()=>{
-    // One batch from collector's own DB, never a request per individual NFT.
-    const r=await fetchWithTimeout(`${SFL_API_BASE}/sfl/prices/latest?limit=20000`,15000);
-    if(!r.ok)throw Error('market unavailable');
-    const quotes=await r.json();
-    if(!Array.isArray(quotes)||!quotes.length)throw Error('market empty');
-    return quotes as MarketQuote[];
-  },{swr:true});
-  return data;
-}
 async function flowerRate():Promise<FarmFx|null> {
   const {data}=await withTtlCache('farm-profile:flower-rate',5*60_000,async()=>{
     const r=await fetchWithTimeout(`${SFL_API_BASE}/sfl/prices/flower-rate?hours=24`,10000);
@@ -57,7 +47,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   const snapshot=batch[id];
   if(snapshot==null)return null;
   if(!snapshot.data||typeof snapshot.data!=='object'||!snapshot.data.farm||typeof snapshot.data.farm!=='object'||!Number.isFinite(Date.parse(snapshot.updated_at)))throw Error('invalid snapshot');
-  const [quoted,catalog,exchange]=await Promise.allSettled([market(),getCachedCatalogItems(),flowerRate()]);
+  const [quoted,catalog,exchange]=await Promise.allSettled([farmMarketQuotes(),getCachedCatalogItems(),flowerRate()]);
   const sprites=new Map<string,string>();
   if(catalog.status==='fulfilled')for(const i of catalog.value.data) {
     if(i.sprite && /^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(i.sprite)&&!i.sprite.includes('..'))
@@ -99,8 +89,8 @@ export const GET:APIRoute=async context=>{
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
     if(url.searchParams.get('view')==='calculator'){
-      const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee}=profile;
-      return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,...profile.analysis.calculator}});
+      const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate}=profile;
+      return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,...profile.analysis.calculator}});
     }
     if(url.searchParams.get('view')==='overview')return json({status:'ready',world:profile.analysis.world,otherCount:profile.analysis.otherInventory.length});
     if(url.searchParams.get('view')==='inventory'){

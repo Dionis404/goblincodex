@@ -26,7 +26,8 @@ export function NodeIcon({ node }: { node: NodeKey }) {
   );
 }
 
-function formatFlower(n: number): string {
+function formatFlower(n: number,digits?:number): string {
+  if(digits!==undefined)return Math.abs(n)>0&&Math.abs(n)<10**(-digits)?n.toLocaleString('ru-RU',{maximumSignificantDigits:3}):n.toLocaleString('ru-RU',{maximumFractionDigits:digits});
   // Дешёвые предметы стоят доли Flower (0,004 и меньше) — для них держим две
   // значащие цифры, иначе округление до 2 знаков превращает цену в 0.
   if (n > 0 && n < 1) return n.toLocaleString('ru-RU', { maximumSignificantDigits: 2 });
@@ -34,11 +35,11 @@ function formatFlower(n: number): string {
 }
 
 /** Сумма в Flower с иконкой токена; compact — без жирного шрифта и «≈» (для ячеек таблиц). */
-export function FlowerAmount({ value, compact }: { value: number; compact?: boolean }) {
+export function FlowerAmount({ value, compact,digits }: { value: number; compact?: boolean; digits?:number }) {
   const icon = <img className="ref-recipe-icon" src="/sprites/icons/flower_token.webp" alt="Flower" />;
   return compact
-    ? <span className="ref-flower-compact">{formatFlower(value)} {icon}</span>
-    : <strong>≈ {formatFlower(value)} {icon}</strong>;
+    ? <span className="ref-flower-compact">{formatFlower(value,digits)} {icon}</span>
+    : <strong>≈ {formatFlower(value,digits)} {icon}</strong>;
 }
 
 /** Иконка монет (Coins) — отдельно от ExpansionResource, т.к. это не ресурс, а игровая валюта. */

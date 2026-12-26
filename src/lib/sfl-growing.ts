@@ -1,6 +1,6 @@
 import { SKILLS } from './skills';
 import { BUD_BOOST_CATEGORIES,computeBudCategoryValue,budAuraMultiplier,type BudBoostTraits } from './budBoosts';
-import { type ProduceDef } from './sfl-produce-data';
+import { PRODUCE_BY_NAME,type ProduceDef } from './sfl-produce-data';
 import type { FarmCalculatorSnapshot } from './farm-calculator-data';
 export type MechanicSetup={items:string[];skills:Record<string,number>;badges:string[];buds:BudBoostTraits[];season:string;faction:string;sculpture:number;vip:boolean};
 export const EMPTY_SETUP:MechanicSetup={items:[],skills:{},badges:[],buds:[],season:'winter',faction:'',sculpture:0,vip:false};
@@ -21,8 +21,8 @@ export const GREENHOUSE_SKILLS=['Greenhouse Gamble','Glass Room','Seeded Bounty'
 export type GrowScenario={fertiliser:string;localYield:number;localTimeFactor:number;extraCostFlower:number;manualBudYield:number|null;manualBudSpeed:number|null};
 export const EMPTY_SCENARIO:GrowScenario={fertiliser:'none',localYield:0,localTimeFactor:1,extraCostFlower:0,manualBudYield:null,manualBudSpeed:null};
 export type GrowModel={normal:number;expected:number;hours:number;seedPrice:number;seedsPerPlant:number;oil:number;harvestMin:number;harvestMax:number;harvestMean:number;effects:Effect[]};
-const category=(d:ProduceDef)=>d.family!=='crop'?'none':d.hours<=.5?'basic':d.hours>=16?'advanced':'medium';
-const overnight=(d:ProduceDef)=>d.family==='crop'?d.hours>=24:d.family==='greenhouse'&&d.name==='Rice';
+const category=(d:ProduceDef)=>d.family!=='crop'?'none':d.hours<=PRODUCE_BY_NAME.get('Pumpkin')!.hours?'basic':d.hours>=PRODUCE_BY_NAME.get('Eggplant')!.hours?'advanced':'medium';
+const overnight=(d:ProduceDef)=>d.family==='crop'?d.hours>=PRODUCE_BY_NAME.get('Radish')!.hours:d.family==='greenhouse'&&d.name!=='Grape'&&d.hours>=24&&d.hours<=36;
 const moon=(d:ProduceDef)=>d.limited==='moon';
 function budYield(s:MechanicSetup,d:ProduceDef){
  if(d.family==='greenhouse'&&d.name!=='Grape')return Math.max(0,...s.buds.map(b=>b.stem==='3 Leaf Clover'?.5*budAuraMultiplier(b.aura):0));
@@ -146,4 +146,14 @@ export function growPlan(_d:ProduceDef,m:GrowModel,count:number,periodHours:numb
  const oilCost=oil===0?0:oilPrice===null?null:oil*oilPrice;
  const margin=afterFee===null||cost===null||oilCost===null?null:afterFee-cost-oilCost-extraCost*(collections/m.harvestMean);
  return {collections,output,seedCount,coins,oil,gross,afterFee,margin};
+}
+
+/** Recompute the same scenario with/without one bonus. Selected but unrelated
+ * buffs must not bypass this filter; conditions such as nonstacking scarecrows,
+ * active faction and fertiliser are part of the current scenario. */
+export function growEffectApplies(d:ProduceDef,setup:MechanicSetup,scenario:GrowScenario,n:string,kind:'item'|'skill'|'badge'):boolean{
+ const source=kind==='item'?{items:[...new Set([...setup.items.filter(x=>x!==n),n])]}:kind==='skill'?{skills:{...setup.skills,[n]:Math.max(1,mechanicRank(setup,n))}}:{badges:[...new Set([...setup.badges,n])]};
+ const neutral=kind==='item'?{items:setup.items.filter(x=>x!==n)}:kind==='skill'?{skills:{...setup.skills,[n]:0}}:{badges:setup.badges.filter(x=>x!==n)};
+ const a=growModel(d,{...setup,...source},scenario),b=growModel(d,{...setup,...neutral},scenario);
+ return (['normal','expected','hours','seedPrice','seedsPerPlant','oil','harvestMean'] as const).some(k=>a[k]!==b[k]);
 }
