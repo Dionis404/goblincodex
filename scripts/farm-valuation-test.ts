@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { latestFarmFx,farmUsdValue } from '../src/lib/farm-fx';
 import { buildFarmProfile,validFarmId, type MarketQuote, type FarmProfile } from '../src/lib/farm-valuation';
 import { FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS } from '../src/lib/farm-market-ids.generated';
 const now=Date.parse('2026-12-26T20:00:00Z'),at=new Date(now).toISOString();
@@ -35,3 +36,12 @@ const shrine=buildFarmProfile({id:'1',farm:activeShrine,capturedAt:at,marketAvai
 assert.equal(shrine.resourceFee,0.05);
 assert.equal(validFarmId('62559'),true);assert.equal(validFarmId('0'),false);assert.equal(validFarmId('1,2'),false);assert.equal(validFarmId('9007199254740992'),false);
 console.log('farm valuation: independent prices, exclusions, no double count, fees, DTO and ID checks OK');
+
+const fx=latestFarmFx([{captured_at:at,usd:0.085},{captured_at:new Date(now-300000).toISOString(),usd:0.07},{captured_at:at,usd:0}],now);
+assert.equal(fx?.usdPerFlower,0.085);
+assert.ok(Math.abs((farmUsdValue(p.totals.floor.gross,fx)??0)-65.45)<1e-8);
+assert.ok(Math.abs((farmUsdValue(p.totals.floor.net,fx)??0)-((p.totals.floor.net??0)*0.085))<1e-8);
+assert.equal(farmUsdValue(null,fx),null);assert.equal(farmUsdValue(0,fx),0);
+assert.equal(farmUsdValue(10,null),null);
+assert.equal(latestFarmFx([{captured_at:new Date(now-86400001).toISOString(),usd:0.1}],now),null);
+console.log('farm USD: same current quote for all valuations, rejects missing/stale/invalid quotes');

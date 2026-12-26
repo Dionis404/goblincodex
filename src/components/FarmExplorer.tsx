@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
+import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
 type Summary=Omit<FarmProfile,'assets'>;
 type Ready={status:'ready';summary:Summary;rows:Asset[];page:number;pages:number;matched:number};
 const GROUPS: {id:'all'|AssetGroup;label:string}[]=[
@@ -16,8 +17,10 @@ const ICONS:Record<string,string>={Wood:'/sprites/resources/wood.png',Stone:'/sp
 function format(n:number|null,digits=2){if(n==null)return '—';return n.toLocaleString('ru-RU',{maximumFractionDigits:n!==0&&n<0.01?6:digits});}
 const timestamp=(s:string|null)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':'—';
 const validId=(x:string)=>/^[1-9]\d{0,15}$/.test(x)&&Number.isSafeInteger(Number(x));
-function Value({value,digits=2}:{value:number|null;digits?:number}) {
-  return <span className="farm-value">{format(value,digits)}{value!=null&&<img src="/sprites/icons/flower_token.webp" alt=" FLOWER" width="17" height="17"/>}</span>;
+function Value({value,digits=2,rate}:{value:number|null;digits?:number;rate?:FarmFx|null}) {
+  const usd=farmUsdValue(value,rate);
+  const usdText=usd==null?null:usd.toLocaleString('ru-RU',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:2,maximumFractionDigits:usd>0&&usd<0.01?6:2});
+  return <span className="farm-money"><span className="farm-value">{format(value,digits)}{value!=null&&<img src="/sprites/icons/flower_token.webp" alt=" FLOWER" width="17" height="17"/>}</span>{usdText&&<small className="farm-usd">≈ {usdText}</small>}</span>;
 }
 export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const [input,setInput]=useState(initialId);
@@ -85,19 +88,19 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <div className="farm-profile-main"><span className="farm-kicker">Публичный профиль · #{summary.id}</span><h2>{summary.name}</h2><div className="farm-profile-tags"><span>{ISLANDS[summary.island]??(summary.island==='unknown'?'Остров неизвестен':summary.island)}</span><span>{summary.level!=null?`Уровень ${summary.level}`:'Уровень неизвестен'}</span>{summary.ascension>0&&<span>Возвышение {summary.ascension}</span>}{summary.vip&&<span className="farm-vip">VIP</span>}</div><p>Снимок фермы: {timestamp(summary.capturedAt)}</p></div>
         <a className="farm-secondary" href={`https://sunflower-land.com/play/#/visit/${summary.id}`} target="_blank" rel="noopener noreferrer">Открыть в игре</a>
       </section>
-      <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><span className="farm-caption">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}</span></div>
+      <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}
       <div className="farm-valuations">{MODES.map(m=>{
         const t=summary.totals[m.id], has=t.priced>0||Object.values(summary.counts).every(n=>n===0);
         return <button key={m.id} type="button" className={'farm-panel farm-valuation'+(sort===m.id?' is-selected':'')} onClick={()=>{setSort(m.id);setPage(1)}} aria-pressed={sort===m.id}>
-          <div className="farm-valuation-label"><span>{m.label}</span><span className="farm-dot"/></div><strong><Value value={has?t.gross:null}/></strong>
-          <div className="farm-net">После игровой комиссии <b><Value value={has?t.net:null}/></b></div>
+          <div className="farm-valuation-label"><span>{m.label}</span><span className="farm-dot"/></div><strong><Value value={has?t.gross:null} rate={summary.flowerRate}/></strong>
+          <div className="farm-net">После игровой комиссии <b><Value value={has?t.net:null} rate={summary.flowerRate}/></b></div>
           <p>{m.desc}</p><div className="farm-coverage"><span>{t.priced} оценено · {t.missing} без цены</span><div className="farm-progress"><i style={{width:`${(t.priced/(t.priced+t.missing||1))*100}%`}}/></div></div>
         </button>
       })}</div>
       <p className="farm-note">Это оценки предметов доступного инвентаря, а не цена продажи аккаунта. Баланс FLOWER не включён в итог. Глубина рынка, количество в оферах, индивидуальные ограничения и время исполнения сделки не учитываются. Комиссии рассчитаны по острову, VIP и Trading Shrine на момент просмотра; для других предметов — 10%. Не учтены активы вне фермы, отдельные экономики и вещи в торговом эскроу.</p>
       <div className="farm-stats">
-        <div className="farm-panel"><span>Баланс в игре</span><strong><Value value={summary.balance}/></strong></div>
+        <div className="farm-panel"><span>Баланс в игре</span><strong><Value value={summary.balance} rate={summary.flowerRate}/></strong></div>
         <div className="farm-panel"><span>Монеты</span><strong>{format(summary.coins,0)}</strong></div>
         <div className="farm-panel"><span>Опыт Bumpkin</span><strong>{format(summary.xp,0)}</strong></div>
         <div className="farm-panel"><span>{summary.ticketName??'Билеты главы'}</span><strong>{format(summary.tickets,0)}</strong></div>
@@ -107,10 +110,10 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
           <div className="farm-table-search"><input type="search" aria-label="Поиск предмета" placeholder="Поиск по названию" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         </div>
         <div className="farm-filter-bar">{GROUPS.map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>{setGroup(g.id);setPage(1)}} className={group===g.id?'is-active':''}>{g.label}{g.id!=='all'&&<small>{summary.counts[g.id]}</small>}</button>)}</div>
-        {group!=='all'&&<div className="farm-subtotals">{MODES.map(m=><div key={m.id}><small>{m.label} · {summary.groups[group][m.id].priced} позиций</small><b><Value value={summary.groups[group][m.id].priced?summary.groups[group][m.id].gross:null}/></b></div>)}</div>}
+        {group!=='all'&&<div className="farm-subtotals">{MODES.map(m=><div key={m.id}><small>{m.label} · {summary.groups[group][m.id].priced} позиций</small><b><Value value={summary.groups[group][m.id].priced?summary.groups[group][m.id].gross:null} rate={summary.flowerRate}/></b></div>)}</div>}
         <div className="farm-table-options"><label><input type="checkbox" checked={missing} onChange={e=>{setMissing(e.target.checked);setPage(1)}}/> Без цены в выбранном сценарии</label><label><input type="checkbox" checked={unit} onChange={e=>setUnit(e.target.checked)}/> Цена за 1 шт.</label><span>{busy?'Загрузка…':`Показано ${data?.matched??0}`}</span></div>
         <div className="farm-table-scroll" aria-busy={busy}><table className="farm-table"><thead><tr><th>Предмет</th><th>Количество</th>{MODES.map(m=><th key={m.id}><button className={sort===m.id?'is-sort':''} onClick={()=>{setSort(m.id);setPage(1)}}>{m.label}</button></th>)}</tr></thead><tbody>
-          {data?.rows.map(a=><tr key={a.group+':'+a.name}><td><div className="farm-item">{(a.sprite||ICONS[a.name])?<img src={a.sprite||ICONS[a.name]} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="farm-item-icon" aria-hidden="true">{a.group==='buds'?'B':a.group==='pets'?'P':'•'}</span>}<div><strong>{a.name}</strong><small>{GROUPS.find(g=>g.id===a.group)?.label} · {a.capturedAt?timestamp(a.capturedAt):'Нет данных рынка'}</small></div></div></td><td>{format(a.quantity,4)}</td>{MODES.map(m=><td key={m.id} className={sort===m.id?'farm-focus-price':''}><Value value={a.prices[m.id]==null?null:a.prices[m.id]!*(unit?1:a.quantity)} digits={4}/></td>)}</tr>)}
+          {data?.rows.map(a=><tr key={a.group+':'+a.name}><td><div className="farm-item">{(a.sprite||ICONS[a.name])?<img src={a.sprite||ICONS[a.name]} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="farm-item-icon" aria-hidden="true">{a.group==='buds'?'B':a.group==='pets'?'P':'•'}</span>}<div><strong>{a.name}</strong><small>{GROUPS.find(g=>g.id===a.group)?.label} · {a.capturedAt?timestamp(a.capturedAt):'Нет данных рынка'}</small></div></div></td><td>{format(a.quantity,4)}</td>{MODES.map(m=><td key={m.id} className={sort===m.id?'farm-focus-price':''}><Value value={a.prices[m.id]==null?null:a.prices[m.id]!*(unit?1:a.quantity)} digits={4} rate={summary.flowerRate}/></td>)}</tr>)}
           {!data?.rows.length&&<tr><td colSpan={5} className="farm-table-empty">{busy?'Загружаем…':'Нет предметов по фильтру'}</td></tr>}
         </tbody></table></div>
         <div className="farm-pagination"><button className="farm-secondary" disabled={busy||!data||data.page<=1} onClick={()=>setPage(p=>p-1)}>Назад</button><span>Страница {data?.page??1} из {data?.pages??1}</span><button className="farm-secondary" disabled={busy||!data||data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Далее</button></div>

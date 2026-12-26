@@ -1,6 +1,7 @@
 import { FARM_COLLECTIBLE_IDS, FARM_WEARABLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isWearableTradeable, isTradeResource, isPetTradeable } from './tradeable';
 import { levelForXp, ascensionStandingForXp } from './bumpkinXp';
+import type { FarmFx } from './farm-fx';
 
 export const ASSET_GROUPS = ['resources','collectibles','wearables','buds','pets'] as const;
 export type AssetGroup = typeof ASSET_GROUPS[number];
@@ -20,7 +21,7 @@ export type Asset = {
 export type Totals = Record<PriceMode, {gross: number; net: number | null; priced: number; missing: number}>;
 export type FarmProfile = {
   id: string; name: string; capturedAt: string; marketAt: string | null;
-  marketAvailable: boolean; island: string; xp: number | null; level: number | null; ascension: number;
+  marketAvailable: boolean; flowerRate: FarmFx | null; island: string; xp: number | null; level: number | null; ascension: number;
   balance: number | null; coins: number | null; ticketName: string | null; tickets: number | null;
   vip: boolean; resourceFee: number | null; skills: { name: string; rank: number }[];
   equipped: string[]; counts: Record<AssetGroup, number>; excluded: number;
@@ -75,7 +76,7 @@ export function totalsFor(assets: Asset[]): Totals {
 }
 export function buildFarmProfile(input: {
   id: string; farm: unknown; capturedAt: string; quotes: MarketQuote[]; marketAvailable: boolean;
-  ticketName?: string; spriteByName?: Map<string,string>; now?: number;
+  ticketName?: string; spriteByName?: Map<string,string>; flowerRate?: FarmFx|null; now?: number;
 }): FarmProfile {
   const now=input.now??Date.now(), outer=asObject(input.farm), farm=asObject(outer.farm??outer);
   const inv=asObject(farm.inventory), wardrobe=asObject(farm.wardrobe);
@@ -126,7 +127,7 @@ export function buildFarmProfile(input: {
   const skills=Object.entries(asObject(bumpkin.skills)).flatMap(([name,value])=>{
     const rank=positive(value); return rank==null?[]:[{name,rank}];
   }).sort((a,b)=>a.name.localeCompare(b.name));
-  return {id:input.id,name:cleanText(farm.username,`Ферма #${input.id}`),capturedAt:input.capturedAt,marketAt,marketAvailable:input.marketAvailable,
+  return {id:input.id,name:cleanText(farm.username,`Ферма #${input.id}`),capturedAt:input.capturedAt,marketAt,marketAvailable:input.marketAvailable,flowerRate:input.flowerRate??null,
     island:cleanText(island.type,'unknown'),xp,level,ascension,balance:numeric(farm.balance),coins:numeric(farm.coins),ticketName:input.ticketName??null,
     tickets:input.ticketName?numeric(inv[input.ticketName])??0:null,vip,resourceFee:fee,skills,
     equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups};

@@ -5,6 +5,7 @@ import { withTtlCache } from '../../lib/cache';
 import { clientIp } from '../../lib/rate-limit';
 import { ASSET_GROUPS, PRICE_MODES, buildFarmProfile, validFarmId, type FarmProfile, type MarketQuote, type PriceMode } from '../../lib/farm-valuation';
 import { getCurrentChapter } from '../../lib/chapters';
+import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
 export const prerender=false;
 
 const TTL=60_000, EMPTY_TTL=3500, LIMIT=150, PAGE_SIZE=25;
@@ -35,6 +36,17 @@ async function market():Promise<MarketQuote[]> {
   },{swr:true});
   return data;
 }
+async function flowerRate():Promise<FarmFx|null> {
+  const {data}=await withTtlCache('farm-profile:flower-rate',5*60_000,async()=>{
+    const r=await fetchWithTimeout(`${SFL_API_BASE}/sfl/prices/flower-rate?hours=24`,10000);
+    if(!r.ok)throw Error('flower rate unavailable');
+    const points=await r.json();
+    if(!latestFarmFx(points))throw Error('flower rate missing');
+    return points;
+  },{swr:true});
+  // A stale-if-error cache must not turn a day-old quote into a current rate.
+  return latestFarmFx(data);
+}
 async function compute(id:string):Promise<FarmProfile|null> {
   const u=new URL(`${SFL_API_BASE}/farms`);u.searchParams.set('ids',id);
   const r=await fetchWithTimeout(u.toString(),10000);
@@ -44,7 +56,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   const snapshot=batch[id];
   if(snapshot==null)return null;
   if(!snapshot.data||typeof snapshot.data!=='object'||!snapshot.data.farm||typeof snapshot.data.farm!=='object'||!Number.isFinite(Date.parse(snapshot.updated_at)))throw Error('invalid snapshot');
-  const [quoted,catalog]=await Promise.allSettled([market(),getCachedCatalogItems()]);
+  const [quoted,catalog,exchange]=await Promise.allSettled([market(),getCachedCatalogItems(),flowerRate()]);
   const sprites=new Map<string,string>();
   if(catalog.status==='fulfilled')for(const i of catalog.value.data) {
     if(i.sprite && /^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(i.sprite)&&!i.sprite.includes('..'))
@@ -52,7 +64,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   }
   return buildFarmProfile({id,farm:snapshot.data,capturedAt:snapshot.updated_at,
     quotes:quoted.status==='fulfilled'?quoted.value:[],marketAvailable:quoted.status==='fulfilled',
-    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites});
+    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null});
 }
 async function profileFor(id:string) {
   const hit=profiles.get(id);
