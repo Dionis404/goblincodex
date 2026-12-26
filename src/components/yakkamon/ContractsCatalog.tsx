@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { type YkLang, useYkLang, yk } from './useYkLang';
 import { LangToggle, TypeChip } from './ui';
 import { YkIcon } from './icons';
+import { recipeCost, type Recipe } from '../../lib/yakkamon-production';
 
 export interface ContractAsk {
   kind: string;
@@ -35,9 +36,10 @@ export interface ContractsProps {
   rarityLabels: Record<string, { en: string; ru: string | null }>;
   typeLabels: Record<string, { en: string; ru: string | null }>;
   recipeInputs: Record<string, Record<string, number>>;
+  recipes: Record<string,Recipe>;
 }
 
-type SortKey = 'reward-desc' | 'reward-asc' | 'name' | 'size';
+type SortKey = 'reward-desc' | 'reward-asc' | 'name' | 'size' | 'profit';
 
 export default function ContractsCatalog(props: ContractsProps) {
   const { contracts, resourceLabels, foodLabels, rarityLabels, typeLabels } = props;
@@ -47,6 +49,7 @@ export default function ContractsCatalog(props: ContractsProps) {
   const [kind, setKind] = useState<'' | 'resource' | 'food' | 'charm'>('');
   const [sort, setSort] = useState<SortKey>('reward-desc');
   const [maxReward, setMaxReward] = useState<number | null>(null);
+  const [prices,setPrices]=useState<Record<string,number>>({});
 
   const resLabel = (r: string) => yk(lang, resourceLabels[r]?.ru, resourceLabels[r]?.en ?? r);
   const foodLabel = (f: string) => yk(lang, foodLabels[f]?.ru, foodLabels[f]?.en ?? f);
@@ -64,6 +67,20 @@ export default function ContractsCatalog(props: ContractsProps) {
     return `×${a.amount}`;
   };
 
+  const priceKey = (a:ContractAsk) => a.resource || a.food || `charm:${a.type??'any'}.${a.rarity??'any'}`;
+  const directRecipes = Object.fromEntries(Object.values(props.recipes).flatMap(r=>r.output.resource?[[r.output.resource,r.id]]:r.output.food?[[r.output.food,r.id]]:[]));
+  const costOf=(c:Contract)=>{let coins=0;const requirements:Record<string,number>={};
+    const require=(id:string,q:number)=>{requirements[id]=(requirements[id]??0)+q};
+    for(const a of c.asks){const key=priceKey(a),q=a.amount??0;if(!q)return null;
+      if(Object.hasOwn(prices,key)){require(key,q);continue;}
+      if(directRecipes[key]){const costs=recipeCost(props.recipes,[{id:directRecipes[key],quantity:q}],true);coins+=costs.coins;for(const [r,n] of Object.entries(costs.inputs))require(r,n);}
+      else require(key,q);
+    }
+    if(Object.keys(requirements).some(k=>!Object.hasOwn(prices,k)))return null;
+    return coins+Object.entries(requirements).reduce((n,[k,q])=>n+prices[k]*q,0);
+  };
+  const priceFields=useMemo(()=>[...new Set([...Object.keys(resourceLabels),...Object.keys(foodLabels),...contracts.flatMap(c=>c.asks.filter(a=>a.kind==='charm').map(priceKey))])],[contracts,resourceLabels,foodLabels]);
+  const priceLabel=(id:string)=>id.startsWith('charm:')?`${lang==='ru'?'Амулет':'Charm'} ${typeLabel(id.slice(6).split('.')[0])} · ${rarLabel(id.split('.')[1])}`:resourceLabels[id]?resLabel(id):foodLabel(id);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = contracts.filter((c) => {
@@ -78,16 +95,18 @@ export default function ContractsCatalog(props: ContractsProps) {
       'reward-asc': (a, b) => a.rewardCoins - b.rewardCoins,
       name: (a, b) => nameOf(a).localeCompare(nameOf(b), 'ru'),
       size: (a, b) => b.asks.length - a.asks.length || b.rewardCoins - a.rewardCoins,
+      profit: (a,b) => {const ac=costOf(a),bc=costOf(b);return ac===null?(bc===null?0:1):bc===null?-1:(b.rewardCoins-bc)-(a.rewardCoins-ac);},
     };
     return [...list].sort(cmp[sort]);
-  }, [contracts, query, kind, sort, maxReward, lang]);
+  }, [contracts, query, kind, sort, maxReward, lang, prices]);
 
   const rewards = contracts.map((c) => c.rewardCoins);
   const best = Math.max(...rewards);
-  const coinPerAsk = (c: Contract) => Math.round(c.rewardCoins / Math.max(1, c.asks.length));
+
 
   return (
     <div className="yk-contracts">
+      <details className="yk-ideal-card"><summary>{lang==='ru'?'Рассчитать выгодность контрактов':'Estimate contract profitability'}</summary><p className="yk-ideal-note">{lang==='ru'?'Укажи свою оценку единицы ресурса в игровых монетах. Если цена готового материала не указана, учитываются входящие сырьё и монеты крафта. Пустая цена означает неизвестно, а не бесплатно. Это не курс FLOWER и не рыночные котировки.':'Use your own estimates in game coins. Missing values are unknown, not zero.'}</p><div className="yk-ideal-fields">{priceFields.map(id=><label key={id}>{priceLabel(id)}<input className="yk-select" type="number" min="0" step="any" placeholder="—" value={prices[id]??''} onChange={e=>{const v=e.target.value;setPrices(old=>{const next={...old};if(v===''||!Number.isFinite(+v)||+v<0)delete next[id];else next[id]=+v;return next})}}/></label>)}</div><button className="yk-nav-link" type="button" onClick={()=>setPrices({})}>{lang==='ru'?'Сбросить цены':'Reset prices'}</button></details>
       <div className="yk-toolbar">
         <label className="yk-search">
           <YkIcon name="search" size={16} />
@@ -103,6 +122,7 @@ export default function ContractsCatalog(props: ContractsProps) {
           <option value="reward-desc">{lang === 'ru' ? 'Дорогие сначала' : 'Richest first'}</option>
           <option value="reward-asc">{lang === 'ru' ? 'Дешёвые сначала' : 'Cheapest first'}</option>
           <option value="name">{lang === 'ru' ? 'По имени' : 'By name'}</option>
+          <option value="profit">{lang==='ru'?'По расчётной прибыли':'Estimated profit'}</option>
           <option value="size">{lang === 'ru' ? 'По числу позиций' : 'By ask count'}</option>
         </select>
         <LangToggle lang={lang} onPick={pickLang} />
@@ -140,7 +160,7 @@ export default function ContractsCatalog(props: ContractsProps) {
               <th>{lang === 'ru' ? 'Контракт' : 'Contract'}</th>
               <th>{lang === 'ru' ? 'Что нужно' : 'Wants'}</th>
               <th>{lang === 'ru' ? 'Награда' : 'Reward'}</th>
-              <th title={lang === 'ru' ? 'Монет за позицию' : 'Coins per ask'}>{lang === 'ru' ? 'За позицию' : 'Per ask'}</th>
+              <th>{lang === 'ru' ? 'Расчётная прибыль' : 'Estimated profit'}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,7 +178,7 @@ export default function ContractsCatalog(props: ContractsProps) {
                   ))}
                 </td>
                 <td className="yk-reward">{c.rewardCoins}</td>
-                <td className="yk-muted">{coinPerAsk(c)}</td>
+                <td className="yk-muted">{costOf(c)===null?'—':Math.round((c.rewardCoins-costOf(c)!)*100)/100}</td>
               </tr>
             ))}
           </tbody>

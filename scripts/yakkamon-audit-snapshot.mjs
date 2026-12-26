@@ -1,5 +1,5 @@
 /** Offline snapshot from the two public client modules verified on 2026-12-26.
- * Supply an explicit folder containing the exact assets from /play; unknown
+ * Supply an explicit folder containing the three exact assets from /play; unknown
  * fingerprints fail closed. No requests, player identifiers or live account data.
  * The modules run in a context without process, require, fetch or dynamic code.
  * node --experimental-vm-modules scripts/yakkamon-audit-snapshot.mjs /path/to/assets
@@ -48,6 +48,12 @@ const zones = Object.fromEntries(regions.map(z=>[z,Array.from({length:14},(_,i)=
  return {floor,battles:normalize(g.battles)};
 })]));
 write('world/towers.json',{source,verifiedAt:'2026-12-26',zones});
+// The feeding constants below were verified against this exact chunk (read only).
+verifiedSource('PanelButton-XVQdmlS4.js','3bac0bf3daeff884681d42e8957a268b7b699e4aff1504a593378ad2121ef4d6');
+const {hB: rarityStars, ik: starter, jm: special} = listing.namespace;
+const encounterIds=Object.keys(read('world/encounters.json').bySpecies);
+const catchOdds=Object.fromEntries(encounterIds.map(id=>{const exoticSpecial=special(id);const stars=exoticSpecial?3:rarityStars(id)===1||starter(id)?1:rarityStars(id);return [id,{stars,appetite:({1:18,2:30,3:42})[stars],baseCrit:id==='abab'?.5:({1:.1,2:.06,3:.04})[stars],alwaysCalm:exoticSpecial||stars===1,randomFlee:exoticSpecial,fleeShare:stars===1?.3:1}]}));
+write('world/catch-odds.json',{source:'https://yakkamon.com/assets/PanelButton-XVQdmlS4.js',verifiedAt:'2026-12-26',bySpecies:catchOdds});
 // Legal examples generated from synthetic inputs only. They are samples, not
 // an exhaustive list or probability estimates; never use a player's seed.
 if (process.argv.includes('--rolls')) {

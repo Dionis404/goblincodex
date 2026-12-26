@@ -1,11 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CatchOddsCalculator from '../../components/yakkamon/CatchOddsCalculator';
+import type {CatchOdds} from '../../lib/yakkamon-catch';
+import HuntClock from '../../components/yakkamon/HuntClock';
+import '../../components/yakkamon/ideal.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import HuntTables, { type SafariCatchRecipes } from '../../components/yakkamon/HuntTables.tsx';
 import type { LiveEncounters } from '../../components/yakkamon/hunt-labels';
 import { ykData, type YkSpecies } from '../../lib/yakkamon';
 
 const { zones, bySpecies, farmArrivals } = ykData<LiveEncounters>('world/encounters.json');
+const {bySpecies: catchOdds}=ykData<{bySpecies:Record<string,CatchOdds>}>('world/catch-odds.json');
 const catchRecipes = ykData<SafariCatchRecipes>('world/catch-recipes.json');
 const { labels: resourceLabels } = ykData<{ labels: Record<string, { en: string; ru: string | null }> }>('world/resources.json');
 const ids = new Set([...Object.keys(bySpecies), ...Object.keys(farmArrivals)]);
@@ -18,6 +23,10 @@ const { types, rarities } = ykData<{
 }>('i18n/ru.json');
 const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean }[] }>('world/sprites.json')
   .sprites.filter(({ id, ok }) => ok && ids.has(id)).map(({ id }) => [id, true]));
+const {gyms} = ykData<{gyms:Record<string,{id:string;rare?:string|null;nameRu?:string|null;place:{zone?:string;section?:string}}>}>('world/gyms.json');
+const routeSections=['west','east','farWest','farEast'];
+const routeNames=['Запад','Восток','Дальний запад','Дальний восток'];
+const allSpecies=Object.fromEntries(ykData<YkSpecies[]>('species.json').map(m=>[m.id,m]));
 const huntGuides = [
   {
     href: '/yakkamon/sobytiya#hunting-contest',
@@ -52,6 +61,9 @@ const huntGuides = [
       current="ohota"
     />
 
+    <HuntClock client:load />
+    <CatchOddsCalculator client:visible species={Object.keys(catchOdds).map(id=>({id,name:species[id]?.name??id}))} odds={catchOdds}/>
+    <section class="yk-ideal-card" style="margin:16px 0"><h2>Маршрут сафари</h2><p class="yk-ideal-note">Схема прохождения, не географическая карта. Каждый особый зал открывает связанную встречу; нажми на участок, чтобы увидеть противников.</p>{Object.entries(zones).map(([z,label])=><div><h3>{label.nameRu||label.name}</h3><div class="yk-ideal-fields">{routeSections.map((sec,i)=>{const g=gyms[`${z}-${sec}`];return <a class="yk-nav-link" href={`/yakkamon/zaly#${z}-${sec}`} style="display:grid;gap:4px"><strong>{routeNames[i]} · этаж {(i+1)*3}</strong><small>{g?.rare?allSpecies[g.rare]?.name||g.rare:'Условия уточняются'}</small></a>})}</div></div>)}</section>
     <nav class="yk-hunt-nav" aria-label="На странице">
       <a href="#safari">Сафари</a>
       <a href="/yakkamon/zaly">Залы и башни сафари</a>

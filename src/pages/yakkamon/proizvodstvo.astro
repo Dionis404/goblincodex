@@ -1,0 +1,5 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';import PageHead from '../../components/yakkamon/PageHead.astro';import ProductionPlanner from '../../components/yakkamon/ProductionPlanner';import {ykData} from '../../lib/yakkamon';import type {Recipe} from '../../lib/yakkamon-production';import '../../components/yakkamon/yakkamon.css';import '../../components/yakkamon/ideal.css';
+const {recipes}=ykData<{recipes:Record<string,Recipe>}>('world/crafting.json');const {labels}=ykData<{labels:Record<string,{ru:string|null;en:string}>}>('world/resources.json');
+---
+<BaseLayout currentPage="yakkamon" title="Производство и хранилища Yakkamon | GoblinCodex" description="Полный каталог рецептов, стоимость сырья, план производства и улучшения хранилищ."><div class="gc-content gc-page-enter yk-section"><PageHead current="proizvodstvo" title="Планировщик фермы" lede="21 рецепт, цепочки материалов, стоимость улучшений и план запасов на время отсутствия."/><ProductionPlanner client:load {recipes} {labels}/></div></BaseLayout>

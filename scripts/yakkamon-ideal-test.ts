@@ -13,3 +13,15 @@ assert.deepEqual(projectYkStats(pudge,progression,progression.archetypes.balance
 const focus=projectYkStats(pudge,progression,progression.archetypes.balanced,30,'S',100,undefined,undefined,'atk');assert(focus.atk>128&&focus.hp<368);
 const ranked=rankFarmer([[['photosynthesis',1]],[['shredder',1]]],pudge,'S',10,skills,task,'day',0);assert.equal(ranked[0].ids[0],'shredder');
 console.log('Yakkamon ideal fixtures: OK');
+import { recipeCost,storageCapacity,type Recipe } from '../src/lib/yakkamon-production';
+const {recipes}=ykData<{recipes:Record<string,Recipe>}>('world/crafting.json');
+assert.equal(storageCapacity(0),50);assert.equal(storageCapacity(6),16000);
+assert.deepEqual(recipeCost(recipes,[{id:'ore',quantity:2}],true),{inputs:{stone:4},coins:60,batches:2});
+assert.deepEqual(recipeCost(recipes,[{id:'storage-upgrade-2',quantity:1}],true),{inputs:{stone:6,wood:24},coins:570,batches:12});
+console.log('Production fixtures: OK');
+import {nextFeedOdds} from '../src/lib/yakkamon-catch';
+const pudgeOdds={stars:1,appetite:18,baseCrit:.1,alwaysCalm:true,randomFlee:false,fleeShare:.3};
+assert.equal(nextFeedOdds(pudgeOdds,0,'calm',0,false,false,false).catchChance,.1);
+assert.equal(nextFeedOdds(pudgeOdds,12,'calm',0,false,false,false).catchChance,1);
+assert.equal(nextFeedOdds(pudgeOdds,12,'calm',0,false,false,true).catchChance,0);
+console.log('Catch odds fixtures: OK');

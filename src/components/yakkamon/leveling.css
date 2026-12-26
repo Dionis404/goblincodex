@@ -173,3 +173,5 @@
   .yk-leveling-species, .yk-leveling-controls > label:first-of-type { grid-column: 1 / -1; }
   .yk-leveling-calculator { padding: 12px; }
 }
+
+.yk-leveling-stock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin:6px 0}.yk-leveling-stock input{width:85px}.yk-leveling-stock span{color:var(--text-sec)}

@@ -10,11 +10,14 @@ export const YAKKAMON_SLUGS = [
   'stikhii',
   'zaly',
   'ideal',
+  'komanda',
   'ohota',
   'ferma',
+  'proizvodstvo',
   'prokachka',
   'progressiya',
   'kontrakty',
+  'rynok',
 ] as const;
 
 export type YakkamonSlug = (typeof YAKKAMON_SLUGS)[number];

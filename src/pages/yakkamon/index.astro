@@ -6,6 +6,9 @@
 // props, matching the codex catalog pattern. The pages stay useful without JS.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DexCatalog, { type DexProps } from '../../components/yakkamon/DexCatalog.tsx';
+import CodexSearch from '../../components/yakkamon/CodexSearch';
+import TodayPanel from '../../components/yakkamon/TodayPanel';
+import '../../components/yakkamon/ideal.css';
 import SectionNav from '../../components/yakkamon/SectionNav.astro';
 import { YkIcon } from '../../components/yakkamon/icons';
 import type { LiveEncounters } from '../../components/yakkamon/hunt-labels';
@@ -50,6 +53,8 @@ for (const s of species) {
 }
 
 const released = species.filter((s) => spriteMap[s.id]).length;
+const {labels: resourceLabels}=ykData<{labels:Record<string,{ru:string|null;en:string}>}>('world/resources.json');
+const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??s.id,alt:`${s.id} ${s.dexId}`,kind:'Яккамон',href:`/yakkamon?species=${s.id}#yakkamon-dex`})),...skills.map(s=>({label:s.nameRu??s.name,alt:`${s.name} ${s.descriptionRu??''}`,kind:'Навык',href:`/yakkamon/navyki?skill=${s.id}`})),...Object.entries(resourceLabels).map(([id,l])=>({label:l.ru??l.en,alt:l.en,kind:'Ресурс',href:'/yakkamon/proizvodstvo'}))];
 ---
 
 <BaseLayout
@@ -73,9 +78,15 @@ const released = species.filter((s) => spriteMap[s.id]).length;
       </ul>
     </header>
 
+    <CodexSearch client:load items={searchItems}/>
     <SectionNav current="dex" />
 
-    <p><a class="yk-nav-link" href="/yakkamon/pervye-shagi">Первые шаги в Yakkamon</a></p>
+    <div class="yk-home-groups">
+      <section><h2>Начать играть</h2><a href="/yakkamon/pervye-shagi">Первые шаги</a><a href="/yakkamon/progressiya">Маршрут развития</a><a href="/yakkamon/zaly#land7">Первый зал</a></section>
+      <section><h2>Развивать ферму</h2><a href="/yakkamon/ferma">Ресурсы и работа</a><a href="/yakkamon/proizvodstvo">План производства</a><a href="/yakkamon/kontrakty">Контракты</a><a href="/yakkamon/rynok">Сравнить покупку</a></section>
+      <section><h2>Охота и сражения</h2><a href="#yakkamon-dex">Найти Яккамона</a><a href="/yakkamon/ideal">Идеальная особь</a><a href="/yakkamon/komanda">Собрать команду</a><a href="/yakkamon/sobytiya">События и рейды</a></section>
+    </div>
+    <TodayPanel client:visible />
 
     <div class="yk-dex-heading">
       <h2 id="yakkamon-dex" class="yk-h2">Яккамон-декс</h2>
@@ -201,6 +212,7 @@ const released = species.filter((s) => spriteMap[s.id]).length;
 </style>
 
 <style>
+  .yk-home-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin:18px 0}.yk-home-groups section{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;gap:8px}.yk-home-groups h2{font-size:16px;margin:0 0 3px}.yk-home-groups a{color:var(--yk-accent);font-size:13px;text-decoration:none}.yk-home-groups a:hover{text-decoration:underline}
   .yk-hero { margin: 24px 0 28px; }
   .yk-hero-title {
     margin: 0 0 8px;

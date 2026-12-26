@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import TeamPlanner from '../../components/yakkamon/TeamPlanner';
+import {ykData,type YkSpecies,type YkSkill} from '../../lib/yakkamon';
+import type {YkStatProgression} from '../../lib/yakkamon-stats';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/ideal.css';
+const {sprites}=ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json');const art=new Set(sprites.filter(s=>s.ok).map(s=>s.id));
+const species=ykData<YkSpecies[]>('species.json').filter(m=>art.has(m.id));
+const {bySkill}=ykData<{bySkill:Record<string,{from:string}>}>('world/duel-skill-positions.json');
+const skills=Object.fromEntries(ykData<(YkSkill & {duel?:{fx:{fx:string;type?:string}[]}})[]>('skills.json').filter(s=>s.usage==='battle'&&!s.isAbility&&!s.pending).map(s=>[s.id,{id:s.id,name:s.name,nameRu:s.nameRu,type:s.type,usage:s.usage,hitTypes:[...new Set((s.duel?.fx??[]).filter(f=>f.fx==='hit').map(f=>f.type||s.type))],position:bySkill[s.id]}]));
+const pool=ykData<{bySpecies:Record<string,string[]>;byType:Record<string,{generic:string[];type:string[]}>}>('skill-pools.json');
+const pools=Object.fromEntries(species.map(m=>[m.id,[...new Set([...(pool.bySpecies[m.id]??[]),...(pool.byType[m.type]?.generic??[]),...(pool.byType[m.type]?.type??[])])].filter(id=>skills[id])]));
+const progression=ykData<YkStatProgression>('world/progression.json');const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');const {types,archetypes}=ykData<{types:Record<string,{ru:string|null;en:string}>;archetypes:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+---
+<BaseLayout currentPage="yakkamon" title="Конструктор отряда Yakkamon | GoblinCodex" description="Собери боевую команду, проверь позиции навыков и покрытие стихий."><div class="gc-content gc-page-enter yk-section"><PageHead current="komanda" title="Конструктор отряда" lede="Три активных позиции и резерв. Проверь состав для выбранного противника и сохрани команду на своём устройстве."/><TeamPlanner client:load {species} {skills} {pools} {progression} {matrix} {types} {archetypes}/></div></BaseLayout>
+<style is:global>.yk-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px}.yk-team-grid .yk-ideal-card header{display:flex;align-items:center;justify-content:space-between}.yk-team-warn{color:#c45f39!important}.yk-team-grid .yk-ideal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}</style>

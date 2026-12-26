@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { duelAutoGap, duelChargeSpeed, duelSkillDamage, duelTypeMultiplier, type DuelRules } from '../../lib/yakkamon-duel';
+import {projectYkStats,type YkStatProgression} from '../../lib/yakkamon-stats';
+import type {YkSpecies} from '../../lib/yakkamon';
 import TypePicker from './TypePicker';
 import { useYkLang, yk } from './useYkLang';
 
@@ -8,9 +10,11 @@ interface Props {
   matrix: Record<string, Record<string, number>>;
   labels: Record<string, { en: string; ru: string | null }>;
   rules: DuelRules;
+  species: YkSpecies[];
+  progression: YkStatProgression;
 }
 
-export default function DuelCalculator({ types, matrix, labels, rules }: Props) {
+export default function DuelCalculator({ types, matrix, labels, rules, species, progression }: Props) {
   const lang = useYkLang();
   const ru = lang === 'ru';
   const format = (value: number) => value.toLocaleString(lang, { maximumFractionDigits: 2 });
@@ -18,6 +22,8 @@ export default function DuelCalculator({ types, matrix, labels, rules }: Props) 
   const [hitType, setHitType] = useState('fire');
   const [defender, setDefender] = useState('normal');
   const [secondary, setSecondary] = useState('');
+  const [a,setA]=useState(''),[b,setB]=useState(''),[level,setLevel]=useState(20);
+  function useMon(id:string,side:'attack'|'defence',lv=level){const mon=species.find(m=>m.id===id);if(!mon)return;const arch=progression.archetypes[mon.archetypes.includes('balanced')?'balanced':mon.archetypes[0]];if(!arch)return;const s=projectYkStats(mon,progression,arch,lv,'B',80);if(side==='attack'){setValues(old=>({...old,attack:String(s.atk),speed:String(s.spd)}));setHitType(mon.type)}else{setValues(old=>({...old,defence:String(s.def)}));setDefender(mon.type);setSecondary('')}}
   const label = (id: string) => yk(lang, labels[id]?.ru, labels[id]?.en ?? id);
   const numberOf = (key: keyof typeof values) => Math.max(0, Math.min(9999, Number(values[key]) || 0));
   const primaryMatch = duelTypeMultiplier(matrix[hitType][defender], rules);
@@ -55,6 +61,8 @@ export default function DuelCalculator({ types, matrix, labels, rules }: Props) 
     <div className="yk-duel-examples">
       <section className="yk-duel-example" aria-labelledby="yk-damage-example">
         <h3 id="yk-damage-example">{ru ? 'Пример удара навыком' : 'Skill hit example'}</h3>
+        <div className="yk-duel-inputs"><label>{ru?'Атакующий вид':'Attacker species'}<select className="yk-select" value={a} onChange={e=>{setA(e.target.value);useMon(e.target.value,'attack')}}><option value="">{ru?'Ввести вручную':'Manual'}</option>{species.map(m=><option key={m.id} value={m.id}>{m.name||m.id}</option>)}</select></label><label>{ru?'Цель':'Target species'}<select className="yk-select" value={b} onChange={e=>{setB(e.target.value);useMon(e.target.value,'defence')}}><option value="">{ru?'Ввести вручную':'Manual'}</option>{species.map(m=><option key={m.id} value={m.id}>{m.name||m.id}</option>)}</select></label><label>{ru?'Уровень обеих особей':'Both levels'}<input className="yk-select" type="number" min="1" max="30" value={level} onChange={e=>{const lv=Math.min(30,Math.max(1,+e.target.value||1));setLevel(lv);useMon(a,'attack',lv);useMon(b,'defence',lv)}}/></label></div>
+        <p>{ru?'Выбор вида подставляет оценку для тира B, нейтральных генов и базовой расцветки; значения ниже можно изменить вручную. Стихия навыка может отличаться от стихии вида.':'Species selection fills estimated B-tier neutral stats. The hit type may differ from species type.'}</p>
         <div className="yk-duel-inputs">
           {numberInput('power', ru ? 'Сила навыка' : 'Skill power')}
           {numberInput('attack', ru ? 'Атака бойца' : 'Attacker ATK')}

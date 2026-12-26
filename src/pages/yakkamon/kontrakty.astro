@@ -50,12 +50,14 @@ for (const [id, r] of Object.entries<any>(crafting.recipes)) {
       rarityLabels={catalogue.rarities}
       typeLabels={catalogue.types}
       recipeInputs={recipeInputs}
+      recipes={crafting.recipes}
     />
   </div>
 </BaseLayout>
 
 <style is:global>
   @import '../../components/yakkamon/yakkamon.css';
+  @import '../../components/yakkamon/ideal.css';
 </style>
 
 <style>

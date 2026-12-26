@@ -1,0 +1,5 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';import PageHead from '../../components/yakkamon/PageHead.astro';import PurchaseCompare from '../../components/yakkamon/PurchaseCompare';import {ykData,type YkSpecies} from '../../lib/yakkamon';import '../../components/yakkamon/yakkamon.css';import '../../components/yakkamon/ideal.css';
+const {sprites}=ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json');const art=new Set(sprites.filter(s=>s.ok).map(s=>s.id));const species=ykData<YkSpecies[]>('species.json').filter(m=>art.has(m.id));const {types}=ykData<{types:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+---
+<BaseLayout currentPage="yakkamon" title="Сравнение покупки Yakkamon | GoblinCodex" description="Сравни две особи по характеристикам, навыкам, выработке и цене объявления."><div class="gc-content gc-page-enter yk-section"><PageHead current="rynok" title="Сравнение покупки" lede="Выбирай Яккамонов по реальной полезности, а не только по редкости. Сравни два предложения вручную." note="История рыночных сделок и котировки не подключены."/><PurchaseCompare client:load {species} {types}/></div></BaseLayout>

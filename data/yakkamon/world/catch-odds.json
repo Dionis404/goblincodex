@@ -1,0 +1,254 @@
+{
+  "source": "https://yakkamon.com/assets/PanelButton-XVQdmlS4.js",
+  "verifiedAt": "2026-12-26",
+  "bySpecies": {
+    "spudling": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "blazhos": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "aratapata": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "waddla": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "woolix": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "aratabota": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "burrivul": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "pandore": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "placeholder24": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder25": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "arok": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "placeholder43": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "squimol": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "spidillo": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder13": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder36": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "orodoron": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "bruin": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder33": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "chubbo": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "bandore": {
+      "stars": 2,
+      "appetite": 30,
+      "baseCrit": 0.06,
+      "alwaysCalm": false,
+      "randomFlee": false,
+      "fleeShare": 1
+    },
+    "slolie": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "abab": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.5,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "pebbail": {
+      "stars": 1,
+      "appetite": 18,
+      "baseCrit": 0.1,
+      "alwaysCalm": true,
+      "randomFlee": false,
+      "fleeShare": 0.3
+    },
+    "buiqs": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder32": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder49": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "soggog": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder7": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "placeholder48": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    },
+    "woogett": {
+      "stars": 3,
+      "appetite": 42,
+      "baseCrit": 0.04,
+      "alwaysCalm": true,
+      "randomFlee": true,
+      "fleeShare": 1
+    }
+  }
+}

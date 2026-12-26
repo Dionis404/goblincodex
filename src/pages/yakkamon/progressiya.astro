@@ -34,6 +34,7 @@ const expansions: ProgressionProps['expansions'] = steps.map(({ level, plots, gy
     />
 
     <p><a class="yk-nav-link" href="/yakkamon/zaly">Составы противников и прохождение залов</a></p>
+    <section class="yk-block"><h2>Что открывает уровень тренера</h2><div class="yk-tablewrap"><table class="yk-table"><thead><tr><th>Уровень</th><th>Места на ферме</th><th>Обычные контракты</th><th>VIP (при активном VIP)</th></tr></thead><tbody>{Array.from({length:xp.maxLevel},(_,i)=>i+1).map(l=><tr><td>{l}</td><td>{3+Math.floor(l/2)}</td><td>{[1,2,3,5,10].filter(x=>x<=l).length}</td><td>{[1,5,15,20,25].filter(x=>x<=l).length}</td></tr>)}</tbody></table></div><p class="yk-muted">Публичная конфигурация 26.12.2026. Часы игры запускаются на 12-м уровне фермы, не тренера.</p></section>
     <ProgressionTables client:visible {xp} {expansions} {resourceLabels} />
   </div>
 </BaseLayout>

@@ -126,6 +126,7 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
   const [role, setRole] = useState<YkRole>('fighter');
   const [current, setCurrent] = useState(1);
   const [target, setTarget] = useState(5);
+  const [owned,setOwned]=useState<Record<string,number>>({});
   const selectedSpecies = species.find(({ id }) => id === speciesId) ?? species[0];
   const cap = ykRoleUpgradeCap[role];
   const levels = Array.from({ length: cap }, (_, index) => index + 1);
@@ -238,6 +239,7 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
         ))}
       </details>
       <h3>Какие амулеты нужны и где их получить</h3>
+      <p className="yk-muted">Укажи запасы вручную. Не хватает амулетов: <strong>{cost.reduce((n,[k,q])=>n+Math.max(0,q-(owned[k]??0)),0)}</strong></p>
       <ul className="yk-leveling-costs">
         {cost.map(([charm, count]) => {
           const [type, rarityId] = charm.split('.');
@@ -245,6 +247,7 @@ function LevelingCalculator({ species, initialSpecies, encounters, typeLabels, r
           return (
             <li key={charm}>
               <CharmHeading {...{ type, rarity, typeLabels, rarityLabels, count }} />
+              <label className="yk-leveling-stock">Есть <input type="number" className="yk-select" min="0" max="1000000" value={owned[charm]??0} onChange={e=>setOwned(old=>({...old,[charm]:Math.max(0,Math.min(1000000,Math.floor(+e.target.value||0)))}))}/> <span>Не хватает: {Math.max(0,count-(owned[charm]??0))}</span></label>
               <CharmSources {...{ type, rarity, species, encounters }} />
             </li>
           );

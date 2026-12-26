@@ -22,13 +22,13 @@ const YAKK = 'https://yakk.goblincodex.fun';
 // обновить в обоих местах.
 const YAKKAMON_REFERENCE = [
   'navyki',
-  'stikhii', 'zaly', 'ideal',
+  'stikhii', 'zaly', 'ideal', 'komanda',
   'ohota',
   'sobytiya',
-  'ferma',
+  'ferma', 'proizvodstvo',
   'prokachka',
   'progressiya',
-  'kontrakty',
+  'kontrakty', 'rynok',
 ];
 
 /** @param {string} file */
