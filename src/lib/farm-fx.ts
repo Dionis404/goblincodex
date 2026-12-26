@@ -14,7 +14,7 @@ export function latestFarmFx(points:unknown,now=Date.now()):FarmFx|null {
   return latest;
 }
 export function farmUsdValue(flower:number|null, rate:FarmFx|null|undefined):number|null {
-  if(flower==null||!Number.isFinite(flower)||flower<0||!rate||!Number.isFinite(rate.usdPerFlower)||rate.usdPerFlower<=0)return null;
+  if(flower==null||!Number.isFinite(flower)||!rate||!Number.isFinite(rate.usdPerFlower)||rate.usdPerFlower<=0)return null;
   const usd=flower*rate.usdPerFlower;
   return Number.isFinite(usd)?usd:null;
 }

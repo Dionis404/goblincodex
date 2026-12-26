@@ -6,6 +6,7 @@ import { clientIp } from '../../lib/rate-limit';
 import { ASSET_GROUPS, PRICE_MODES, buildFarmProfile, validFarmId, type FarmProfile, type MarketQuote, type PriceMode } from '../../lib/farm-valuation';
 import { getCurrentChapter } from '../../lib/chapters';
 import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
+import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
 export const prerender=false;
 
 const TTL=60_000, EMPTY_TTL=3500, LIMIT=150, PAGE_SIZE=25;
@@ -64,7 +65,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   }
   return buildFarmProfile({id,farm:snapshot.data,capturedAt:snapshot.updated_at,
     quotes:quoted.status==='fulfilled'?quoted.value:[],marketAvailable:quoted.status==='fulfilled',
-    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null});
+    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null,catalog:catalog.status==='fulfilled'?catalog.value.data:undefined});
 }
 async function profileFor(id:string) {
   const hit=profiles.get(id);
@@ -87,6 +88,19 @@ export const GET:APIRoute=async context=>{
   try {
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
+    if(url.searchParams.get('view')==='overview')return json({status:'ready',world:profile.analysis.world,otherCount:profile.analysis.otherInventory.length});
+    if(url.searchParams.get('view')==='inventory'){
+      const q=(url.searchParams.get('q')??'').trim().slice(0,100).toLowerCase();
+      const items=profile.analysis.otherInventory.filter(x=>!q||x.name.toLowerCase().includes(q)||x.group.toLowerCase().includes(q));
+      const pageSize=25,pages=Math.max(1,Math.ceil(items.length/pageSize)),page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
+      return json({status:'ready',items:items.slice((page-1)*pageSize,page*pageSize),matched:items.length,page,pages});
+    }
+    if(url.searchParams.get('view')==='bonuses'){
+      const kind=url.searchParams.get('kind')??'all',q=(url.searchParams.get('q')??'').trim().slice(0,100).toLowerCase();
+      const items=profile.analysis.bonuses.filter(b=>(kind==='all'||(BONUS_KINDS.includes(kind as BonusKind)&&b.kind===kind))&&(!q||[b.name,b.label,...b.effects].some(s=>s.toLowerCase().includes(q))));
+      const pageSize=12,pages=Math.max(1,Math.ceil(items.length/pageSize)),page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
+      return json({status:'ready',items:items.slice((page-1)*pageSize,page*pageSize),matched:items.length,page,pages,counts:profile.analysis.bonusCounts,catalogAvailable:profile.catalogAvailable});
+    }
     const category=url.searchParams.get('category')??'all';
     const mode:PriceMode=PRICE_MODES.includes(url.searchParams.get('sort') as PriceMode)?url.searchParams.get('sort') as PriceMode:'sale';
     const q=(url.searchParams.get('q')??'').trim().slice(0,100).toLocaleLowerCase('ru');
@@ -99,8 +113,8 @@ export const GET:APIRoute=async context=>{
     });
     const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
     const page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
-    const {assets,...summary}=profile;
-    return json({status:'ready',summary,rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
+    const {assets,analysis,...summary}=profile;
+    return json({status:'ready',summary:{...summary,economy:analysis.economy,bonusCounts:analysis.bonusCounts},rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
   }catch(err){
     console.error('[farm-profile] unavailable',err instanceof Error?err.message:'unknown');
     return json({status:'unavailable'},503);

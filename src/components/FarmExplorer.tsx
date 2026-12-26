@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
-type Summary=Omit<FarmProfile,'assets'>;
+import { FarmBonusPanel,FarmEconomyPanel,FarmWorldPanel } from './FarmInsights';
+import type { FarmEconomy,BonusKind } from '../lib/farm-economy';
+type Summary=Omit<FarmProfile,'assets'|'analysis'>&{economy:FarmEconomy;bonusCounts:Record<BonusKind,number>};
 type Ready={status:'ready';summary:Summary;rows:Asset[];page:number;pages:number;matched:number};
 const GROUPS: {id:'all'|AssetGroup;label:string}[]=[
   {id:'all',label:'Все предметы'},{id:'resources',label:'Ресурсы'},{id:'collectibles',label:'NFT'},{id:'wearables',label:'Одежда'},{id:'buds',label:'Buds'},{id:'pets',label:'Питомцы'}
@@ -25,6 +27,7 @@ function Value({value,digits=2,rate}:{value:number|null;digits?:number;rate?:Far
 export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const [input,setInput]=useState(initialId);
   const [id,setId]=useState(validId(initialId)?initialId:'');
+  const [insightTab,setInsightTab]=useState<'assets'|'bonuses'|'economy'|'world'>('assets');
   const [group,setGroup]=useState<'all'|AssetGroup>('all');
   const [sort,setSort]=useState<PriceMode>('sale');
   const [query,setQuery]=useState('');
@@ -69,7 +72,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const submit=(e:SubmitEvent)=>{
     e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');
     if(!validId(clean)){setFormError('Введите Farm ID: положительное целое число.');return}
-    setFormError('');setData(null);setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);setRevision(n=>n+1);
+    setFormError('');setData(null);setInsightTab('assets');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);setRevision(n=>n+1);
     const url=new URL(window.location.href);url.searchParams.set('id',clean);window.history.replaceState(null,'',url);
   };
   const summary=data?.summary;
@@ -105,7 +108,16 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <div className="farm-panel"><span>Опыт Bumpkin</span><strong>{format(summary.xp,0)}</strong></div>
         <div className="farm-panel"><span>{summary.ticketName??'Билеты главы'}</span><strong>{format(summary.tickets,0)}</strong></div>
       </div>
-      <section className="farm-panel farm-inventory" ref={tableRef}>
+      <nav className="fi-tabs" aria-label="Разделы профиля">
+        <button type="button" aria-pressed={insightTab==='assets'} onClick={()=>setInsightTab('assets')}>Имущество<small>{Object.values(summary.counts).reduce((a,b)=>a+b,0)} позиций</small></button>
+        <button type="button" aria-pressed={insightTab==='bonuses'} onClick={()=>setInsightTab('bonuses')}>Бонусы<small>{Object.values(summary.bonusCounts??{}).reduce((a,b)=>a+b,0)} источников</small></button>
+        <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
+        <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
+      </nav>
+      {insightTab==='bonuses'&&summary.bonusCounts&&<FarmBonusPanel key={summary.id} id={summary.id} counts={summary.bonusCounts} catalogAvailable={summary.catalogAvailable}/>}
+      {insightTab==='economy'&&summary.economy&&<FarmEconomyPanel economy={summary.economy} rate={summary.flowerRate}/>}
+      {insightTab==='world'&&<FarmWorldPanel key={summary.id} id={summary.id}/>}
+      {insightTab==='assets'&&<section className="farm-panel farm-inventory" ref={tableRef}>
         <div className="farm-table-head"><div><h2>Продаваемые предметы</h2><p>{Object.values(summary.counts).reduce((a,b)=>a+b,0)} позиций · {summary.excluded} неторгуемых или нераспознанных позиций исключено</p></div>
           <div className="farm-table-search"><input type="search" aria-label="Поиск предмета" placeholder="Поиск по названию" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         </div>
@@ -117,8 +129,8 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
           {!data?.rows.length&&<tr><td colSpan={5} className="farm-table-empty">{busy?'Загружаем…':'Нет предметов по фильтру'}</td></tr>}
         </tbody></table></div>
         <div className="farm-pagination"><button className="farm-secondary" disabled={busy||!data||data.page<=1} onClick={()=>setPage(p=>p-1)}>Назад</button><span>Страница {data?.page??1} из {data?.pages??1}</span><button className="farm-secondary" disabled={busy||!data||data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Далее</button></div>
-      </section>
-      <details className="farm-panel farm-details"><summary>Навыки и экипировка <span>{summary.skills.length} навыков</span></summary><h3>Навыки Bumpkin</h3><div className="farm-chip-list">{summary.skills.map(s=><span key={s.name}>{s.name} · {s.rank}</span>)}</div><h3>Экипировка</h3><div className="farm-chip-list">{summary.equipped.map(s=><span key={s}>{s}</span>)}</div></details>
+      </section>}
+      {insightTab==='assets'&&<details className="farm-panel farm-details"><summary>Навыки и экипировка <span>{summary.skills.length} навыков</span></summary><h3>Навыки Bumpkin</h3><div className="farm-chip-list">{summary.skills.map(s=><span key={s.name}>{s.name} · {s.rank}</span>)}</div><h3>Экипировка</h3><div className="farm-chip-list">{summary.equipped.map(s=><span key={s}>{s}</span>)}</div></details>}
     </>}
   </div>;
 }
