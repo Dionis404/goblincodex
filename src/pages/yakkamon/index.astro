@@ -7,7 +7,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DexCatalog, { type DexProps } from '../../components/yakkamon/DexCatalog.tsx';
 import CodexSearch from '../../components/yakkamon/CodexSearch';
-import TodayPanel from '../../components/yakkamon/TodayPanel';
 import '../../components/yakkamon/ideal.css';
 import SectionNav from '../../components/yakkamon/SectionNav.astro';
 import { YkIcon } from '../../components/yakkamon/icons';
@@ -86,7 +85,6 @@ const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??
       <section><h2>Развивать ферму</h2><a href="/yakkamon/ferma">Ресурсы и работа</a><a href="/yakkamon/proizvodstvo">План производства</a><a href="/yakkamon/kontrakty">Контракты</a><a href="/yakkamon/rynok">Сравнить покупку</a></section>
       <section><h2>Охота и сражения</h2><a href="#yakkamon-dex">Найти Яккамона</a><a href="/yakkamon/ideal">Идеальная особь</a><a href="/yakkamon/komanda">Собрать команду</a><a href="/yakkamon/sobytiya">События и рейды</a></section>
     </div>
-    <TodayPanel client:visible />
 
     <div class="yk-dex-heading">
       <h2 id="yakkamon-dex" class="yk-h2">Яккамон-декс</h2>
