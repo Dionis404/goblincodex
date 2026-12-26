@@ -10,7 +10,7 @@ export const NODE_STREAMS:Record<MiningName,readonly {name:string;id:number;coun
  Crimstone:[{name:'Crimstone Rock',id:635,counter:'Crimstone Mined'}],
 };
 export const GROW_PRNG_IDS:Record<string,number>={...HARVEST_CROP_IDS,Apple:212,Blueberry:213,Orange:214,Banana:217,Olive:254,Tomato:255,Lemon:256,Duskberry:266,Lunara:267,Celestine:268,'Crystal Leaf':3091};
-export const PRNG_COUNTER_KEYS=[...new Set([...Object.values(NODE_STREAMS).flatMap(x=>x.map(y=>y.counter)),...Object.keys(GROW_PRNG_IDS).map(n=>n+' Harvested'),'Salt Harvested'])];
+export const PRNG_COUNTER_KEYS=[...new Set([...Object.values(NODE_STREAMS).flatMap(x=>x.map(y=>y.counter)),...Object.keys(GROW_PRNG_IDS).map(n=>n+' Harvested'),'Salt Harvested','Lava Pit Started'])];
 export type PrngCounters=Record<string,number>;
 export type PrngNode={group:'crop'|'fruit'|'greenhouse'|'mining';name:string;readyAt:number|null;storedAmount:number|null;storedReward:boolean;rewardSeeds:number;rewardGold:number;rewardCoins:number;fertiliser:string|null;beeSwarm:number;harvestsLeft:number|null;tier:number;multiplier:number;streamName:string|null;areaBonus:number;minesLeft:number|null;resetAt:number|null};
 export type PrngSnapshot={counters:PrngCounters;nodes:PrngNode[]};

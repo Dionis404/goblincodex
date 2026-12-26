@@ -1,3 +1,8 @@
+import ProductionPeriodSummary from './tools/ProductionPeriodSummary';
+import {useResourceEconomics} from './tools/ResourceEconomics';
+import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,lavaPitModel,type LavaPitRecipe} from '../lib/sfl-lava-pit';
+import {optimizerOilCost} from '../lib/farm-optimizer';
+import {EMPTY_SETUP,setupFromFarm} from '../lib/sfl-growing';
 import FarmOptimizer from './tools/FarmOptimizer';
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
@@ -140,63 +145,6 @@ const TREE_TIER3_EXAMPLES: UpgradeExample[] = [
   { label: '+ Native (+1, 20% шанс)',          formula: '(1 + 1) × 16 + 2.5',  total: '34.5' },
   { label: '+ Tough Tree (×3, 10% шанс)',      formula: '3 × 16 + 2.5',        total: '50.5' },
   { label: '+ Tough Tree + Native',            formula: '(3 + 1) × 16 + 2.5',  total: '66.5' },
-];
-
-interface LavaPitIngredient {
-  name: string;
-  amount: number;
-  icon: string;
-}
-
-interface LavaPitRecipe {
-  id: 'autumn' | 'winter' | 'spring' | 'summer';
-  season: string;
-  items: LavaPitIngredient[];
-}
-
-const LAVA_PIT_RECIPES: LavaPitRecipe[] = [
-  {
-    id: 'autumn',
-    season: 'Осень',
-    items: [
-      { name: 'Artichoke', amount: 30, icon: '/sprites/crops/artichoke/crop.png' },
-      { name: 'Broccoli', amount: 750, icon: '/sprites/crops/brocolli/crop.png' },
-      { name: 'Yam', amount: 1000, icon: '/sprites/crops/yam/crop.png' },
-      { name: 'Gold', amount: 5, icon: '/sprites/resources/gold_ore.png' },
-      { name: 'Crimstone', amount: 6, icon: '/sprites/resources/crimstone.png' },
-    ],
-  },
-  {
-    id: 'winter',
-    season: 'Зима',
-    items: [
-      { name: 'Merino Wool', amount: 150, icon: '/sprites/resources/animals/merino_wool.webp' },
-      { name: 'Onion', amount: 400, icon: '/sprites/crops/onion/crop.png' },
-      { name: 'Turnip', amount: 200, icon: '/sprites/crops/turnip/crop.png' },
-      { name: 'Crimstone', amount: 5, icon: '/sprites/resources/crimstone.png' },
-    ],
-  },
-  {
-    id: 'spring',
-    season: 'Весна',
-    items: [
-      { name: 'Celestine', amount: 2, icon: '/sprites/fruit/celestine/celestine.webp' },
-      { name: 'Lunara', amount: 2, icon: '/sprites/fruit/lunara/lunara.webp' },
-      { name: 'Duskberry', amount: 2, icon: '/sprites/fruit/duskberry/duskberry.webp' },
-      { name: 'Rhubarb', amount: 2000, icon: '/sprites/crops/rhubarb/crop.png' },
-      { name: 'Crimstone', amount: 10, icon: '/sprites/resources/crimstone.png' },
-    ],
-  },
-  {
-    id: 'summer',
-    season: 'Лето',
-    items: [
-      { name: 'Oil', amount: 70, icon: '/sprites/resources/oil.webp' },
-      { name: 'Pepper', amount: 750, icon: '/sprites/crops/pepper/crop.png' },
-      { name: 'Zucchini', amount: 1000, icon: '/sprites/crops/zucchini/crop.png' },
-      { name: 'Crimstone', amount: 4, icon: '/sprites/resources/crimstone.png' },
-    ],
-  },
 ];
 
 const XP_LEVELS_PER_PAGE = 10;
@@ -542,39 +490,28 @@ function ResourceUpgradeSection() {
   );
 }
 
-// Oil на маркетплейсе не торгуется — его цену подставляет useOilPrice
-// (себестоимость добычи без бустов).
-const LAVA_PIT_UNPRICED = new Set(['Oil']);
-
-const LAVA_PIT_PRICE_NAMES = [...new Set(['Obsidian', ...LAVA_PIT_RECIPES.flatMap((r) => r.items.map((i) => i.name))])]
-  .filter((n) => !LAVA_PIT_UNPRICED.has(n));
-
-// Бусты Lava Pit: cost — множитель к ресурсам цикла, time — к времени,
-// yield — прибавка к выходу обсидиана за цикл (см. текст «Бусты» ниже).
-const LAVA_PIT_BOOSTS = [
-  { id: 'swimwear', label: 'Lava Swimwear', icon: '/sprites/wearables/481.webp', hint: '−50% ресурсов', cost: 0.5, time: 1, yield: 0 },
-  { id: 'necklace', label: 'Obsidian Necklace', icon: '/sprites/wearables/457.webp', hint: '−50% времени', cost: 1, time: 0.5, yield: 0 },
-  { id: 'magma', label: 'Magma Stone', icon: '/sprites/sfts/magma_stone.webp', hint: '−15% времени, +0.15 выхода', cost: 1, time: 0.85, yield: 0.15 },
-  { id: 'turtle', label: 'Obsidian Turtle', icon: '/sprites/sfts/obsidian_turtle.webp', hint: '+0.5 выхода', cost: 1, time: 1, yield: 0.5 },
-] as const;
-
 function ObsidianSection() {
-  const marketPrices = useItemPrices(LAVA_PIT_PRICE_NAMES);
-  const oilPrice = useOilPrice();
-  const prices: Record<string, number | null> | null = marketPrices ? { ...marketPrices, Oil: oilPrice ?? null } : null;
-  const [boostsOn, setBoostsOn] = useState<Record<string, boolean>>({});
+  const econ=useResourceEconomics();
+  const [farmSetup]=useFarmSetting('lava-setup',EMPTY_SETUP,setupFromFarm);
+  const oilPrice=optimizerOilCost(farmSetup,econ.market,econ.options);
+  const prices:Record<string,number|null>|null=Object.keys(econ.market).length?{...Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])),Oil:oilPrice}:null;
+  const [boostsOn,setBoostsOn]=useFarmSetting<Record<string,boolean>>('lava-boosts',{},s=>Object.fromEntries(LAVA_PIT_BOOSTS.map(b=>[b.id,[...s.placed,...s.equipped].includes(b.label)])));
+
   const active = LAVA_PIT_BOOSTS.filter((b) => boostsOn[b.id]);
   const costMult = active.reduce((m, b) => m * b.cost, 1);
   const timeMult = active.reduce((m, b) => m * b.time, 1);
   const obsidianPerCycle = 1 + active.reduce((s, b) => s + b.yield, 0);
   const cycleHours = 72 * timeMult;
-  const [season, setSeason] = useState<LavaPitRecipe['id'] | 'all'>('all');
+  const [season, setSeason] = useFarmSetting<LavaPitRecipe['id']|'all'>('lava-season','all',s=>(LAVA_PIT_RECIPES.find(r=>r.id===s.season.toLowerCase())?.id??'all'));
+  const model=lavaPitModel(season==='all'?econ.options.season:season,active.map(b=>b.label));
+  const inputs=Object.entries(model.ingredients);const cost=inputs.length&&inputs.every(([n])=>prices?.[n]!=null)?inputs.reduce((a,[n,q])=>a+prices![n]!*q,0):null;
   return (
     <section className="ref-section ref-obsidian">
       <div className="gc-ref-stat-grid" aria-live="polite">
         <div className="gc-ref-stat gc-ref-stat--primary"><span>Выход за цикл</span><strong>{obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}</strong><small>Obsidian за {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч · Volcano</small></div>
-        <div className="gc-ref-stat"><span>Рыночная цена</span><strong>{prices?.Obsidian != null ? <FlowerAmount value={prices.Obsidian} /> : prices == null ? '…' : 'Нет данных'}</strong><small>Минимальный лот за 1 Obsidian</small></div>
+        <div className="gc-ref-stat"><span>Obsidian</span><strong>Не торгуется</strong><small>Стоимость определяется затратами на производство</small></div>
       </div>
+      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон выбран выше или из общего калькулятора, если показаны все рецепты. Firefly Aura учитывает средний шанс мгновенной плавки; обсидиан не торгуется."/>
       <p className="ref-section-desc ref-section-desc--spaced">
         Рецепт зависит от игрового сезона на момент запуска плавки.
       </p>
@@ -649,7 +586,7 @@ function ObsidianSection() {
               {prices && (missing.length > 0 || hasOil) && (
                 <p className="ref-lava-cost-note">
                   {missing.length > 0 && <>Нет цены: {missing.map((i) => i.name).join(', ')}.</>}
-                  {hasOil && oilPrice != null && <>{missing.length > 0 && ' '}Oil рассчитана по себестоимости добычи без бустов.</>}
+                  {hasOil && oilPrice != null && <>{missing.length > 0 && ' '}Oil рассчитана по себестоимости добычи с активными бонусами фермы.</>}
                 </p>
               )}
             </div>
@@ -662,7 +599,7 @@ function ObsidianSection() {
         запуска цикла (×0.5 к ресурсам). <strong>Obsidian Necklace</strong> — ускоряет цикл вдвое
         (×0.5 к времени). <strong>Magma Stone</strong>  — одновременно ускоряет цикл на
         15% (×0.85 к времени) и увеличивает выход на 15% (+0.15 обсидиана за цикл).{' '}
-        <strong>Obsidian Turtle</strong>  — увеличивает выход на + 0.5 обсидиана за цикл.
+        <strong>Obsidian Turtle</strong>  — увеличивает выход на + 0.5 обсидиана за цикл. Firefly Aura уменьшает время на 20% и даёт 5% шанс мгновенной готовности; Macropinna добавляет 0.1 обсидиана.
       </p>
       <details className="gc-ref-explainer"><summary>Как это работает</summary>
       <p className="ref-section-desc">
@@ -1698,7 +1635,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

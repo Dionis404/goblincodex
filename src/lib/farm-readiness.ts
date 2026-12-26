@@ -125,6 +125,7 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   for(const job of [...arr(p.crafting),...arr(p.processing)]){const j=obj(job);put('production',str(j.name)||building,number(j.readyAt),j.baseDurationMs!==undefined,{action:building});}
   for(const job of arr(p.queue)){const j=obj(job);put('production',str(j.crop)||building,number(j.readyAt),j.baseDurationMs!==undefined,{action:j.growsUntil!==undefined&&j.readyAt===undefined?'Машина: нужен запас масла':building});}
  }
+ for(const pit of nodes(f.lavaPits)){const started=number(pit.startedAt),ready=number(pit.readyAt);put('production',started===null?'Lava Pit':'Obsidian',started===null?0:ready,started!==null&&ready===null,{action:started===null?'Запустить Lava Pit':'Собрать обсидиан',icon:'/sprites/resources/obsidian.webp'});}
  for(const raw of arr(obj(f.craftingBox).queue)){const j=obj(raw);put('production',str(j.name)||str(j.item)||'Предмет',number(j.readyAt),j.baseDurationMs!==undefined,{action:'Крафт'});}
  for(const [rack,list] of Object.entries(obj(obj(f.agingShed).racks)))for(const raw of arr(list)){const j=obj(raw);put('production',str(j.recipe)||str(j.fish)||rack,number(j.readyAt),false,{action:'Ферментация / выдержка'});}
  const inv=obj(f.inventory);

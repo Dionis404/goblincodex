@@ -56,3 +56,8 @@ const beforeProfit=evaluatePortfolio(badPlans,EMPTY_SETUP,badMarket,opts);
 const profit=profitOnlyPlan(badPlans,null,EMPTY_SETUP,badMarket,opts);
 assert.ok(profit.excluded.some(r=>r.name==='Gold'));assert.ok(profit.entries.some(r=>r.group==='compost'));
 assert.ok(comparableProfitDelta(beforeProfit,evaluatePortfolio(profit.entries,EMPTY_SETUP,badMarket,opts))!>0);
+import {lavaPitModel} from '../src/lib/sfl-lava-pit';
+const lava=lavaPitModel('winter',['Lava Swimwear','Obsidian Necklace','Magma Stone','Firefly Aura','Macropinna','Obsidian Turtle']);
+near(lava.hours,24.48);near(lava.output,1.75);near(lava.ingredients['Merino Wool'],75);assert.equal(lava.instantPct,5);
+const lavaPortfolio=evaluatePortfolio([{id:'l',group:'lava',name:'Obsidian',count:1}],EMPTY_SETUP,{...market,'Merino Wool':q(1),Onion:q(1),Turnip:q(1),Crimstone:q(1)},opts);
+near(lavaPortfolio.rows[0].cost,755/3);assert.equal(lavaPortfolio.total,null);

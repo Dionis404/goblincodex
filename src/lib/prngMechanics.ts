@@ -30,7 +30,8 @@ export type PrngResourceGroup =
   | 'iron'
   | 'crimstone'
   | 'wood'
-  | 'crop';
+  | 'crop'
+  | 'lava';
 
 export type PrngMechanic = {
   id: string;
@@ -52,6 +53,7 @@ export const PRNG_RESOURCE_GROUPS: Record<PrngResourceGroup, string> = {
   crimstone: 'Кримстоун',
   wood: 'Дерево',
   crop: 'Урожай',
+  lava:'Обсидиан',
 };
 
 /**
@@ -142,6 +144,7 @@ function buildRockTierMechanics(base:PrngMechanic):PrngMechanic[]{
  return (tiers[base.group]??[]).map(t=>({...base,id:base.id+'-'+t.id,label:base.label+' ('+t.label+')',itemLabel:t.label,itemId:t.id,counterKey:t.label+' Mined'}));
 }
 const ROCK_BASE_MECHANICS:PrngMechanic[] = [
+  {id:'lava-firefly',group:'lava',label:'Firefly Aura — мгновенная плавка',itemId:664,itemLabel:'Lava Pit',counterKey:'Lava Pit Started',criticalHitName:'Firefly Aura',defaultChance:5,effect:'Плавка сразу готова',requirement:{kind:'wearable',name:'Firefly Aura'}},
   {
     id: 'gold-native',
     group: 'gold',

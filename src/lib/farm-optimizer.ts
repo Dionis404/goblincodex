@@ -1,3 +1,4 @@
+import {lavaPitModel} from './sfl-lava-pit';
 import {DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
 import {PRODUCE,PRODUCE_BY_NAME,type ProduceFamily} from './sfl-produce-data';
 import {EMPTY_SCENARIO,growModel,growPlan,mechanicRank,mechanicSkill,type MechanicSetup} from './sfl-growing';
@@ -19,12 +20,12 @@ import {SKILLS,costForSkillRank} from './skills';
 import type {FarmCalculatorSnapshot} from './farm-calculator-data';
 import type {OptimizerMarket,OptimizerSaleMode} from './farm-optimizer-market';
 
-export const OPT_GROUPS=['crop','fruit','greenhouse','mining','salt','honey','machine','animal','compost','fermentation','spice','fishing','traps'] as const;
+export const OPT_GROUPS=['crop','fruit','greenhouse','mining','salt','honey','machine','animal','compost','fermentation','spice','fishing','traps','lava'] as const;
 export type OptGroup=typeof OPT_GROUPS[number];
 export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:Pick<MiningTier,'tier'|'multiplier'|'count'|'areaBonus'>[];budOverride?:number|null;batchSize?:number};
 export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;animalFeedMode?:'favorite'|'best';volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number};
 export const DEFAULT_OPTIONS:OptimizerOptions={visits:4,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
-export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки'};
+export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки',lava:'Обсидиан'};
 export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number};
 export type OptResult={rows:OptRow[];knownNet:number;missing:number;total:number|null;oilCost:number|null;oilDemand:number};
 const finite=(n:number|null|undefined):n is number=>typeof n==='number'&&Number.isFinite(n);
@@ -108,6 +109,12 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
   const cycles=plannedCycles(p.sleepHours,o)*count,output=Object.fromEntries(p.produce.map(x=>[x.name,x.amount*cycles]));
   return row(e,p.sleepHours,p.produce.length===1?p.produce[0].amount:null,p.produce.length===1?p.produce[0].amount:null,output,p.feedCost===null?null:p.feedCost*cycles,m,o,(a==='Pig'?'Трюфели, щетина отдельно':'Уровень 15')+' · '+p.food+' · поглаживаний '+loves.toFixed(2)+' / цикл'+(o.animalFeedMode==='best'?' · самый дешёвый корм с ценой':''));
  }
+ if(e.group==='lava'){
+  const model=lavaPitModel(o.season,s.items);if(!model.recipe)return null;
+  const cycles=plannedCycles(model.hours,o,model.instantPct)*count,oilUsed=(model.ingredients.Oil??0)*cycles,inputs={...model.ingredients};delete inputs.Oil;
+  const materials=basket(inputs,m),perCycle=sum([materials,model.ingredients.Oil?oil===null?null:oil*model.ingredients.Oil:0]);
+  return {...row(e,model.hours,model.output,model.output,{Obsidian:model.output*cycles},perCycle===null?null:perCycle*cycles,m,o,'Обсидиан не торгуется; текущий сезон и себестоимость сырья','шт.',oilUsed),cycles};
+ }
  if(e.group==='compost'){
   if(!COMPOSTER_NAMES.includes(e.name as ComposterName))return null;
   const n=e.name as ComposterName,b=composterBoosts(s);
@@ -141,7 +148,7 @@ export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:Optimize
  return {rows,knownNet,missing,total:missing||!rows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0)};
 }
 export function farmPlan(s:FarmCalculatorSnapshot):PlanEntry[]{
- const m=s.mechanics;const groups:PlanEntry[]=[...(['crop','fruit','greenhouse'] as const).flatMap(group=>(group==='crop'?m.crops:group==='fruit'?m.fruits:m.greenhouse).filter(g=>PRODUCE_BY_NAME.has(g.name)).map(g=>({id:group+':'+g.name,group,name:g.name,count:g.count}))),...(s.economy?.production??[]).filter(r=>r.nodes>0).map(r=>({id:'mine:'+r.name,group:'mining' as const,name:r.name,count:r.nodes,tiers:r.boosts.tiers.map(t=>({tier:t.tier,multiplier:t.multiplier,count:t.count,areaBonus:t.areaBonus}))})),{id:'salt',group:'salt',name:'Salt',count:SALT_NODES[m.saltLevel]??0},{id:'honey',group:'honey',name:'Honey',count:m.hives.length},{id:'machine',group:'machine',name:m.machine.queue[0]?.crop??'Potato',count:m.machine.placed},...['Chicken','Sheep','Cow','Pig'].map(name=>({id:'animal:'+name,group:'animal' as const,name,count:s.animalCounts[name]??0})),...COMPOSTER_NAMES.map(name=>({id:'compost:'+name,group:'compost' as const,name,count:s.buildingCounts?.[name]??0}))];
+ const m=s.mechanics;const groups:PlanEntry[]=[...(['crop','fruit','greenhouse'] as const).flatMap(group=>(group==='crop'?m.crops:group==='fruit'?m.fruits:m.greenhouse).filter(g=>PRODUCE_BY_NAME.has(g.name)).map(g=>({id:group+':'+g.name,group,name:g.name,count:g.count}))),...(s.economy?.production??[]).filter(r=>r.nodes>0).map(r=>({id:'mine:'+r.name,group:'mining' as const,name:r.name,count:r.nodes,tiers:r.boosts.tiers.map(t=>({tier:t.tier,multiplier:t.multiplier,count:t.count,areaBonus:t.areaBonus}))})),{id:'salt',group:'salt',name:'Salt',count:SALT_NODES[m.saltLevel]??0},{id:'honey',group:'honey',name:'Honey',count:m.hives.length},{id:'machine',group:'machine',name:m.machine.queue[0]?.crop??'Potato',count:m.machine.placed},...['Chicken','Sheep','Cow','Pig'].map(name=>({id:'animal:'+name,group:'animal' as const,name,count:s.animalCounts[name]??0})),...COMPOSTER_NAMES.map(name=>({id:'compost:'+name,group:'compost' as const,name,count:s.buildingCounts?.[name]??0})),{id:'lava',group:'lava',name:'Obsidian',count:m.lavaPitCount??0}];
  return groups.filter(e=>e.count>0);
 }
 export function compareCrops(group:ProduceFamily|'machine',count:number,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){

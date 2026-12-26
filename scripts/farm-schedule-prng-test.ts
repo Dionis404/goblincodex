@@ -55,3 +55,10 @@ const fruitNode=prngNode('fruit','Apple',now,{harvestsLeft:3},{fertiliser:{name:
 const fruitSnapshot=snapshot([fruitNode],{prngCounters:{...counters,'Apple Harvested':0}});
 const fruit=prngForecast({id:'apple',group:'fruit',name:'Apple',count:1},EMPTY_SETUP,{...market,Apple:q(1)},{...o,visits:0},fruitSnapshot,25,now)!;
 assert.ok(fruit.first.length>=2);close(fruit.first[0].amount,fruit.first[1].amount);assert.ok(fruit.first[0].amount>1);
+assert.equal(projectPrngCounters({farmActivity:{'Lava Pit Started':9}})?.['Lava Pit Started'],9);
+import {buildReadiness} from '../src/lib/farm-readiness';
+import {mechanicSnapshot} from '../src/lib/sfl-mechanic-snapshot';
+const lavaFarm={lavaPits:{a:{x:1,y:2,startedAt:now,readyAt:now+24*H},b:{x:3,y:4},c:{startedAt:now,readyAt:now+24*H}}};
+assert.equal(mechanicSnapshot(lavaFarm).lavaPitCount,2);
+assert.ok(buildReadiness(lavaFarm,now).timers.some(t=>t.name==='Obsidian'&&t.at===now+24*H));
+assert.ok(buildReadiness(lavaFarm,now).timers.some(t=>t.name==='Lava Pit'&&t.at===0));
