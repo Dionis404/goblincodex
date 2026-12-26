@@ -1,6 +1,4 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';import PageHead from '../../components/yakkamon/PageHead.astro';import PurchaseCompare from '../../components/yakkamon/PurchaseCompare';import {ykData,type YkSpecies} from '../../lib/yakkamon';import '../../components/yakkamon/yakkamon.css';import '../../components/yakkamon/ideal.css';
-import '../../components/yakkamon/tool-pages.css';
-const {sprites}=ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json');const art=new Set(sprites.filter(s=>s.ok).map(s=>s.id));const species=ykData<YkSpecies[]>('species.json').filter(m=>art.has(m.id));const {types}=ykData<{types:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+// The specimen marketplace is not live; keep old bookmarks useful.
+return Astro.redirect("/yakkamon/ideal", 302);
 ---
-<BaseLayout currentPage="yakkamon" title="Сравнение покупки Yakkamon | GoblinCodex" description="Сравни две особи по характеристикам, навыкам, выработке и цене объявления."><div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--market"><PageHead showcase={{"eyebrow": "ОЦЕНКА ПРЕДЛОЖЕНИЙ", "images": ["/sprites/yakkamon/species/arok.webp", "/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/resources/crystalcrop.webp"], "tags": ["2 объявления", "Ручной ввод цены", "Сравнение характеристик"]}} current="rynok" title="Сравнение покупки" lede="Выбирай Яккамонов по реальной полезности, а не только по редкости. Сравни два предложения вручную." note="История рыночных сделок и котировки не подключены."/><PurchaseCompare client:load {species} {types}/></div></BaseLayout>

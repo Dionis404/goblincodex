@@ -3,17 +3,55 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import TeamPlanner from '../../components/yakkamon/TeamPlanner';
 import {ykData,type YkSpecies,type YkSkill} from '../../lib/yakkamon';
-import type {DuelAutoattackData} from '../../lib/yakkamon-duel';
+import type {DuelAutoattackData,DuelRules} from '../../lib/yakkamon-duel';
 import type {YkStatProgression} from '../../lib/yakkamon-stats';
+import type {TeamBattle,TeamEffect,TeamEnemy,TeamSkill} from '../../lib/yakkamon-team';
 import '../../components/yakkamon/yakkamon.css';
 import '../../components/yakkamon/ideal.css';
 import '../../components/yakkamon/tool-pages.css';
-const {sprites}=ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json');const art=new Set(sprites.filter(s=>s.ok).map(s=>s.id));
-const species=ykData<YkSpecies[]>('species.json').filter(m=>art.has(m.id));
-const {bySkill}=ykData<{bySkill:Record<string,{from:string}>}>('world/duel-skill-positions.json');
-const skills=Object.fromEntries(ykData<(YkSkill & {duel?:{fx:{fx:string;type?:string}[]}})[]>('skills.json').filter(s=>s.usage==='battle'&&!s.isAbility&&!s.pending).map(s=>[s.id,{id:s.id,name:s.name,nameRu:s.nameRu,type:s.type,usage:s.usage,hitTypes:[...new Set((s.duel?.fx??[]).filter(f=>f.fx==='hit').map(f=>f.type||s.type))],position:bySkill[s.id]}]));
+import '../../components/yakkamon/team.css';
+const {sprites}=ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json');
+const art=new Set(sprites.filter(s=>s.ok).map(s=>s.id));
+const allSpecies=Object.fromEntries(ykData<YkSpecies[]>('species.json').map(m=>[m.id,m]));
+const species=Object.values(allSpecies).filter(m=>art.has(m.id));
+const {bySkill}=ykData<{bySkill:Record<string,{from:string;targets?:string[]}>}>('world/duel-skill-positions.json');
+const skills:Record<string,TeamSkill>=Object.fromEntries(ykData<(YkSkill & {duel?:{fx:TeamEffect[];aim?:string}})[]>('skills.json').filter(s=>s.usage==='battle'&&!s.isAbility&&!s.pending).map(s=>[s.id,{id:s.id,name:s.name,nameRu:s.nameRu,type:s.type,position:bySkill[s.id],fx:s.duel?.fx??[],aim:s.duel?.aim}]));
 const pool=ykData<{bySpecies:Record<string,string[]>;byType:Record<string,{generic:string[];type:string[]}>}>('skill-pools.json');
-const pools=Object.fromEntries(species.map(m=>[m.id,[...new Set([...(pool.bySpecies[m.id]??[]),...(pool.byType[m.type]?.generic??[]),...(pool.byType[m.type]?.type??[])])].filter(id=>skills[id])]));
-const progression=ykData<YkStatProgression>('world/progression.json');const autoattacks=ykData<DuelAutoattackData>('world/duel-guide.json');const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');const {types,archetypes}=ykData<{types:Record<string,{ru:string|null;en:string}>;archetypes:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+const pools=Object.fromEntries(species.map(m=>[m.id,[...new Set([...(pool.bySpecies[m.id]??[]),...(pool.byType[m.type]?.generic??[]),...(pool.byType[m.type]?.type??[]),...m.startingSkills,...m.learnset])].filter(id=>skills[id])]));
+const progression=ykData<YkStatProgression>('world/progression.json');
+const autoattacks=ykData<DuelAutoattackData&{rules:DuelRules}>('world/duel-guide.json');
+const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');
+const {types,archetypes}=ykData<{types:Record<string,{ru:string|null;en:string}>;archetypes:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+const {conflicts}=ykData<{conflicts:Record<string,string[]>}>('world/team-conflicts.json');
+const encounters=ykData<{zones:Record<string,{nameRu:string}>;bySpecies:Record<string,{zone:string;time:string}>;farmArrivals:Record<string,unknown>}>('world/encounters.json');
+type RawBattle={team:{species:string;level:number;nickname?:string;reserve?:boolean;build?:{skills?:string[]}}[]};
+type Gym={id:string;name:string;nameRu?:string;place:{kind:string;level?:number};battles:RawBattle[]};
+const {gyms}=ykData<{gyms:Record<string,Gym>}>('world/gyms.json');
+const {zones}=ykData<{zones:Record<string,{floor:number;gymId?:string;battles?:RawBattle[]}[]>}>('world/towers.json');
+const zoneLabels:Record<string,string>={clover:'Клеверный луг',bramble:'Колючие поля',mistmere:'Туманная топь'};
+const battleList:TeamBattle[]=[];
+function addBattles(id:string,name:string,group:string,battles:RawBattle[]){
+ battles.forEach((b,index)=>{
+  const enemies:TeamEnemy[]=b.team.map(m=>({species:m.species,name:m.nickname||allSpecies[m.species]?.name||m.species,type:allSpecies[m.species]?.type||'normal',level:m.level,skills:m.build?.skills??[],reserve:!!m.reserve}));
+  if(enemies.length)battleList.push({id:id+'-'+(index+1),name:name+(battles.length>1?' · бой '+(index+1):''),group,enemies});
+ });
+}
+for(const g of Object.values(gyms).filter(g=>g.place.kind==='land'))addBattles(g.id,g.nameRu||g.name,'Залы фермы',g.battles);
+for(const [zone,floors] of Object.entries(zones)){
+ for(const f of floors){
+  const g=f.gymId?gyms[f.gymId]:undefined;
+  addBattles(g?.id??zone+'-floor'+f.floor,g?'Этаж '+f.floor+' · '+(g.nameRu||g.name):'Этаж '+f.floor,zoneLabels[zone]??zone,g?.battles??f.battles??[]);
+ }
+}
+const initialBattle=battleList.find(b=>b.id===Astro.url.searchParams.get('battle'))?.id??'';
+const locations=Object.fromEntries(species.flatMap(m=>{
+ const enc=encounters.bySpecies[m.id];const farm=!!encounters.farmArrivals[m.id];
+ return enc||farm?[[m.id,{zone:enc?.zone??'farm',farm,time:enc?.time??'any'}]]:[];
+}));
 ---
-<BaseLayout currentPage="yakkamon" title="Конструктор отряда Yakkamon | GoblinCodex" description="Собери боевую команду, проверь позиции навыков и покрытие стихий."><div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--team"><PageHead showcase={{"eyebrow": "БОЕВАЯ ТАКТИКА", "images": ["/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp", "/sprites/yakkamon/species/waddla.webp"], "tags": ["3 активные позиции", "3 резервных", "13 стихий"]}} current="komanda" title="Конструктор отряда" lede="Три активных позиции и резерв. Проверь состав для выбранного противника и сохрани команду на своём устройстве."/><TeamPlanner client:load {species} {skills} {pools} {progression} {matrix} {types} {archetypes} {autoattacks}/></div></BaseLayout>
+<BaseLayout currentPage="yakkamon" title="Анализатор отряда Yakkamon | GoblinCodex" description="Проверь отряд, навыки и расстановку против любой стихии, фермерских залов и этажей башен.">
+ <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--team">
+  <PageHead showcase={{eyebrow:"БОЕВАЯ ТАКТИКА",images:["/sprites/yakkamon/species/spudling.webp","/sprites/yakkamon/species/blazhos.webp","/sprites/yakkamon/species/waddla.webp"],tags:["3 бойца и резерв","Подбор под арену","Синергии и расстановка"]}} current="komanda" title="Анализатор отряда" lede="Выбери противника, проверь свою команду и найди более подходящую расстановку или состав."/>
+  <TeamPlanner client:load {species} {skills} {pools} {progression} {matrix} {types} {archetypes} {autoattacks} {conflicts} battles={battleList} {initialBattle} {locations} {zoneLabels}/>
+ </div>
+</BaseLayout>
