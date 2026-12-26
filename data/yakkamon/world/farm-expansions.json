@@ -1,97 +1,327 @@
 {
-  "source": "selectionRingPlan-CWfgY383.js and config-Cxqk1eCF.js",
+  "source": "yakkamonListings-Bvx5UR-K.js (26.12.2026): ve, ut, Jn, wc, vc, Sc, Ht, Ce, Ae; farm arrivals from encounters.json",
   "steps": [
     {
       "level": 1,
-      "plots": 2
+      "plots": 2,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        },
+        {
+          "en": "House",
+          "ru": "Дом",
+          "count": 1
+        },
+        {
+          "en": "Bed",
+          "ru": "Кровать",
+          "count": 1
+        },
+        {
+          "en": "Cooking pot",
+          "ru": "Котёл",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 2,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        },
+        {
+          "en": "Ready-to-use crop plot",
+          "ru": "Готовая грядка",
+          "count": 1
+        },
+        {
+          "en": "Safari entrance",
+          "ru": "Вход в сафари",
+          "count": 1
+        },
+        {
+          "en": "Meadow safari area (free)",
+          "ru": "Луговая зона сафари (бесплатно)"
+        }
+      ]
     },
     {
       "level": 3,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Stone node",
+          "ru": "Каменная нода",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 4,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        },
+        {
+          "en": "Berry bush",
+          "ru": "Ягодный куст",
+          "count": 1
+        },
+        {
+          "en": "Arok may visit the farm",
+          "ru": "На ферме может появиться Arok"
+        }
+      ]
     },
     {
       "level": 5,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Workshop",
+          "ru": "Мастерская",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 6,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 7,
       "plots": 2,
-      "gymId": "land7"
+      "gymId": "land7",
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 2
+        }
+      ]
     },
     {
       "level": 8,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        },
+        {
+          "en": "Berry bush",
+          "ru": "Ягодный куст",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 9,
       "plots": 1,
-      "gymId": "land9"
+      "gymId": "land9",
+      "unlocks": [
+        {
+          "en": "Crop plot construction site",
+          "ru": "Место для строительства грядки",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 10,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        },
+        {
+          "en": "Berry bush",
+          "ru": "Ягодный куст",
+          "count": 1
+        },
+        {
+          "en": "Reward boxes (after collecting trainer rewards)",
+          "ru": "Наградные боксы (после получения награды тренера)"
+        }
+      ]
     },
     {
       "level": 11,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Crop plot construction site",
+          "ru": "Место для строительства грядки",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 12,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Stone node",
+          "ru": "Каменная нода",
+          "count": 1
+        },
+        {
+          "en": "Water source",
+          "ru": "Источник воды",
+          "count": 1
+        },
+        {
+          "en": "Day/night cycle starts",
+          "ru": "Запускается смена дня и ночи"
+        }
+      ]
     },
     {
       "level": 13,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Tree",
+          "ru": "Дерево",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 14,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Clay deposit",
+          "ru": "Месторождение глины",
+          "count": 2
+        }
+      ]
     },
     {
       "level": 15,
       "plots": 1,
-      "gymId": "land15"
+      "gymId": "land15",
+      "unlocks": [
+        {
+          "en": "Crop plot construction site",
+          "ru": "Место для строительства грядки",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 16,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Stone node",
+          "ru": "Каменная нода",
+          "count": 1
+        },
+        {
+          "en": "Water source",
+          "ru": "Источник воды",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 17,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Land without new resource nodes or buildings",
+          "ru": "Участок без новых ресурсов и построек"
+        },
+        {
+          "en": "Swamp safari area available for 500 coins",
+          "ru": "Болотная зона сафари доступна за 500 монет"
+        }
+      ]
     },
     {
       "level": 18,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Clay deposit",
+          "ru": "Месторождение глины",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 19,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Berry bush",
+          "ru": "Ягодный куст",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 20,
       "plots": 1,
-      "gymId": "land20"
+      "gymId": "land20",
+      "unlocks": [
+        {
+          "en": "Land without new resource nodes or buildings",
+          "ru": "Участок без новых ресурсов и построек"
+        }
+      ]
     },
     {
       "level": 21,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Potion workshop",
+          "ru": "Мастерская зелий",
+          "count": 1
+        }
+      ]
     },
     {
       "level": 22,
-      "plots": 1
+      "plots": 1,
+      "unlocks": [
+        {
+          "en": "Crop plot construction site",
+          "ru": "Место для строительства грядки",
+          "count": 1
+        },
+        {
+          "en": "Cavern safari area available for 1,000 coins",
+          "ru": "Пещерная зона сафари доступна за 1 000 монет"
+        },
+        {
+          "en": "Crystal bait unlocked",
+          "ru": "Открывается кристальная приманка"
+        }
+      ]
     }
   ]
 }

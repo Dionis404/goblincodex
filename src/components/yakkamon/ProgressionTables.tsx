@@ -18,6 +18,7 @@ export interface ProgressionProps {
     cost: Record<string, number>;
     durationMs: number;
     gym?: Label;
+    unlocks: (Label & { count?: number })[];
   }[];
   resourceLabels: Record<string, Label>;
 }
@@ -89,22 +90,31 @@ export default function ProgressionTables({ xp, expansions, resourceLabels }: Pr
 
       <section id="farm-expansions" className="yk-progression-section" aria-labelledby="yk-farm-expansions-title">
         <h2 className="yk-h3" id="yk-farm-expansions-title">{ru ? 'Расширения фермы' : 'Farm expansions'}</h2>
+        <p className="yk-progression-note">{ru
+          ? 'Указаны только новые объекты и механики каждого уровня, без повторного подсчёта уже открытых. Места для грядок требуют строительства; платные зоны сафари приобретаются отдельно.'
+          : 'Only newly available objects and mechanics are listed. Crop plot sites require construction; paid safari areas are purchased separately.'}</p>
         <div className="yk-tablewrap">
           <table className="yk-table">
             <thead>
               <tr>
                 <th scope="col">{ru ? 'Уровень фермы' : 'Farm level'}</th>
                 <th scope="col">{ru ? 'Участки' : 'Plots'}</th>
+                <th scope="col">{ru ? 'Что открывается' : 'Unlocks'}</th>
                 <th scope="col">{ru ? 'Стоимость' : 'Cost'}</th>
                 <th scope="col">{ru ? 'Время' : 'Time'}</th>
                 <th scope="col">{ru ? 'Условие' : 'Requirement'}</th>
               </tr>
             </thead>
             <tbody>
-              {expansions.map(({ level, plots, cost, durationMs, gym }) => (
+              {expansions.map(({ level, plots, cost, durationMs, gym, unlocks }) => (
                 <tr key={level}>
                   <td><b>{level}</b></td>
                   <td>{level === 1 ? plots : `+${plots}`}</td>
+                  <td className="yk-expansion-unlocks">
+                    {unlocks.length ? <ul>{unlocks.map((item) => (
+                      <li key={item.en}>{yk(lang, item.ru, item.en)}{item.count !== undefined && <b> ×{fmt(item.count)}</b>}</li>
+                    ))}</ul> : '—'}
+                  </td>
                   <td>{Object.entries(cost).map(([id, amount]) => (
                     <span key={id} className="yk-res-pill">{resourceName(id)} ×{fmt(amount)}</span>
                   ))}{Object.keys(cost).length === 0 && (ru ? 'Бесплатно' : 'Free')}</td>

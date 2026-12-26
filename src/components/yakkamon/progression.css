@@ -18,3 +18,9 @@
   margin-bottom: 12px;
 }
 .yk-progression-xp output { padding: 8px 0; }
+
+.yk-progression-note { margin: 0 0 12px; color: var(--text-sec); font-size: 13px; line-height: 1.5; }
+.yk-expansion-unlocks { min-width: 205px; max-width: 320px; }
+.yk-expansion-unlocks ul { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.yk-expansion-unlocks li { line-height: 1.4; white-space: normal; }
+.yk-expansion-unlocks li b { color: var(--yk-accent); white-space: nowrap; }
