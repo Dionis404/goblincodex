@@ -177,3 +177,25 @@
 p.yk-crop-mutations { display: block; }
 .yk-crop-mutations li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .yk-crop-mutations a { color: var(--yk-accent); text-underline-offset: 2px; }
+
+.yk-work-ideal{margin-top:14px;border:1px solid color-mix(in srgb,#d9ba75 48%,transparent);border-radius:12px;background:color-mix(in srgb,#d9ba75 6%,transparent);overflow:hidden}
+.yk-work-ideal summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:#d9ba75;font-weight:700;list-style:none}
+.yk-work-ideal summary::-webkit-details-marker{display:none}
+.yk-work-ideal summary b{font-size:.84rem;white-space:nowrap;color:var(--yk-text,#e6e9e9)}
+.yk-ideal-result{padding:10px 12px;border-top:1px solid var(--border, #ffffff20)}
+.yk-ideal-result h5{font-size:.9rem;margin:0 0 8px;color:#d9ba75}
+.yk-ideal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.yk-ideal-metrics>span{display:flex;flex-direction:column;gap:3px;padding:7px;background:#0002;border-radius:7px}
+.yk-ideal-metrics small,.yk-ideal-worker small{font-size:.7rem;opacity:.8}
+.yk-ideal-metrics strong{font-size:.9rem;overflow-wrap:anywhere}
+.yk-ideal-workers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:6px;margin-top:8px}
+.yk-ideal-worker{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:8px;border:1px solid #ffffff14;border-radius:8px;align-items:center}
+.yk-ideal-worker img{object-fit:contain;image-rendering:pixelated}
+.yk-ideal-worker>div{display:flex;flex-direction:column;min-width:0;gap:3px}
+.yk-ideal-worker b{font-size:.9rem}
+.yk-ideal-skill-list{display:flex;flex-wrap:wrap;gap:3px}
+.yk-ideal-skill-list span{font-size:.68rem;border-radius:5px;background:#7772;padding:3px 5px}
+.yk-work-ideal>p{margin:8px 12px 12px}
+.yk-ideal-catalogue{margin:8px 12px;border:1px solid #ffffff20;border-radius:8px}
+.yk-ideal-catalogue summary{font-size:.84rem;padding:9px}
+.yk-ideal-catalogue>p{margin:8px 10px}

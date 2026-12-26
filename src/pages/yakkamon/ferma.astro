@@ -7,6 +7,7 @@ import { cropSpeedSkillIds } from '../../components/yakkamon/CropCards';
 import { gatherSkillIds, regenerationSkillIds } from '../../components/yakkamon/GatherCards';
 import { excavationSkillIds } from '../../components/yakkamon/ClayExcavation';
 import type { FarmWorkSkill } from '../../components/yakkamon/farm-work';
+import type {EncodedFarmRollIndex,FarmOptimal} from '../../lib/yakkamon-farm-optimal';
 import { ykData, type YkSpecies } from '../../lib/yakkamon';
 
 const resources = ykData<any>('world/resources.json');
@@ -28,6 +29,9 @@ const { bySpecies, byType } = ykData<{
   byType: Record<string, { generic: string[]; type: string[] }>;
 }>('skill-pools.json');
 const allSpecies = ykData<YkSpecies[]>('species.json');
+const rolls=ykData<EncodedFarmRollIndex>('world/farm-rolls.json');
+const optimal=ykData<{byResource:Record<string,FarmOptimal>}>('world/farm-optimal.json').byResource;
+const idealLabels=Object.fromEntries(skills.map(s=>[s.id,{name:s.name,nameRu:s.nameRu}]));
 const farmSpecies = allSpecies.filter(m=>m.name).map(m=>({id:m.id,name:m.name!,type:m.type,rarity:m.rarity}));
 const diggerSpecies = farmSpecies.filter(m=>['rock','bug'].includes(m.type));
 const farmerPools = allSpecies.map(({ id, type }) => ({
@@ -73,6 +77,9 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
       {excavationSkills}
       {diggerSpecies}
       {farmSpecies}
+      {rolls}
+      {optimal}
+      {idealLabels}
       {workshopRecipes}
       rarityLabels={catalogue.rarities}
       typeLabels={catalogue.types}

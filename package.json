@@ -26,7 +26,7 @@
     "yk:i18n": "node scripts/yakkamon-i18n.mjs",
     "yk:sprites": "node scripts/yakkamon-sprites.mjs",
     "yk:render": "node scripts/yakkamon-render.mjs && node scripts/yakkamon-guides.mjs",
-    "yk:verify": "node scripts/yakkamon-verify.mjs && node scripts/yakkamon-world-verify.mjs",
+    "yk:verify": "node scripts/yakkamon-verify.mjs && node scripts/yakkamon-world-verify.mjs && node --import tsx scripts/yakkamon-farm-optimal-test.mts",
     "yk:data": "node scripts/yakkamon-extract.mjs && node scripts/yakkamon-world.mjs && node scripts/yakkamon-i18n.mjs",
     "yk:all": "npm run yk:data && npm run yk:sprites && npm run yk:render && npm run yk:verify",
     "sfl:backup": "tsx scripts/backup-db.ts",

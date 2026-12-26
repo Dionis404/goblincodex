@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { ykFarmerWorkSpeedRange, ykFarmerWorkSpeedBonus, ykRoleLevelCap } from '../../lib/yakkamon-stats';
-import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
+import {witnessedPlan,type FarmRollIndex} from '../../lib/yakkamon-farm-optimal';
+import { ykRoleLevelCap } from '../../lib/yakkamon-stats';
+import FarmerGrowthFields, { farmerGrowthRange, defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
 import { farmerWorkSkillLevels, formatFarmTime, formatFarmRange, type FarmWorkSkill } from './farm-work';
 import { TypeChip } from './ui';
 import { CLAY_STEP_MS, STAMINA_CHUNK, clayTimer, clayCompletionTime, workSpeed, workInterval } from '../../lib/yakkamon-work';
 import { yk, type YkLang } from './useYkLang';
 
 export const excavationSkillIds = [
-  'enthusiast', 'motivational-leader', 'friendly', 'naturally-handy', 'night-crawler', 'mine-master', 'earthy-friend', 'starlight',
+  'enthusiast', 'motivational-leader', 'friendly', 'naturally-handy', 'dexterous', 'proud-minded', 'solitary', 'night-crawler', 'light-seeker', 'iridescent', 'photosynthesis', 'mine-master', 'earthy-friend', 'starlight',
 ];
 
 interface Props {
+  rolls:FarmRollIndex;
   skills: FarmWorkSkill[];
   rarityLabels: FarmerRarityLabels;
   typeLabels: Record<string, { en: string; ru: string | null }>;
@@ -37,7 +39,7 @@ const workerCounts = [1, 2, 3, 4];
 const levels = Array.from({ length: ykRoleLevelCap.farmer - minimumLevel + 1 }, (_, index) => index + minimumLevel);
 const defaultDigger: Digger = { ...defaultFarmerGrowth, level: minimumLevel, skillIds: [], fedStacks: 0, hungry: false, species: '', tier: '', type: 'rock' };
 
-export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang, collectMs, collectFastMs, expectedYield, diggerSpecies }: Props) {
+export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang, collectMs, collectFastMs, expectedYield, diggerSpecies, rolls }: Props) {
   const ru = lang === 'ru';
   const [workerCount, setWorkerCount] = useState(1);
   const [diggers, setDiggers] = useState<Digger[]>(() => workerCounts.map(() => defaultDigger));
@@ -67,7 +69,7 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
     if(digger.skillIds.includes(o.id))return true;
     if(digger.skillIds.length>=limit)return false;
     const possible=diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity);
-    return possible.some(m=>[...selected,o].every(x=>!x.compatibleSpecies||x.compatibleSpecies.includes(m.id)));
+    return possible.some(m=>[...selected,o].every(x=>!x.compatibleSpecies||x.compatibleSpecies.includes(m.id)))&&witnessedPlan(rolls,possible.map(m=>m.id),[...selected.map(s=>s.id),o.id],digger.level,digger.pace,digger.variant,digger.tier,digger.fedStacks);
   };
   const speeds = activeDiggers.map((digger,index)=>{
     const seen=new Set<string>();
@@ -75,7 +77,7 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
     for(const [j,source] of activeDiggers.entries()) for(const o of eligible(source).filter(o=>source.skillIds.includes(o.id))) for(const [k,r] of o.rules.entries()){
       const who=r.reach?.who??'self';
       if(who==='self'&&j!==index||who==='others'&&j===index)continue;
-      if(r.when?.job==='idle'||r.when?.time&&r.when.time!==phase||r.when?.while?.kind==='site_shared'&&workerCount<2)continue;
+      if(r.when?.job==='idle'||r.when?.time&&r.when.time!==phase||r.when?.while?.kind==='site_shared'&&workerCount<2||['alone_at_site','alone_on_job_kind'].includes(r.when?.while?.kind??'')&&workerCount>1)continue;
       if(o.id==='earthy-friend'&&digger.type!=='rock')continue;
       if(who!=='self'){const key=o.id+':'+k;if(seen.has(key))continue;seen.add(key)}
       bonus+=r.effect.percent??0;
@@ -84,9 +86,9 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
     if(miningAura)add('mine-master',auraPercent);
     if(earthyAura&&digger.type==='rock')add('earthy-friend',10);
     if(leaderAround)add('motivational-leader',5);
-    if(patternAura)bonus+=10;
-    if(shinyAura)bonus+=5;
-    const [min,max]=digger.tier?[ykFarmerWorkSpeedBonus(digger.rarity,digger.tier,digger.level,digger.variant),ykFarmerWorkSpeedBonus(digger.rarity,digger.tier,digger.level,digger.variant)]:ykFarmerWorkSpeedRange(digger.rarity,digger.pace,digger.level,digger.variant);
+    if(patternAura||activeDiggers.some(d=>d.variant===2))bonus+=10;
+    if(shinyAura||activeDiggers.some(d=>d.variant&&d.variant!==2))bonus+=5;
+    const [min,max]=farmerGrowthRange(digger,digger.level);
     return {min:workSpeed(min,bonus,digger.fedStacks,stormAura?2:1,digger.hungry),max:workSpeed(max,bonus,digger.fedStacks,stormAura?2:1,digger.hungry)};
   });
   const fastIntervals=speeds.map(s=>workInterval(CLAY_STEP_MS,s.max));
@@ -130,6 +132,7 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
         const options=eligible(digger);
         const selected = options.filter(({ id }) => digger.skillIds.includes(id));
         const limit = skillLimit(digger.level);
+        const validFed=(n:number)=>witnessedPlan(rolls,diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity).map(m=>m.id),digger.skillIds,digger.level,digger.pace,digger.variant,digger.tier,n);
         return (
           <details key={index} className="yk-dig-worker" open={workerCount === 1}>
             <summary>
@@ -142,17 +145,17 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
                 <span>{ru ? 'Уровень фермера' : 'Farmer level'}</span>
                 <select className="yk-select" value={digger.level} onChange={(event) => {
                   const level = Number(event.target.value);
-                  updateDigger(index, ({ skillIds }) => ({ level, skillIds: skillIds.slice(0, skillLimit(level)) }));
+                  updateDigger(index, () => ({ level, skillIds: [],fedStacks:Math.min(1,digger.fedStacks) }));
                 }}>
                   {levels.map((level) => <option key={level} value={level}>{level}</option>)}
                 </select>
               </label>
-              <label className="yk-field"><span>{ru?'Вид (необязательно)':'Species (optional)'}</span><select className="yk-select" value={digger.species} onChange={e=>{const mon=diggerSpecies.find(m=>m.id===e.target.value);updateDigger(index,()=>({species:mon?.id||'',rarity:mon?.rarity||digger.rarity,type:(mon?.type||digger.type) as Digger['type'],skillIds:[]}))}}><option value="">{ru?'По стихии и редкости':'By type and rarity'}</option>{diggerSpecies.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-              <label className="yk-field"><span>{ru?'Стихия':'Type'}</span><select className="yk-select" disabled={!!digger.species} value={digger.type} onChange={e=>updateDigger(index,()=>({type:e.target.value as Digger['type'],skillIds:[]}))}><option value="rock">{typeName('rock')}</option><option value="bug">{typeName('bug')}</option></select></label>
-              <FarmerGrowthFields growth={digger} rarityLabels={rarityLabels} lang={lang}
-                onChange={(patch) => updateDigger(index, () => ({...patch,...(patch.rarity && patch.rarity!==digger.rarity ? {species:'',skillIds:[]} : {})}))} />
-              <label className="yk-field"><span>{ru?'Точный тир (если известен)':'Exact tier (if known)'}</span><select className="yk-select" value={digger.tier} onChange={e=>updateDigger(index,()=>({tier:e.target.value}))}><option value="">{ru?'Диапазон по темпу':'Pace range'}</option>{['S','A','B','C','D','E','F'].map(t=><option key={t}>{t}</option>)}</select></label>
-              <label className="yk-field"><span>{ru?'Заряды сытости (+5% каждый; 2–3 с Connoisseur)':'Well Fed stacks (+5% each)'}</span><select className="yk-select" value={digger.fedStacks} onChange={e=>updateDigger(index,()=>({fedStacks:+e.target.value}))}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
+              <label className="yk-field"><span>{ru?'Вид (необязательно)':'Species (optional)'}</span><select className="yk-select" value={digger.species} onChange={e=>{const mon=diggerSpecies.find(m=>m.id===e.target.value);updateDigger(index,()=>({species:mon?.id||'',rarity:mon?.rarity||digger.rarity,type:(mon?.type||digger.type) as Digger['type'],skillIds:[],fedStacks:Math.min(1,digger.fedStacks)}))}}><option value="">{ru?'По стихии и редкости':'By type and rarity'}</option>{diggerSpecies.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+              <label className="yk-field"><span>{ru?'Стихия':'Type'}</span><select className="yk-select" disabled={!!digger.species} value={digger.type} onChange={e=>updateDigger(index,()=>({type:e.target.value as Digger['type'],skillIds:[],fedStacks:Math.min(1,digger.fedStacks)}))}><option value="rock">{typeName('rock')}</option><option value="bug">{typeName('bug')}</option></select></label>
+              <FarmerGrowthFields growth={digger} rarityLabels={Object.fromEntries(Object.entries(rarityLabels).filter(([rarity])=>diggerSpecies.some(m=>m.rarity===rarity&&m.type===digger.type)))} lang={lang}
+                onChange={(patch) => updateDigger(index, () => ({...patch,skillIds:[],fedStacks:Math.min(1,digger.fedStacks),...(patch.rarity && patch.rarity!==digger.rarity ? {species:''} : {})}))} />
+
+              <label className="yk-field"><span>{ru?'Заряды сытости (+5% каждый; 2–3 с Connoisseur)':'Well Fed stacks (+5% each)'}</span><select className="yk-select" value={digger.fedStacks} onChange={e=>updateDigger(index,()=>({fedStacks:+e.target.value}))}>{[0,1,2,3].map(n=><option key={n} disabled={n>1&&!validFed(n)}>{n}</option>)}</select></label>
               <label className="yk-check"><input type="checkbox" checked={digger.hungry} onChange={e=>updateDigger(index,()=>({hungry:e.target.checked}))}/>{ru?'Голодный (×0,25 скорости)':'Hungry (×0.25 speed)'}</label>
               <fieldset className="yk-dig-skills">
                 <legend>{ru ? 'Навыки на раскопке' : 'Excavation skills'}{' '}

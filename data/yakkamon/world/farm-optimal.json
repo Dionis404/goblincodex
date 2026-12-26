@@ -1,0 +1,3679 @@
+{
+ "samplesPerCase": 512,
+ "byResource": {
+  "gather-tree": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 6741,
+    "yield": 1,
+    "perHour": 534.045393858478,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "expert-gatherer",
+         4
+        ],
+        [
+         "photosynthesis",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "wood",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder32",
+        "name": "Treesail",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "regen",
+      "resource": "wood",
+      "site": "main"
+     }
+    ],
+    "collectMs": 578,
+    "refillMs": 6163
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 6994,
+    "yield": 2.25,
+    "perHour": 1158.135544752645,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder48",
+        "name": "Capamori",
+        "type": "spirit",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "expert-gatherer",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "between-two-worlds",
+         4
+        ],
+        [
+         "consecutive-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "wood",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder32",
+        "name": "Treesail",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "regen",
+      "resource": "wood",
+      "site": "main"
+     }
+    ],
+    "collectMs": 831,
+    "refillMs": 6163
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 6325,
+     "yield": 1,
+     "perHour": 569.1699604743083,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "thundyra",
+         "name": "Raigo",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "storm-charged",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "thunderous-pace",
+          4
+         ],
+         [
+          "expert-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "wood",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder32",
+         "name": "Treesail",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "regen",
+       "resource": "wood",
+       "site": "main"
+      }
+     ],
+     "collectMs": 162,
+     "refillMs": 6163
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 6870,
+     "yield": 2.25,
+     "perHour": 1179.0393013100436,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder52",
+         "name": "Ondi",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "resonance",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "expert-gatherer",
+          4
+         ],
+         [
+          "consecutive-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "wood",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder32",
+         "name": "Treesail",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "regen",
+       "resource": "wood",
+       "site": "main"
+      }
+     ],
+     "collectMs": 707,
+     "refillMs": 6163
+    }
+   }
+  },
+  "gather-bush": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 6741,
+    "yield": 1,
+    "perHour": 534.045393858478,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "expert-gatherer",
+         4
+        ],
+        [
+         "photosynthesis",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "berry",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder32",
+        "name": "Treesail",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "regen",
+      "resource": "berry",
+      "site": "main"
+     }
+    ],
+    "collectMs": 578,
+    "refillMs": 6163
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 6994,
+    "yield": 2.25,
+    "perHour": 1158.135544752645,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder48",
+        "name": "Capamori",
+        "type": "spirit",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "expert-gatherer",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "between-two-worlds",
+         4
+        ],
+        [
+         "consecutive-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "berry",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder32",
+        "name": "Treesail",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "regen",
+      "resource": "berry",
+      "site": "main"
+     }
+    ],
+    "collectMs": 831,
+    "refillMs": 6163
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 6325,
+     "yield": 1,
+     "perHour": 569.1699604743083,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "thundyra",
+         "name": "Raigo",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "storm-charged",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "thunderous-pace",
+          4
+         ],
+         [
+          "expert-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "berry",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder32",
+         "name": "Treesail",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "regen",
+       "resource": "berry",
+       "site": "main"
+      }
+     ],
+     "collectMs": 162,
+     "refillMs": 6163
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 6870,
+     "yield": 2.25,
+     "perHour": 1179.0393013100436,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder52",
+         "name": "Ondi",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "resonance",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "expert-gatherer",
+          4
+         ],
+         [
+          "consecutive-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "berry",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder32",
+         "name": "Treesail",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "regen",
+       "resource": "berry",
+       "site": "main"
+      }
+     ],
+     "collectMs": 707,
+     "refillMs": 6163
+    }
+   }
+  },
+  "gather-stone": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 79808,
+    "yield": 1,
+    "perHour": 45.10825982357658,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder33",
+        "name": "Casgator",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "proficient-gatherer",
+         4
+        ],
+        [
+         "expert-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "stone",
+      "site": "main"
+     }
+    ],
+    "collectMs": 79808,
+    "refillMs": 0
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 88676,
+    "yield": 1.3333333333333333,
+    "perHour": 54.129640488971084,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder13",
+        "name": "Mudsnap",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "geologist",
+         4
+        ],
+        [
+         "expert-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "stone",
+      "site": "main"
+     }
+    ],
+    "collectMs": 88676,
+    "refillMs": 0
+   }
+  },
+  "gather-water": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 1947,
+    "yield": 1,
+    "perHour": 1848.9984591679506,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "chubbo",
+        "name": "Chompin",
+        "type": "water",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "natural-fisherman",
+         4
+        ],
+        [
+         "expert-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "water",
+      "site": "main"
+     }
+    ],
+    "collectMs": 1947,
+    "refillMs": 0
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 2217,
+    "yield": 1.3333333333333333,
+    "perHour": 2165.0879566982408,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "expert-gatherer",
+         4
+        ],
+        [
+         "absorbent",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "water",
+      "site": "main"
+     }
+    ],
+    "collectMs": 2217,
+    "refillMs": 0
+   }
+  },
+  "crop-rockfruit": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 4964,
+    "yield": 1,
+    "perHour": 725.2215954875101,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder33",
+        "name": "Casgator",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 0,
+       "skills": [
+        [
+         "rock-fruit-enthusiast",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "rockfruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 4964,
+    "yield": 1,
+    "perHour": 725.2215954875101,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder33",
+        "name": "Casgator",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 0,
+       "skills": [
+        [
+         "rock-fruit-enthusiast",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "rockfruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   }
+  },
+  "crop-grass": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 2832,
+    "yield": 1,
+    "perHour": 1271.1864406779662,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "farm",
+      "resource": "grass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 2832,
+    "yield": 1,
+    "perHour": 1271.1864406779662,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "farm",
+      "resource": "grass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   }
+  },
+  "crop-psycrop": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 19698,
+    "yield": 1.25,
+    "perHour": 228.44958879074017,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "psycrop-maker",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "psycrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 19698,
+    "yield": 1.25,
+    "perHour": 228.44958879074017,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "psycrop-maker",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "psycrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 18666,
+     "yield": 1,
+     "perHour": 192.86403085824494,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder50",
+         "name": "Sassoon",
+         "type": "psychic",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "expert-gatherer",
+          1
+         ],
+         [
+          "solitary",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "farm",
+       "resource": "psycrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 19698,
+     "yield": 1.25,
+     "perHour": 228.44958879074017,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder43",
+         "name": "Follish",
+         "type": "psychic",
+         "rarity": "common"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "psycrop-maker",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 32.4
+       },
+       "job": "farm",
+       "resource": "psycrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    }
+   }
+  },
+  "crop-firefruit": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 3786,
+    "yield": 1,
+    "perHour": 950.8716323296355,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder13",
+        "name": "Mudsnap",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "firefruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "firefruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 3786,
+    "yield": 1,
+    "perHour": 950.8716323296355,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder13",
+        "name": "Mudsnap",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "firefruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "firefruit",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   }
+  },
+  "crop-chargrass": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 1743,
+    "yield": 1,
+    "perHour": 2065.4044750430294,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "farm",
+      "resource": "chargrass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "chargrass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 1743,
+    "yield": 1,
+    "perHour": 2065.4044750430294,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "photosynthesis",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "farm",
+      "resource": "chargrass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "chargrass",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 1743,
+     "yield": 1,
+     "perHour": 2065.4044750430294,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "spidillo",
+         "name": "Kidna",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "farm",
+       "resource": "chargrass",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "burrivul",
+         "name": "Fumafox",
+         "type": "fire",
+         "rarity": "uncommon"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "iridescent",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "chargrass",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 1935,
+     "yield": 2,
+     "perHour": 3720.9302325581393,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "spidillo",
+         "name": "Kidna",
+         "type": "grass",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "photosynthesis",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "farm",
+       "resource": "chargrass",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder30",
+         "name": "Brazito",
+         "type": "fire",
+         "rarity": "rare"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "expert-gatherer",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "smelter",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "chargrass",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    }
+   }
+  },
+  "crop-crystalcrop": {
+   "fastest": {
+    "phase": "night",
+    "cycleMs": 120714,
+    "yield": 1,
+    "perHour": 29.822555793031462,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "light-seeker",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "crystalcrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder13",
+        "name": "Mudsnap",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "crystalcrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "night",
+    "cycleMs": 120714,
+    "yield": 1,
+    "perHour": 29.822555793031462,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "light-seeker",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "farm",
+      "resource": "crystalcrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder13",
+        "name": "Mudsnap",
+        "type": "rock",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "crystalcrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 115455,
+     "yield": 1,
+     "perHour": 31.18097960244251,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "sassoon",
+         "name": "Malandrix",
+         "type": "psychic",
+         "rarity": "rare"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "motivational-leader",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "crystalcrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder13",
+         "name": "Mudsnap",
+         "type": "rock",
+         "rarity": "exotic"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "motivational-leader",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "crystalcrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 115455,
+     "yield": 1,
+     "perHour": 31.18097960244251,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "sassoon",
+         "name": "Malandrix",
+         "type": "psychic",
+         "rarity": "rare"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "motivational-leader",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "crystalcrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder13",
+         "name": "Mudsnap",
+         "type": "rock",
+         "rarity": "exotic"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "motivational-leader",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 43.2
+       },
+       "job": "farm",
+       "resource": "crystalcrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    }
+   }
+  },
+  "crop-embercrop": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 77168,
+    "yield": 1,
+    "perHour": 46.65146174580137,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 24.3
+      },
+      "job": "farm",
+      "resource": "embercrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "embercrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 77168,
+    "yield": 1,
+    "perHour": 46.65146174580137,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder43",
+        "name": "Follish",
+        "type": "psychic",
+        "rarity": "common"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "motivational-leader",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 24.3
+      },
+      "job": "farm",
+      "resource": "embercrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "burrivul",
+        "name": "Fumafox",
+        "type": "fire",
+        "rarity": "uncommon"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "iridescent",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "farm",
+      "resource": "embercrop",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "soggog",
+        "name": "Soggle",
+        "type": "water",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "irrigator",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "irrigate",
+      "resource": "water",
+      "site": "main"
+     }
+    ]
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 76935,
+     "yield": 1,
+     "perHour": 46.79274712419575,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder50",
+         "name": "Sassoon",
+         "type": "psychic",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "expert-gatherer",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "farm",
+       "resource": "embercrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "orodoron",
+         "name": "Orodoron",
+         "type": "fire",
+         "rarity": "uncommon"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "motivational-leader",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "connoisseur",
+          8
+         ]
+        ],
+        "fed": 3,
+        "growth": 32.4
+       },
+       "job": "farm",
+       "resource": "embercrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 76935,
+     "yield": 1,
+     "perHour": 46.79274712419575,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder50",
+         "name": "Sassoon",
+         "type": "psychic",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "expert-gatherer",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "farm",
+       "resource": "embercrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "orodoron",
+         "name": "Orodoron",
+         "type": "fire",
+         "rarity": "uncommon"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "motivational-leader",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "connoisseur",
+          8
+         ]
+        ],
+        "fed": 3,
+        "growth": 32.4
+       },
+       "job": "farm",
+       "resource": "embercrop",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "soggog",
+         "name": "Soggle",
+         "type": "water",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "irrigator",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "irrigate",
+       "resource": "water",
+       "site": "main"
+      }
+     ]
+    }
+   }
+  },
+  "gather-clay": {
+   "fastest": {
+    "phase": "day",
+    "cycleMs": 851008,
+    "yield": 1,
+    "perHour": 4.230277506204407,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "squimol",
+        "name": "Wakamol",
+        "type": "rock",
+        "rarity": "uncommon"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "mine-master",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "spidillo",
+        "name": "Kidna",
+        "type": "grass",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "expert-gatherer",
+         4
+        ],
+        [
+         "photosynthesis",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "clay",
+      "site": "main"
+     }
+    ],
+    "digMs": 850141,
+    "collectMs": 867
+   },
+   "productive": {
+    "phase": "day",
+    "cycleMs": 851388,
+    "yield": 2.25,
+    "perHour": 9.513876164568916,
+    "workers": [
+     {
+      "candidate": {
+       "mon": {
+        "id": "squimol",
+        "name": "Wakamol",
+        "type": "rock",
+        "rarity": "uncommon"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "mine-master",
+         4
+        ],
+        [
+         "friendly",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 32.4
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder24",
+        "name": "Araknit",
+        "type": "bug",
+        "rarity": "exotic"
+       },
+       "variant": 3,
+       "skills": [
+        [
+         "enthusiast",
+         1
+        ],
+        [
+         "shiny-aura",
+         1
+        ],
+        [
+         "friendly",
+         4
+        ],
+        [
+         "motivational-leader",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 58.5
+      },
+      "job": "dig",
+      "resource": "clay",
+      "site": "main"
+     },
+     {
+      "candidate": {
+       "mon": {
+        "id": "placeholder48",
+        "name": "Capamori",
+        "type": "spirit",
+        "rarity": "exotic"
+       },
+       "variant": 2,
+       "skills": [
+        [
+         "expert-gatherer",
+         1
+        ],
+        [
+         "unique-pattern",
+         1
+        ],
+        [
+         "between-two-worlds",
+         4
+        ],
+        [
+         "consecutive-gatherer",
+         8
+        ]
+       ],
+       "fed": 1,
+       "growth": 43.2
+      },
+      "job": "gather",
+      "resource": "clay",
+      "site": "main"
+     }
+    ],
+    "digMs": 850141,
+    "collectMs": 1247
+   },
+   "catalogue": {
+    "fastest": {
+     "phase": "day",
+     "cycleMs": 850385,
+     "yield": 1,
+     "perHour": 4.233376647048102,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "squimol",
+         "name": "Wakamol",
+         "type": "rock",
+         "rarity": "uncommon"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "mine-master",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 32.4
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "thundyra",
+         "name": "Raigo",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "storm-charged",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "thunderous-pace",
+          4
+         ],
+         [
+          "expert-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "clay",
+       "site": "main"
+      }
+     ],
+     "digMs": 850141,
+     "collectMs": 244
+    },
+    "productive": {
+     "phase": "day",
+     "cycleMs": 851201,
+     "yield": 2.25,
+     "perHour": 9.515966264137377,
+     "workers": [
+      {
+       "candidate": {
+        "mon": {
+         "id": "squimol",
+         "name": "Wakamol",
+         "type": "rock",
+         "rarity": "uncommon"
+        },
+        "variant": 2,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "unique-pattern",
+          1
+         ],
+         [
+          "mine-master",
+          4
+         ],
+         [
+          "friendly",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 32.4
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder24",
+         "name": "Araknit",
+         "type": "bug",
+         "rarity": "exotic"
+        },
+        "variant": 3,
+        "skills": [
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "shiny-aura",
+          1
+         ],
+         [
+          "friendly",
+          4
+         ],
+         [
+          "motivational-leader",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "dig",
+       "resource": "clay",
+       "site": "main"
+      },
+      {
+       "candidate": {
+        "mon": {
+         "id": "placeholder52",
+         "name": "Ondi",
+         "type": "dragon",
+         "rarity": "legendary"
+        },
+        "variant": 0,
+        "skills": [
+         [
+          "resonance",
+          1
+         ],
+         [
+          "enthusiast",
+          1
+         ],
+         [
+          "expert-gatherer",
+          4
+         ],
+         [
+          "consecutive-gatherer",
+          8
+         ]
+        ],
+        "fed": 1,
+        "growth": 58.5
+       },
+       "job": "gather",
+       "resource": "clay",
+       "site": "main"
+      }
+     ],
+     "digMs": 850141,
+     "collectMs": 1060
+    }
+   }
+  }
+ }
+}

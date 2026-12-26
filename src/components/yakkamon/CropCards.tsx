@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import FarmIdeal from './FarmIdeal';
+import {witnessedPlan,type FarmRollIndex,type FarmOptimal} from '../../lib/yakkamon-farm-optimal';
 import type { Crop } from './FarmTables';
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 import { canSelectFarmSkill, farmerWorkSkillLevels, formatFarmTime, formatFarmRange, type FarmWorkSkill } from './farm-work';
 import './farm-cards.css';
-import FarmerGrowthFields,{defaultFarmerGrowth,type FarmerGrowth,type FarmerRarityLabels} from './FarmerGrowthFields';
-import {ykFarmerWorkSpeedRange} from '../../lib/yakkamon-stats';
+import FarmerGrowthFields,{farmerGrowthRange,defaultFarmerGrowth,type FarmerGrowth,type FarmerRarityLabels} from './FarmerGrowthFields';
 import {workSpeed,cropCombinedSpeed,cropTime} from '../../lib/yakkamon-work';
 
 type LabelMap = Record<string, { en: string; ru: string | null }>;
@@ -19,6 +20,7 @@ export const cropSpeedSkillIds = [
 type CropRole = 'grower' | 'partner';
 
 interface Props {
+  rolls:FarmRollIndex; optimal:Record<string,FarmOptimal>; idealLabels:Record<string,{name:string;nameRu?:string|null}>;
   crops: Record<string, Crop>;
   mutations: Record<string, Record<string, string>>;
   typeLabels: LabelMap;
@@ -31,7 +33,7 @@ interface Props {
 const growerTypes: Record<string, string> = { rockfruit: 'rock', grass: 'grass', psycrop: 'psychic' };
 interface GrowSettings extends FarmerGrowth {level:number;fedStacks:number;hungry:boolean;}
 const defaultGrower:GrowSettings={...defaultFarmerGrowth,level:1,fedStacks:0,hungry:false};
-export default function CropCards({ crops, mutations, typeLabels, skills, lang, rarityLabels, farmSpecies }: Props) {
+export default function CropCards({ crops, mutations, typeLabels, skills, lang, rarityLabels, farmSpecies,rolls,optimal,idealLabels }: Props) {
   const ru = lang === 'ru';
   const bonuses = skills.map((skill) => ({
     id: skill.id,
@@ -115,10 +117,12 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang, 
                     return rules.length ? [{ ...bonus, rules }] : [];
                   });
                 const selected = eligible.filter((bonus) => skillIds[id]?.[worker.role]?.includes(bonus.id));
-                return { ...worker, eligible, selected, settings };
+                return { ...worker, eligible, selected, settings, witness:(ids:string[],fed=settings.fedStacks)=>witnessedPlan(rolls,candidates,ids,settings.level,settings.pace,settings.variant,settings.tier,fed) };
               });
               const speedRanges = workers.map((worker,idx)=>{
                 const appliedAuras=new Set<string>();let percent=0;
+                if(workers.some(w=>w.settings.variant===2))percent+=10;
+                if(workers.some(w=>w.settings.variant&&w.settings.variant!==2))percent+=5;
                 for(const [j,source] of workers.entries())for(const skill of source.selected.slice(0,farmerWorkSkillLevels.filter(l=>l<=source.settings.level).length))for(const r of skill.rules){
                   const who=r.reach?.who??'self';
                   if(who==='self'&&idx!==j||who==='others'&&idx===j||r.when?.time&&r.when.time!==phase)continue;
@@ -126,7 +130,7 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang, 
                   if(r.auraKey){if(appliedAuras.has(r.auraKey))continue;appliedAuras.add(r.auraKey)}
                   percent+=r.effect.percent??0;
                 }
-                const g=worker.settings,[min,max]=ykFarmerWorkSpeedRange(g.rarity,g.pace,g.level,g.variant);
+                const g=worker.settings,[min,max]=farmerGrowthRange(g,g.level);
                 return {min:workSpeed(min,percent,g.fedStacks,1,g.hungry),max:workSpeed(max,percent,g.fedStacks,1,g.hungry)};
               });
               const slow=cropCombinedSpeed(speedRanges[0].min,speedRanges[1]?.min),fast=cropCombinedSpeed(speedRanges[0].max,speedRanges[1]?.max);
@@ -144,22 +148,23 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang, 
                       <span>{ru ? 'Урожай' : 'Yield'} ×{crop.yield}</span>
                     </div>
                   </header>
-                  {workers.map(({ role, type, label, eligible, selected, settings }) => (
+                  <FarmIdeal result={optimal['crop-'+id]} labels={idealLabels} lang={lang}/>
+                  {workers.map(({ role, type, label, eligible, selected, settings, witness }) => (
                     <details className="yk-work-skills" key={role} data-crop-role={role}>
                       <summary>
                         {label}{' '}{type && <TypeChip type={type} label={typeName(type)} small />}
                         <span className="yk-work-skill-count">{selected.length}/{farmerWorkSkillLevels.filter(l=>l<=settings.level).length}</span>
                       </summary>
-                      <div className="yk-production-controls"><label className="yk-field"><span>{ru?'Уровень':'Level'}</span><select className="yk-select" value={settings.level} onChange={e=>{const level=+e.target.value;changeWorker(id,role,{level});setSkillIds(prev=>({...prev,[id]:{...(prev[id]??{}),[role]:(prev[id]?.[role]??[]).slice(0,farmerWorkSkillLevels.filter(l=>l<=level).length)}}))}}>{Array.from({length:10},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
-                      <FarmerGrowthFields growth={settings} rarityLabels={rarityLabels} lang={lang} onChange={patch=>{changeWorker(id,role,patch);if(patch.rarity&&patch.rarity!==settings.rarity)setSkillIds(prev=>({...prev,[id]:{...(prev[id]??{}),[role]:[]}}))}}/>
-                      <label className="yk-field"><span>{ru?'Сытость (заряды)':'Well Fed stacks'}</span><select className="yk-select" value={settings.fedStacks} onChange={e=>changeWorker(id,role,{fedStacks:+e.target.value})}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
+                      <div className="yk-production-controls"><label className="yk-field"><span>{ru?'Уровень':'Level'}</span><select className="yk-select" value={settings.level} onChange={e=>{const level=+e.target.value;changeWorker(id,role,{level,fedStacks:Math.min(1,settings.fedStacks)});setSkillIds(prev=>({...prev,[id]:{...(prev[id]??{}),[role]:[]}}))}}>{Array.from({length:10},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
+                      <FarmerGrowthFields growth={settings} rarityLabels={Object.fromEntries(Object.entries(rarityLabels).filter(([rarity])=>farmSpecies.some(m=>m.rarity===rarity&&m.type===type)))} lang={lang} onChange={patch=>{changeWorker(id,role,{...patch,fedStacks:Math.min(1,settings.fedStacks)});setSkillIds(prev=>({...prev,[id]:{...(prev[id]??{}),[role]:[]}}))}}/>
+                      <label className="yk-field"><span>{ru?'Сытость (заряды)':'Well Fed stacks'}</span><select className="yk-select" value={settings.fedStacks} onChange={e=>changeWorker(id,role,{fedStacks:+e.target.value})}>{[0,1,2,3].map(n=><option key={n} disabled={n>1&&!witness(selected.map(s=>s.id),n)}>{n}</option>)}</select></label>
                       <label className="yk-check"><input type="checkbox" checked={settings.hungry} onChange={e=>changeWorker(id,role,{hungry:e.target.checked})}/>{ru?'Голодный ×0,25':'Hungry ×0.25'}</label></div>
                       <p className="yk-production-effect">{ru ? 'Навыки открываются на 1, 4 и 8 ур.' : 'Skills unlock at levels 1, 4 and 8.'}</p>
                       <div className="yk-work-skill-options" role="group" aria-label={`${cropName(id)} — ${label}`}>
                         {eligible.map((bonus) => (
                           <label className="yk-check" key={bonus.id}>
                             <input type="checkbox" checked={selected.includes(bonus)}
-                              disabled={!canSelectFarmSkill(bonus, selected, farmerWorkSkillLevels.filter(l=>l<=settings.level).length)}
+                              disabled={!selected.includes(bonus)&&(!canSelectFarmSkill(bonus, selected, farmerWorkSkillLevels.filter(l=>l<=settings.level).length)||!witness([...selected.map(s=>s.id),bonus.id]))}
                               onChange={(event) => toggleSkill(id, role, bonus.id, event.target.checked)} />
                             <span>{bonus.name}{bonus.rules.map(({ effect, when, reach }) =>
                               ` · +${effect.percent}%`
@@ -178,6 +183,7 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang, 
                     <div><dt>{ru?'Базовый урожай в час':'Base yield per hour'}</dt><dd>{formatFarmRange(3600000*crop.yield/adjustedSlow,3600000*crop.yield/adjustedFast,v=>v.toLocaleString(lang,{maximumFractionDigits:2}))}</dd></div>
                   </dl>
                   <p className="yk-production-effect">{ru?'Учитывается базовый урожай, постоянная фаза, сытость и скорость. Не включены дополнительные бонусы к урожаю, перерывы, дорога и нехватка воды.':'Base yield only; constant phase, food buffs and speed. Additional yield bonuses, breaks, travel and limited water are not included.'}</p>
+
                   {crop.base ? (
                     <p className="yk-crop-mutations">{ru ? 'Мутация культуры' : 'Mutation of'} <a href={`#crop-${crop.base}`}>{cropName(crop.base)}</a></p>
                   ) : (

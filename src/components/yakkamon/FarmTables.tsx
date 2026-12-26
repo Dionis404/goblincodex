@@ -1,3 +1,5 @@
+import {useMemo} from 'react';
+import {decodeFarmRolls,type EncodedFarmRollIndex,type FarmOptimal} from '../../lib/yakkamon-farm-optimal';
 import { type YkLang, useYkLang, yk } from './useYkLang';
 import { LangToggle } from './ui';
 import CropCards from './CropCards';
@@ -52,6 +54,9 @@ export interface FarmProps {
   diggerSpecies: { id: string; name: string; type: string; rarity: string }[];
   farmSpecies: { id: string; name: string; type: string; rarity: string }[];
   workshopRecipes: WorkshopRecipe[];
+  rolls:EncodedFarmRollIndex;
+  optimal:Record<string,FarmOptimal>;
+  idealLabels:Record<string,{name:string;nameRu?:string|null}>;
   rarityLabels: FarmerRarityLabels;
   typeLabels: Record<string, { en: string; ru: string | null }>;
 }
@@ -59,6 +64,8 @@ export interface FarmProps {
 export default function FarmTables(props: FarmProps) {
   const { resources, cropMutations, cropSpeedSkills, gatherSkills, regenerationSkills, excavationSkills, diggerSpecies, farmSpecies, workshopRecipes, rarityLabels, typeLabels } = props;
   const lang = useYkLang();
+  const rolls=useMemo(()=>decodeFarmRolls(props.rolls),[props.rolls]);
+  const {optimal,idealLabels}=props;
 
   const resLabel = (r: string) => yk(lang, resources.labels[r]?.ru, resources.labels[r]?.en ?? r);
   return (
@@ -79,8 +86,8 @@ export default function FarmTables(props: FarmProps) {
       </nav>
       <p className="yk-muted-p">
         {yk(lang,
-          'Если для работы не хватает выносливости, фермер продолжает её на 25% обычной скорости. Сбор ягод выносливость не расходует.',
-          'A farmer with too little stamina keeps working at 25% of its normal speed. Gathering berries costs no stamina.')}
+          'Если для работы не хватает выносливости, фермер продолжает её на 25% обычной скорости. Сбор ягод выносливость не расходует. В ручных калькуляторах доступен только набор навыков, встречающийся в проверенной выборке генератора игры (редкие не найденные наборы могут быть скрыты).',
+          'A farmer with too little stamina keeps working at 25% of its normal speed. Gathering berries costs no stamina. Manual calculators allow only skill combinations witnessed in a sample from the game generator (unseen rare combinations may be hidden).')}
       </p>
       <details className="yk-stat-compare" id="work-speed">
         <summary>{yk(lang, 'Как считается скорость работы', 'How work speed is calculated')}</summary>
@@ -98,9 +105,9 @@ export default function FarmTables(props: FarmProps) {
           'For example, +18% from levels, +20% from a skill and one Well Fed stack give 1.18 × 1.20 × 1.05 = 1.4868, or 148.68% speed. A 20-second work step takes about 13.45 seconds because 20 is divided by 1.4868.')}</p>
       </details>
       <CropCards crops={resources.crops} mutations={cropMutations} typeLabels={typeLabels}
-        skills={cropSpeedSkills} farmSpecies={farmSpecies} rarityLabels={rarityLabels} lang={lang} />
+        skills={cropSpeedSkills} rolls={rolls} optimal={optimal} idealLabels={idealLabels} farmSpecies={farmSpecies} rarityLabels={rarityLabels} lang={lang} />
       <GatherCards nodes={resources.resourceNodes} labels={resources.labels} typeLabels={typeLabels}
-        skills={gatherSkills} regenerationSkills={regenerationSkills} excavationSkills={excavationSkills} diggerSpecies={diggerSpecies} farmSpecies={farmSpecies}
+        skills={gatherSkills} rolls={rolls} optimal={optimal} idealLabels={idealLabels} regenerationSkills={regenerationSkills} excavationSkills={excavationSkills} diggerSpecies={diggerSpecies} farmSpecies={farmSpecies}
         rarityLabels={rarityLabels} lang={lang} />
 
       <section id="workshop-resources" className="yk-production-section" aria-labelledby="yk-workshop-heading">
