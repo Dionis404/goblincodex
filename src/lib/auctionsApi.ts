@@ -83,49 +83,34 @@ export async function fetchUpcomingAuctions(): Promise<UiAuction[]> {
 
 const AUCTIONS_TTL_MS = 10 * 60 * 1000; // 10 мин — та же политика, что у catalog-cache.ts
 
-/**
- * История завершённых аукционов главы — read-only витрина auctioneer-bot.
- * Страницы глав/архива просят limit с запасом (до 5000), но API отдаёт максимум
- * API_HISTORY_LIMIT_MAX записей за раз — большие запросы кэшируем на 10 мин:
- * сами данные — уже прошедшие аукционы, они не меняются, а без кэша каждый
- * рендер страницы главы заново гонял бы запрос в sfl-api и рисковал упереться
- * в таймаут fetchWithTimeout. Маленькие разовые запросы (лимит по умолчанию)
- * не кэшируем — не нагружают бэкенд.
- */
-// sfl-api жёстко ограничивает limit сверху значением 100 (FastAPI Query(le=100)):
-// на больший лимит отвечает 422 с detail[].ctx.le = 100. Раньше запрашивали 5000
-// и каждый раз сжигали первую попытку на гарантированный 422 плюс warning в лог;
-// фактически данные всё равно обрезались до последних 100 записей.
-const API_HISTORY_LIMIT_MAX = 100;
+const HISTORY_PAGE_SIZE = 20;
 
 export async function fetchPastAuctions(limit = 100): Promise<UiAuction[]> {
   const load = async () => {
-    const timeoutMs = limit > API_HISTORY_LIMIT_MAX ? 15000 : 5000;
-    // Запрашиваем сразу допустимый максимум, а не исходный limit. Цикл ниже —
-    // страховка на случай, если бэкенд снизит лимит ещё сильнее: берём
-    // допустимый максимум из ответа FastAPI (detail[].ctx.le), а если его там
-    // нет — уменьшаем лимит.
-    const initial = Math.min(limit, API_HISTORY_LIMIT_MAX);
-    let current = initial;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const res = await fetchWithTimeout(`${SFL_API_BASE}/api/auctions?history=true&limit=${current}`, timeoutMs);
-      if (res.status === 422 && current > 100) {
-        const body = (await res.json().catch(() => null)) as { detail?: { ctx?: { le?: number } }[] } | null;
-        const le = body?.detail?.find((d) => typeof d.ctx?.le === 'number')?.ctx?.le;
-        current = le && le < current ? le : Math.max(100, Math.floor(current / 2));
-        continue;
-      }
+    const auctions = new Map<string, UiAuction>();
+    const timeoutMs = limit > 100 ? 15000 : 5000;
+    let offset = 0;
+    while (offset < limit) {
+      const pageSize = Math.min(HISTORY_PAGE_SIZE, limit - offset);
+      const res = await fetchWithTimeout(
+        `${SFL_API_BASE}/api/auctions?history=true&limit=${pageSize}&offset=${offset}`,
+        timeoutMs,
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: ApiAuction[] = await res.json();
-      if (!Array.isArray(data)) throw new Error('unexpected response shape');
-      if (current !== initial) console.warn(`[auctionsApi] history limit ${initial} отклонён API, использован ${current}`);
-      return data.map(mapAuction);
+      const page: ApiAuction[] = await res.json();
+      if (!Array.isArray(page)) throw new Error('unexpected response shape');
+
+      const previousSize = auctions.size;
+      for (const auction of page) {
+        auctions.set(auction.auction_id, mapAuction(auction));
+      }
+      if (page.length < pageSize || auctions.size === previousSize) break;
+      offset += page.length;
     }
-    throw new Error('HTTP 422: limit не принят API');
+    return [...auctions.values()];
   };
 
   try {
-    if (limit <= 100) return await load();
     const { data } = await withTtlCache(`past-auctions-${limit}`, AUCTIONS_TTL_MS, load, { swr: true });
     return data;
   } catch (e) {
@@ -136,16 +121,8 @@ export async function fetchPastAuctions(limit = 100): Promise<UiAuction[]> {
 
 /**
  * Аукционы, чей startAt попадает в [startMs, endMs) — для страницы конкретной
- * главы (src/lib/chapters.ts). API не умеет фильтровать по датам напрямую
- * (см. docs/sfl-api — только item_name/limit/history), поэтому тянем
- * историю и фильтруем на своей стороне.
- *
- * ВАЖНО: sfl-api отдаёт не больше API_HISTORY_LIMIT_MAX (100) последних
- * завершённых аукционов по всей игре разом — не по главе (см. fetchPastAuctions).
- * Аукционов ~5/день, поэтому окно истории ≈ 20 дней: у главы старше ~3 недель
- * начало обрезано более новыми записями других глав, а глава старше ~100
- * аукционов не покажет ничего. Это ограничение бэкенда, не этого кода; если
- * sfl-api заведёт offset/пагинацию — можно будет вытянуть историю целиком.
+ * главы (src/lib/chapters.ts). API не фильтрует по датам, поэтому загружаем
+ * историю постранично и фильтруем её по дате начала.
  *
  * Включает и завершённые (fetchPastAuctions), и предстоящие/активные
  * (fetchUpcomingAuctions) — нужно для текущей главы, где часть аукционов уже
