@@ -25,7 +25,6 @@ import { fetchSflJsonCached } from '../../lib/sflApi';
 import '../../styles/sfl-glide.css';
 import '../../styles/sfl-reference.css';
 import { groups, topics } from '../../lib/sfl-reference-topics';
-import SflFarmPlaceholder from '../../components/SflFarmPlaceholder.astro';
 import { getCurrentChapter } from '../../lib/chapters';
 
 let budTraits: Awaited<ReturnType<typeof getBudTraits>> = [];
@@ -182,7 +181,6 @@ const initialCommunity = refParams.get('tab') === 'community';
 >
   <div class="gc-content gc-page-enter" data-nft-view="items" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : undefined}>
 
-    <SflFarmPlaceholder />
     <div class="gc-sfl-intro">
       <div>
         <h1 class="gc-page-title">Кодекс фермера</h1>

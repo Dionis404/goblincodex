@@ -1,0 +1,22 @@
+---
+export const prerender=false;
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FarmExplorer from '../../components/FarmExplorer';
+const initialId=Astro.url.searchParams.get('id')??'';
+---
+<BaseLayout currentPage="codex" title="Оценка стоимости фермы Sunflower Land — GoblinCodex" description="Найдите ферму по Farm ID, сравните стоимость продаваемых ресурсов, NFT, одежды, Buds и питомцев по лотам, реальным продажам и предложениям покупателей." noindex={!!initialId}>
+  <div class="gc-content gc-page-enter gc-farms-page">
+    <a class="gc-btn-secondary gc-farms-back" href="/codex">К Кодексу</a>
+    <header class="gc-farms-heading">
+      <div><p class="gc-farms-kicker">SUNFLOWER LAND · ФЕРМЫ</p><h1 class="gc-page-title">Обозреватель ферм</h1><p>Профиль игрока и оценка стоимости имущества по трём сценариям рынка.</p></div>
+      <img src="/images/brand/sunflower-land.webp" width="84" height="84" alt="" />
+    </header>
+    <FarmExplorer client:load initialId={initialId} />
+  </div>
+</BaseLayout>
+<style>
+.gc-farms-page{max-width:1120px;margin-inline:auto}.gc-farms-back{display:inline-flex;margin-top:20px}
+.gc-farms-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:24px 0 3px}.gc-farms-heading h1{margin:9px 0 7px}.gc-farms-heading p{color:var(--text-sec);font-size:15px;margin:0}
+.gc-farms-heading .gc-farms-kicker{color:var(--green-mid);font-size:11px;font-weight:750;letter-spacing:.09em}.gc-farms-heading img{object-fit:contain;image-rendering:pixelated;flex:none}
+@media(max-width:600px){.gc-farms-heading img{width:50px;height:50px}.gc-farms-heading{padding-top:18px}.gc-farms-heading p{font-size:13px}}
+</style>

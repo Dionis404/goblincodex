@@ -30,7 +30,7 @@ export async function entriesFor(host:string):Promise<SitemapEntry[]> {
   } else if(section==='sfl') {
     const guides=await getCollection('guides',({data})=>!data.draft);
     entries=[
-      ...['/codex','/codex/chapter/past','/codex/chapter/auctions-history','/codex/community/lp-leaderboard','/codex/community/tickets-leaderboard'].map(path=>({path})),
+      ...['/codex','/codex/farms','/codex/chapter/past','/codex/chapter/auctions-history','/codex/community/lp-leaderboard','/codex/community/tickets-leaderboard'].map(path=>({path})),
       ...(getCurrentChapter()?[{path:'/codex/chapter/auction-tiers'}]:[]),
       ...getPastChapters().map(c=>({path:`/codex/chapter/${c.slug}`})),
       ...guides.map(({id,data})=>({path:`/codex/${id}`,lastmod:date(data.updatedDate??data.publishDate)})),
