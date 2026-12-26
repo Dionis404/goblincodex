@@ -1,3 +1,4 @@
+import {AppliedMechanicEffects} from './tools/MechanicBoostEditor';
 import { useEffect,useState } from 'react';
 import type { FarmReadiness,FarmTimer,TimerGroup } from '../lib/farm-readiness';
 import { farmRefLink,saveFarmSelection } from '../lib/farm-calculator-data';
@@ -56,7 +57,6 @@ export function FarmDashboard({data,operations,farmId,capturedAt,onReload,busy,r
   <p className="farm-note">Таймеры идут от сохранённого состояния даже без новых запросов к игре. ≈ — расчёт по длительности цикла, известным временным усилениям и удобрениям; погода и некоторые динамические события не моделируются. Готовность означает истечение таймера, а не подтверждение нового сбора. После действий игрока потребуется новый снимок Collector.</p>
  </section>{operations&&<><FarmOperationsSummary data={operations} now={now}/><a className="farm-secondary fd-ref-link" href={farmRefLink(farmId,'operations')}>Все задания, доставки и запасы</a></>}</>;
 }
-const effectLabels:Record<string,string>={yield:'Добыча',chance:'Шанс',speed:'Время',streak:'Серия',area:'Зона'};
 function hours(value:number){const minutes=Math.round(value*60);return minutes>=60?Math.floor(minutes/60)+' ч'+(minutes%60?' '+minutes%60+' мин':''):minutes+' мин'}
 export function FarmNumericBonuses({economy}:{economy:FarmEconomy}){
  return <section className="farm-panel fi-panel fd-bonus-summary"><div className="farm-section-head"><div><p className="farm-kicker">Постоянные усиления</p><h2>Бонусы добычи</h2></div><span className="farm-caption">Без временных эффектов и погоды · по текущим навыкам и экипировке</span></div>
@@ -67,7 +67,7 @@ export function FarmNumericBonuses({economy}:{economy:FarmEconomy}){
    <header><h3>{r.label}</h3><span>{r.nodes} нод</span></header>
    <div className="fd-mining-metrics"><div><small>Обычная нода · без случайных</small><strong>{number(b.regular,4)}</strong><small>Базовое значение: 1</small></div><div><small>{b.fifth!==null?'Среднее за серию':'Среднее с учётом шансов'}</small><strong>{number(b.expected,4)}</strong><small>{gain>=0?'+':''}{number(gain,1)}% к обычному среднему {number(b.baselineExpected)}</small></div></div>
    <div className="fd-mining-time"><span>Обычное восстановление <b>{hours(b.normalHours)}</b></span>{b.instantChance>0&&<span>Мгновенно <b>{number(b.instantChance)}%</b></span>}{b.fifth!==null&&<span>5-й сбор <b>{number(b.fifth,4)}</b></span>}</div>
-   <details className="fd-mining-source"><summary>Из чего складывается ({b.effects.length})</summary><div>{b.effects.map((e,i)=><div className="fd-effect-line" key={i}><span>{e.name}<small>{effectLabels[e.kind]}</small></span><b>{e.value}</b></div>)}</div></details>
+   <details className="fd-mining-source"><summary>Из чего складывается ({b.effects.length})</summary><AppliedMechanicEffects effects={b.effects}/></details>
    {b.tiers.length>0&&<details className="fd-mining-source"><summary>Реальные ноды на ферме ({r.nodes}) · средний полный сбор {number(b.tiers.reduce((sum,t)=>sum+t.count*t.expected,0),4)}</summary><div className="farm-table-scroll"><table className="farm-table fd-tier-table"><thead><tr><th>Тир / нод</th><th>Без крита</th><th>Среднее</th><th>Баз. среднее</th></tr></thead><tbody>{b.tiers.map((t,i)=><tr key={i}><td>{t.tier} · {t.count} шт.<small className="fi-cell-note">×{t.multiplier}{t.areaBonus>0?' · AoE +'+number(t.areaBonus):''}</small></td><td>{number(t.normal,4)}</td><td><strong>{number(t.expected,4)}</strong></td><td>{number(t.expectedBase,4)}</td></tr>)}</tbody></table></div></details>}
   </article>
  })}</div>
