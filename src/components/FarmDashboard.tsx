@@ -1,5 +1,7 @@
 import { useEffect,useState } from 'react';
 import type { FarmReadiness,FarmTimer,TimerGroup } from '../lib/farm-readiness';
+import { FarmOperationsPanel } from './FarmOperations';
+import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmEconomy } from '../lib/farm-economy';
 import './FarmDashboard.css';
 const GROUPS:Record<TimerGroup,string>={crops:'Урожай',fruit:'Фрукты',greenhouse:'Теплица',mining:'Ресурсы',animals:'Животные',flowers:'Цветы',production:'Производство',deliveries:'Доставки'};
@@ -16,7 +18,7 @@ function Timer({row,now}:{row:FarmTimer;now:number}){
   <b className="fd-count">{row.count} <small>шт.</small></b><span className={row.at!==null&&row.at<=now?'fd-done':'fd-time'}>{row.at===null?'Нет таймера':row.at<=now?(row.approx?'≈ готово':'Готово'):(row.approx?'≈ ':'')+remaining(row.at,now)}</span>
  </div>;
 }
-export function FarmDashboard({data,capturedAt,onReload,busy,refreshInfo}:{data:FarmReadiness;capturedAt:string|null;onReload:()=>void;busy:boolean;refreshInfo:string}){
+export function FarmDashboard({data,operations,capturedAt,onReload,busy,refreshInfo}:{data:FarmReadiness;operations?:FarmOperations;capturedAt:string|null;onReload:()=>void;busy:boolean;refreshInfo:string}){
  const [now,setNow]=useState(Date.now()),[filter,setFilter]=useState<'all'|TimerGroup>('all'),[showAll,setShowAll]=useState(false);
  useEffect(()=>{setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
  const rows=data.timers.filter(t=>filter==='all'||filter===t.group);
@@ -34,7 +36,7 @@ export function FarmDashboard({data,capturedAt,onReload,busy,refreshInfo}:{data:
  const age=capturedAt?now-Date.parse(capturedAt):NaN;
  const stale=Number.isFinite(age)&&age>30*60000;
  const snapshotAge=Number.isFinite(age)?remaining(now+Math.max(1,age),now):'неизвестно';
- return <section className="farm-panel fi-panel fd-dashboard">
+ return <><section className="farm-panel fi-panel fd-dashboard">
   <div className="farm-table-head"><div><p className="farm-kicker">Оперативная сводка</p><h2>Что готово на ферме</h2><p>Возраст снимка: {snapshotAge}{stale?' · данные могли измениться':''}</p></div><button className="farm-secondary" type="button" disabled={busy} onClick={onReload}>{busy?'Обновляем…':'Обновить снимок'}</button></div>
   {refreshInfo&&<p className="farm-caption" role="status">{refreshInfo}</p>}
   <div className="fd-metrics">
@@ -50,9 +52,22 @@ export function FarmDashboard({data,capturedAt,onReload,busy,refreshInfo}:{data:
   </div>
   {unknown.length>0&&<details className="fd-unknown"><summary>Без точного времени · {total(unknown)}</summary>{unknown.map((r,i)=><Timer key={i} row={r} now={now}/>)}</details>}
   <p className="farm-note">Таймеры идут от сохранённого состояния даже без новых запросов к игре. ≈ — расчёт по длительности цикла, известным временным усилениям и удобрениям; погода и некоторые динамические события не моделируются. Готовность означает истечение таймера, а не подтверждение нового сбора. После действий игрока потребуется новый снимок Collector.</p>
- </section>;
+ </section>{operations&&<FarmOperationsPanel data={operations} readiness={data} now={now}/>}</>;
 }
+const effectLabels:Record<string,string>={yield:'Добыча',chance:'Шанс',speed:'Время',streak:'Серия',area:'Зона'};
+function hours(value:number){const minutes=Math.round(value*60);return minutes>=60?Math.floor(minutes/60)+' ч'+(minutes%60?' '+minutes%60+' мин':''):minutes+' мин'}
 export function FarmNumericBonuses({economy}:{economy:FarmEconomy}){
- return <section className="farm-panel fi-panel fd-bonus-summary"><div className="farm-section-head"><div><p className="farm-kicker">Результат бонусов</p><h2>Сколько даёт ферма</h2></div><span className="farm-caption">Модель постоянных усилений · средние значения</span></div>
- <div className="farm-table-scroll"><table className="farm-table fd-bonus-table"><thead><tr><th>Ресурс</th><th>Нод</th><th>Базовый сбор</th><th>С бонусами</th><th>Средний цикл</th><th>Всего / сутки</th></tr></thead><tbody>{economy.production.map(r=><tr key={r.name}><td><b>{r.label}</b></td><td>{r.nodes}</td><td>{number(r.baseQuantity!=null&&r.cycles?r.baseQuantity/r.cycles:null)}</td><td><strong className="fd-done">{number(r.quantity!=null&&r.cycles?r.quantity/r.cycles:null)}</strong>{r.baseQuantity&&r.quantity!=null?<small className="fi-cell-note">{r.quantity>=r.baseQuantity?'+':''}{number(100*(r.quantity/r.baseQuantity-1),1)}%</small>:null}</td><td>{r.cycles&&r.covered?number(24*r.covered/r.cycles,1)+' ч':'—'}</td><td><strong className="fd-done">{number(r.quantity)}</strong></td></tr>)}</tbody></table></div><p className="farm-note">По имеющимся нодам и их сохранённой длительности восстановления; среднее на один сбор взвешено по частоте нод, учитывает уровни и средние шансы критов; базовый сбор включает уровень ноды и стандартный пятый сбор кримстоуна. Это не сумма всех процентных эффектов. Временные усиления, погода и соседние предметы не включены.</p></section>
+ return <section className="farm-panel fi-panel fd-bonus-summary"><div className="farm-section-head"><div><p className="farm-kicker">Постоянные усиления</p><h2>Бонусы добычи</h2></div><span className="farm-caption">Без временных эффектов и погоды · по текущим навыкам и экипировке</span></div>
+ <div className="fd-mining-grid">{economy.production.map(r=>{
+  const b=r.boosts;if(!b)return null;
+  const gain=(b.expected/b.baselineExpected-1)*100;
+  return <article className="fd-mining-card" key={r.name}>
+   <header><h3>{r.label}</h3><span>{r.nodes} нод</span></header>
+   <div className="fd-mining-metrics"><div><small>Обычная нода · без случайных</small><strong>{number(b.regular,4)}</strong><small>Базовое значение: 1</small></div><div><small>{b.fifth!==null?'Среднее за серию':'Среднее с учётом шансов'}</small><strong>{number(b.expected,4)}</strong><small>{gain>=0?'+':''}{number(gain,1)}% к обычному среднему {number(b.baselineExpected)}</small></div></div>
+   <div className="fd-mining-time"><span>Обычное восстановление <b>{hours(b.normalHours)}</b></span>{b.instantChance>0&&<span>Мгновенно <b>{number(b.instantChance)}%</b></span>}{b.fifth!==null&&<span>5-й сбор <b>{number(b.fifth,4)}</b></span>}</div>
+   <details className="fd-mining-source"><summary>Из чего складывается ({b.effects.length})</summary><div>{b.effects.map((e,i)=><div className="fd-effect-line" key={i}><span>{e.name}<small>{effectLabels[e.kind]}</small></span><b>{e.value}</b></div>)}</div></details>
+   {b.tiers.length>0&&<details className="fd-mining-source"><summary>Реальные ноды на ферме ({r.nodes}) · средний полный сбор {number(b.tiers.reduce((sum,t)=>sum+t.count*t.expected,0),4)}</summary><div className="farm-table-scroll"><table className="farm-table fd-tier-table"><thead><tr><th>Тир / нод</th><th>Без крита</th><th>Среднее</th><th>Баз. среднее</th></tr></thead><tbody>{b.tiers.map((t,i)=><tr key={i}><td>{t.tier} · {t.count} шт.<small className="fi-cell-note">×{t.multiplier}{t.areaBonus>0?' · AoE +'+number(t.areaBonus):''}</small></td><td>{number(t.normal,4)}</td><td><strong>{number(t.expected,4)}</strong></td><td>{number(t.expectedBase,4)}</td></tr>)}</tbody></table></div></details>}
+  </article>
+ })}</div>
+ <p className="farm-note">Native (+1 с шансом 20%) и стандартный пятый сбор кримстоуна есть у всех игроков, поэтому включены и в базовое среднее. Множитель улучшенной ноды применяется после бонусов; доплата уровня — после множителя. AoE действует только на соседние ноды при доступном эффекте. Значения со случайными шансами — математическое ожидание, не результат следующего сбора.</p></section>
 }

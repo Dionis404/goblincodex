@@ -3,10 +3,11 @@ import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valu
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
 import { FarmDashboard,FarmNumericBonuses } from './FarmDashboard';
+import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmReadiness } from '../lib/farm-readiness';
 import { FarmBonusPanel,FarmEconomyPanel,FarmWorldPanel } from './FarmInsights';
 import type { FarmEconomy,BonusKind } from '../lib/farm-economy';
-type Summary=Omit<FarmProfile,'assets'|'analysis'>&{readiness:FarmReadiness;economy:FarmEconomy;bonusCounts:Record<BonusKind,number>};
+type Summary=Omit<FarmProfile,'assets'|'analysis'>&{operations:FarmOperations;readiness:FarmReadiness;economy:FarmEconomy;bonusCounts:Record<BonusKind,number>};
 type Ready={status:'ready';summary:Summary;rows:Asset[];page:number;pages:number;matched:number};
 const GROUPS: {id:'all'|AssetGroup;label:string}[]=[
   {id:'all',label:'Все предметы'},{id:'resources',label:'Ресурсы'},{id:'collectibles',label:'NFT'},{id:'wearables',label:'Одежда'},{id:'buds',label:'Buds'},{id:'pets',label:'Питомцы'}
@@ -126,7 +127,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
         <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
       </nav>
-      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
+      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
       {(insightTab==='dashboard'||insightTab==='assets')&&<>
       <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}

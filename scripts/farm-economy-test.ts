@@ -23,9 +23,9 @@ const farm={
 const catalog=[{name:'Foreman Beaver',type:'collectible',boosts:[{shortDescriptionRu:'Бесплатная рубка'}]},{name:'Goblin Shield',type:'wearable',boosts:[{shortDescriptionRu:'+0,25 ресурсов'}]},{name:'Tiki Totem',type:'collectible',boosts:[{shortDescriptionRu:'+0,1 дерева'}]}];
 const a=buildFarmAnalysis(farm,q,catalog,.075,now);
 const wood=a.economy.production[0];
-assert.equal(wood.nodes,2);assert.equal(wood.covered,1);
-assert.ok(Math.abs((wood.quantity??0)-111.12)<1e-8,JSON.stringify(wood));
-assert.equal(wood.cost,0);assert.ok(Math.abs((wood.net??0)-10.2786)<1e-8);
+assert.equal(wood.nodes,2);assert.equal(wood.covered,2);
+assert.ok(Math.abs((wood.quantity??0)-274.8)<1e-8,JSON.stringify(wood));
+assert.equal(wood.boosts.normalHours,1);assert.equal(wood.boosts.regular,1.75);assert.equal(wood.boosts.expected,2.19);assert.equal(wood.cost,0);assert.ok(Math.abs((wood.net??0)-25.419)<1e-8);
 assert.ok(a.bonuses.some(b=>b.name==='Goblin Shield'&&b.kind==='wearable'));
 assert.ok(!a.bonuses.some(b=>b.name==='Tiki Totem'));
 assert.equal(a.bonuses.find(b=>b.kind==='bud'&&b.name==='Древесина')?.label,'Bud #1 · Woodlands');
@@ -39,4 +39,4 @@ assert.ok(a.otherInventory.some(x=>x.name==='Oil'));
 assert.equal(a.economy.infrastructure.find(x=>x.label==='Ульи')?.count,0);
 assert.ok(!JSON.stringify(a).includes('PRIVATE'));
 assert.equal(farmUsdValue(-10,{usdPerFlower:.1,capturedAt:at}),-1);
-console.log('farm economy: global & ranked boosts, equipped helpers, placed Bud, excluded removed/instant nodes, tool costs, deliveries, world and inventory OK');
+console.log('farm economy: global & ranked boosts, equipped helpers, placed Bud, excluded removed nodes, instant cycles use normal model, tool costs, deliveries, world and inventory OK');

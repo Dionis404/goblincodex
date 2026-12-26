@@ -7,6 +7,8 @@ import { FARM_COLLECTIBLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isTradeResource, isWearableTradeable, isPetTradeable } from './tradeable';
 import { RESOURCE_FILTERS, matchesResourceBoost } from './catalog-resource-filters';
 import { buildReadiness, type FarmReadiness } from './farm-readiness';
+import { buildFarmOperations,type FarmOperations } from './farm-operations';
+import { miningBreakdown,miningTier,type MiningBreakdown } from './farm-mining-boosts';
 import type { MarketQuote } from './farm-valuation';
 
 type Obj=Record<string,unknown>;
@@ -18,13 +20,13 @@ export const BONUS_KINDS=['placed','wearable','skill','bud','badge','temporary']
 export type BonusKind=typeof BONUS_KINDS[number];
 export type FarmBonus={id:string;name:string;kind:BonusKind;label:string;effects:string[];icon?:string;count?:number;resourceIds?:string[]};
 export type CatalogBoost={name:string;type:string;sprite?:string|null;boosts?:{shortDescription?:string;shortDescriptionRu?:string;isDebuff?:boolean;affectedStat?:string|null}[]};
-export type ProductionRow={name:string;label:string;nodes:number;covered:number;legacy:number;cycles:number|null;quantity:number|null;baseQuantity:number|null;unitSale:number|null;gross:number|null;afterFee:number|null;tools:number|null;toolName:ToolName;cost:number|null;net:number|null;coins:number|null};
+export type ProductionRow={boosts:MiningBreakdown;name:string;label:string;nodes:number;covered:number;legacy:number;cycles:number|null;quantity:number|null;baseQuantity:number|null;unitSale:number|null;gross:number|null;afterFee:number|null;tools:number|null;toolName:ToolName;cost:number|null;net:number|null;coins:number|null};
 export type DeliveryRow={name:string;items:{name:string;quantity:number;available:number}[];ready:boolean;reward:number;cost:number|null;profit:number|null;missing:string[]};
 export type FarmEconomy={tracked:{flowerEarned:number|null;sflSpent:number|null;flowerSpent:number|null;coinsEarned:number|null;coinsSpent:number|null;marketFee:number|null;flowerOrders:number|null;coinOrders:number|null;ticketOrders:number|null;fulfilledOrders:number|null};production:ProductionRow[];coinRate:number|null;delivery:DeliveryRow[];infrastructure:{label:string;count:number}[]};
 export type WorldGroup={name:string;count:number};
 export type FarmWorld={land:number|null;faction:string;factionPoints:number|null;season:string;farmHands:number;fields:WorldGroup[];fruit:WorldGroup[];greenhouse:WorldGroup[];animals:WorldGroup[];pets:{name:string;type:string;xp:number|null}[];buildings:WorldGroup[];nodes:WorldGroup[];chores:{name:string;done:boolean}[];bounties:number;fulfilledBounties:number;emptyPlots:number;greenhouseOil:number|null;saltLevel:number|null};
 export type FarmOtherItem={name:string;quantity:number;group:string};
-export type FarmAnalysis={readiness:FarmReadiness;bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
+export type FarmAnalysis={operations:FarmOperations;readiness:FarmReadiness;bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
 const labelMap:Record<string,string>={bumpkins:'Bumpkin',goblins:'Goblin',nightshades:'Nightshade',sunflorians:'Sunflorian'};
 const skillMap=new Map(SKILLS.map(s=>[s.name,s]));
 const sprites=(s:string|null|undefined)=>s&&/^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(s)&&!s.includes('..')?'/sprites/'+s:undefined;
@@ -48,18 +50,37 @@ const equipment=(f:Obj)=>{
   const sets=[obj(obj(f.bumpkin).equipped),...Object.values(obj(obj(f.farmHands).bumpkins)).map(v=>obj(obj(v).equipped))];
   return new Set(sets.flatMap(s=>Object.values(s).filter((x):x is string=>typeof x==='string')));
 };
+const H=3600000;
+const PET_SHRINES=['Boar Shrine','Hound Shrine','Sparrow Shrine','Fox Shrine','Toucan Shrine','Collie Shrine','Moth Shrine','Badger Shrine','Mole Shrine','Tortoise Shrine','Stag Shrine','Bear Shrine','Bantam Shrine'];
+const TEMPORARY_DURATION:Record<string,number>={...Object.fromEntries(PET_SHRINES.map(n=>[n,7*24*H])),'Time Warp Totem':4*H,'Gourmet Hourglass':6*H,'Harvest Hourglass':9*H,'Timber Hourglass':4*H,'Ore Hourglass':5*H,'Orchard Hourglass':8*H,'Blossom Hourglass':12*H,"Fisher's Hourglass":4*H,'Super Totem':7*24*H,'Legendary Shrine':24*H,'Obsidian Shrine':14*24*H,'Trading Shrine':30*24*H};
 function activePeriods(f:Obj,now:number){
   const res=new Map<string,number>();
+  const add=(name:string,from:number|null,to:number|null)=>{if(from!=null&&to!=null&&from<=now&&now<to)res.set(name,Math.max(res.get(name)??0,to));};
   for(const [name,v] of Object.entries(obj(f.boostHistory)))if(Array.isArray(v))for(const raw of v){
-    const from=n(obj(raw).from),to=n(obj(raw).to);
-    if(from!=null&&to!=null&&from<=now&&now<to)res.set(name,Math.max(res.get(name)??0,to));
+    const from=n(obj(raw).from),to=n(obj(raw).to);add(name,from,to);
   }
   for(const [name,raw] of Object.entries(obj(f.buffs))){
     const b=obj(raw),start=n(b.startedAt),length=n(b.durationMS);
-    if(start!=null&&length!=null&&start<=now&&now<start+length)res.set(name,Math.max(res.get(name)??0,start+length));
+    if(start!=null&&length!=null)add(name,start,start+length);
+  }
+  // Live placed hourglasses/shrines usually do not enter boostHistory until
+  // removed or renewed. Read their actual expiry (including extensions).
+  const i=obj(f.interior);
+  const surfaces=[f.collectibles,obj(f.home).collectibles,obj(i.ground).collectibles,obj(i.level_one).collectibles];
+  for(const surface of surfaces)for(const [name,list] of Object.entries(obj(surface))){
+    if(!Array.isArray(list))continue;
+    for(const raw of list){
+      const p=obj(raw),start=n(p.createdAt);if(p.used||p.removedAt||!p.coordinates)continue;
+      if(name==='Golden Shrine'&&n(p.placedAt)!=null&&n(p.placedAt)!<=now){
+        for(const covered of [...PET_SHRINES,'Obsidian Shrine'])res.set(covered,Number.MAX_SAFE_INTEGER);
+      }
+      if(start!=null&&Object.hasOwn(TEMPORARY_DURATION,name))add(name,start,start+TEMPORARY_DURATION[name]+(n(p.extendedMs)??0));
+    }
   }
   return res;
 }
+const MINING_SKILLS:Record<string,string[]>={"Lumberjack's Extra":['wood'],'Tree Charge':['wood'],'Tree Turnaround':['wood'],'Tough Tree':['wood'],"Feller's Discount":['wood'],"Rock'N'Roll":['stone'],'Speed Miner':['stone'],'Rocky Favor':['stone','iron'],'Ferrous Favor':['iron','stone'],'Iron Bumpkin':['iron'],'Iron Hustle':['iron'],'Golden Touch':['gold'],'Midas Sprint':['gold'],'Midas Rush':['gold'],'Fire Kissed':['crimstone'],'Fireside Alchemist':['crimstone'],'Frugal Miner':['stone','iron','gold','crimstone']};
+const BADGE_RESOURCES:Record<string,string[]>={'Discord Mod':['wood'],Lumberjack:['wood'],Logger:['wood'],Prospector:['stone'],'Gold Rush':['gold'],Artist:['coins']};
 const BADGES:Record<string,string>={'Discord Mod':'×1,35 к добыче древесины','Lumberjack':'×1,1 к добыче древесины','Logger':'−50% расхода топоров','Prospector':'+0,2 камня','Gold Rush':'+0,5 золота','Artist':'−10% стоимости инструментов в монетах'};
 function calcBonuses(f:Obj,catalog:CatalogBoost[],now:number) {
   const list:FarmBonus[]=[], placed=placementMap(f,now),worn=equipment(f), skills=obj(obj(f.bumpkin).skills),inventory=obj(f.inventory);
@@ -75,25 +96,25 @@ function calcBonuses(f:Obj,catalog:CatalogBoost[],now:number) {
     const resourceIds=RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id);
     list.push({id:`${kind}:${name}`,name,kind,label:kind==='placed'?'Размещено':'Надето (Bumpkin или помощник)',effects:eff,icon:sprites(item?.sprite),count,resourceIds});
   };
-  for(const [name,count] of placed)addItem(name,'placed',count);
+  for(const [name,count] of placed)if(!Object.hasOwn(TEMPORARY_DURATION,name))addItem(name,'placed',count);
   for(const name of worn)addItem(name,'wearable');
   for(const [name,val] of Object.entries(skills)){
     const r=n(val);if(r==null||r<1)continue;
     const def=skillMap.get(name),d=def?liveSkillDescription(def,r):null;
-    list.push({id:'skill:'+name,name,kind:'skill',label:`${def?SKILL_TREE_LABELS[def.tree]:'Навык'} · ур. ${r}`,effects:d?[d.description,...(d.debuffDescription?[d.debuffDescription]:[])]:['Описание пока отсутствует в справочнике.']});
+    list.push({id:'skill:'+name,name,kind:'skill',label:`${def?SKILL_TREE_LABELS[def.tree]:'Навык'} · ур. ${r}`,effects:d?[d.description,...(d.debuffDescription?[d.debuffDescription]:[])]:['Описание пока отсутствует в справочнике.'],resourceIds:MINING_SKILLS[name]??(def?.tree==='Trees'?['wood']:[])});
   }
-  for(const [name,desc] of Object.entries(BADGES))if((n(inventory[name])??0)>0)list.push({id:'badge:'+name,name,kind:'badge',label:'Бейдж в инвентаре',effects:[desc]});
+  for(const [name,desc] of Object.entries(BADGES))if((n(inventory[name])??0)>0)list.push({id:'badge:'+name,name,kind:'badge',label:'Бейдж в инвентаре',effects:[desc],resourceIds:BADGE_RESOURCES[name]});
   const buds=Object.entries(obj(f.buds)).flatMap(([id,raw])=>{const b=obj(raw);return b.coordinates?[{id,traits:{type:str(b.type),stem:str(b.stem),aura:str(b.aura)}}]:[];});
   // Bud bonuses do not stack; pick the strongest placed Bud for each actual category.
   for(const cat of BUD_BOOST_CATEGORIES){
     const candidates=buds.map(b=>({...b,value:computeBudCategoryValue(b.traits,cat)})).filter(b=>isBudCategoryActive(cat.kind,b.value)).sort((a,b)=>cat.kind==='speed'?a.value-b.value:b.value-a.value);
     const best=candidates[0];if(!best)continue;
     const text=cat.kind==='yield'?`+${best.value.toLocaleString('ru-RU',{maximumFractionDigits:4})} ед. за действие`:cat.kind==='chance'?'Подходящий тип или стем; шанс не оценивается':formatBudCategoryValue(cat.kind,best.value);
-    list.push({id:'bud:'+cat.key,name:cat.label,kind:'bud',label:'Bud #'+best.id+' · '+best.traits.type,effects:[text]});
+    list.push({id:'bud:'+cat.key,name:cat.label,kind:'bud',label:'Bud #'+best.id+' · '+best.traits.type,effects:[text],resourceIds:[cat.key,...(cat.key.includes('crop')?['crop']:[])]});
   }
   for(const [name,until] of activePeriods(f,now)){
     const item=cd('collectible',name);
-    list.push({id:'temporary:'+name,name,kind:'temporary',label:'До '+new Date(until).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC',effects:effects(item),icon:sprites(item?.sprite)});
+    list.push({id:'temporary:'+name,name,kind:'temporary',label:until===Number.MAX_SAFE_INTEGER?'Через Golden Shrine':'До '+new Date(until).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC',effects:effects(item),icon:sprites(item?.sprite),resourceIds:RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id)});
   }
   const order:BonusKind[]=['placed','wearable','bud','temporary','skill','badge'];
   list.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||a.name.localeCompare(b.name));
@@ -156,43 +177,48 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
     return c?Math.max(0,...budTraits.map(b=>computeBudCategoryValue(b,c))):0;
   };
   const faction=labelMap[str(obj(f.faction).name)];
-  const shield=faction&&worn.has(faction+' Shield')?.25:0;
-  const volcano=['volcano','swamp','spooky','crystal','galaxy','marble'].includes(str(obj(f.island).type))?.1:0;
+  const shieldName=faction&&worn.has(faction+' Shield')?faction+' Shield':null;
+  const volcano=['volcano','swamp','spooky','crystal','galaxy','marble'].includes(str(obj(f.island).type));
   const b={...NO_TOOL_BOOSTS,fellersDiscount:rank(sk,"Feller's Discount"),frugalMiner:rank(sk,'Frugal Miner'),artist:owns('Artist')};
   const coinRate=coinRateSummary(coinRateRows(floorByName,{coinSwindler:rank(sk,'Coin Swindler'),greenThumbLegacy:owns('Green Thumb')})).rate;
   const valuer=createValuer(floorByName,coinRate);
-  const base=(name:string) => {
-    if(name==='Wood') {
-      // Expected native (+1 at 20%) and Tough Tree (×3 with ranked chance);
-      // additive global bonuses applied before tree-tier multiplier. No temporary/AOE.
-      let amount=1*(has('Woody the Beaver')||has('Apprentice Beaver')||has('Foreman Beaver')?1.2:1)*(owns('Discord Mod')?1.35:1)*(owns('Lumberjack')?1.1:1);
-      amount*=1+2*skillNumber(sk,'Tough Tree')/100;
-      return amount+skillNumber(sk,"Lumberjack's Extra")+(has('Wood Nymph Wendy')?.2:0)+(has('Tiki Totem')?.1:0)+(has('Squirrel')?.1:0)+shield+.2+bud(name);
-    }
-    if(name==='Stone')return 1+(has('Rock Golem')?.2:0)+(owns('Prospector')?.2:0)+(has('Tunnel Mole')?.25:0)+(has('Stone Beetle')?.1:0)+skillNumber(sk,"Rock'N'Roll")+skillNumber(sk,'Rocky Favor','buff')-skillNumber(sk,'Ferrous Favor','debuff')+.2+shield+bud(name)+volcano;
-    if(name==='Iron')return 1+(has('Rocky the Mole')?.25:0)+(has('Radiant Ray')?.1:0)+(has('Iron Idol')?1:0)+(has('Iron Beetle')?.1:0)+skillNumber(sk,'Iron Bumpkin')-skillNumber(sk,'Rocky Favor','debuff')+skillNumber(sk,'Ferrous Favor','buff')+.2+shield+bud(name)+volcano;
-    if(name==='Gold')return 1+(owns('Gold Rush')?.5:0)+skillNumber(sk,'Golden Touch')+.2+(has('Nugget')?.25:0)+(has('Gilded Swordfish')?.1:0)+(has('Gold Beetle')?.1:0)+shield+bud(name)+volcano;
-    // In a continuous 5-mine streak, the fifth mine's bonus contributes 1/5.
-    return 1+(has('Crimson Carp')?.05:0)+(has('Crim Peckster')?.1:0)+(worn.has('Crimstone Armor')?.1:0)+(2+(worn.has('Crimstone Hammer')?2:0)+skillNumber(sk,'Fire Kissed')+(has('Mushroom Chicken')?.5:0))/5;
+  // The mining game checks the adjacent eight anchors on the farm.
+  // Continuous harvests assume the per-cycle AoE is available.
+  const adjacent=(node:Obj,name:string)=>{
+    const entries=obj(f.collectibles)[name],p=obj(Array.isArray(entries)?entries[0]:null),c=obj(p.coordinates);
+    if(p.used||p.removedAt||(n(p.readyAt)??0)>now||typeof c.x!=='number'||typeof c.y!=='number')return false;
+    const dx=Math.abs(Number(node.x)-c.x),dy=Math.abs(Number(node.y)-c.y);
+    return dx<=1&&dy<=1&&(dx!==0||dy!==0);
   };
+  const ctx={has,owns,worn:(name:string)=>worn.has(name),skill:(name:string,field?:'ranks'|'buff'|'debuff')=>skillNumber(sk,name,field),bud,shieldName,volcano};
   const production=PROD.map<ProductionRow>(def=>{
     const nodes=activeNodes(f[def.field]);
+    const boosts=miningBreakdown(def.name,ctx);
     let cycles=0,quantity=0,baseQuantity=0,tools=0,covered=0,legacy=0;
+    let emerald=0,tin=0;
     for(const raw of nodes){
       const node=obj(raw),state=obj(node[def.sub]);
-      const recorded=n(state.baseDurationMs),duration=recorded??def.hours*3600000;
-      if(duration<60000||!Number.isFinite(duration))continue; // instant / unsupported timer, do not invent a daily rate
+      const recorded=n(state.baseDurationMs),duration=boosts.meanHours*3600000;
+      if(duration<60000||!Number.isFinite(duration))continue;
       if(recorded==null)legacy++;
       const multiplier=def.name==='Crimstone'?1:n(node.multiplier)??1;
-      const tier=n(node.tier)??1;
-      const amount=def.name==='Crimstone'?base(def.name):Math.max(0,base(def.name)*multiplier+(tier===2?.5:tier===3?2.5:0));
-      const c=P/duration;cycles+=c;quantity+=c*amount;baseQuantity+=c*(def.name==='Crimstone'?1.4:multiplier+(tier===2?.5:tier===3?2.5:0));covered++;
+      const tier=def.name==='Crimstone'?1:n(node.tier)??1;
+      let areaBonus=0;
+      if(['Stone','Iron','Gold'].includes(def.name)&&adjacent(node,'Emerald Turtle')){areaBonus+=.5;emerald++;}
+      if(def.name==='Stone'&&adjacent(node,'Tin Turtle')){areaBonus+=.1;tin++;}
+      const perNode=miningTier(boosts,def.name,tier,multiplier,areaBonus);
+      const group=boosts.tiers.find(t=>t.tier===tier&&t.multiplier===multiplier&&t.areaBonus===areaBonus);
+      if(group)group.count++;else boosts.tiers.push(perNode);
+      const c=P/duration;cycles+=c;quantity+=c*perNode.expected;baseQuantity+=c*perNode.expectedBase;covered++;
       let itemCount=multiplier;
       if(def.name==='Wood')itemCount=has('Foreman Beaver')?0:owns('Logger')?multiplier*.5:multiplier;
       if(def.name==='Stone'&&has('Quarry'))itemCount=0;
       if(def.name==='Crimstone')itemCount=worn.has('Crimstone Spikes Hair')?0:1;
       tools+=c*itemCount;
     }
+    if(emerald)boosts.effects.push({name:'Emerald Turtle',value:'+0,5 · '+emerald+' соседних нод',kind:'area'});
+    if(tin)boosts.effects.push({name:'Tin Turtle',value:'+0,1 · '+tin+' соседних нод',kind:'area'});
+    boosts.tiers.sort((a,b)=>a.tier-b.tier||a.areaBonus-b.areaBonus);
     const unitSale=sale(def.name), gross=covered&&unitSale!=null?quantity*unitSale:null;
     const afterFee=gross!=null&&fee!=null?gross*(1-fee):null;
     const tool=TOOLS.find(t=>t.name===def.tool)!;
@@ -206,7 +232,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
         if(values.every(v=>v!=null)&&(coinRate!=null||coins===0))cost=tools*values.reduce<number>((s,v)=>s+(v??0),0)+(coins===0?0:coins!/coinRate!);
       }
     }
-    return {name:def.name,label:def.label,nodes:nodes.length,covered,legacy,cycles:covered?cycles:null,quantity:covered?quantity:null,baseQuantity:covered?baseQuantity:null,unitSale,gross,afterFee,tools:covered?tools:null,toolName:def.tool,cost,net:afterFee!=null&&cost!=null?afterFee-cost:null,coins};
+    return {boosts,name:def.name,label:def.label,nodes:nodes.length,covered,legacy,cycles:covered?cycles:null,quantity:covered?quantity:null,baseQuantity:covered?baseQuantity:null,unitSale,gross,afterFee,tools:covered?tools:null,toolName:def.tool,cost,net:afterFee!=null&&cost!=null?afterFee-cost:null,coins};
   });
   const a=obj(f.farmActivity),d=obj(f.delivery);
   const delivery:DeliveryRow[]=[];
@@ -221,5 +247,6 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const plotCount=activeNodes(f.crops).length;
   const infrastructure=[{label:'Грядки',count:plotCount},{label:'Засажено грядок',count:activeNodes(f.crops).filter(p=>!!obj(p).crop).length},{label:'Фруктовые участки',count:activeNodes(f.fruitPatches).length},{label:'Ульи',count:activeNodes(f.beehives).length},{label:'Поты теплицы',count:Object.keys(obj(obj(f.greenhouse).pots)).length},...production.map(r=>({label:r.label,count:r.nodes}))];
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
-  return {readiness:buildReadiness(f,now),bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world:farmWorld(f),otherInventory:otherInventory(f,now)};
+  const readiness=buildReadiness(f,now);
+  return {operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world:farmWorld(f),otherInventory:otherInventory(f,now)};
 }

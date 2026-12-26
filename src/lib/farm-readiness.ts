@@ -128,8 +128,9 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
  for(const [rack,list] of Object.entries(obj(obj(f.agingShed).racks)))for(const raw of arr(list)){const j=obj(raw);put('production',str(j.recipe)||str(j.fish)||rack,number(j.readyAt),false,{action:'Ферментация / выдержка'});}
  const inv=obj(f.inventory);
  for(const raw of arr(obj(f.delivery).orders)){
-  const o=obj(raw);if(o.completedAt)continue;
-  const hasItems=Object.entries(obj(o.items)).every(([name,q])=>{const have=Number(name.toLowerCase()==='coins'?f.coins:inv[name]??obj(f.wardrobe)[name]??0);return Number.isFinite(have)&&have>=Number(q);});
+  const o=obj(raw);if(o.completedAt||o.skippedAt)continue;
+  const items=Object.entries(obj(o.items));
+  const hasItems=items.length>0&&items.every(([name,q])=>{const have=Number(name.toLowerCase()==='coins'?f.coins:inv[name]??obj(f.wardrobe)[name]??0);return Number.isFinite(have)&&have>=Number(q);});
   if(hasItems)put('deliveries',str(o.from)||'NPC',number(o.readyAt),false,{action:'Сдать заказ'});
  }
  return {timers:[...rows.values()].sort((a,b)=>(a.at??Infinity)-(b.at??Infinity)||a.label.localeCompare(b.label)),emptyPlots,emptyFruit,emptyPots,unavailable};

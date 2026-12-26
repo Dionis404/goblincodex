@@ -125,7 +125,7 @@ export const GET:APIRoute=async context=>{
     const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
     const page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
     const {assets,analysis,...summary}=profile;
-    return json({status:'ready',summary:{...summary,readiness:analysis.readiness,economy:analysis.economy,bonusCounts:analysis.bonusCounts},rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
+    return json({status:'ready',summary:{...summary,operations:analysis.operations,readiness:analysis.readiness,economy:analysis.economy,bonusCounts:analysis.bonusCounts},rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
   }catch(err){
     console.error('[farm-profile] unavailable',err instanceof Error?err.message:'unknown');
     return json({status:'unavailable'},503);
