@@ -31,13 +31,11 @@ const expansions: ProgressionProps['expansions'] = steps.map(({ level, plots, gy
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--farm">
     <PageHead showcase={{"eyebrow": "МАРШРУТ РАЗВИТИЯ", "images": ["/sprites/yakkamon/resources/wood.webp", "/sprites/yakkamon/resources/stone.webp", "/sprites/yakkamon/resources/clayBrick.webp"], "tags": ["20 уровней тренера", "22 уровня фермы", "Новые ресурсы и постройки"]}}
       title="Прогрессия"
-      lede="Опыт между уровнями игрока и условия расширения фермы."
+      lede="Развитие тренера и расширения фермы — два разных пути. Посмотри, что открывается дальше и сколько ресурсов или опыта подготовить."
       current="progressiya"
     />
 
-    <p><a class="yk-nav-link" href="/yakkamon/zaly">Составы противников и прохождение залов</a></p>
-    <section class="yk-block"><h2>Что открывает уровень тренера</h2><div class="yk-tablewrap"><table class="yk-table"><thead><tr><th>Уровень</th><th>Места на ферме</th><th>Обычные контракты</th><th>VIP (при активном VIP)</th></tr></thead><tbody>{Array.from({length:xp.maxLevel},(_,i)=>i+1).map(l=><tr><td>{l}</td><td>{3+Math.floor(l/2)}</td><td>{[1,2,3,5,10].filter(x=>x<=l).length}</td><td>{[1,5,15,20,25].filter(x=>x<=l).length}</td></tr>)}</tbody></table></div><p class="yk-muted">Публичная конфигурация 26.12.2026. Часы игры запускаются на 12-м уровне фермы, не тренера.</p></section>
-    <ProgressionTables client:visible {xp} {expansions} {resourceLabels} />
+    <ProgressionTables client:load {xp} {expansions} {resourceLabels} />
   </div>
 </BaseLayout>
 

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import './clay-calculator.css';
 import {witnessedPlan,type FarmRollIndex} from '../../lib/yakkamon-farm-optimal';
 import { ykRoleLevelCap } from '../../lib/yakkamon-stats';
 import FarmerGrowthFields, { farmerGrowthRange, defaultFarmerGrowth, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
@@ -20,6 +21,9 @@ interface Props {
   collectMs: number;
   collectFastMs: number;
   expectedYield: number;
+  phase: 'day'|'night';
+  onPhaseChange: (phase: 'day'|'night') => void;
+  collectorControls: ReactNode;
   diggerSpecies: { id: string; name: string; type: string; rarity: string }[];
 }
 
@@ -39,7 +43,7 @@ const workerCounts = [1, 2, 3, 4];
 const levels = Array.from({ length: ykRoleLevelCap.farmer - minimumLevel + 1 }, (_, index) => index + minimumLevel);
 const defaultDigger: Digger = { ...defaultFarmerGrowth, level: minimumLevel, skillIds: [], fedStacks: 0, hungry: false, species: '', tier: '', type: 'rock' };
 
-export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang, collectMs, collectFastMs, expectedYield, diggerSpecies, rolls }: Props) {
+export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang, collectMs, collectFastMs, expectedYield, diggerSpecies, rolls, phase, onPhaseChange, collectorControls }: Props) {
   const ru = lang === 'ru';
   const [workerCount, setWorkerCount] = useState(1);
   const [diggers, setDiggers] = useState<Digger[]>(() => workerCounts.map(() => defaultDigger));
@@ -49,7 +53,6 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
   const [shinyAura, setShinyAura] = useState(false);
   const [patternAura, setPatternAura] = useState(false);
   const [stormAura, setStormAura] = useState(false);
-  const [phase,setPhase] = useState<'day'|'night'>('day');
   const [progress,setProgress] = useState(0);
   const typeName = (id: string) => yk(lang, typeLabels[id]?.ru, typeLabels[id]?.en ?? id);
   const activeDiggers = diggers.slice(0, workerCount);
@@ -102,43 +105,46 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
     previous.map((digger, diggerIndex) => diggerIndex === index ? { ...digger, ...update(digger) } : digger));
   const skillLimit = (level: number) => farmerWorkSkillLevels.filter((unlock) => unlock <= level).length;
 
+  const rangeTime=(fast:number,slow:number)=>formatFarmRange(fast,slow,ms=>formatFarmTime(ms,lang));
+  const shortRange=(fast:number,slow:number)=>{
+    const step=slow>=600000?60000:slow>=60000?1000:100;
+    return formatFarmRange(Math.round(fast/step)*step,Math.round(slow/step)*step,ms=>formatFarmTime(ms,lang));
+  };
+  const staminaChunks=activeDiggers.filter(d=>!d.hungry).length;
+  const hourly=formatFarmRange(3600000*expectedYield/fullSlow,3600000*expectedYield/fullFast,fmt);
+  const externalAuraCount=[miningAura,earthyAura,leaderAround,shinyAura,patternAura,stormAura].filter(Boolean).length;
   return (
-    <div className="yk-clay-dig">
-      <h5>{ru ? 'Повторное открытие карьера' : 'Reopen the clay pit'}</h5>
-      <p className="yk-production-effect">{ru?'Глина добывается за 3 с базового сбора, но после добычи карьер требует повторной раскопки. Самовосстановления нет.':'Clay takes 3 s to gather at base speed, then the pit must be dug open again. No passive refill.'}</p>
-      <div className="yk-production-controls"><label className="yk-field"><span>{ru?'Готовность карьера, %':'Pit completion, %'}</span><input type="number" className="yk-select" min={0} max={100} step="any" value={progress} onChange={e=>setProgress(Math.max(0,Math.min(100,+e.target.value||0)))}/></label>
-      <label className="yk-field"><span>{ru?'Активная фаза':'Active phase'}</span><select className="yk-select" value={phase} onChange={e=>setPhase(e.target.value as 'day'|'night')}><option value="day">{ru?'День':'Day'}</option><option value="night">{ru?'Ночь':'Night'}</option></select></label></div>
-      <dl className="yk-production-time">
-        <div><dt>{ru ? 'База (пустой карьер, без бонусов)' : 'Base (empty pit, no bonuses)'}</dt><dd>{formatFarmTime(baseTime,lang)}</dd></div>
-        <div><dt>{ru?'Таймер игры (осталось)':'Game timer (remaining)'}</dt><dd>{formatFarmRange(fastest,slowest,ms=>formatFarmTime(ms,lang))}</dd></div>
-        <div><dt>{ru?'По завершённым шагам':'By completed steps'}</dt><dd>{formatFarmRange(completeFast,completeSlow,ms=>formatFarmTime(ms,lang))}</dd></div>
-        <div><dt>{ru?'Полный цикл (раскопка + сбор)':'Full cycle (dig + gather)'}</dt><dd>{formatFarmRange(fullFast,fullSlow,ms=>formatFarmTime(ms,lang))}</dd></div>
-        <div><dt>{ru?'Средняя глина в час с карьера':'Average clay per hour per pit'}</dt><dd>{formatFarmRange(3600000*expectedYield/fullSlow,3600000*expectedYield/fullFast,fmt)}</dd></div>
-        <div><dt>{ru?'Выносливость за открытие':'Stamina per reopening'}</dt><dd>{activeDiggers.filter(d=>!d.hungry).length} {ru?'заряд(а) на команду':'team chunks'}</dd></div>
+    <div className="yk-clay-dig yk-clay-dashboard">
+      <div className="yk-clay-head">
+        <div><h5>{ru?'Твой карьер':'Your pit'}</h5><small>{ru?'Расчёт одной раскопки и сбора':'Estimate for one excavation and collection'}</small></div>
+        <span className="yk-clay-types"><TypeChip type="rock" label={typeName('rock')} small/><TypeChip type="bug" label={typeName('bug')} small/><small>{ru?'копатели с 3 ур.':'diggers Lv 3+'}</small></span>
+      </div>
+      <div className="yk-clay-quick">
+        <fieldset className="yk-clay-count"><legend>{ru?'Копатели':'Diggers'}</legend><div className="yk-clay-count-buttons">{workerCounts.map(count=><button type="button" key={count} aria-pressed={count===workerCount} onClick={()=>setWorkerCount(count)}>{count}</button>)}</div></fieldset>
+        <label className="yk-field"><span>{ru?'Готовность карьера, %':'Pit completion, %'}</span><input type="number" className="yk-select" min={0} max={100} step="any" value={progress} onChange={e=>setProgress(Math.max(0,Math.min(100,+e.target.value||0)))}/></label>
+        <label className="yk-field"><span>{ru?'Время суток':'Time of day'}</span><select className="yk-select" value={phase} onChange={e=>onPhaseChange(e.target.value as 'day'|'night')}><option value="day">{ru?'День':'Day'}</option><option value="night">{ru?'Ночь':'Night'}</option></select></label>
+      </div>
+      <div className="yk-clay-progress" aria-label={ru?'Готовность карьера':'Pit completion'}><div><span style={{width:progress+'%'}}/></div><b>{fmt(progress)}%</b></div>
+      <dl className="yk-clay-results" aria-live="polite">
+        <div className="yk-clay-primary"><dt>{ru?'До открытия':'Until open'}</dt><dd>{progress===100?(ru?'Готов':'Ready'):shortRange(fastest,slowest)}</dd><small>{ru?'Оценка таймера игры':'Approximate game timer'}</small></div>
+        <div><dt>{ru?'Полный цикл':'Full cycle'}</dt><dd>{shortRange(fullFast,fullSlow)}</dd><small>{ru?'Раскопка и забор с нуля':'From empty, dig + gather'}</small></div>
+        <div><dt>{ru?'Глина в час':'Clay per hour'}</dt><dd>{hourly}</dd><small>{ru?'Среднее при непрерывной работе':'Average continuous work'}</small></div>
       </dl>
-      <p className="yk-production-effect">{ru?'В клиенте 720 шагов по 20 с; каждый завершённый шаг даёт одинаковый прогресс. Расход:'+STAMINA_CHUNK+' единиц (1 заряд) с каждого неголодного копателя только при полном открытии, не за каждый шаг. Указана базовая стоимость без особых навыков выносливости.':'720 steps of 20 s each. Every completed step gives the same progress. Each non-hungry digger pays '+STAMINA_CHUNK+' internal units (1 chunk) only on reopening, before stamina-specific skills.'}</p>
-      <p className="yk-production-effect">
-        <TypeChip type="rock" label={typeName('rock')} small />{' '}
-        <TypeChip type="bug" label={typeName('bug')} small />{' '}
-        {ru ? `с ${minimumLevel} ур.` : `Lv ${minimumLevel}+`}
-      </p>
-      <label className="yk-field yk-dig-count">
-        <span>{ru ? 'Яккамонов на раскопке' : 'Yakkamon excavating'}</span>
-        <select className="yk-select" value={workerCount} onChange={(event) => setWorkerCount(Number(event.target.value))}>
-          {workerCounts.map((count) => <option key={count} value={count}>{count}</option>)}
-        </select>
-      </label>
+      <div className="yk-clay-breakdown"><span><img src="/sprites/yakkamon/resources/clay.webp" width="21" height="21" alt=""/>{ru?'Сбор':'Gather'}: <b>{rangeTime(collectFastMs,collectMs)}</b> · <b>{fmt(expectedYield)}</b> {ru?'ед. за цикл':'units per cycle'}</span><span>{ru?'На раскопку':'Excavation'}: <b>{staminaChunks}</b> {ru?(`${staminaChunks===1?'заряд':staminaChunks>=2&&staminaChunks<=4?'заряда':'зарядов'} на команду`):'team chunks'}</span></div>
+      <details className="yk-clay-fold">
+        <summary><span><b>{ru?'Настроить копателей':'Configure diggers'}</b><small>{workerCount} {ru?'в команде · уровни, тиры и навыки':'on team · levels, tiers and skills'}</small></span></summary>
+        <div className="yk-clay-fold-body">
       {activeDiggers.map((digger, index) => {
         const options=eligible(digger);
         const selected = options.filter(({ id }) => digger.skillIds.includes(id));
         const limit = skillLimit(digger.level);
         const validFed=(n:number)=>witnessedPlan(rolls,diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity).map(m=>m.id),digger.skillIds,digger.level,digger.pace,digger.variant,digger.tier,n);
         return (
-          <details key={index} className="yk-dig-worker" open={workerCount === 1}>
+          <details key={index} className="yk-dig-worker" open={workerCount===1||undefined}>
             <summary>
-              {ru ? 'Яккамон' : 'Yakkamon'} {index + 1} · {digger.level} {ru ? 'ур.' : 'Lv'}{' '}
-              <span>· {formatFarmRange(speeds[index].min, speeds[index].max,
-                (speed) => `${(speed * 100).toLocaleString(lang, { maximumFractionDigits: 1 })}%`)}</span>
+              <span className="yk-clay-worker-label"><span className="yk-clay-worker-number">{index+1}</span>{digger.species&&<img src={`/sprites/yakkamon/species/${digger.species}.webp`} alt="" width={32} height={32}/>}<span><b>{diggerSpecies.find(m=>m.id===digger.species)?.name||(ru?'Копатель':'Digger')+' '+(index+1)}</b><small>{typeName(digger.type)} · {digger.level} {ru?'ур.':'Lv'}{digger.tier?' · '+digger.tier:''} · {digger.skillIds.length} {ru?'нав.':'skills'}</small></span></span>
+              <strong>{formatFarmRange(speeds[index].min, speeds[index].max,
+                (speed) => `${(speed * 100).toLocaleString(lang, { maximumFractionDigits: 1 })}%`)}</strong>
             </summary>
             <div className="yk-dig-controls">
               <label className="yk-field">
@@ -157,10 +163,10 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
 
               <label className="yk-field"><span>{ru?'Заряды сытости (+5% каждый; 2–3 с Connoisseur)':'Well Fed stacks (+5% each)'}</span><select className="yk-select" value={digger.fedStacks} onChange={e=>updateDigger(index,()=>({fedStacks:+e.target.value}))}>{[0,1,2,3].map(n=><option key={n} disabled={n>1&&!validFed(n)}>{n}</option>)}</select></label>
               <label className="yk-check"><input type="checkbox" checked={digger.hungry} onChange={e=>updateDigger(index,()=>({hungry:e.target.checked}))}/>{ru?'Голодный (×0,25 скорости)':'Hungry (×0.25 speed)'}</label>
-              <fieldset className="yk-dig-skills">
-                <legend>{ru ? 'Навыки на раскопке' : 'Excavation skills'}{' '}
+              <details className="yk-dig-skills yk-clay-inner-detail">
+                <summary>{ru ? 'Навыки на раскопке' : 'Excavation skills'}{' '}
                   <span className="yk-work-skill-count">{digger.skillIds.length}/{limit}</span>
-                </legend>
+                </summary>
                 <div className="yk-work-skill-options">
                   {options.map((option) => (
                     <label className="yk-check" key={option.id}>
@@ -176,24 +182,39 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
                     </label>
                   ))}
                 </div>
-              </fieldset>
+              </details>
             </div>
           </details>
         );
       })}
-      <fieldset className="yk-regeneration-settings"><legend>{ru?'Внешние активные ауры (не дублируются)':'External active auras (non-stacking)'}</legend>
+
+        </div>
+      </details>
+      <details className="yk-clay-fold">
+        <summary><span><b>{ru?'Настроить сборщика':'Configure gatherer'}</b><small>{ru?'Бонусы к сбору и дополнительная глина':'Gather speed and extra clay'}</small></span></summary>
+        <div className="yk-clay-fold-body">{collectorControls}</div>
+      </details>
+      <details className="yk-clay-fold">
+        <summary><span><b>{ru?'Внешние ауры':'External auras'}</b><small>{ru?'Дополнительные бонусы от других монов':'Additional bonuses from other Yakkamon'}</small></span><strong>{externalAuraCount}</strong></summary>
+        <div className="yk-clay-fold-body">      <div className="yk-clay-aura-options">
       {([{value:miningAura,set:setMiningAura,label:mineMaster?yk(lang,mineMaster.nameRu,mineMaster.name):'Mine Master',bonus:'+10%'},
-      {value:earthyAura,set:setEarthyAura,label:'Earthy Friend',bonus:ru?'+10% каменным':'+10% rock'},
-      {value:leaderAround,set:setLeaderAround,label:'Motivational Leader',bonus:'+5%'},
-      {value:patternAura,set:setPatternAura,label:'Unique Pattern',bonus:'+10%'},
-      {value:shinyAura,set:setShinyAura,label:'Shiny Aura',bonus:'+5%'},
-      {value:stormAura,set:setStormAura,label:'Storm Charged',bonus:'×2'}]).map(o=><label key={o.label} className="yk-check"><input type="checkbox" checked={o.value} onChange={e=>o.set(e.target.checked)}/>{o.label} · {o.bonus}</label>)}
-      </fieldset>
-      <p className="yk-production-effect">
-        {ru
-          ? 'Расчёт предполагает постоянную выбранную фазу и бонусы, непрерывную работу и свободное хранилище. Голод, смена дня и ночи, перерывы, дорога и кормление могут изменить фактическое время. Silk Show не влияет на раскопку.'
-          : 'The projection assumes constant selected phase and buffs, uninterrupted work and free storage. Travel, feeding and day/night transitions can change the real time. Silk Show does not affect digging.'}
-      </p>
+      {value:earthyAura,set:setEarthyAura,label:ru?'Друг земли':'Earthy Friend',bonus:ru?'+10% каменным':'+10% rock'},
+      {value:leaderAround,set:setLeaderAround,label:ru?'Мотивационный лидер':'Motivational Leader',bonus:'+5%'},
+      {value:patternAura,set:setPatternAura,label:ru?'Уникальный узор':'Unique Pattern',bonus:'+10%'},
+      {value:shinyAura,set:setShinyAura,label:ru?'Сияющая аура':'Shiny Aura',bonus:'+5%'},
+      {value:stormAura,set:setStormAura,label:ru?'Заряженный бурей':'Storm Charged',bonus:'×2'}]).map(o=><label key={o.label} className="yk-check"><input type="checkbox" checked={o.value} onChange={e=>o.set(e.target.checked)}/>{o.label} · {o.bonus}</label>)}
+      </div></div>
+      </details>
+      <details className="yk-clay-fold yk-clay-explanation">
+        <summary><span><b>{ru?'Как работает карьер':'How the pit works'}</b><small>{ru?'Расчёт и ограничения':'Calculation and limitations'}</small></span></summary>
+        <div className="yk-clay-fold-body">
+          <dl className="yk-clay-extra-results"><div><dt>{ru?'База (пустой, без бонусов)':'Base (empty, no bonuses)'}</dt><dd>{formatFarmTime(baseTime,lang)}</dd></div><div><dt>{ru?'Осталось по завершённым шагам':'Remaining by completed steps'}</dt><dd>{rangeTime(completeFast,completeSlow)}</dd></div><div><dt>{ru?'Точный таймер игры':'Exact game timer'}</dt><dd>{rangeTime(fastest,slowest)}</dd></div><div><dt>{ru?'Точный полный цикл':'Exact full cycle'}</dt><dd>{rangeTime(fullFast,fullSlow)}</dd></div></dl>
+          <p>{ru?'Глина собирается за 3 с базового сбора. После этого карьер нужно снова раскопать — самовосстановления нет.':'Clay takes 3 s to gather at base speed. Reopen the pit after collection; it does not refill passively.'}</p>
+          <p>{ru?'720 шагов по 20 с. По завершении раскопки каждый неголодный копатель тратит '+STAMINA_CHUNK+' единиц (1 заряд) выносливости; особые бонусы к расходу не учтены.':'720 steps of 20 s each. Each non-hungry digger pays '+STAMINA_CHUNK+' internal units (1 chunk) on completion, before stamina-specific skills.'}</p>
+          <p>{ru?'Автоприоритет сборщика: если забор глины выше выращивания, основной садовод проверяет доступность после рабочего шага. Если сборщик — напарник на мутированной культуре, его собственная проверка может не сработать. Лучше назначать сборщику самостоятельное выращивание или выделить отдельного мона.':'Auto-priority: a primary grower checks for available clay after work steps. A mutation partner may not recheck its own priorities, so use a solo crop grower or a dedicated collector.'}</p>
+          <p>{ru?'Предполагаются постоянные бонусы и фаза, свободный склад и непрерывная работа. Голод, смена дня и ночи, перерывы, дорога и кормление меняют реальное время. Silk Show не влияет на раскопку.':'Constant phase and bonuses, free storage and uninterrupted work are assumed. Hunger, phase transitions, travel, feeding and breaks affect real time. Silk Show does not affect excavation.'}</p>
+        </div>
+      </details>
     </div>
   );
 }

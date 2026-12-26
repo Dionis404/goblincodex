@@ -1,26 +1,134 @@
-.yk-progression-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 20px;
+/* A compact two-track roadmap, shared visual vocabulary with the farm tools. */
+.yk-roadmap { --road-ink: var(--tool-tint, var(--yk-accent)); display:grid; gap:16px; }
+.yk-roadmap img { image-rendering:pixelated; object-fit:contain; flex:none; }
+.yk-roadmap button { font:inherit; }
+.yk-road-choice { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:10px; align-items:stretch; }
+.yk-road-mode { display:flex; text-align:left; align-items:center; gap:12px; min-width:0; color:var(--text); background:var(--card-bg); border:1px solid var(--border); border-radius:14px; padding:14px; cursor:pointer; }
+.yk-road-mode[aria-pressed="true"],.yk-road-stages button[aria-pressed="true"] { border-color:var(--road-ink); background:color-mix(in srgb,var(--road-ink) 10%,var(--card-bg)); }
+.yk-road-mode:hover,.yk-road-stages button:hover { border-color:var(--road-ink); }
+.yk-road-mode>span:nth-child(2) { display:grid; gap:3px; flex:1; min-width:0; }
+.yk-road-mode b { font-size:17px; }
+.yk-road-mode small,.yk-road-mode strong { font-size:12px; color:var(--text-sec); }
+.yk-road-mode strong { white-space:nowrap; color:var(--road-ink); }
+.yk-road-mode-art { position:relative; flex:none; display:grid; place-items:center; width:45px; height:45px; border-radius:12px; color:var(--road-ink); background:color-mix(in srgb,var(--road-ink) 14%,var(--card-bg)); }
+.yk-road-mode-art img:first-child { transform:translateX(-6px); }
+.yk-road-mode-art img:nth-child(2) { position:absolute; right:3px; bottom:6px; width:21px; height:21px; }
+.yk-road-lang { display:flex; justify-content:flex-end; align-items:center; }
+.yk-roadmap .yk-progression-section { display:grid; gap:14px; scroll-margin-top:85px; }
+.yk-roadmap .yk-progression-section[hidden] { display:none!important; }
+.yk-road-panel { display:grid; gap:16px; background:var(--card-bg); border:1px solid var(--border); border-radius:16px; padding:18px; min-width:0; }
+.yk-road-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.yk-road-panel h2,.yk-road-heading h2 { margin:0; font:700 clamp(18px,2.1vw,22px)/1.25 var(--font-head); }
+.yk-road-panel-head .yk-tool-form-title>div { min-width:0; }
+.yk-road-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(160px,1fr); align-items:end; gap:12px; }
+.yk-road-controls .yk-field { display:grid; gap:6px; }
+.yk-road-controls .yk-field>span { font-size:12px; color:var(--text-sec); font-weight:650; }
+.yk-road-controls .yk-select { width:100%; min-width:0; }
+.yk-road-progress { display:grid; gap:9px; border:1px solid var(--tool-line,var(--border)); background:color-mix(in srgb,var(--road-ink) 6%,var(--card-bg)); border-radius:10px; padding:10px; }
+.yk-road-progress>div { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.yk-road-progress small { font-size:11px; color:var(--text-sec); }
+.yk-road-progress b { font-size:12px; color:var(--road-ink); white-space:nowrap; }
+.yk-road-progress progress { display:block; width:100%; height:7px; border:0; appearance:none; border-radius:12px; overflow:hidden; background:var(--border); accent-color:var(--road-ink); }
+.yk-road-progress progress::-webkit-progress-bar { background:var(--border); }
+.yk-road-progress progress::-webkit-progress-value { background:var(--road-ink); border-radius:12px; }
+.yk-road-progress progress::-moz-progress-bar { background:var(--road-ink); border-radius:12px; }
+.yk-road-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.yk-road-metrics>div { display:grid; gap:6px; padding:10px 12px; border:1px solid var(--border); background:color-mix(in srgb,var(--road-ink) 3%,var(--card-bg)); border-radius:11px; }
+.yk-road-metrics span { font-size:12px; color:var(--text-sec); }
+.yk-road-metrics b { font-size:clamp(17px,2.2vw,24px); color:var(--road-ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.yk-road-cost { display:grid; gap:9px; padding:14px; border-radius:12px; background:color-mix(in srgb,var(--road-ink) 7%,var(--card-bg)); border:1px solid var(--tool-line,var(--border)); }
+.yk-road-cost h3,.yk-road-card h3 { margin:0; font-size:13px; font-weight:700; color:var(--text); }
+.yk-road-cost small,.yk-road-note,.yk-road-source { color:var(--text-sec); font-size:12px; line-height:1.55; }
+.yk-road-cost p,.yk-road-note,.yk-road-source { margin:0; }
+.yk-road-resources { display:flex; flex-wrap:wrap; gap:6px; }
+.yk-road-resource { display:inline-flex; align-items:center; gap:5px; background:var(--card-bg); border:1px solid var(--border); border-radius:7px; padding:4px 7px; min-height:30px; color:var(--text-sec); font-size:12px; line-height:1.25; max-width:100%; }
+.yk-road-resource img { width:21px; height:21px; }
+.yk-road-resource .yk-icon { color:var(--road-ink); flex:none; }
+.yk-road-resource b { font-variant-numeric:tabular-nums; color:var(--text); white-space:nowrap; }
+.yk-road-free { font-size:12px; color:var(--road-ink); font-weight:650; }
+.yk-road-next { display:flex; align-items:center; gap:12px; border:1px solid var(--tool-line,var(--border)); border-radius:14px; padding:12px 14px; background:linear-gradient(110deg,color-mix(in srgb,var(--road-ink) 13%,var(--card-bg)),var(--card-bg) 75%); }
+.yk-road-next>div { display:grid; gap:3px; flex:1; min-width:0; }
+.yk-road-next small { color:var(--text-sec); font-size:11px; }
+.yk-road-next b { font-size:14px; line-height:1.4; }
+.yk-road-next button { flex:none; }
+.yk-road-level { display:grid; place-items:center; min-width:43px; height:43px; padding:0 6px; border-radius:12px; border:1px solid var(--tool-line,var(--border)); background:color-mix(in srgb,var(--road-ink) 14%,var(--card-bg)); color:var(--road-ink); font:800 21px/1 var(--font-head); flex:none; }
+.yk-road-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; margin-top:5px; }
+.yk-road-heading small { font-size:12px; color:var(--text-sec); }
+.yk-road-stages { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.yk-road-stages button { display:flex; min-width:0; align-items:center; gap:8px; text-align:left; border:1px solid var(--border); border-radius:11px; background:var(--card-bg); padding:10px; color:var(--text); cursor:pointer; }
+.yk-road-stages button span { display:grid; gap:4px; min-width:0; }
+.yk-road-stages b { font-size:12px; line-height:1.25; }
+.yk-road-stages small { font-size:11px; color:var(--text-sec); }
+.yk-road-expansions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:stretch; }
+.yk-road-card,.yk-road-trainer-card { display:flex; flex-direction:column; gap:11px; min-width:0; padding:14px; border:1px solid var(--border); background:var(--card-bg); border-radius:13px; }
+.yk-road-card.is-current,.yk-road-trainer-card.is-current { border-color:var(--tool-line,var(--road-ink)); }
+.yk-road-card.is-next,.yk-road-trainer-card.is-next { border-color:var(--road-ink); background:linear-gradient(145deg,color-mix(in srgb,var(--road-ink) 9%,var(--card-bg)),var(--card-bg) 75%); }
+.yk-road-card header { display:flex; gap:9px; align-items:center; min-width:0; }
+.yk-road-card header>div { display:grid; gap:3px; min-width:0; flex:1; }
+.yk-road-card header b { font-size:14px; line-height:1.3; }
+.yk-road-card header small { font-size:12px; color:var(--text-sec); }
+.yk-road-status { align-self:flex-start; font-size:10px; font-weight:700; color:var(--road-ink); white-space:normal; text-align:right; }
+.yk-road-unlocks { display:grid; gap:6px; list-style:none; margin:0; padding:0; }
+.yk-road-unlocks>li { display:flex; align-items:center; gap:7px; padding:6px 7px; background:color-mix(in srgb,var(--road-ink) 4%,var(--card-bg)); border:1px solid var(--border); border-radius:8px; font-size:12px; line-height:1.35; min-height:38px; }
+.yk-road-unlocks>li>span:nth-child(2) { flex:1; }
+.yk-road-unlocks>li>b { flex:none; font-size:12px; color:var(--road-ink); }
+.yk-road-unlock-icon { display:grid; place-items:center; width:26px; height:26px; flex:none; color:var(--road-ink); }
+.yk-road-card-cost { display:grid; gap:7px; margin-top:auto; }
+.yk-road-card footer { border-top:1px solid var(--border); padding-top:9px; display:flex; gap:6px 10px; flex-wrap:wrap; justify-content:space-between; color:var(--text-sec); font-size:12px; }
+.yk-road-card footer>span,.yk-road-gym { display:inline-flex; align-items:center; gap:5px; line-height:1.4; }
+.yk-road-gym { color:var(--road-ink); font-size:12px; }
+.yk-road-gym .yk-icon { flex:none; }
+.yk-road-trainer-summary { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; }
+.yk-road-xp { display:grid; align-content:center; gap:7px; padding:16px; border:1px solid var(--tool-line,var(--border)); background:linear-gradient(140deg,color-mix(in srgb,var(--road-ink) 14%,var(--card-bg)),var(--card-bg)); border-radius:12px; }
+.yk-road-xp span,.yk-road-xp small,.yk-road-trainer-rewards small { color:var(--text-sec); font-size:12px; }
+.yk-road-xp>b { font:800 clamp(26px,4vw,36px)/1.25 var(--font-head); color:var(--road-ink); white-space:nowrap; }
+.yk-road-trainer-rewards { display:grid; gap:6px; }
+.yk-road-trainer-rewards>div { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid var(--border); border-radius:9px; color:var(--road-ink); }
+.yk-road-trainer-rewards>div>span { display:grid; gap:3px; flex:1; color:var(--text); font-size:12px; }
+.yk-road-trainer-rewards>div>b { font-size:19px; display:grid; justify-items:end; color:var(--road-ink); }
+.yk-road-trainer-rewards>div>b>small { color:var(--road-ink); font-size:10px; }
+.yk-road-trainer-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.yk-road-trainer-card>div { display:flex; gap:8px; align-items:center; }
+.yk-road-trainer-card>div>span:last-child { display:grid; gap:4px; }
+.yk-road-trainer-card>div b { font-size:13px; }
+.yk-road-trainer-card>div small { font-size:11px; color:var(--text-sec); }
+.yk-road-trainer-card>p { font-size:12px; line-height:1.5; margin:0; color:var(--text-sec); }
+.yk-road-milestone { display:flex; gap:6px; align-items:center; line-height:1.4; font-size:12px; }
+.yk-road-milestone .yk-icon { flex:none; color:var(--road-ink); }
+.yk-road-all-levels { border:1px solid var(--border); border-radius:12px; background:var(--card-bg); padding:0 14px; }
+.yk-road-all-levels summary { cursor:pointer; padding:13px 0; font-size:14px; font-weight:650; color:var(--text); }
+.yk-road-all-levels[open] { padding-bottom:12px; }
+.yk-road-all-levels .yk-tablewrap { overflow-x:auto; }
+.yk-road-source { font-size:11px; }
+@media (max-width:900px) {
+  .yk-road-choice { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .yk-road-lang { grid-column:1/-1; }
+  .yk-road-expansions,.yk-road-trainer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .yk-road-mode strong { display:none; }
 }
-
-.yk-progression-nav a { color: var(--yk-accent); font-size: 13px; text-underline-offset: 3px; }
-.yk-progression-nav .yk-lang { margin-inline-start: auto; }
-.yk-progression-section { margin: 0 0 24px; scroll-margin-top: 85px; }
-.yk-progression-section .yk-h3 { margin-top: 0; }
-.yk-progression-xp {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 14px;
-  margin-bottom: 12px;
+@media (max-width:620px) {
+  .yk-road-panel { padding:13px; gap:12px; }
+  .yk-road-mode { padding:9px; gap:7px; }
+  .yk-road-mode-art { width:32px; height:32px; }
+  .yk-road-mode b { font-size:14px; }
+  .yk-road-mode small { font-size:11px; line-height:1.25; }
+  .yk-road-mode-art img { width:19px; height:19px; }
+  .yk-road-mode-art img:nth-child(2) { width:16px; height:16px; right:0; bottom:2px; }
+  .yk-road-mode-art>.yk-icon { width:22px; height:22px; }
+  .yk-road-controls { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .yk-road-progress { grid-column:1/-1; }
+  .yk-road-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .yk-road-metrics>div { padding:10px; }
+  .yk-road-cost { padding:10px; }
+  .yk-road-next { flex-wrap:wrap; }
+  .yk-road-next button { flex-basis:100%; }
+  .yk-road-stages { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .yk-road-expansions { grid-template-columns:minmax(0,1fr); }
+  .yk-road-trainer-summary { grid-template-columns:minmax(0,1fr); }
+  .yk-road-trainer-grid { gap:8px; }
+  .yk-road-trainer-card { padding:10px; }
+  .yk-road-trainer-card .yk-road-level { min-width:34px; height:34px; font-size:17px; }
 }
-.yk-progression-xp output { padding: 8px 0; }
-
-.yk-progression-note { margin: 0 0 12px; color: var(--text-sec); font-size: 13px; line-height: 1.5; }
-.yk-expansion-unlocks { min-width: 205px; max-width: 320px; }
-.yk-expansion-unlocks ul { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
-.yk-expansion-unlocks li { line-height: 1.4; white-space: normal; }
-.yk-expansion-unlocks li b { color: var(--yk-accent); white-space: nowrap; }
+.yk-road-next a.yk-tool-primary { flex:none; text-decoration:none; }
+#farm-roadmap { scroll-margin-top:85px; }
+@media (max-width:620px) { .yk-road-next a.yk-tool-primary { flex-basis:100%; } }
