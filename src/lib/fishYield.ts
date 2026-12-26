@@ -107,12 +107,13 @@ export function castCost(
   prices: Record<string, number | null>,
   coinRate: number | null | undefined,
   b: FishingBoosts,
-): number {
+): number|null {
   if (b.ancientRod) return 0;
   const rod = TOOLS.find((t) => t.name === 'Rod')!;
   const coins = toolUnitPrice(rod, { ...NO_TOOL_BOOSTS, artist: b.artist, reelDeal: b.reelDeal });
-  const coinsFlower = coinRate ? coinsToFlower(coins, coinRate) : 0;
-  return coinsFlower + resourcesFlowerValue(toolIngredients(rod, NO_TOOL_BOOSTS), prices).value;
+  const resources=resourcesFlowerValue(toolIngredients(rod, NO_TOOL_BOOSTS), prices);
+  if(resources.missing>0||(coins>0&&(!coinRate||coinRate<=0)))return null;
+  return (coins>0?coinsToFlower(coins,coinRate!):0)+resources.value;
 }
 
 /** Себестоимость одной рыбы ранга tier. */
@@ -122,6 +123,6 @@ export function fishUnitCost(
   prices: Record<string, number | null>,
   coinRate: number | null | undefined,
   b: FishingBoosts,
-): number {
-  return castCost(prices, coinRate, b) / expectedFishPerCast(tier, season, b);
+): number|null {
+  const cost=castCost(prices,coinRate,b);return cost===null?null:cost/expectedFishPerCast(tier, season, b);
 }

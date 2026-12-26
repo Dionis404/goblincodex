@@ -51,3 +51,7 @@ assert.equal(scheduledAnimalLoves(24,1,schedule,2),0);
 assert.equal(scheduledAnimalLoves(24,4,{...schedule,sleepHours:0},2),1);
 assert.equal(scheduledAnimalLoves(24,6,{...schedule,sleepHours:0},2),2);
 assert.equal(scheduledAnimalLoves(24,0,schedule,2),2);
+const fruitNode=prngNode('fruit','Apple',now,{harvestsLeft:3},{fertiliser:{name:'Fruitful Blend'}});
+const fruitSnapshot=snapshot([fruitNode],{prngCounters:{...counters,'Apple Harvested':0}});
+const fruit=prngForecast({id:'apple',group:'fruit',name:'Apple',count:1},EMPTY_SETUP,{...market,Apple:q(1)},{...o,visits:0},fruitSnapshot,25,now)!;
+assert.ok(fruit.first.length>=2);close(fruit.first[0].amount,fruit.first[1].amount);assert.ok(fruit.first[0].amount>1);

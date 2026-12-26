@@ -1,14 +1,13 @@
+import ProductionPeriodSummary from './ProductionPeriodSummary';
+import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { crustaceansFromFarm,seasonFromFarm } from '../../lib/farm-presets';
-import { useState } from 'react';
+import { useMemo,useState } from 'react';
 import { CoinsIcon, FlowerAmount } from '../ResourceIcon';
 import CoinRateNote from '../CoinRateNote';
-import { useItemPrices } from '../../lib/useItemPrices';
-import { useCoinRate } from '../../lib/useCoinRate';
 import { TOOLS } from '../../lib/toolCosts';
-import { BAIT_RECIPE_PRICE_NAMES } from './BaitRecipes';
 import { BAITS, SEASON_NAMES, baitCosts, baitUnitPrice, type SeasonName } from '../../lib/baitCosts';
 import { SEASON_INFO } from '../../lib/fishCatalog';
 import { NO_FISHING_BOOSTS } from '../../lib/fishYield';
@@ -29,7 +28,6 @@ import {
   type PotName,
 } from '../../lib/crustaceans';
 
-const PRICE_NAMES = BAIT_RECIPE_PRICE_NAMES;
 
 type SeasonChoice = SeasonName | 'avg';
 
@@ -123,8 +121,10 @@ function PotCard({
 }
 
 export default function CrustaceanCosts() {
-  const prices = useItemPrices(PRICE_NAMES);
-  const { rate: coinRate } = useCoinRate();
+  const econ=useResourceEconomics();
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const coinRate=econ.options.coinRate;
+  const [scenarioChum,setScenarioChum]=useState<Record<string,string>>({});
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [selectedPot,setSelectedPot]=useState<PotName|'all'>('all');
   const [boosts, setBoosts] = useFarmSetting('crustaceans',NO_CRUSTACEAN_BOOSTS,crustaceansFromFarm);
@@ -177,6 +177,7 @@ export default function CrustaceanCosts() {
         </BoostPanel>
       </div>
 
+      <ProductionPeriodSummary state={econ} runs={visiblePots.map(pot=>{const rows=crustaceanRows(pot,chumPrices??{},coinRate,boosts),r=rows.find(x=>(x.chum?.name??'none')===scenarioChum[pot])??rows[0],pc=potCost(pot,prices??{},coinRate,boosts),cost=pc.resourcesFlower===null||(pc.coins>0&&pc.coinsFlower===null)||r.chumFlower===null?null:pc.total+r.chumFlower;return {name:pot,hours:readyHours(pot,boosts),outputs:{[r.crustacean]:expectedYield(boosts)},cost};})} note="Одна ловушка каждого выбранного типа; улов определён приманкой, средний выход учитывает шанс Pistol Shrimp. Для непродаваемого улова показываем себестоимость без выдуманной выручки.">{visiblePots.map(pot=><label key={pot} className="gcm-field"><span>Приманка: {pot}</span><select value={scenarioChum[pot]??'none'} onChange={e=>setScenarioChum(v=>({...v,[pot]:e.target.value}))}><option value="none">Без приманки</option>{Object.keys(WATER_TRAPS[pot].chums).map(c=><option key={c}>{c}</option>)}</select></label>)}</ProductionPeriodSummary>
       <div className="ref-crust-grid">
         {visiblePots.map((pot) => (
           <PotCard key={pot} pot={pot} prices={chumPrices} coinRate={coinRate} boosts={boosts} baitPriced={baitPriced} />

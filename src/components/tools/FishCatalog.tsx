@@ -1,3 +1,10 @@
+import ProductionPeriodSummary from './ProductionPeriodSummary';
+import FishingBoostsWidget from './FishingBoostsWidget';
+import {useResourceEconomics} from './ResourceEconomics';
+import {castCost,expectedFishPerCast,type FishTier} from '../../lib/fishYield';
+import {COMPOSTER_NAMES,NO_COMPOSTER_BOOSTS,runCost} from '../../lib/composter';
+import {compostFromFarm} from '../../lib/farm-presets';
+import type {SeasonName} from '../../lib/baitCosts';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { fishingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
@@ -222,6 +229,11 @@ function FishTable() {
 export default function FishCatalog() {
   // Бусты рыбалки: от них зависит цена рыбы, а через неё — наживок.
   const [fishing, setFishing] = useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
+  const econ=useResourceEconomics();
+  const [compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
+  const [casts,setCasts]=useState(10),[castTier,setCastTier]=useState<FishTier>('basic');
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const season=econ.options.season as SeasonName,rod=castCost(prices??{},econ.options.coinRate,fishing),worm=runCost(COMPOSTER_NAMES[{basic:0,advanced:1,expert:2}[castTier]],season,prices??{},compost).perWorm;
   const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
   const [guaranteedBait, setGuaranteedBait] = useState<BaitName>(BAITS[0]);
   return (
@@ -230,7 +242,10 @@ export default function FishCatalog() {
         <button type="button" aria-pressed={view === 'catalog'} onClick={() => setView('catalog')}>Каталог рыбы</button>
         <button type="button" aria-pressed={view === 'guaranteed'} onClick={() => setView('guaranteed')}>Гарантированный улов</button>
       </div>
-      <div hidden={view !== 'catalog'}><FishTable /></div>
+      <div hidden={view !== 'catalog'}>{view==='catalog'&&<>
+      <ProductionPeriodSummary state={econ} runs={[{name:'Обычные забросы',hours:0,manualCycles:casts,outputs:{['Рыба: '+TIER_LABELS[castTier]]:expectedFishPerCast(castTier,season,fishing)},cost:rod===null||worm===null?null:rod+worm}]} note="Число забросов за сутки задаётся вручную; возможные игровые лимиты проверяй в игре. Наживка — полная себестоимость запуска компостера на среднее число червей (консервативная оценка); дополнительная прикормка не включена. Рыба не торгуется на рынке.">
+      <div className="gcm-controls"><label className="gcm-field"><span>Забросов за сутки</span><input type="number" min={0} max={1000} value={casts} onChange={e=>setCasts(Math.max(0,Math.min(1000,Math.floor(Number(e.target.value)))))}/></label><label className="gcm-field"><span>Ранг рыбы</span><select value={castTier} onChange={e=>setCastTier(e.target.value as FishTier)}>{(['basic','advanced','expert'] as const).map(t=><option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select></label></div></ProductionPeriodSummary>
+      <FishingBoostsWidget boosts={fishing} onChange={setFishing} prices={prices} coinRate={econ.options.coinRate}/><FishTable/></>}</div>
       <div hidden={view !== 'guaranteed'}>
         {view === 'guaranteed' && <>
           <p className="ref-section-desc ref-fish-guaranteed-intro">

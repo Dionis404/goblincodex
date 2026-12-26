@@ -1,20 +1,19 @@
+import ProductionPeriodSummary from './ProductionPeriodSummary';
+import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { agingFromFarm } from '../../lib/farm-presets';
-import { useState } from 'react';
+import { useMemo,useState } from 'react';
 import './FishCatalog.css';
 import './FermentationRecipes.css';
 import { FlowerAmount } from '../ResourceIcon';
 import BoostPanel, { countSelectedBoosts } from '../BoostPanel';
 import { Check, RankSelect } from './FoodBoostPanels';
-import { useItemPrices } from '../../lib/useItemPrices';
 import { SELLABLES } from '../../lib/coinRate';
-import { useCoinRate } from '../../lib/useCoinRate';
 import { rankValues } from '../../lib/composter';
 import {
   BAIT_SECONDS,
-  FERMENTATION_PRICE_NAMES,
   NO_AGING_BOOSTS,
   baitRows,
   formatDuration,
@@ -178,8 +177,10 @@ export default function FermentationRecipes() {
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [rack, setRack] = useState<'fermentation' | 'spice'>('fermentation');
   const [queries, setQueries] = useState({ fermentation: '', spice: '' });
-  const prices = useItemPrices(FERMENTATION_PRICE_NAMES);
-  const { rate } = useCoinRate();
+  const econ=useResourceEconomics();
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const rate=econ.options.coinRate;
+  const [scenario,setScenario]=useState<Record<string,string>>({});
   const [boosts, setBoosts] = useFarmSetting('aging',NO_AGING_BOOSTS,agingFromFarm);
   const set = <K extends keyof AgingBoosts>(key: K, value: AgingBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_AGING_BOOSTS);
@@ -192,6 +193,7 @@ export default function FermentationRecipes() {
   const spice = recipeRows('spice', p, rate, boosts).filter(recipeMatches);
   const baits = baitRows(p, rate, boosts).filter((row) => matches([row.bait, row.pickle, row.fish]));
   const count = rack === 'spice' ? spice.length : ferm.length + baits.length;
+  const candidates=(rack==='spice'?spice:ferm).filter(r=>r.recipe.seconds>0),selected=candidates.find(r=>r.recipe.name===scenario[rack])??candidates[0];
   const measure=(b:AgingBoosts)=>[...recipeRows(rack,p,rate,b).filter(recipeMatches).map(r=>[r.output_,r.cost.total,r.unitCost]),...(rack==='fermentation'?baitRows(p,rate,b).filter(row=>matches([row.bait,row.pickle,row.fish])):[])];
   const visible=(key:keyof AgingBoosts)=>isInBoostScope(scope,booleanOrRankChanges(boosts,key,measure),Boolean(boosts[key]));
   const visibleCount=(Object.keys(boosts) as (keyof AgingBoosts)[]).filter(k=>visible(k)&&boosts[k]).length;
@@ -219,6 +221,7 @@ export default function FermentationRecipes() {
         </label>
         {query && <span role="status">Найдено: {count}</span>}
       </div>
+      {selected&&<ProductionPeriodSummary state={econ} runs={[{name:selected.recipe.name,hours:selected.recipe.seconds/3600,outputs:{[selected.output]:selected.output_},cost:selected.cost.total}]} note="Один выделенный слот, без ускорения. Мгновенные рецепты остаются в таблице ниже; рыночная прибыль выводится только для продаваемого результата."><label className="gcm-field"><span>Рецепт для прогноза</span><select value={selected.recipe.name} onChange={e=>setScenario(v=>({...v,[rack]:e.target.value}))}>{candidates.map(r=><option key={r.recipe.name}>{r.recipe.name}</option>)}</select></label></ProductionPeriodSummary>}
       <BoostPanel title="Бусты сарая выдержки" count={visibleCount} controls={<BoostScopePicker scope={scope} setScope={setScope} label={rack==='spice'?'Для стойки специй':'Для ферментации'}/>}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">

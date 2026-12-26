@@ -92,7 +92,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   const crit=(name:string,p:number)=>{const b=hit(id,c,name,p,key);if(b)hits.push(name);return b;};
   let nextDuration=duration,stored=n.first&&n.storedAmount!==null;
   if(grow&&d&&baseModel){
-    const firstScenario=n.first&&actual?{...scenario,fertiliser:n.fertiliser??scenario.fertiliser,localYield:scenario.localYield+(e.group==='crop'?(.2+mechanicSkill(s,'Pollen Power Up'))*n.beeSwarm:0)}:scenario;
+    const firstScenario=actual&&(n.first||e.group==='fruit')?{...scenario,fertiliser:n.fertiliser??scenario.fertiliser,localYield:scenario.localYield+(n.first&&e.group==='crop'?(.2+mechanicSkill(s,'Pollen Power Up'))*n.beeSwarm:0)}:scenario;
     const g=growModel(d,s,firstScenario,crit);
     amount=stored?n.storedAmount!:g.normal;
     if(stored&&e.group==='greenhouse'&&n.fertiliser==='Greenhouse Goodie')amount+=.2;
@@ -103,7 +103,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
     const replants=e.group==='fruit'?1/baseModel.harvestMean:1;
     tot.seedCostCoins+=baseModel.seedPrice*baseModel.seedsPerPlant*replants;tot.oil+=baseModel.oil;
     nextDuration=baseModel.hours*H;
-    if(e.group==='fruit'){n.harvestsLeft=(n.harvestsLeft??Math.round(baseModel.harvestMean))-1;if(n.harvestsLeft<=0)n.harvestsLeft=Math.round(baseModel.harvestMean);}
+    if(e.group==='fruit'){n.harvestsLeft=(n.harvestsLeft??Math.round(baseModel.harvestMean))-1;if(n.harvestsLeft<=0){n.harvestsLeft=Math.round(baseModel.harvestMean);n.fertiliser=scenario.fertiliser;}else nextDuration=g.hours*H;}
   }else if(baseMining){
     const mine=miningScenario(s,e.name as MiningName,o.volcano,e.budOverride??null,crit),tier=miningTier(mine,e.name as MiningName,n.tier,n.multiplier,n.areaBonus);
     if(e.name==='Crimstone'&&n.resetAt!==null&&t>n.resetAt)n.minesLeft=5;
@@ -130,8 +130,8 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   }
  }
  if(grow&&d?.family==='crop')tot.seedCostCoins=Math.max(0,tot.seedCostCoins-tot.returnedSeeds*(baseModel?.seedPrice??0));
- if(grow&&d?.family==='fruit')notes.push('Длина будущей серии плодов случайна отдельно; после пересадки используем среднее число сборов.');
- if(actual&&source.some(n=>!!n.fertiliser||n.beeSwarm>0))notes.push('Учтено известное удобрение и базовая прибавка роя у первой посадки; локальные зоны и временная погода могут менять результат.');
+ if(grow&&d?.family==='fruit')notes.push('Длина будущей серии плодов случайна отдельно; после пересадки используем среднее число сборов. Цена семян распределена на среднюю серию, а не только на момент пересадки.');
+ if(actual&&source.some(n=>!!n.fertiliser||n.beeSwarm>0))notes.push('Учтены известное удобрение и прибавка роя у первой посадки; фруктовое удобрение сохраняется до пересадки. Окончание временных эффектов и локальные зоны могут менять результат.');
  if(e.group==='mining'&&e.name==='Crimstone')notes.push('Серия кримстоуна сбрасывается, если после восстановления прошло ещё 24 часа.');
  notes.push('Снимок фиксирует счётчики; новые действия в игре, порядок сбора и временные эффекты могут изменить прогноз.');
  const earliest=Math.min(...nodes.map(n=>n.next+delay));const nextAt=schedule(earliest);tot.nextAt=tot.first[0]?.at??(Number.isFinite(nextAt)?nextAt:null);

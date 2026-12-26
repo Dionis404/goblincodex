@@ -44,3 +44,8 @@ const feeds={Corn:1,Wheat:1,Barley:1};
 const favorite=cycleRow('Cow',15,NO_ANIMAL_BOOSTS,feeds);
 const cheap=cheapestAnimalCycle('Cow',15,NO_ANIMAL_BOOSTS,feeds);
 assert.ok(cheap.feedCost!<favorite.feedCost!);assert.equal(cheap.food,'NutriBarley');
+import {castCost,fishUnitCost,NO_FISHING_BOOSTS} from '../src/lib/fishYield';
+assert.equal(castCost({Wood:1},100,NO_FISHING_BOOSTS),null);
+assert.equal(fishUnitCost('basic','winter',{Wood:1,Stone:1},null,NO_FISHING_BOOSTS),null);
+near(castCost({Wood:1,Stone:1},100,NO_FISHING_BOOSTS),4.2);
+near(castCost({},null,{...NO_FISHING_BOOSTS,ancientRod:true}),0);

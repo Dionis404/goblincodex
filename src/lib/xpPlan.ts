@@ -179,6 +179,7 @@ function rawFishDishes(ctx: DishContext): Dish[] {
   if (!coinRate) return [];
   const fishXp = fishXpMultiplier(xpBoosts);
   const cast = castCost(prices, coinRate, fishing);
+  if(cast===null)return [];
   const out: Dish[] = [];
   for (const [name, baseXp] of Object.entries(FISH_BASE_XP)) {
     const tier = FISH_TIER.get(name);

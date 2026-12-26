@@ -14,7 +14,7 @@
  * Все цены — оценка себестоимости, а не рыночная.
  */
 import { BAIT_RECIPES, CRAB_SELL_COINS, CRUSTACEAN_LOOKUP, FISH_RECORDS } from './fishData.generated';
-import { NO_CRUSTACEAN_BOOSTS, crustaceanRows, type PotName } from './crustaceans';
+import { NO_CRUSTACEAN_BOOSTS, crustaceanRows,potCost, type PotName } from './crustaceans';
 import { fishUnitCost, type FishTier, type FishingBoosts } from './fishYield';
 
 export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -127,6 +127,8 @@ export function baitCosts(
       }
       const unit = (name: string): number | null => {
         const pot = CRUSTACEAN_POT.get(name)!;
+        const installation=potCost(pot,withBaits,coinRate,NO_CRUSTACEAN_BOOSTS);
+        if(installation.resourcesFlower===null||(installation.coins>0&&installation.coinsFlower===null))return null;
         // Одно существо может добываться разными приманками — берём самый дешёвый
         // способ; строки, где у приманки нет цены даже по рецепту, неполные — пропускаем.
         const totals = crustaceanRows(pot, withBaits, coinRate, NO_CRUSTACEAN_BOOSTS)

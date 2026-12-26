@@ -103,9 +103,9 @@ export default function FishingBoostsWidget({
         </div>
         <p className="ref-fishing-boosts-sum">
           {cast == null ? (
-            '…'
+            'Нет полной цены удочки'
           ) : boosts.ancientRod ? (
-            <>Заброс бесплатный (Ancient Rod) — рыба ничего не стоит.</>
+            <>Удочка бесплатна (Ancient Rod); стоимость наживки отдельно.</>
           ) : (
             <>
               <span>
@@ -113,7 +113,7 @@ export default function FishingBoostsWidget({
               </span>
               {(['basic', 'advanced', 'expert'] as FishTier[]).map((t) => (
                 <span key={t}>
-                  {TIER_LABELS[t]} рыба ≈ <FlowerAmount compact value={fishUnitCost(t, 'spring', prices!, coinRate, neutral)} />
+                  {TIER_LABELS[t]} рыба ≈ <FlowerAmount compact value={fishUnitCost(t, 'spring', prices!, coinRate, neutral)!} />
                   <span className="ref-price-hint"> ({expectedFishPerCast(t, 'spring', neutral).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} за заброс)</span>
                 </span>
               ))}
