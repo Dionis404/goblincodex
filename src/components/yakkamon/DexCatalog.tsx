@@ -338,9 +338,11 @@ export default function DexCatalog(props: DexProps) {
                 variantLabel={variantLabel}
               />
               {spriteMap[open.id] && (
-                <a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
+                <div className="yk-dex-quick-links"><a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
                   {lang === 'ru' ? 'Где брать амулеты для прокачки' : 'Find charms for leveling'}
-                </a>
+                </a><a className="yk-dex-hunt-link" href={`/yakkamon/ideal?species=${encodeURIComponent(open.id)}`}>
+                  {lang === 'ru' ? 'Найти идеальный набор навыков' : 'Find ideal skill sets'}
+                </a></div>
               )}
 
               <div className="yk-modal-cols">

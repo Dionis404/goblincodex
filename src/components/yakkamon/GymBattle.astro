@@ -1,0 +1,31 @@
+---
+import type { YkSpecies, YkSkill } from '../../lib/yakkamon';
+import { YkIcon } from './icons';
+interface Fighter { species: string; level: number; reserve?: boolean; nickname?: string; build?: { skills?: string[] } }
+interface Props {
+  battle: { team: Fighter[]; reward: { coins: number; trainerXp: number } };
+  index: number;
+  species: Record<string, YkSpecies>;
+  skills: Record<string, YkSkill>;
+  types: Record<string, { en: string; ru: string | null }>;
+  matrix: Record<string, Record<string, number>>;
+  sprites: Set<string>;
+}
+const { battle, index, species, skills, types, matrix, sprites } = Astro.props;
+const enemyTypes = battle.team.filter((m) => !m.reserve).map((m) => species[m.species]?.type).filter(Boolean);
+const counters = Object.keys(matrix).map(type => ({type, advantage: enemyTypes.filter(t => matrix[type]?.[t] > 1).length, resisted: enemyTypes.filter(t => matrix[type]?.[t] < 1).length}))
+  .filter(x => x.advantage > 0).sort((a,b) => (b.advantage - b.resisted) - (a.advantage - a.resisted) || b.advantage - a.advantage).slice(0,3);
+---
+<div class="yk-gym-battle">
+  <div class="yk-gym-battle-head"><strong>Бой {index + 1}</strong><span><YkIcon name="coin" size={15} /> {battle.reward.coins} монет · {battle.reward.trainerXp} XP</span></div>
+  <div class="yk-gym-enemies">
+    {battle.team.map(m => { const mon = species[m.species]; return <div class:list={['yk-gym-enemy',m.reserve && 'is-reserve']}>
+      <a href={`/yakkamon?species=${encodeURIComponent(m.species)}#yakkamon-dex`}>
+        {sprites.has(m.species) && <img src={`/sprites/yakkamon/species/${m.species}.webp`} alt="" width="40" height="40" loading="lazy"/>}
+        <span><b>{m.nickname || mon?.name || m.species}</b><small>{mon?.type ? (types[mon.type]?.ru || mon.type) : 'Стихия уточняется'} · ур. {m.level}{m.reserve ? ' · Резерв' : ''}</small></span>
+      </a>
+      {m.build?.skills?.length ? <ul>{m.build.skills.map(id => <li><a href={`/yakkamon/navyki?skill=${encodeURIComponent(id)}`}>{skills[id]?.nameRu || skills[id]?.name || id}</a></li>)}</ul> : null}
+    </div>; })}
+  </div>
+  {counters.length > 0 && <p class="yk-gym-hint">Стихии с преимуществом: {counters.map(({type, advantage}) => `${types[type]?.ru || type} (${advantage}/${enemyTypes.length})`).join(', ')}. Это подсказка по типам ударов, не гарантия победы.</p>}
+</div>

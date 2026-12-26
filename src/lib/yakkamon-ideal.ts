@@ -1,0 +1,69 @@
+import { ykFarmerWorkSpeedBonus, projectYkStats, type YkStats, type YkStatProgression } from './yakkamon-stats';
+import { duelAutoGap, duelChargeSpeed, duelSkillDamage, duelTypeMultiplier, type DuelRules } from './yakkamon-duel';
+import type { YkSkill, YkSpecies } from './yakkamon';
+export type Roll = [string,number][];
+export type Objective = 'damage'|'tank'|'support';
+export interface IdealTask { id:string; name:string; resource:string; job:'gather'|'farm'|'cook'|'haul'; cycleMs:number; yield:number; stamina:number; refillMs?:number; requiresType?:string; }
+export type IdealSkill = YkSkill & { duel?: {fx: Record<string,unknown>[]}|null; position?: {from:string} };
+export function availableSkills(roll:Roll,level:number,limit:number) {
+ return roll.filter(([,lv])=>lv<=level).slice(0,limit).map(([id])=>id);
+}
+export function farmEstimate(species:YkSpecies,tier:string,level:number,ids:string[],skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
+ let percent=0,mult=1,regen=1,outputMultiplier=1,extra=0,stamina=task.stamina,free=0;
+ let excluded=0;
+ for(const id of ids) for(const r of skills[id]?.work?.rules ?? []) {
+  const w=r.when,e=r.effect;
+  if ((r.reach && r.reach.who!=='self') || (w?.job && w.job!=='work' && w.job!==task.job) || (w?.resource && w.resource!==task.resource) || (w?.time && w.time!==phase)) continue;
+  const extraWhen=Object.keys(w??{}).some(k=>!['job','resource','time'].includes(k));
+  if(extraWhen || e.kind==='speed_per_hour'){excluded++;continue;}
+  switch(e.kind){
+   case 'speed':percent+=e.percent??0;break;
+   case 'speed_multiplier':mult*=e.times??1;break;
+   case 'node_recharge':regen=Math.max(regen,e.times??1);break;
+   case 'output_multiplier':outputMultiplier*=e.times??1;break;
+   case 'bonus_flat':extra+=typeof e.amount==='number'?e.amount:0;break;
+   case 'bonus_chance':extra+=(e.percent??0)/100*(e.amount==='double'?task.yield:typeof e.amount==='number'?e.amount:1);break;
+   case 'bonus_per':if(e.every)extra+=(e.count==='units'?task.yield:1)/e.every;break;
+   case 'stamina_cost':stamina*=Math.max(0,1+(e.percent??0)/100);break;
+   case 'stamina_free':free=Math.max(free,e.percent??0);break;
+   default:excluded++;
+  }
+ }
+ const growth=ykFarmerWorkSpeedBonus(species.rarity,tier,level);
+ const factor=(1+growth/100)*(1+percent/100)*mult*(1+fed*.05);
+ const harvestMs = task.job==='farm' ? Math.max(1,Math.round(task.cycleMs/4400))*Math.round(4400/factor) : Math.round(task.cycleMs/factor);
+ const cycle=harvestMs+(task.refillMs??0)/regen;
+ const yieldPerCycle=task.yield*outputMultiplier+extra;
+ return {perHour:3600000/Math.max(1,cycle)*yieldPerCycle, staminaPerHour:3600000/Math.max(1,cycle)*stamina*(1-Math.min(100,free)/100),cycleMs:cycle,growth,percent,excluded};
+}
+export function rankFarmer(rolls:Roll[],species:YkSpecies,tier:string,level:number,skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
+ const seen=new Set<string>();return rolls.map(r=>availableSkills(r,level,4)).filter(ids=>{const key=[...ids].sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).map(ids=>({ids,...farmEstimate(species,tier,level,ids,skills,task,phase,fed)})).sort((a,b)=>b.perHour-a.perHour||a.staminaPerHour-b.staminaPerHour);
+}
+export function fighterStats(species:YkSpecies,progression:YkStatProgression,level:number,tier:string,objective:Objective) {
+ const p=progression.growthTiers[tier];const focus = objective==='damage'?'atk':objective==='tank'?'hp':'spd';
+ const rate=(stats:YkStats)=>objective==='damage'?stats.atk:objective==='tank'?stats.hp*(stats.def+10):stats.spd;
+ return species.archetypes.filter(a=>progression.archetypes[a]).map(a=>({arch:a,stats:projectYkStats(species,progression,progression.archetypes[a],level,tier,Math.round(p.max*100),undefined,undefined,focus)})).sort((a,b)=>rate(b.stats)-rate(a.stats));
+}
+export function fighterSkills(rolls:Roll[],skills:Record<string,IdealSkill>,stats:YkStats,level:number,role:Objective,row:string,targetType:string,targetDef:number,speciesType:string,matrix:Record<string,Record<string,number>>,rules:DuelRules) {
+ const maxSlots=level>=20?3:level>=10?2:1;
+ const results=new Map<string,{ids:string[];score:number;damage:number;utility:number}>();
+ const classify=(id:string)=>{
+  const s=skills[id];if(s?.isAbility||!s?.duel || (row==='back'&&s.position?.from==='front-middle'))return {damage:0,utility:0,valid:false};
+  let damage=0,utility=0;
+  for(const f of s.duel.fx){
+   if(f.fx==='hit' && typeof f.power==='number'&&!f.powerFrom&&!f.timesIf&&!f.split){ const t=typeof f.type==='string'?f.type:s.type||speciesType;damage+=duelSkillDamage(f.power,stats.atk,targetDef,duelTypeMultiplier(matrix[t]?.[targetType]??1,rules),t==='spirit',rules)*(typeof f.times==='number'?f.times:1)*(1-(typeof f.missPct==='number'?f.missPct:0)/100); }
+   if(role==='tank'&&(['shield','heal','regen','taunt','cleanse'].includes(String(f.fx))||f.fx==='stat'&&f.stat==='def'&&(Number(f.flat??f.pct)>0)))utility++;
+   if(role==='support'&&(['heal','shield','cleanse','gauge','aura','regen'].includes(String(f.fx))||f.fx==='stat'&&['ally','allies','other-allies','target'].includes(String(f.to))))utility++;
+  }
+  return {damage,utility,valid:true};
+ };
+ for(const roll of rolls){
+  const ranked=roll.filter(([,l])=>l<=level).map(([id])=>({id,...classify(id)})).filter(s=>s.valid).sort((a,b)=>role==='damage'?b.damage-a.damage:b.utility-a.utility||b.damage-a.damage).slice(0,maxSlots);
+  if(!ranked.length)continue;
+  const ids=ranked.map(s=>s.id);const key=[...ids].sort().join(',');
+  const damage=Math.max(0,...ranked.map(s=>s.damage));const utility=ranked.reduce((n,s)=>n+s.utility,0);const score=role==='damage'?damage:utility;
+  results.set(key,{ids,score,damage,utility});
+ }
+ return [...results.values()].sort((a,b)=>b.score-a.score||b.damage-a.damage);
+}
+export function fighterTiming(stats:YkStats,rules:DuelRules){return {autoInterval:duelAutoGap(stats.spd,rules)/1000,charge:duelChargeSpeed(stats.spd,rules)};}

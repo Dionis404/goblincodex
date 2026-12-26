@@ -22,7 +22,7 @@ const YAKK = 'https://yakk.goblincodex.fun';
 // обновить в обоих местах.
 const YAKKAMON_REFERENCE = [
   'navyki',
-  'stikhii',
+  'stikhii', 'zaly', 'ideal',
   'ohota',
   'sobytiya',
   'ferma',

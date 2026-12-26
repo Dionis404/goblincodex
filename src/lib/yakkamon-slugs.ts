@@ -8,6 +8,8 @@
 export const YAKKAMON_SLUGS = [
   'navyki',
   'stikhii',
+  'zaly',
+  'ideal',
   'ohota',
   'ferma',
   'prokachka',

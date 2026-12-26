@@ -24,7 +24,7 @@ export const ykFarmerPaces = [
 export type YkFarmerPace = (typeof ykFarmerPaces)[number]['id'];
 export const ykFarmerGrowthTiers = ykFarmerPaces.flatMap(({ ranks }) => ranks);
 
-function ykFarmerWorkSpeedBonus(rarity: YkSpecies['rarity'], tier: string, level: number, variant?: YkVariant) {
+export function ykFarmerWorkSpeedBonus(rarity: YkSpecies['rarity'], tier: string, level: number, variant?: YkVariant) {
   const raritySteps = 2 * rarityIndex[rarity];
   const tierSteps = ykFarmerGrowthTiers.findIndex((rank) => rank === tier);
   const variantSteps = variant ? variantGrowthSteps[variant] : 0;
@@ -63,6 +63,7 @@ export function projectYkStats(
   growthPercent: number,
   variant?: YkVariant,
   geneBound?: 'min' | 'max',
+  geneFocus?: keyof YkStats,
 ): YkStats {
   const tiers = Object.keys(progression.growthTiers)
     .sort((a, b) => progression.growthTiers[a].min - progression.growthTiers[b].min);
@@ -89,6 +90,13 @@ export function projectYkStats(
   const variantGrowth = variant ? growthAt(budgetPosition + variantGrowthSteps[variant]) : growth;
   const grownStat = (stat: keyof YkStats) => {
     const adjusted = raw[stat] * (primary === stat ? variantGrowth : growth);
+    if (geneFocus) {
+      // A feasible profile from one raw gene at 1 and the other three at 0.
+      // Unlike independent bounds this preserves the weighted normalization.
+      const center = raw[geneFocus] / totalRaw;
+      const gene = Math.round((0.5 + ((stat === geneFocus ? 1 : 0) - center) * 0.166) * 1000) / 1000;
+      return adjusted * 1.1 ** (3 * (2 * gene - 1));
+    }
     if (!geneBound) return adjusted;
 
     // At either extreme, this stat rolls against the opposite rolls of all other stats.

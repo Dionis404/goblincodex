@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import GymBattle from '../../components/yakkamon/GymBattle.astro';
+import { ykData, type YkSpecies, type YkSkill } from '../../lib/yakkamon';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/gyms.css';
+type Battle = { team: { species: string; level: number; reserve?: boolean; nickname?: string; build?: { skills?: string[] } }[]; reward: { coins: number; trainerXp: number } };
+type Gym = { id: string; name: string; nameRu: string | null; place: {kind: string; level?: number; zone?: string; section?: string}; rare?: string | null; battles: Battle[] };
+type Floor = { floor: number; gymId?: string; battles?: Battle[] };
+const { gyms } = ykData<{gyms: Record<string, Gym>}>('world/gyms.json');
+const tower = ykData<{verifiedAt: string; source: string; zones: Record<string, Floor[]>}>('world/towers.json');
+const species = Object.fromEntries(ykData<YkSpecies[]>('species.json').map(m=>[m.id,m]));
+const skills = Object.fromEntries(ykData<YkSkill[]>('skills.json').map(m=>[m.id,m]));
+const {types} = ykData<{types: Record<string,{en:string;ru:string|null}>}>('i18n/ru.json');
+const {matrix} = ykData<{matrix: Record<string,Record<string,number>>}>('world/types.json');
+const sprites = new Set(ykData<{sprites:{id:string;ok:boolean}[]}>('world/sprites.json').sprites.filter(m=>m.ok).map(m=>m.id));
+const farms = Object.values(gyms).filter(g=>g.place.kind==='land').sort((a,b)=>(a.place.level ?? 0)-(b.place.level ?? 0));
+const zoneNames:Record<string,string> = {clover:'Клеверный луг',bramble:'Поля Брамбла',mistmere:'Болота Мистмира'};
+const props = {species, skills, types, matrix, sprites};
+const total = Object.values(tower.zones).reduce((n,list)=>n+list.length,0);
+const nameOf = (id:string) => species[id]?.name || id;
+---
+<BaseLayout currentPage="yakkamon" title="Залы и башни Yakkamon | GoblinCodex" description="Составы противников, уровни, стихии, награды и прохождение залов фермы и башен сафари.">
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead current="zaly" title="Залы и башни" lede="Спланируй бои, которые открывают новые участки фермы и зоны сафари. Посмотри противников, награды и подходящие стихии заранее." note="Публичная сборка клиента от 26.12.2026. Составы и награды могут меняться в раннем доступе." />
+    <div class="yk-gym-intro"><div><b>{farms.length}</b><span>Зала фермы</span></div><div><b>{total}</b><span>Этажа сафари</span></div><div><b>3</b><span>Зоны башен</span></div></div>
+    <nav class="yk-gym-nav" aria-label="Выбрать раздел"><a href="#farm">Залы фермы</a>{Object.keys(tower.zones).map(z=><a href={`#${z}`}>{zoneNames[z]}</a>)}</nav>
+    <section id="farm" class="yk-gym-section"><h2>Залы фермы</h2><p>Чтобы открыть участок с залом, выиграй все его поединки. Начни с Роко на уровне фермы 7.</p>
+      <div class="yk-gym-grid">{farms.map(g=><article class="yk-gym-card" id={g.id}><header><div><small>Участок {g.place.level}</small><h3>{g.nameRu || g.name}</h3></div><span class="yk-gym-badge">{g.battles.length} боёв</span></header>{g.battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}</article>)}</div>
+    </section>
+    {Object.entries(tower.zones).map(([z,floors])=><section class="yk-gym-section" id={z}><h2>{zoneNames[z]}</h2><p>14 этажей, особые встречи после залов на 3, 6, 9 и 12 этажах. Проходи этажи последовательно; после прохождения открывается ежедневное испытание.</p>
+      <div class="yk-gym-floors">{floors.map(f=>{ const g = f.gymId ? gyms[f.gymId] : undefined; const battles = g?.battles ?? f.battles ?? [];return <details class:list={['yk-gym-card','yk-gym-floor',g && 'is-special']} id={g?.id || `${z}-floor${f.floor}`}><summary><span class="yk-floor-number">{f.floor}</span><span><b>{g?.nameRu || (g ? g.name : `Этаж ${f.floor}`)}</b><small>{g ? `Особый зал · ${battles.length} боёв` : 'Обычный этаж'}{g?.rare ? ` · встреча: ${nameOf(g.rare)}` : ''}</small></span><span class="yk-floor-reward">{battles.reduce((n,b)=>n+b.reward.trainerXp,0)} XP</span></summary><div class="yk-gym-floor-body">{battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}{g?.rare && <a class="yk-nav-link" href={`/yakkamon?species=${g.rare}#yakkamon-dex`}>Кого можно вызвать: {nameOf(g.rare)}</a>}</div></details>})}</div>
+    </section>)}
+    <p class="yk-muted">Преимущества рассчитаны по матрице стихий без учёта навыков, здоровья и особых эффектов. <a href="/yakkamon/stikhii">Подробнее о боевой механике</a>.</p>
+    <p class="yk-muted"><a href={tower.source}>Источник таблиц башен</a>. Проверено {tower.verifiedAt}.</p>
+  </div>
+</BaseLayout>

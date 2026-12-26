@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { ykData,type YkSpecies } from '../src/lib/yakkamon';
+import { ykFarmerWorkSpeedBonus,projectYkStats,type YkStatProgression } from '../src/lib/yakkamon-stats';
+import { farmEstimate,rankFarmer,type IdealSkill,type IdealTask } from '../src/lib/yakkamon-ideal';
+const mons=ykData<YkSpecies[]>('species.json');const pudge=mons.find(m=>m.id==='waddla')!;
+const skills=Object.fromEntries(ykData<IdealSkill[]>('skills.json').map(s=>[s.id,s]));
+const progression=ykData<YkStatProgression>('world/progression.json');
+assert.equal(ykFarmerWorkSpeedBonus('common','S',10),18);assert.equal(ykFarmerWorkSpeedBonus('exotic','S',10),32.4);assert.equal(ykFarmerWorkSpeedBonus('legendary','S',10),58.5);
+const task:IdealTask={id:'tree',name:'Дуб',resource:'wood',job:'gather',cycleMs:2000,yield:1,stamina:25,refillMs:360000};
+const base=farmEstimate(pudge,'S',1,[],skills,task,'day',0);const speed=farmEstimate(pudge,'S',1,['photosynthesis'],skills,task,'day',0);const shred=farmEstimate(pudge,'S',1,['shredder'],skills,task,'day',0);
+assert(Math.abs(base.perHour-9.94475)<.001);assert(speed.perHour>base.perHour&&speed.perHour<10);assert(shred.perHour>19.7);
+assert.deepEqual(projectYkStats(pudge,progression,progression.archetypes.balanced,30,'S',100),{hp:368,atk:128,def:77,spd:43});
+const focus=projectYkStats(pudge,progression,progression.archetypes.balanced,30,'S',100,undefined,undefined,'atk');assert(focus.atk>128&&focus.hp<368);
+const ranked=rankFarmer([[['photosynthesis',1]],[['shredder',1]]],pudge,'S',10,skills,task,'day',0);assert.equal(ranked[0].ids[0],'shredder');
+console.log('Yakkamon ideal fixtures: OK');

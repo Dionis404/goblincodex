@@ -46,7 +46,7 @@
          "vine-blade"
         ]
        },
-       "speciesRu": null
+       "speciesRu": "Conkar"
       }
      ],
      "reward": {
@@ -71,7 +71,7 @@
       {
        "species": "slolie",
        "level": 4,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       },
       {
        "species": "aratapata",
@@ -104,7 +104,7 @@
          "spd": 8
         }
        },
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       },
       {
        "species": "buiqs",
@@ -123,7 +123,7 @@
          "spd": 14
         }
        },
-       "speciesRu": null
+       "speciesRu": "Calamar"
       }
      ],
      "reward": {
@@ -148,7 +148,7 @@
       {
        "species": "slolie",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       },
       {
        "species": "aratapata",
@@ -166,12 +166,12 @@
       {
        "species": "pebbail",
        "level": 8,
-       "speciesRu": null
+       "speciesRu": "Pebbler"
       },
       {
        "species": "woolix",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       }
      ],
      "reward": {
@@ -184,12 +184,12 @@
       {
        "species": "squimol",
        "level": 8,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "burrivul",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       },
       {
        "species": "aratabota",
@@ -213,13 +213,13 @@
       {
        "species": "abab",
        "level": 8,
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       },
       {
        "species": "blazhos",
        "level": 8,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -240,7 +240,7 @@
          "brace"
         ]
        },
-       "speciesRu": null
+       "speciesRu": "Moogma"
       },
       {
        "species": "orodoron",
@@ -279,12 +279,12 @@
       {
        "species": "blazhos",
        "level": 9,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       },
       {
        "species": "slolie",
        "level": 8,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -302,7 +302,7 @@
       {
        "species": "pebbail",
        "level": 9,
-       "speciesRu": null
+       "speciesRu": "Pebbler"
       }
      ],
      "reward": {
@@ -315,7 +315,7 @@
       {
        "species": "burrivul",
        "level": 10,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       },
       {
        "species": "aratabota",
@@ -326,7 +326,7 @@
        "species": "bandore",
        "level": 9,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       }
      ],
      "reward": {
@@ -339,7 +339,7 @@
       {
        "species": "waddla",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Pudge"
       },
       {
        "species": "arok",
@@ -350,7 +350,7 @@
        "species": "abab",
        "level": 10,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       }
      ],
      "reward": {
@@ -379,7 +379,7 @@
          "spd": 16
         }
        },
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       },
       {
        "species": "bruin",
@@ -401,7 +401,7 @@
         "healBelowPercent": 0.5,
         "itemBudget": 2
        },
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       }
      ],
      "reward": {
@@ -427,7 +427,10 @@
       {
        "species": "spudling",
        "level": 2,
-       "speciesRu": null
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Conkar"
       }
      ],
      "reward": {
@@ -440,12 +443,18 @@
       {
        "species": "pandore",
        "level": 2,
-       "speciesRu": null
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Bambu"
       },
       {
        "species": "burrivul",
        "level": 2,
-       "speciesRu": null
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Fumafox"
       }
      ],
      "reward": {
@@ -471,12 +480,18 @@
       {
        "species": "aratapata",
        "level": 4,
+       "build": {
+        "tierPercent": 0.7
+       },
        "speciesRu": "Aratapata"
       },
       {
        "species": "slolie",
        "level": 3,
-       "speciesRu": null
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -489,12 +504,18 @@
       {
        "species": "waddla",
        "level": 2,
-       "speciesRu": null
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Pudge"
       },
       {
        "species": "woolix",
-       "level": 3,
-       "speciesRu": null
+       "level": 2,
+       "build": {
+        "tierPercent": 0.7
+       },
+       "speciesRu": "Catuccino"
       }
      ],
      "reward": {
@@ -520,12 +541,12 @@
       {
        "species": "woolix",
        "level": 4,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       },
       {
        "species": "slolie",
        "level": 4,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -543,7 +564,7 @@
       {
        "species": "blazhos",
        "level": 5,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -556,18 +577,18 @@
       {
        "species": "woolix",
        "level": 6,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       },
       {
        "species": "spudling",
        "level": 5,
-       "speciesRu": null
+       "speciesRu": "Conkar"
       },
       {
        "species": "abab",
        "level": 5,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       }
      ],
      "reward": {
@@ -580,17 +601,17 @@
       {
        "species": "woolix",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       },
       {
        "species": "pandore",
        "level": 6,
-       "speciesRu": null
+       "speciesRu": "Bambu"
       },
       {
        "species": "burrivul",
        "level": 6,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       }
      ],
      "reward": {
@@ -621,7 +642,7 @@
       {
        "species": "waddla",
        "level": 5,
-       "speciesRu": null
+       "speciesRu": "Pudge"
       }
      ],
      "reward": {
@@ -634,7 +655,7 @@
       {
        "species": "burrivul",
        "level": 6,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       },
       {
        "species": "aratapata",
@@ -657,13 +678,13 @@
       {
        "species": "woolix",
        "level": 6,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       },
       {
        "species": "slolie",
        "level": 6,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -681,12 +702,12 @@
       {
        "species": "burrivul",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       },
       {
        "species": "waddla",
        "level": 7,
-       "speciesRu": null
+       "speciesRu": "Pudge"
       }
      ],
      "reward": {
@@ -717,7 +738,7 @@
       {
        "species": "slolie",
        "level": 8,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -730,7 +751,7 @@
       {
        "species": "pebbail",
        "level": 9,
-       "speciesRu": null
+       "speciesRu": "Pebbler"
       },
       {
        "species": "aratabota",
@@ -748,18 +769,18 @@
       {
        "species": "spidillo",
        "level": 10,
-       "speciesRu": null
+       "speciesRu": "Kidna"
       },
       {
        "species": "squimol",
        "level": 9,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "slolie",
        "level": 9,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -772,12 +793,12 @@
       {
        "species": "spidillo",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Kidna"
       },
       {
        "species": "squimol",
        "level": 10,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "arok",
@@ -826,12 +847,12 @@
       {
        "species": "blazhos",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       },
       {
        "species": "burrivul",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       }
      ],
      "reward": {
@@ -844,7 +865,7 @@
       {
        "species": "bruin",
        "level": 12,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -855,7 +876,7 @@
        "species": "blazhos",
        "level": 11,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -878,7 +899,7 @@
       {
        "species": "blazhos",
        "level": 12,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -904,12 +925,12 @@
       {
        "species": "squimol",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "pebbail",
        "level": 11,
-       "speciesRu": null
+       "speciesRu": "Pebbler"
       }
      ],
      "reward": {
@@ -927,7 +948,7 @@
       {
        "species": "spidillo",
        "level": 12,
-       "speciesRu": null
+       "speciesRu": "Kidna"
       }
      ],
      "reward": {
@@ -940,7 +961,7 @@
       {
        "species": "squimol",
        "level": 13,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "arok",
@@ -951,7 +972,7 @@
        "species": "pebbail",
        "level": 12,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Pebbler"
       }
      ],
      "reward": {
@@ -964,12 +985,12 @@
       {
        "species": "squimol",
        "level": 14,
-       "speciesRu": null
+       "speciesRu": "Wakamol"
       },
       {
        "species": "spidillo",
        "level": 13,
-       "speciesRu": null
+       "speciesRu": "Kidna"
       },
       {
        "species": "arok",
@@ -1018,12 +1039,12 @@
       {
        "species": "bruin",
        "level": 13,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "blazhos",
        "level": 13,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -1036,7 +1057,7 @@
       {
        "species": "bruin",
        "level": 14,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -1060,7 +1081,7 @@
       {
        "species": "bruin",
        "level": 15,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -1070,7 +1091,7 @@
       {
        "species": "burrivul",
        "level": 14,
-       "speciesRu": null
+       "speciesRu": "Fumafox"
       }
      ],
      "reward": {
@@ -1101,7 +1122,7 @@
       {
        "species": "slolie",
        "level": 15,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -1114,12 +1135,12 @@
       {
        "species": "bandore",
        "level": 16,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       },
       {
        "species": "waddla",
        "level": 16,
-       "speciesRu": null
+       "speciesRu": "Pudge"
       }
      ],
      "reward": {
@@ -1132,18 +1153,18 @@
       {
        "species": "buiqs",
        "level": 17,
-       "speciesRu": null
+       "speciesRu": "Calamar"
       },
       {
        "species": "abab",
        "level": 16,
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       },
       {
        "species": "bandore",
        "level": 16,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       }
      ],
      "reward": {
@@ -1156,17 +1177,17 @@
       {
        "species": "buiqs",
        "level": 18,
-       "speciesRu": null
+       "speciesRu": "Calamar"
       },
       {
        "species": "chubbo",
        "level": 17,
-       "speciesRu": null
+       "speciesRu": "Chompin"
       },
       {
        "species": "bandore",
        "level": 17,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       }
      ],
      "reward": {
@@ -1197,7 +1218,7 @@
       {
        "species": "woolix",
        "level": 19,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       }
      ],
      "reward": {
@@ -1215,7 +1236,7 @@
       {
        "species": "blazhos",
        "level": 20,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -1228,7 +1249,7 @@
       {
        "species": "bruin",
        "level": 21,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -1252,12 +1273,12 @@
       {
        "species": "placeholder7",
        "level": 20,
-       "speciesRu": null
+       "speciesRu": "Zapig"
       },
       {
        "species": "bruin",
        "level": 19,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -1288,12 +1309,12 @@
       {
        "species": "bandore",
        "level": 20,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       },
       {
        "species": "slolie",
        "level": 20,
-       "speciesRu": null
+       "speciesRu": "Slowth"
       }
      ],
      "reward": {
@@ -1306,12 +1327,12 @@
       {
        "species": "buiqs",
        "level": 21,
-       "speciesRu": null
+       "speciesRu": "Calamar"
       },
       {
        "species": "abab",
        "level": 21,
-       "speciesRu": null
+       "speciesRu": "Pipclaw"
       }
      ],
      "reward": {
@@ -1324,18 +1345,18 @@
       {
        "species": "soggog",
        "level": 22,
-       "speciesRu": null
+       "speciesRu": "Soggle"
       },
       {
        "species": "buiqs",
        "level": 21,
-       "speciesRu": null
+       "speciesRu": "Calamar"
       },
       {
        "species": "bandore",
        "level": 21,
        "reserve": true,
-       "speciesRu": null
+       "speciesRu": "Bambore"
       }
      ],
      "reward": {
@@ -1348,17 +1369,17 @@
       {
        "species": "soggog",
        "level": 23,
-       "speciesRu": null
+       "speciesRu": "Soggle"
       },
       {
        "species": "chubbo",
        "level": 22,
-       "speciesRu": null
+       "speciesRu": "Chompin"
       },
       {
        "species": "buiqs",
        "level": 22,
-       "speciesRu": null
+       "speciesRu": "Calamar"
       }
      ],
      "reward": {
@@ -1389,7 +1410,7 @@
       {
        "species": "woolix",
        "level": 21,
-       "speciesRu": null
+       "speciesRu": "Catuccino"
       }
      ],
      "reward": {
@@ -1407,7 +1428,7 @@
       {
        "species": "blazhos",
        "level": 22,
-       "speciesRu": null
+       "speciesRu": "Moogma"
       }
      ],
      "reward": {
@@ -1420,7 +1441,7 @@
       {
        "species": "bruin",
        "level": 23,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",
@@ -1449,7 +1470,7 @@
       {
        "species": "bruin",
        "level": 24,
-       "speciesRu": null
+       "speciesRu": "Melpaw"
       },
       {
        "species": "orodoron",

@@ -336,6 +336,22 @@ for (const [chain, list] of Object.entries(boxes.boxes)) {
 if (boxes.all.length !== new Set(boxes.all).size) problems.push('боксы: есть дубликаты имён');
 if (!boxes.tiers.length) problems.push('боксы: пустой список уровней');
 
+const towers=read(join(W,'towers.json'));
+for (const [region,floors] of Object.entries(towers.zones)){
+ if(floors.length!==14 || floors.some((f,i)=>f.floor!==i+1)) problems.push(`башня ${region}: ожидается 14 последовательных этажей`);
+ for(const f of floors){
+  if(f.gymId&&!gyms.gyms[f.gymId]) problems.push(`башня ${region}: нет зала ${f.gymId}`);
+  for(const b of f.battles??[]) for(const e of b.team) if(!speciesIds.has(e.species)) problems.push(`башня ${region}: неизвестный вид ${e.species}`);
+ }
+}
+const sample=read(join(W,'ideal-rolls.json'));
+for(const [id,roles] of Object.entries(sample.bySpecies)){
+ if(!speciesIds.has(id)) problems.push(`идеальные особи: неизвестный вид ${id}`);
+ for(const [role,tiers] of Object.entries(roles)) for(const rolls of Object.values(tiers)) for(const roll of rolls){
+  if(role==='farmer'&&roll.filter(([id])=>!skills.find(s=>s.id===id)?.isAbility).length>3) problems.push(`идеальные особи: лишний рабочий навык ${id}`);
+  if(roll.some(([skill])=>!skillIds.has(skill))) problems.push(`идеальные особи: неизвестный навык ${id}`);
+ }
+}
 // Regression check for the 26 Dec client.
 if (JSON.stringify(progression.skillSlots.fighter) !== '[1,10,20]') problems.push('боевые слоты: ожидаются 1, 10, 20');
 if (JSON.stringify(progression.skillSlots.farmer) !== '[1,4,8]') problems.push('рабочие навыки: ожидаются 1, 4, 8');

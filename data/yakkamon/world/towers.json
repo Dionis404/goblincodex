@@ -1,0 +1,715 @@
+{
+  "source": "https://yakkamon.com/assets/yakkamonListings-Bvx5UR-K.js",
+  "verifiedAt": "2026-12-26",
+  "zones": {
+    "clover": [
+      {
+        "floor": 1,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "spudling",
+                "level": 2,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              }
+            ],
+            "reward": {
+              "coins": 10,
+              "trainerXp": 15
+            }
+          }
+        ]
+      },
+      {
+        "floor": 2,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "aratapata",
+                "level": 1,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              }
+            ],
+            "reward": {
+              "coins": 10,
+              "trainerXp": 15
+            }
+          }
+        ]
+      },
+      {
+        "floor": 3,
+        "gymId": "clover-west"
+      },
+      {
+        "floor": 4,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "waddla",
+                "level": 3,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              },
+              {
+                "species": "spudling",
+                "level": 2,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              }
+            ],
+            "reward": {
+              "coins": 15,
+              "trainerXp": 20
+            }
+          }
+        ]
+      },
+      {
+        "floor": 5,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "aratapata",
+                "level": 3,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              },
+              {
+                "species": "slolie",
+                "level": 2,
+                "build": {
+                  "tierPercent": 0.7
+                }
+              }
+            ],
+            "reward": {
+              "coins": 15,
+              "trainerXp": 20
+            }
+          }
+        ]
+      },
+      {
+        "floor": 6,
+        "gymId": "clover-east"
+      },
+      {
+        "floor": 7,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "slolie",
+                "level": 4
+              },
+              {
+                "species": "waddla",
+                "level": 4
+              }
+            ],
+            "reward": {
+              "coins": 20,
+              "trainerXp": 25
+            }
+          }
+        ]
+      },
+      {
+        "floor": 8,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "woolix",
+                "level": 4
+              },
+              {
+                "species": "blazhos",
+                "level": 4
+              }
+            ],
+            "reward": {
+              "coins": 20,
+              "trainerXp": 25
+            }
+          }
+        ]
+      },
+      {
+        "floor": 9,
+        "gymId": "clover-farWest"
+      },
+      {
+        "floor": 10,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "aratapata",
+                "level": 6
+              },
+              {
+                "species": "slolie",
+                "level": 5
+              }
+            ],
+            "reward": {
+              "coins": 25,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 11,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "spudling",
+                "level": 6
+              },
+              {
+                "species": "woolix",
+                "level": 6
+              }
+            ],
+            "reward": {
+              "coins": 25,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 12,
+        "gymId": "clover-farEast"
+      },
+      {
+        "floor": 13,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "blazhos",
+                "level": 7
+              },
+              {
+                "species": "waddla",
+                "level": 7
+              }
+            ],
+            "reward": {
+              "coins": 30,
+              "trainerXp": 35
+            }
+          }
+        ]
+      },
+      {
+        "floor": 14,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "aratabota",
+                "level": 8
+              },
+              {
+                "species": "woolix",
+                "level": 7
+              },
+              {
+                "species": "slolie",
+                "level": 7,
+                "reserve": true
+              }
+            ],
+            "reward": {
+              "coins": 35,
+              "trainerXp": 40
+            }
+          }
+        ]
+      }
+    ],
+    "bramble": [
+      {
+        "floor": 1,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "arok",
+                "level": 8
+              },
+              {
+                "species": "aratabota",
+                "level": 8
+              }
+            ],
+            "reward": {
+              "coins": 25,
+              "trainerXp": 25
+            }
+          }
+        ]
+      },
+      {
+        "floor": 2,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "pebbail",
+                "level": 8
+              },
+              {
+                "species": "blazhos",
+                "level": 8
+              }
+            ],
+            "reward": {
+              "coins": 25,
+              "trainerXp": 25
+            }
+          }
+        ]
+      },
+      {
+        "floor": 3,
+        "gymId": "bramble-west"
+      },
+      {
+        "floor": 4,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "squimol",
+                "level": 9
+              },
+              {
+                "species": "arok",
+                "level": 9
+              }
+            ],
+            "reward": {
+              "coins": 30,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 5,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "burrivul",
+                "level": 10
+              },
+              {
+                "species": "pebbail",
+                "level": 10
+              }
+            ],
+            "reward": {
+              "coins": 30,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 6,
+        "gymId": "bramble-east"
+      },
+      {
+        "floor": 7,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "aratabota",
+                "level": 11
+              },
+              {
+                "species": "blazhos",
+                "level": 11
+              }
+            ],
+            "reward": {
+              "coins": 35,
+              "trainerXp": 35
+            }
+          }
+        ]
+      },
+      {
+        "floor": 8,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "arok",
+                "level": 12
+              },
+              {
+                "species": "squimol",
+                "level": 11
+              }
+            ],
+            "reward": {
+              "coins": 35,
+              "trainerXp": 35
+            }
+          }
+        ]
+      },
+      {
+        "floor": 9,
+        "gymId": "bramble-farWest"
+      },
+      {
+        "floor": 10,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "pebbail",
+                "level": 13
+              },
+              {
+                "species": "burrivul",
+                "level": 12
+              }
+            ],
+            "reward": {
+              "coins": 40,
+              "trainerXp": 40
+            }
+          }
+        ]
+      },
+      {
+        "floor": 11,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "blazhos",
+                "level": 13
+              },
+              {
+                "species": "arok",
+                "level": 13
+              }
+            ],
+            "reward": {
+              "coins": 40,
+              "trainerXp": 40
+            }
+          }
+        ]
+      },
+      {
+        "floor": 12,
+        "gymId": "bramble-farEast"
+      },
+      {
+        "floor": 13,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "squimol",
+                "level": 14
+              },
+              {
+                "species": "aratabota",
+                "level": 14
+              }
+            ],
+            "reward": {
+              "coins": 45,
+              "trainerXp": 45
+            }
+          }
+        ]
+      },
+      {
+        "floor": 14,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "burrivul",
+                "level": 15
+              },
+              {
+                "species": "pebbail",
+                "level": 15
+              },
+              {
+                "species": "arok",
+                "level": 14,
+                "reserve": true
+              }
+            ],
+            "reward": {
+              "coins": 50,
+              "trainerXp": 50
+            }
+          }
+        ]
+      }
+    ],
+    "mistmere": [
+      {
+        "floor": 1,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "bandore",
+                "level": 15
+              },
+              {
+                "species": "slolie",
+                "level": 15
+              }
+            ],
+            "reward": {
+              "coins": 30,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 2,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "abab",
+                "level": 16
+              },
+              {
+                "species": "waddla",
+                "level": 16
+              }
+            ],
+            "reward": {
+              "coins": 30,
+              "trainerXp": 30
+            }
+          }
+        ]
+      },
+      {
+        "floor": 3,
+        "gymId": "mistmere-west"
+      },
+      {
+        "floor": 4,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "chubbo",
+                "level": 17
+              },
+              {
+                "species": "bandore",
+                "level": 17
+              }
+            ],
+            "reward": {
+              "coins": 35,
+              "trainerXp": 35
+            }
+          }
+        ]
+      },
+      {
+        "floor": 5,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "woolix",
+                "level": 18
+              },
+              {
+                "species": "abab",
+                "level": 18
+              }
+            ],
+            "reward": {
+              "coins": 35,
+              "trainerXp": 35
+            }
+          }
+        ]
+      },
+      {
+        "floor": 6,
+        "gymId": "mistmere-east"
+      },
+      {
+        "floor": 7,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "slolie",
+                "level": 19
+              },
+              {
+                "species": "chubbo",
+                "level": 19
+              }
+            ],
+            "reward": {
+              "coins": 40,
+              "trainerXp": 40
+            }
+          }
+        ]
+      },
+      {
+        "floor": 8,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "bandore",
+                "level": 20
+              },
+              {
+                "species": "woolix",
+                "level": 20
+              }
+            ],
+            "reward": {
+              "coins": 40,
+              "trainerXp": 40
+            }
+          }
+        ]
+      },
+      {
+        "floor": 9,
+        "gymId": "mistmere-farWest"
+      },
+      {
+        "floor": 10,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "abab",
+                "level": 21
+              },
+              {
+                "species": "slolie",
+                "level": 21
+              }
+            ],
+            "reward": {
+              "coins": 45,
+              "trainerXp": 45
+            }
+          }
+        ]
+      },
+      {
+        "floor": 11,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "chubbo",
+                "level": 22
+              },
+              {
+                "species": "waddla",
+                "level": 22
+              }
+            ],
+            "reward": {
+              "coins": 45,
+              "trainerXp": 45
+            }
+          }
+        ]
+      },
+      {
+        "floor": 12,
+        "gymId": "mistmere-farEast"
+      },
+      {
+        "floor": 13,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "woolix",
+                "level": 24
+              },
+              {
+                "species": "bandore",
+                "level": 23
+              }
+            ],
+            "reward": {
+              "coins": 50,
+              "trainerXp": 50
+            }
+          }
+        ]
+      },
+      {
+        "floor": 14,
+        "battles": [
+          {
+            "team": [
+              {
+                "species": "chubbo",
+                "level": 25
+              },
+              {
+                "species": "abab",
+                "level": 24
+              },
+              {
+                "species": "slolie",
+                "level": 24,
+                "reserve": true
+              }
+            ],
+            "reward": {
+              "coins": 55,
+              "trainerXp": 55
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

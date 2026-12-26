@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import IdealCalculator from '../../components/yakkamon/IdealCalculator';
+import { ykData,type YkSpecies,type YkSkill } from '../../lib/yakkamon';
+import type { YkStatProgression } from '../../lib/yakkamon-stats';
+import type { DuelRules } from '../../lib/yakkamon-duel';
+import type { IdealTask,IdealSkill,Roll } from '../../lib/yakkamon-ideal';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/ideal.css';
+const rolls=ykData<{samplesPerCase:number;bySpecies:Record<string,Record<'farmer'|'fighter',Record<string,Roll[]>>>}>('world/ideal-rolls.json');
+const all=ykData<YkSpecies[]>('species.json').filter(m=>rolls.bySpecies[m.id]);
+const mon=all.find(m=>m.id===Astro.url.searchParams.get('species'))??all[0];
+const roles=rolls.bySpecies[mon.id];
+const positions=ykData<{bySkill:Record<string,{from:string}>}>('world/duel-skill-positions.json').bySkill;
+const ids=new Set(Object.values(roles).flatMap(r=>Object.values(r).flatMap(s=>s.flatMap(roll=>roll.map(([id])=>id)))));
+const skills=Object.fromEntries(ykData<IdealSkill[]>('skills.json').filter(s=>ids.has(s.id)).map(s=>[s.id,{...s,position:positions[s.id]}]));
+const progression=ykData<YkStatProgression>('world/progression.json');
+const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');
+const {rules}=ykData<{rules:DuelRules}>('world/duel-guide.json');
+const {types,archetypes}=ykData<{types:Record<string,{en:string;ru:string|null}>;archetypes:Record<string,{en:string;ru:string|null}>}>('i18n/ru.json');
+const r=ykData<any>('world/resources.json');
+const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>id!=='clay').map(([id,n])=>({id,name:r.labels[n.resource]?.ru??n.name,resource:n.resource,job:'gather' as const,cycleMs:n.tickMs,yield:n.yield,stamina:n.staminaCost,refillMs:n.bottomless?0:n.regenMs??0,requiresType:n.requiresType})),...Object.entries<any>(r.crops).filter(([,n])=>!n.base).map(([id,n])=>({id,name:n.nameRu||n.name,resource:n.resource,job:'farm' as const,cycleMs:n.cycleMs,yield:n.yield,stamina:n.budget.grower,requiresType:({rockfruit:'rock',grass:'grass',psycrop:'psychic'} as Record<string,string>)[id]}))];
+---
+<BaseLayout currentPage="yakkamon" title="Идеальный Яккамон — наборы навыков и статы | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
+  <div class="gc-content gc-page-enter yk-section">
+    <PageHead current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя." note="Проверенный прототип: публичная сборка 26.12.2026. Только базовые расцветки и моделируемые эффекты."/>
+    <form method="get" class="yk-ideal-species"><label for="yk-ideal-species">Яккамон</label><select class="yk-select" id="yk-ideal-species" name="species">{all.map(m=><option value={m.id} selected={m.id===mon.id}>{m.name||m.id}</option>)}</select><button type="submit" class="yk-nav-link">Рассчитать выбранного</button></form>
+    <IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase}/>
+  </div>
+</BaseLayout>
