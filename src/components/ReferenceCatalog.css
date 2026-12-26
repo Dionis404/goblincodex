@@ -1486,3 +1486,8 @@ html:has(.ref-skill-dialog[open]) { overflow: hidden; }
   color: var(--text-sec); font-size: 11px; overflow-wrap: anywhere;
 }
 .ref-marvel-bait img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
+@media(max-width:480px){
+ .ref-skills-summary-total{flex-wrap:wrap;min-width:0}
+ .ref-skills-summary-shards{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+ .ref-skills-summary .ref-skills-reset{margin-left:0}
+}

@@ -75,3 +75,18 @@ export function scheduledCrimstoneRate(hours:number,visits:number,raw:FarmSchedu
  }
  const result={cycles:actions/60,fifthFraction:actions>0?fifths/actions:0};if(streakCache.size>1000)streakCache.clear();streakCache.set(key,result);return result;
 }
+
+/** Actual love slots reached during each repeated sleep. The second love is
+ * at least one third of the original sleep after the first actual love,
+ * not simply the second wall-clock third if the first was late. */
+export function scheduledAnimalLoves(hours:number,visits:number,raw:FarmSchedule,cap:number):number{
+ if(hours<=0||cap<=0)return 0;cap=Math.min(2,Math.floor(cap));if(visits<=0)return cap;
+ const s=normalizeSchedule(raw),key=JSON.stringify(['loves',hours,visits,s,cap]);return memo(key,()=>{
+  const times=scheduledVisits(0,74*DAY-2,visits,s);let start=times[0],last=start,used=0,cycles=0,total=0;
+  const third=hours*H/3,delay=s.delayMinutes*60000;
+  for(const t of times){if(t<start+third)continue;
+   if(t>=start+hours*H+delay){if(t>=14*DAY){cycles++;total+=used;}start=t;last=t;used=0;}
+   else if(t<start+hours*H&&used<cap&&t+1>=last+third){used++;last=t;}
+  }return cycles?total/cycles:0;
+ });
+}

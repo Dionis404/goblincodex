@@ -1,3 +1,6 @@
+import {EconomicsFields,useResourceEconomics} from './ResourceEconomics';
+import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
+import {scheduledAnimalLoves} from '../../lib/farm-schedule';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
@@ -8,15 +11,12 @@ import './FishCatalog.css';
 import './AnimalsCalculator.css';
 import { FlowerAmount } from '../ResourceIcon';
 import BoostPanel from '../BoostPanel';
-import { useItemPrices } from '../../lib/useItemPrices';
-import { useCoinRate } from '../../lib/useCoinRate';
-import { FERMENTATION_PRICE_NAMES, NO_AGING_BOOSTS, createPricer } from '../../lib/fermentation';
+import { NO_AGING_BOOSTS, createPricer } from '../../lib/fermentation';
 import { DEFAULT_GEM_PACK, FLOWER_PAYMENT_DISCOUNT, GEM_PACKS, gemUsd } from '../../lib/gemPacks';
 import { pluralRu } from '../../lib/formatRelativeTime';
 import {
   ANIMALS,
   ANIMAL_LABEL,
-  ANIMAL_PRICE_NAMES,
   BUD_AURA,
   DIET_SKILLS,
   ITEM_BOOSTS,
@@ -27,6 +27,8 @@ import {
   buffHarvests,
   canEatOmnifeed,
   cycleRow,
+  cheapestAnimalCycle,
+  sleepHours,
   pigBristles,
   skillRanks,
   type AnimalBoosts,
@@ -205,24 +207,25 @@ export default function AnimalsCalculator() {
   const rowId = useId();
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
   const [boosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
-  const prices = useItemPrices([...ANIMAL_PRICE_NAMES, ...FERMENTATION_PRICE_NAMES]);
-  const { rate } = useCoinRate();
+  const econ=useResourceEconomics();
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const rate=econ.options.coinRate;
   const flowerUsd = useFlowerUsd();
   const [gemPack, setGemPack] = useState(DEFAULT_GEM_PACK);
   const [payFlower, setPayFlower] = useState(false);
   const pack = GEM_PACKS.find((p) => p.gems === gemPack)!;
   const gemFlower = flowerUsd ? gemUsd(gemPack, payFlower) / flowerUsd : null;
-  const loading = prices == null;
+  const loading = econ.loading;
 
   const set = <K extends keyof AnimalBoosts>(key: K, value: AnimalBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value, ...(key==='bud'?{importedBudYields:undefined}:{}) }));
   const setItem = (name: string, on: boolean) => setBoosts((b) => ({ ...b, items: { ...b.items, [name]: on } }));
   const setSkill = (name: SkillName, r: Rank) => setBoosts((b) => ({ ...b, skills: { ...b.skills, [name]: r } }));
   const setBud = (patch: Partial<AnimalBoosts['bud']>) => setBoosts((b) => ({ ...b, bud: { ...b.bud, ...patch },importedBudYields:undefined }));
 
-  const rows = useMemo(
-    () => Array.from({ length: MAX_LEVEL + 1 }, (_, level) => cycleRow(animal, level, boosts, prices ?? {}, gemFlower)),
-    [animal, boosts, prices, gemFlower],
-  );
+  const actualLoves=(b:AnimalBoosts)=>econ.options.schedule?scheduledAnimalLoves(sleepHours(animal,b),econ.options.visits,econ.options.schedule,b.loves):b.loves;
+  const calculate=(l:number,b:AnimalBoosts)=>econ.options.animalFeedMode==='best'&&!b.omnifeed?cheapestAnimalCycle(animal,l,b,prices??{},actualLoves(b)):cycleRow(animal,l,b,prices??{},gemFlower,undefined,actualLoves(b));
+  const rows=useMemo(()=>Array.from({length:MAX_LEVEL+1},(_,l)=>calculate(l,boosts)),[animal,boosts,prices,gemFlower,econ.options.schedule,econ.options.visits,econ.options.animalFeedMode]);
+  const sold=(row:CycleRow)=>{const values=row.produce.map(p=>{const price=optimizerSalePrice(econ.market,p.name,econ.options.saleMode);return price===null?null:price*p.amount;});return econ.options.fee===null||values.some(v=>v===null)?null:values.reduce<number>((a,v)=>a+v!,0)*(1-econ.options.fee);};
 
   // Лакомство из стойки специй: себестоимость по рецепту / число сборов, которое оно держится.
   const treat = useMemo(() => {
@@ -237,14 +240,15 @@ export default function AnimalsCalculator() {
   const max = rows[summaryLevel];
   const treatCost = boosts.feedBuff === 'none' ? 0 : (treat?.perCycle ?? null);
   const maxCost = max.feedCost == null || treatCost == null ? null : max.feedCost + treatCost;
-  const maxProfit = max.produceValue == null || maxCost == null ? null : max.produceValue - maxCost;
-  const perDay = 24 / max.sleepHours;
+  const maxRevenue=sold(max);
+  const maxProfit = maxRevenue == null || maxCost == null || (animal==='Pig'&&boosts.mud) ? null : maxRevenue - maxCost;
+  const perDay = plannedCycles(max.sleepHours,econ.options);
   const love = averageLoveXp(animal, summaryLevel, boosts);
 
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
     const selectedLevels=level==='all'?Array.from({length:MAX_LEVEL+1},(_,i)=>i):[summaryLevel];
-    return [selectedLevels.map(l=>{const r=cycleRow(animal,l,b,prices??{},gemFlower);return [r.foodUnits,r.feeds,r.free,r.xpPerFeed,r.loveXp,r.sleepHours,r.produce.map(p=>p.amount)];}),b.feedBuff!=='none'?buffHarvests(b.feedBuff,b):null,animal==='Pig'&&b.mud?buffHarvests('Mud',b):null];
+    return [selectedLevels.map(l=>{const r=calculate(l,b);return [r.foodUnits,r.feeds,r.free,r.xpPerFeed,r.loveXp,r.sleepHours,r.produce.map(p=>p.amount)];}),b.feedBuff!=='none'?buffHarvests(b.feedBuff,b):null,animal==='Pig'&&b.mud?buffHarvests('Mud',b):null];
   };
   const relevantItem=(name:string)=>booleanOrRankChanges({...boosts.items,[name]:!!boosts.items[name]},name,items=>measure({...boosts,items}));
   const items = ITEM_BOOSTS.filter(b=>isInBoostScope(scope,b.animals.includes(animal)&&relevantItem(b.name),!!boosts.items[b.name]));
@@ -284,6 +288,7 @@ export default function AnimalsCalculator() {
           {rows.map(r => <option key={r.level} value={r.level}>{r.level}</option>)}
         </select>
       </label></div>
+      <section className="gcm-panel"><div className="gcm-head"><h3>График и экономика</h3><span>Общие условия калькулятора фермы</span></div><EconomicsFields state={econ}/><label className="gcm-field"><span>Выбор корма</span><select value={econ.options.animalFeedMode??'favorite'} onChange={e=>econ.update('animalFeedMode',e.target.value as 'favorite'|'best')}><option value="favorite">Любимый корм</option><option value="best">Самый выгодный известный корм</option></select></label><p className="gcm-muted">Среднее число поглаживаний по графику: {num(actualLoves(boosts),2)} из {boosts.loves}. Доход после комиссии; дополнительные затраты на грязь не оценены.</p></section>
       <div className="ac-summary gc-card">
         <div className="ac-summary-head">
           <Icon name={animal} size={36} />
@@ -299,7 +304,7 @@ export default function AnimalsCalculator() {
           <div>
             <span className="ac-summary-label">Продукция</span>
             <ProduceChips row={max} />
-            <Price value={max.produceValue} loading={loading} />
+            <Price value={maxRevenue} loading={loading} />
           </div>
           <div>
             <span className="ac-summary-label">Корм</span>
@@ -324,7 +329,7 @@ export default function AnimalsCalculator() {
             </strong>
             {maxProfit != null && (
               <span className="ref-price-hint">
-                в сутки ≈ <FlowerAmount compact value={maxProfit * perDay} />
+                за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit * perDay*econ.period/24} />
               </span>
             )}
           </div>
@@ -502,7 +507,7 @@ export default function AnimalsCalculator() {
           <tbody role="rowgroup">
             {rows.filter((r) => level === 'all' || String(r.level) === level).map((r) => {
               const cost = r.feedCost == null || treatCost == null ? null : r.feedCost + treatCost;
-              const profit = r.produceValue == null || cost == null ? null : r.produceValue - cost;
+              const revenue=sold(r);const profit = revenue == null || cost == null || (animal==='Pig'&&boosts.mud) ? null : revenue - cost;
               const key = `${animal}-${r.level}`;
               const expanded = key === expandedRow;
               const detailId = `${rowId}-${key}`;
@@ -524,7 +529,7 @@ export default function AnimalsCalculator() {
                     </td>
                     <td role="cell" data-label="Продукция">
                       <ProduceChips row={r} />
-                      <div className="ac-compare-price"><Price value={r.produceValue} loading={loading} /></div>
+                      <div className="ac-compare-price"><Price value={revenue} loading={loading} /></div>
                     </td>
                     <td role="cell" data-label="Итог" className={`ac-compare-profit ${profit != null && profit < 0 ? 'ac-neg' : 'ac-pos'}`}>
                       <Price value={profit} loading={loading} />

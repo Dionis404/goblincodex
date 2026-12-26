@@ -1,11 +1,11 @@
-import {DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,type FarmSchedule} from './farm-schedule';
+import {DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
 import {PRODUCE,PRODUCE_BY_NAME,type ProduceFamily} from './sfl-produce-data';
 import {EMPTY_SCENARIO,growModel,growPlan,mechanicRank,mechanicSkill,type MechanicSetup} from './sfl-growing';
 import {saltModel,honeyModel,machineModel,MACHINE_CROPS,SALT_FARM_COSTS,SALT_SCULPTURE_COSTS,SALT_NODES} from './sfl-production';
 import {miningTier,type MiningName,type MiningTier} from './farm-mining-boosts';
 import {miningScenario,MINING_TOOLS,miningToolsPerHarvest,mechanicToolBoosts} from './mechanic-relevance';
 import {TOOLS,oilUnitCost,oilFlowerPrice,NO_OIL_BOOSTS,toolUnitPrice,toolIngredients,type SkillRank,type ToolName} from './toolCosts';
-import {cycleRow,NO_ANIMAL_BOOSTS,ITEM_BOOSTS,BUD_AURA,type AnimalBoosts,type BudAura,type SkillName} from './animals';
+import {cycleRow,cheapestAnimalCycle,sleepHours,NO_ANIMAL_BOOSTS,ITEM_BOOSTS,BUD_AURA,type AnimalBoosts,type BudAura,type SkillName} from './animals';
 import {COMPOSTER_NAMES,compostAmount,composterHours,wormStats,runCost,type ComposterName} from './composter';
 import {COMPOSTERS} from './composterData.generated';
 import {recipeRows,type Rack} from './fermentation';
@@ -22,8 +22,8 @@ import type {OptimizerMarket,OptimizerSaleMode} from './farm-optimizer-market';
 export const OPT_GROUPS=['crop','fruit','greenhouse','mining','salt','honey','machine','animal','compost','fermentation','spice','fishing','traps'] as const;
 export type OptGroup=typeof OPT_GROUPS[number];
 export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:Pick<MiningTier,'tier'|'multiplier'|'count'|'areaBonus'>[];budOverride?:number|null;batchSize?:number};
-export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number};
-export const DEFAULT_OPTIONS:OptimizerOptions={visits:4,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
+export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;animalFeedMode?:'favorite'|'best';volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number};
+export const DEFAULT_OPTIONS:OptimizerOptions={visits:4,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
 export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки'};
 export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number};
 export type OptResult={rows:OptRow[];knownNet:number;missing:number;total:number|null;oilCost:number|null;oilDemand:number};
@@ -104,9 +104,9 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
  }
  if(e.group==='animal'){
   if(!['Chicken','Sheep','Cow','Pig'].includes(e.name))return null;
-  const a=e.name as 'Chicken'|'Sheep'|'Cow'|'Pig',boosts=animalBoosts(s,o),prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n)])),p=cycleRow(a,15,boosts,prices);
+  const a=e.name as 'Chicken'|'Sheep'|'Cow'|'Pig',boosts=animalBoosts(s,o),prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n)])),loves=o.schedule?scheduledAnimalLoves(sleepHours(a,boosts),o.visits,o.schedule,o.animalLoves):o.animalLoves,p=o.animalFeedMode==='best'?cheapestAnimalCycle(a,15,boosts,prices,loves):cycleRow(a,15,boosts,prices,null,undefined,loves);
   const cycles=plannedCycles(p.sleepHours,o)*count,output=Object.fromEntries(p.produce.map(x=>[x.name,x.amount*cycles]));
-  return row(e,p.sleepHours,p.produce.length===1?p.produce[0].amount:null,p.produce.length===1?p.produce[0].amount:null,output,p.feedCost===null?null:p.feedCost*cycles,m,o,a==='Pig'?'Трюфели на 15-м уровне; сдача свиньи и щетина отдельно':'Стабильный цикл уровня 15, стоимость любимого корма');
+  return row(e,p.sleepHours,p.produce.length===1?p.produce[0].amount:null,p.produce.length===1?p.produce[0].amount:null,output,p.feedCost===null?null:p.feedCost*cycles,m,o,(a==='Pig'?'Трюфели, щетина отдельно':'Уровень 15')+' · '+p.food+' · поглаживаний '+loves.toFixed(2)+' / цикл'+(o.animalFeedMode==='best'?' · самый дешёвый корм с ценой':''));
  }
  if(e.group==='compost'){
   if(!COMPOSTER_NAMES.includes(e.name as ComposterName))return null;

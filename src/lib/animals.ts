@@ -387,14 +387,16 @@ export function cycleRow(
   b: AnimalBoosts,
   prices: Record<string, number | null>,
   gemFlower: number | null = null,
+  foodOverride?:string,
+  lovesOverride?:number,
 ): CycleRow {
   const lv = levelsOf(a);
   const isMax = level >= MAX_LEVEL;
   const xpNeeded = isMax ? lv[MAX_LEVEL] - lv[MAX_LEVEL - 1] : lv[level + 1] - lv[level];
   const produceLevel = isMax ? MAX_LEVEL : level + 1;
-  const loveXp = b.loves * averageLoveXp(a, level, b).xp;
+  const loveXp = (lovesOverride??b.loves) * averageLoveXp(a, level, b).xp;
   const omni = b.omnifeed && canEatOmnifeed(a);
-  const food = omni ? 'Omnifeed' : favouriteFood(a, level);
+  const food = omni ? 'Omnifeed' : foodOverride??favouriteFood(a, level);
   const perFeed = xpPerFeed(a, level, food, b);
   const free = isFreeFeeding(a, b);
   const feeds = Math.max(0, xpNeeded - loveXp) / perFeed;
@@ -425,6 +427,14 @@ export function cycleRow(
     produceValue,
     sleepHours: sleepHours(a, b),
   };
+}
+
+/** Cheapest known valid feed per complete level cycle. Excludes Gem-priced
+ * Omnifeed and beetles (their availability and cost are separate scenarios). */
+export function cheapestAnimalCycle(a:AnimalType,level:number,b:AnimalBoosts,prices:Record<string,number|null>,loves?:number):CycleRow{
+ const base=cycleRow(a,level,b,prices,null,undefined,loves);
+ const choices=Object.entries(foodXpOf(a,level)).filter(([n,xp])=>n!=='Omnifeed'&&xp>0).map(([name])=>cycleRow(a,level,b,prices,null,name,loves)).filter(r=>r.feedCost!==null);
+ return choices.sort((x,y)=>x.feedCost!-y.feedCost!)[0]??base;
 }
 
 /** Щетина за сдачу свиньи уровня (getPigBristles: флэт-бусты, Bristle Payout, Salt Lick). */

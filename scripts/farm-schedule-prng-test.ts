@@ -46,3 +46,8 @@ assert.ok(delayed.fifthFraction<=.2);
 assert.ok(scheduledCrimstoneRate(24,1,{...schedule,delayMinutes:0},0).fifthFraction>.18);
 
 assert.equal(scheduledCrimstoneRate(24.1,1,{...schedule,delayMinutes:1440},0).fifthFraction,0);
+import {scheduledAnimalLoves} from '../src/lib/farm-schedule';
+assert.equal(scheduledAnimalLoves(24,1,schedule,2),0);
+assert.equal(scheduledAnimalLoves(24,4,{...schedule,sleepHours:0},2),1);
+assert.equal(scheduledAnimalLoves(24,6,{...schedule,sleepHours:0},2),2);
+assert.equal(scheduledAnimalLoves(24,0,schedule,2),2);

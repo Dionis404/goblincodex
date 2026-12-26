@@ -76,3 +76,11 @@
   .ref-ferm-row { padding: 8px; gap: 6px; }
   .ref-ferm-price { white-space: normal; }
 }
+@container(max-width:420px){
+ .ref-ferm-list{grid-template-columns:minmax(0,1fr)}
+ .ref-ferm-row{grid-template-columns:minmax(0,1fr);align-items:start;min-width:0}
+ .ref-ferm-row .ref-bait-ings{grid-column:1;grid-row:auto;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+ .ref-ferm-name{min-width:0;overflow-wrap:anywhere}
+ .ref-ferm-price{align-items:flex-start;text-align:left;overflow-wrap:anywhere;min-width:0}
+ .ref-ferm-row .ref-bait-ing{max-width:100%;min-width:0;white-space:normal}
+}

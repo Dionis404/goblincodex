@@ -1,3 +1,6 @@
+import './FarmDashboard.css';
+import './FarmExplorer.css';
+import './FarmInsights.css';
 import { useState } from 'react';
 import type { FarmOperations,FarmOrder } from '../lib/farm-operations';
 import type { FarmReadiness } from '../lib/farm-readiness';

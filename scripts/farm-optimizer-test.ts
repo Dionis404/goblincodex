@@ -39,3 +39,8 @@ const fish=evaluatePortfolio([{id:'fish',group:'fishing',name:'basic',count:10}]
 near(fish.rows[0].expectedPerUnit,1);near(Object.values(fish.rows[0].output)[0],10);assert.equal(fish.total,null);assert.ok(fish.rows[0].cost!>0);
 const freeTrap=evaluatePortfolio([{id:'trap',group:'traps',name:'Crab Pot | none',count:1}],{...EMPTY_SETUP,items:['Royal Crab Pot','Crab House']},processingMarket,opts);
 near(freeTrap.rows[0].expectedPerUnit,3);near(freeTrap.rows[0].cost,0);assert.equal(freeTrap.total,null);
+import {cheapestAnimalCycle,cycleRow,NO_ANIMAL_BOOSTS} from '../src/lib/animals';
+const feeds={Corn:1,Wheat:1,Barley:1};
+const favorite=cycleRow('Cow',15,NO_ANIMAL_BOOSTS,feeds);
+const cheap=cheapestAnimalCycle('Cow',15,NO_ANIMAL_BOOSTS,feeds);
+assert.ok(cheap.feedCost!<favorite.feedCost!);assert.equal(cheap.food,'NutriBarley');
