@@ -1,1 +1,27 @@
 .yk-ideal-species{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.yk-ideal-species .yk-select{min-width:180px}.yk-ideal{display:grid;gap:14px}.yk-ideal-mon{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);background:var(--card-bg);border-radius:12px;flex-wrap:wrap}.yk-ideal-mon h2,.yk-ideal-mon p{margin:0}.yk-ideal-mon p{display:flex;align-items:center;gap:6px;color:var(--text-sec)}.yk-ideal-tabs{display:flex;gap:4px;margin-left:auto}.yk-ideal-tabs button{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);padding:10px 14px;cursor:pointer}.yk-ideal-tabs button[aria-pressed=true]{background:var(--yk-accent);color:white}.yk-ideal-note{font-size:12px;color:var(--text-sec);line-height:1.55}.yk-ideal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}.yk-ideal-fields label,.yk-ideal-card label{display:grid;gap:5px;font-size:12px;color:var(--text-sec)}.yk-ideal-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}.yk-ideal-card{border:1px solid var(--border);border-radius:12px;background:var(--card-bg);padding:15px;display:grid;gap:8px}.yk-ideal-card small{color:var(--text-sec);font-size:12px}.yk-ideal-card h3{margin:0;color:var(--yk-accent);font-size:22px}.yk-ideal-card p{margin:0;font-size:13px}.yk-ideal-skills{display:flex;flex-wrap:wrap;gap:5px}.yk-ideal-skill{border:1px solid var(--border);background:var(--yk-accent-pale);color:var(--text);padding:5px 8px;border-radius:6px;font-size:12px;text-decoration:none}.yk-ideal-skill:hover{text-decoration:underline}.yk-ideal-alternatives{display:grid;gap:7px}.yk-ideal-alternatives>div{border:1px solid var(--border);border-radius:10px;padding:10px;display:grid;gap:6px}.yk-ideal-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.yk-ideal-stats>div{display:grid;gap:4px;text-align:center;padding:8px;border:1px solid var(--border);border-radius:8px}.yk-ideal-stats b{font-size:20px}.yk-ideal h3{margin:3px 0}.yk-ideal-species button{cursor:pointer;color:var(--text)}@media(max-width:480px){.yk-ideal-tabs{margin-left:0;width:100%}.yk-ideal-tabs button{flex:1}.yk-ideal-card h3{font-size:19px}}
+
+/* Compact game catalogue for choosing a species, independent of calculator state. */
+.yk-ideal-picker{padding:16px;border:1px solid var(--border);background:var(--card-bg);border-radius:14px;margin:0 0 14px;min-width:0}
+.yk-ideal-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.yk-ideal-picker-search{display:flex;align-items:center;gap:10px;min-width:0}
+.yk-ideal-picker-search .yk-select{width:clamp(150px,26vw,310px);min-width:0;font:inherit;font-size:13px}
+.yk-ideal-picker-count{color:var(--text-sec);font-size:12px;white-space:nowrap}
+.yk-ideal-picker-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:7px;max-height:300px;overflow:auto;overscroll-behavior:contain;padding:2px 6px 3px 2px;scrollbar-width:thin}
+.yk-ideal-choice{position:relative;min-width:0;display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:7px;padding:8px 7px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--text);text-decoration:none;transition:background .15s,border-color .15s}
+.yk-ideal-choice:hover,.yk-ideal-choice:focus-visible{border-color:var(--yk-accent);background:var(--yk-accent-pale);outline:none}
+.yk-ideal-choice:focus-visible{box-shadow:inset 0 0 0 1px var(--yk-accent)}
+.yk-ideal-choice.is-selected{border-color:var(--yk-accent);background:var(--yk-accent-pale);box-shadow:inset 0 0 0 1px var(--yk-accent)}
+.yk-ideal-choice-art{width:46px;height:48px;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:color-mix(in srgb,var(--yk-accent) 7%,transparent)}
+.yk-ideal-choice-art img{object-fit:contain;image-rendering:pixelated;max-width:100%;max-height:100%}
+.yk-ideal-choice-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.yk-ideal-choice-text>b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.yk-ideal-choice-type{display:flex;align-items:center;gap:4px;color:var(--text-sec);font-size:10px;line-height:1.2}
+.yk-ideal-choice-type img{flex:none}
+.yk-ideal-choice .yk-rarity{font-size:9px;max-width:100%;padding:1px 5px}
+.yk-ideal-choice-check{position:absolute;top:3px;right:4px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--yk-accent);color:#14222a;font-size:11px;font-weight:800}
+.yk-ideal-choice.is-selected .yk-ideal-choice-text>b{padding-right:7px}
+.yk-ideal-picker-empty{padding:14px 0;color:var(--text-sec);font-size:13px;text-align:center;margin:0}
+.yk-ideal-choice[hidden],.yk-ideal-picker-empty[hidden]{display:none}
+.yk-ideal-result-anchor{scroll-margin-top:100px}
+@media(max-width:720px){.yk-ideal-picker-head{align-items:stretch;flex-direction:column;gap:9px}.yk-ideal-picker-search .yk-select{flex:1;width:auto}.yk-ideal-picker-grid{max-height:280px}}
+@media(max-width:480px){.yk-ideal-picker{padding:11px}.yk-ideal-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:268px}.yk-ideal-choice{grid-template-columns:36px minmax(0,1fr);padding:7px 5px;gap:5px}.yk-ideal-choice-art{width:36px;height:42px}.yk-ideal-choice-text>b{font-size:12px}.yk-ideal-choice .yk-rarity{font-size:9px}}

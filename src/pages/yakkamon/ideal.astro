@@ -19,15 +19,71 @@ const skills=Object.fromEntries(ykData<IdealSkill[]>('skills.json').filter(s=>id
 const progression=ykData<YkStatProgression>('world/progression.json');
 const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');
 const {rules}=ykData<{rules:DuelRules}>('world/duel-guide.json');
-const {types,archetypes}=ykData<{types:Record<string,{en:string;ru:string|null}>;archetypes:Record<string,{en:string;ru:string|null}>}>('i18n/ru.json');
+const {types,archetypes,rarities}=ykData<{types:Record<string,{en:string;ru:string|null}>;archetypes:Record<string,{en:string;ru:string|null}>;rarities:Record<string,{en:string;ru:string|null}>}>('i18n/ru.json');
 const r=ykData<any>('world/resources.json');
 const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>id!=='clay').map(([id,n])=>({id,name:r.labels[n.resource]?.ru??n.name,resource:n.resource,job:'gather' as const,cycleMs:n.tickMs,yield:n.yield,stamina:n.staminaCost,refillMs:n.bottomless?0:n.regenMs??0,requiresType:n.requiresType})),...Object.entries<any>(r.crops).filter(([,n])=>!n.base).map(([id,n])=>({id,name:n.nameRu||n.name,resource:n.resource,job:'farm' as const,cycleMs:n.cycleMs,yield:n.yield,stamina:n.budget.grower,requiresType:({rockfruit:'rock',grass:'grass',psycrop:'psychic'} as Record<string,string>)[id]}))];
 ---
 <BaseLayout currentPage="yakkamon" title="Идеальный Яккамон — наборы навыков и статы | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
     <PageHead showcase={{"eyebrow": "ЛАБОРАТОРИЯ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp"], "tags": ["Фермеры и бойцы", "Тиры и навыки", "Сравнение с твоей особью"]}} current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя." note="Проверенный прототип: публичная сборка 26.12.2026. Только базовые расцветки и моделируемые эффекты."/>
-    <form method="get" class="yk-ideal-species"><div class="yk-tool-form-title"><span class="yk-tool-step">01</span><div><b>Выбери вид</b><small>Показаны виды с доступными наборами навыков</small></div></div><label class="yk-visually-hidden" for="yk-ideal-species">Яккамон</label><select class="yk-select" id="yk-ideal-species" name="species">{all.map(m=><option value={m.id} selected={m.id===mon.id}>{m.name||m.id}</option>)}</select><button type="submit" class="yk-tool-primary">Рассчитать</button></form>
+    <section class="yk-ideal-picker" aria-labelledby="yk-ideal-picker-title">
+      <div class="yk-ideal-picker-head">
+        <div class="yk-tool-form-title"><span class="yk-tool-step">01</span><div><b id="yk-ideal-picker-title">Выбери Яккамона</b><small>Нажми на карточку, чтобы сразу рассчитать</small></div></div>
+        <div class="yk-ideal-picker-search">
+          <label class="yk-visually-hidden" for="yk-ideal-search">Поиск Яккамона</label>
+          <input class="yk-select" id="yk-ideal-search" type="search" placeholder="Поиск по имени, стихии…" autocomplete="off" disabled/>
+          <span id="yk-ideal-count" class="yk-ideal-picker-count" aria-live="polite">{all.length} из {all.length}</span>
+        </div>
+      </div>
+      <div class="yk-ideal-picker-grid" id="yk-ideal-choices">
+        {all.map(m=>{
+          const name=m.nameRu||m.name||m.id;
+          const type=types[m.type]?.ru||m.typeRu||m.type;
+          const rarity=rarities[m.rarity]?.ru||m.rarityRu||m.rarity;
+          return <a class:list={['yk-ideal-choice',{'is-selected':m.id===mon.id}]} href={`/yakkamon/ideal?species=${encodeURIComponent(m.id)}#yk-ideal-result`}
+            aria-current={m.id===mon.id?'true':undefined}
+            data-search={[m.name,m.nameRu,m.id,m.dexId,m.type,m.rarity,type,rarity].filter(Boolean).join(' ').toLocaleLowerCase('ru')}>
+            <span class="yk-ideal-choice-art"><img src={`/sprites/yakkamon/species/${m.id}.webp`} alt="" width="44" height="44" loading="lazy" decoding="async"/></span>
+            <span class="yk-ideal-choice-text"><b>{name}</b><span class="yk-ideal-choice-type"><img src={`/sprites/yakkamon/types/${m.type}.svg`} alt="" width="13" height="13"/>{type}</span>
+            <span class:list={['yk-rarity',`yk-rarity--${m.rarity}`]}>{rarity}</span></span>
+            {m.id===mon.id&&<span class="yk-ideal-choice-check" aria-label="Выбран">✓</span>}
+          </a>
+        })}
+      </div>
+      <p class="yk-ideal-picker-empty" id="yk-ideal-empty" hidden>Ничего не найдено. Попробуй другое имя или стихию.</p>
+    </section>
+
     <p class="yk-ideal-note yk-tool-caption">Глина требует отдельной раскопки карьера. <a class="yk-dex-hunt-link" href="/yakkamon/ferma#gather-clay">Калькулятор глины</a>.</p>
-    <IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase}/>
+    <div id="yk-ideal-result" class="yk-ideal-result-anchor"><IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase}/></div>
   </div>
 </BaseLayout>
+
+<script>
+  function setupIdealPicker(){
+    const search=document.querySelector<HTMLInputElement>('#yk-ideal-search');
+    const grid=document.querySelector<HTMLElement>('#yk-ideal-choices');
+    const count=document.querySelector<HTMLElement>('#yk-ideal-count');
+    const empty=document.querySelector<HTMLElement>('#yk-ideal-empty');
+    if(!search||!grid||!count||!empty||search.dataset.ready)return;
+    const cards=[...grid.querySelectorAll<HTMLAnchorElement>('.yk-ideal-choice')];
+    search.dataset.ready='true';
+    search.disabled=false;
+    const filter=()=>{
+      const terms=search.value.trim().toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
+      let visible=0;
+      for(const card of cards){
+        const matches=terms.every(term=>(card.dataset.search||'').includes(term));
+        card.hidden=!matches;
+        if(matches)visible++;
+      }
+      count.textContent=`${visible} из ${cards.length}`;
+      empty.hidden=visible!==0;
+      grid.scrollTop=0;
+    };
+    search.addEventListener('input',filter);
+    filter();
+    if(!search.value){const selected=grid.querySelector<HTMLElement>('.is-selected');if(selected)grid.scrollTop=Math.max(0,selected.offsetTop-8);}
+  }
+  setupIdealPicker();
+  document.addEventListener('astro:page-load',setupIdealPicker);
+</script>
