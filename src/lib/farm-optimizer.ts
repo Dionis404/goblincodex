@@ -159,6 +159,19 @@ export function optimizedPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapsho
  }
  return [...entries.filter(e=>!['crop','fruit','greenhouse','machine'].includes(e.group)),...changes];
 }
+/** Virtual sale-only plan: optimize cultures and feed, then leave out
+ * repeatable activities with a verified negative margin. Keep unknown prices
+ * and internal production visible, instead of treating them as zero revenue. */
+export function profitOnlyPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapshot|null,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
+ const options={...o,animalFeedMode:'best' as const},best=optimizedPlan(entries,snapshot,s,m,options),rows=evaluatePortfolio(best,s,m,options).rows;
+ const excluded=rows.filter(r=>r.net!==null&&r.net<0);
+ const ids=new Set(excluded.map(r=>r.id));
+ return {entries:best.filter(e=>!ids.has(e.id)),excluded};
+}
+export function comparableProfitDelta(before:OptResult,after:OptResult):number|null{
+ const missing=(r:OptResult)=>r.rows.filter(x=>x.net===null).map(x=>x.id).sort().join('|');
+ return missing(before)===missing(after)&&before.rows.some(r=>r.net!==null)&&after.rows.some(r=>r.net!==null)?after.knownNet-before.knownNet:null;
+}
 export type UpgradeNext={setup:MechanicSetup;entries:PlanEntry[];saltLevel:number;equipment?:Record<string,string>[]};
 export type UpgradeSuggestion={next:UpgradeNext;impacts:{name:string;before:number|null;after:number|null}[];name:string;kind:'buy'|'activate'|'skill'|'infrastructure'|'unknown';cost:number|null;delta:number;payback:number|null;affected:string[];removed:string|null;partial:boolean;note:string;rank?:number};
 const diff=(a:OptResult,b:OptResult)=>{
