@@ -2,11 +2,11 @@ import {mechanicRank,mechanicSkill,type MechanicSetup} from './sfl-growing';
 import {miningBreakdown,type MiningName} from './farm-mining-boosts';
 import {BUD_BOOST_CATEGORIES,computeBudCategoryValue} from './budBoosts';
 import {saltModel,honeyModel,machineModel} from './sfl-production';
-import {TOOLS,NO_TOOL_BOOSTS,toolUnitPrice,type SkillRank} from './toolCosts';
+import {TOOLS,NO_TOOL_BOOSTS,toolUnitPrice,toolIngredients,type SkillRank,type ToolName} from './toolCosts';
 import type {ProduceDef} from './sfl-produce-data';
-export const MINING_ITEMS=['Foreman Beaver','Apprentice Beaver','Woody the Beaver','Wood Nymph Wendy','Tiki Totem','Squirrel','Rock Golem','Tunnel Mole','Stone Beetle','Rocky the Mole','Radiant Ray','Iron Idol','Iron Beetle','Nugget','Gilded Swordfish','Gold Beetle','Pickaxe Shark','Crimson Carp','Crim Peckster','Crimstone Armor','Crimstone Hammer','Mushroom Chicken','Crimstone Clam','Crimstone Amulet','Bumpkin Shield','Goblin Shield','Nightshade Shield','Sunflorian Shield'];
-export const MINING_SKILLS=["Lumberjack's Extra",'Tough Tree','Tree Charge','Tree Turnaround',"Rock'N'Roll",'Rocky Favor','Ferrous Favor','Iron Bumpkin','Golden Touch','Speed Miner','Iron Hustle','Midas Sprint','Midas Rush','Fire Kissed','Fireside Alchemist'];
-export const MINING_BADGES=['Discord Mod','Lumberjack','Prospector','Gold Rush'];
+export const MINING_ITEMS=['Foreman Beaver','Apprentice Beaver','Woody the Beaver','Wood Nymph Wendy','Tiki Totem','Squirrel','Rock Golem','Tunnel Mole','Stone Beetle','Rocky the Mole','Radiant Ray','Iron Idol','Iron Beetle','Nugget','Gilded Swordfish','Gold Beetle','Pickaxe Shark','Crimson Carp','Crim Peckster','Crimstone Armor','Crimstone Hammer','Mushroom Chicken','Crimstone Clam','Crimstone Amulet','Bumpkin Shield','Goblin Shield','Nightshade Shield','Sunflorian Shield','Quarry','Crimstone Spikes Hair'];
+export const MINING_SKILLS=["Lumberjack's Extra",'Tough Tree','Tree Charge','Tree Turnaround',"Rock'N'Roll",'Rocky Favor','Ferrous Favor','Iron Bumpkin','Golden Touch','Speed Miner','Iron Hustle','Midas Sprint','Midas Rush','Fire Kissed','Fireside Alchemist',"Feller's Discount",'Frugal Miner'];
+export const MINING_BADGES=['Discord Mod','Lumberjack','Prospector','Gold Rush','Artist','Logger'];
 export const SALT_ITEMS=['Salt Worker Gnome','Deep Sea Salt Cave Background'];
 export const SALT_SKILLS=['Salty Seas','Wide Rakes','Sea Blessed','Cheap Rakes'];
 export const HONEY_ITEMS=['Queen Bee','Beekeeper Hat','Bee Suit','Honeycomb Shield','King of Bears','Ruins Flower'];
@@ -30,8 +30,17 @@ export function miningScenario(s:MechanicSetup,resource:MiningName,volcano:boole
  const shield=({bumpkins:'Bumpkin Shield',goblins:'Goblin Shield',nightshades:'Nightshade Shield',sunflorians:'Sunflorian Shield'} as Record<string,string>)[s.faction];
  return miningBreakdown(resource,{has:n=>s.items.includes(n),worn:n=>s.items.includes(n),owns:n=>s.badges.includes(n),skill:(n,f)=>mechanicSkill(s,n,f),bud:()=>manualBud??(cat?Math.max(0,...s.buds.map(b=>computeBudCategoryValue(b,cat))):0),shieldName:shield&&s.items.includes(shield)?shield:null,volcano});
 }
+export const MINING_TOOLS:Record<MiningName,ToolName>={Wood:'Axe',Stone:'Pickaxe',Iron:'Stone Pickaxe',Gold:'Iron Pickaxe',Crimstone:'Gold Pickaxe'};
+export function mechanicToolBoosts(s:MechanicSetup){return {...NO_TOOL_BOOSTS,fellersDiscount:mechanicRank(s,"Feller's Discount") as SkillRank,frugalMiner:mechanicRank(s,'Frugal Miner') as SkillRank,cheapRakes:mechanicRank(s,'Cheap Rakes') as SkillRank,oilRig:mechanicRank(s,'Oil Rig') as SkillRank,artist:s.badges.includes('Artist'),saltSculpture:s.sculpture>=4};}
+export function miningToolsPerHarvest(s:MechanicSetup,n:MiningName,multiplier:number){
+ return n==='Wood'?(s.items.includes('Foreman Beaver')?0:s.badges.includes('Logger')?multiplier*.5:multiplier):n==='Stone'&&s.items.includes('Quarry')?0:n==='Crimstone'?(s.items.includes('Crimstone Spikes Hair')?0:1):multiplier;
+}
+export function miningToolSignature(s:MechanicSetup,n:MiningName,multiplier=1){
+ const uses=miningToolsPerHarvest(s,n,multiplier),tool=TOOLS.find(t=>t.name===MINING_TOOLS[n])!,b=mechanicToolBoosts(s);
+ return {uses,coins:uses*toolUnitPrice(tool,b),resources:uses?Object.fromEntries(Object.entries(toolIngredients(tool,b)).map(([key,v])=>[key,v!*uses])):{}};
+}
 export function relevantMining(s:MechanicSetup,n:MiningName,volcano:boolean,bud:number|null){
- return applicableNames(s,MINING_ITEMS,MINING_SKILLS,MINING_BADGES,x=>{const b=miningScenario(x,n,volcano,bud);return [b.regular,b.expected,b.normalHours,b.meanHours,b.instantChance,b.fifth];});
+ return applicableNames(s,MINING_ITEMS,MINING_SKILLS,MINING_BADGES,x=>{const b=miningScenario(x,n,volcano,bud);return [b.regular,b.expected,b.normalHours,b.meanHours,b.instantChance,b.fifth,miningToolSignature(x,n)];});
 }
 export function saltRakeCoins(s:MechanicSetup){return toolUnitPrice(TOOLS.find(t=>t.name==='Salt Rake')!,{...NO_TOOL_BOOSTS,cheapRakes:mechanicRank(s,'Cheap Rakes') as SkillRank,saltSculpture:s.sculpture>=4,artist:s.badges.includes('Artist')});}
 export function relevantSalt(s:MechanicSetup,level:number){

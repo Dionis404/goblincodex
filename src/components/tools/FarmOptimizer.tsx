@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useOptimizerMarket} from '../../lib/useOptimizerMarket';
+import {useMemo,useState} from 'react';
 import {useFarmCalculator,useFarmSetting} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
 import {MechanicBoostIcon} from './MechanicBoostEditor';
@@ -21,12 +22,6 @@ const duration=(hours:number)=>hours<1?fmt(hours*60,1)+' мин':hours<24?fmt(ho
 const money=(n:number|null|undefined)=><>{n==null?'—':<FlowerAmount value={n} compact digits={4}/>}</>;
 const REF:Record<OptGroup,string>={crop:'crops',fruit:'fruits',greenhouse:'greenhouse',mining:'mining',salt:'salt',honey:'honey',machine:'cropmachine',animal:'animals'};
 const MANUAL:PlanEntry[]=[{id:'manual-crop',group:'crop',name:'Wheat',count:1}];
-let request:Promise<OptimizerMarket>|null=null;
-function useMarket(){
- const [market,setMarket]=useState<OptimizerMarket|null>(null),[error,setError]=useState(false);
- const load=()=>{setError(false);request??=fetch('/api/farm-optimizer-market.json').then(r=>{if(!r.ok)throw Error('prices');return r.json();}).then(r=>r.quotes as OptimizerMarket).catch(e=>{request=null;throw e;});request.then(setMarket).catch(()=>setError(true));};
- useEffect(load,[]);return {market,error,reload:()=>{request=null;load();}};
-}
 const SOURCES:Record<OptGroup,string[]>={crop:PRODUCE.filter(d=>d.family==='crop').map(d=>d.name),fruit:PRODUCE.filter(d=>d.family==='fruit').map(d=>d.name),greenhouse:PRODUCE.filter(d=>d.family==='greenhouse').map(d=>d.name),mining:['Wood','Stone','Iron','Gold','Crimstone'],salt:['Salt'],honey:['Honey'],machine:MACHINE_CROPS.map(x=>x.name),animal:['Chicken','Sheep','Cow']};
 function Output({row}:{row:OptRow}){return <>{Object.entries(row.output).map(([n,v])=><span className="fo-output" key={n}>{icon(n)&&<img src={icon(n)} alt=""/>}{fmt(v,2)} {name(n)}</span>)}</>;}
 function SuggestionCard({u,onApply}:{u:UpgradeSuggestion;onApply?:()=>void}){
@@ -42,7 +37,7 @@ export default function FarmOptimizer(){
  const [opts,setOpts]=useFarmSetting('optimizer-conditions',DEFAULT_OPTIONS,s=>({...DEFAULT_OPTIONS,fee:s.resourceFee??null,volcano:['volcano','swamp','spooky','crystal','galaxy','marble'].includes(s.island),level:s.level,ascended:s.ascension>0,season:s.season.toLowerCase(),saltLevel:s.mechanics.saltLevel}));
  const [strategy,setStrategy]=useState<'current'|'best'>('current'),[view,setView]=useState<'plan'|'upgrades'|'crops'>('plan'),[budget,setBudget]=useState<number|null>(null),[group,setGroup]=useState<OptGroup>('crop'),[newName,setNewName]=useState('Wheat'),[show,setShow]=useState<'all'|'buy'|'activate'|'skill'|'infrastructure'|'unknown'>('all');
  const [sort,setSort]=useState<'profit'|'group'>('profit'),[limit,setLimit]=useState(15),[sim,setSim]=useState<UpgradeSuggestion|null>(null);
- const {market,error,reload}=useMarket();
+ const {market,error,reload}=useOptimizerMarket();
  const prices=market??{},rate=useMemo(()=>market?coinRateSummary(coinRateRows(Object.fromEntries(Object.entries(market).map(([n,q])=>[n,q.floor])),snapshot?coinsFromFarm(snapshot):NO_COIN_SELL_BOOSTS)).rate:null,[market,snapshot]);
  const options={...opts,coinRate:opts.coinRate??rate};
  const configuredSetup={...setup,season:options.season};

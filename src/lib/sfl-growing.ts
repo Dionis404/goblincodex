@@ -138,10 +138,10 @@ export function growModel(d:ProduceDef,s:MechanicSetup,scenario:GrowScenario=EMP
  time('Локальное время (вручную)',scenario.localTimeFactor);
  return {normal:fixed(Math.max(0,normal)),expected:fixed(Math.max(0,normal+extra)),hours:Math.max(1/3600,hours),seedPrice:fixed(price),seedsPerPlant:seeds,oil:fixed(Math.max(0,oil)),harvestMin:minHarvest,harvestMax:maxHarvest,harvestMean:(minHarvest+maxHarvest)/2,effects};
 }
-export function growPlan(_d:ProduceDef,m:GrowModel,count:number,periodHours:number,tax:number,market:number|null,coinRate:number|null,oilPrice:number|null,extraCost:number){
+export function growPlan(_d:ProduceDef,m:GrowModel,count:number,periodHours:number,tax:number|null,market:number|null,coinRate:number|null,oilPrice:number|null,extraCost:number){
  const collections=count*periodHours/m.hours,output=collections*m.expected,seedCount=collections*m.seedsPerPlant/m.harvestMean,coins=seedCount*m.seedPrice,oil=collections*m.oil;
  const gross=market==null||market<=0?null:output*market;
- const afterFee=gross===null?null:gross*(1-tax);
+ const afterFee=gross===null||tax===null?null:gross*(1-tax);
  const cost=(coins===0?0:coinRate&&coinRate>0?coins/coinRate:null);
  const oilCost=oil===0?0:oilPrice===null?null:oil*oilPrice;
  const margin=afterFee===null||cost===null||oilCost===null?null:afterFee-cost-oilCost-extraCost*(collections/m.harvestMean);

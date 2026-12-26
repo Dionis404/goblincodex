@@ -11,6 +11,7 @@ export const LEGACY_BOOST_TEXT:Record<string,string>={
  'Seed Specialist':'×0,9 времени роста урожая',
  'Discord Mod':'×1,35 древесины до плоских прибавок',
  Lumberjack:'×1,1 древесины до плоских прибавок',
+ Logger:'×0,5 требуемых топоров при рубке дерева (если Foreman Beaver не даёт бесплатную добычу)',
  Prospector:'+0,2 камня за сбор',
  'Gold Rush':'+0,5 золота за сбор',
  Bale:'+0,1 яйца в области действия',
