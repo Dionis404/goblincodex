@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import ProgressionTables, { type ProgressionProps } from '../../components/yakkamon/ProgressionTables.tsx';
 import { ykData } from '../../lib/yakkamon';
@@ -27,8 +28,8 @@ const expansions: ProgressionProps['expansions'] = steps.map(({ level, plots, gy
   title="Прогрессия: уровень игрока и расширения фермы — Yakkamon | GoblinCodex"
   description="Сколько опыта нужно для уровня игрока и как расширять ферму в Yakkamon."
 >
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--farm">
+    <PageHead showcase={{"eyebrow": "МАРШРУТ РАЗВИТИЯ", "images": ["/sprites/yakkamon/resources/wood.webp", "/sprites/yakkamon/resources/stone.webp", "/sprites/yakkamon/resources/clayBrick.webp"], "tags": ["20 уровней тренера", "22 уровня фермы", "Новые ресурсы и постройки"]}}
       title="Прогрессия"
       lede="Опыт между уровнями игрока и условия расширения фермы."
       current="progressiya"

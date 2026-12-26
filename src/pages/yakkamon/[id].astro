@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/tool-pages.css';
 import { getEntry, render } from 'astro:content';
 import GuideSkillPreview from '../../components/yakkamon/GuideSkillPreview.astro';
 import GuideSpeciesCards from '../../components/yakkamon/GuideSpeciesCards.astro';
@@ -28,28 +31,11 @@ const speciesIds = id === 'reidy'
   description={guide.data.description}
   type="article"
 >
-  <div class="gc-content gc-page-enter">
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--guide">
 
-    <a href="/yakkamon" class="gc-btn-secondary gc-guide-back-top">← Назад к разделу</a>
-
+    <PageHead current={id??'guide'} title={guide.data.title} lede={guide.data.description} showcase={{eyebrow:"ГАЙД YAKKAMON",images:["/sprites/yakkamon/species/waddla.webp","/sprites/yakkamon/species/arok.webp","/sprites/yakkamon/resources/berry.webp"],tags:[guide.data.category,guide.data.readTime+' мин чтения']}} />
     <div class="gc-guide-layout">
       <div class="gc-guide-main">
-
-        <nav class="gc-breadcrumb">
-          <a href="/yakkamon">Yakkamon</a>
-          <span>›</span>
-          <span>{guide.data.title}</span>
-        </nav>
-
-        <div class="gc-guide-page-meta">
-          <span class="gc-tag gc-tag--yk">{guide.data.category}</span>
-          <span class="gc-guide-page-time">⏱ {guide.data.readTime} мин чтения</span>
-        </div>
-
-        <h1 class="gc-guide-page-title">{guide.data.icon} {guide.data.title}</h1>
-
-        <hr class="gc-guide-divider" />
-
         {speciesIds.length > 0 && <GuideSpeciesCards ids={speciesIds} />}
         <article class="gc-guide-article">
           <Content />

@@ -1,6 +1,7 @@
 import { ykFarmerWorkSpeedBonus, projectYkStats, type YkStats, type YkStatProgression } from './yakkamon-stats';
 import { duelAutoGap, duelChargeSpeed, duelSkillDamage, duelTypeMultiplier, type DuelRules } from './yakkamon-duel';
 import type { YkSkill, YkSpecies } from './yakkamon';
+import { workSpeed, workInterval, cropTime, refillInterval } from './yakkamon-work';
 export type Roll = [string,number][];
 export type Objective = 'damage'|'tank'|'support';
 export interface IdealTask { id:string; name:string; resource:string; job:'gather'|'farm'|'cook'|'haul'; cycleMs:number; yield:number; stamina:number; refillMs?:number; requiresType?:string; }
@@ -9,31 +10,34 @@ export function availableSkills(roll:Roll,level:number,limit:number) {
  return roll.filter(([,lv])=>lv<=level).slice(0,limit).map(([id])=>id);
 }
 export function farmEstimate(species:YkSpecies,tier:string,level:number,ids:string[],skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
- let percent=0,mult=1,regen=1,outputMultiplier=1,extra=0,stamina=task.stamina,free=0;
+ let percent=0,mult=1,regen=1,outputMultiplier=1,auraOutput=1,extra=0,staminaPercent=0,free=0;
  let excluded=0;
  for(const id of ids) for(const r of skills[id]?.work?.rules ?? []) {
   const w=r.when,e=r.effect;
-  if ((r.reach && r.reach.who!=='self') || (w?.job && w.job!=='work' && w.job!==task.job) || (w?.resource && w.resource!==task.resource) || (w?.time && w.time!==phase)) continue;
-  const extraWhen=Object.keys(w??{}).some(k=>!['job','resource','time'].includes(k));
-  if(extraWhen || e.kind==='speed_per_hour'){excluded++;continue;}
+  const matches=(job?:string)=>!job||job==='work'||job===task.job||(job==='mine'&&task.job==='gather'&&['stone','clay'].includes(task.resource));
+  if (r.reach?.who==='others'||(r.reach?.type&&r.reach.type!==species.type)||!matches(r.reach?.doing)||!matches(w?.job)||(w?.resource&&w.resource!==task.resource)||(w?.time&&w.time!==phase)) continue;
+  const cond=w?.while?.kind;
+  const extraWhen=Object.keys(w??{}).some(k=>!['job','resource','time','while'].includes(k));
+  if(extraWhen || e.kind==='speed_per_hour'||cond&&!['alone_at_site','alone_on_job_kind'].includes(cond)){excluded++;continue;}
   switch(e.kind){
    case 'speed':percent+=e.percent??0;break;
-   case 'speed_multiplier':mult*=e.times??1;break;
+   case 'speed_multiplier':mult=Math.max(mult,e.times??1);break;
    case 'node_recharge':regen=Math.max(regen,e.times??1);break;
-   case 'output_multiplier':outputMultiplier*=e.times??1;break;
+   case 'output_multiplier':if(r.reach&&r.reach.who!=='self')auraOutput=Math.max(auraOutput,e.times??1);else outputMultiplier*=e.times??1;break;
    case 'bonus_flat':extra+=typeof e.amount==='number'?e.amount:0;break;
    case 'bonus_chance':extra+=(e.percent??0)/100*(e.amount==='double'?task.yield:typeof e.amount==='number'?e.amount:1);break;
    case 'bonus_per':if(e.every)extra+=(e.count==='units'?task.yield:1)/e.every;break;
-   case 'stamina_cost':stamina*=Math.max(0,1+(e.percent??0)/100);break;
-   case 'stamina_free':free=Math.max(free,e.percent??0);break;
+   case 'stamina_cost':staminaPercent+=e.percent??0;break;
+   case 'stamina_free':free=Math.min(100,free+(e.percent??0));break;
    default:excluded++;
   }
  }
  const growth=ykFarmerWorkSpeedBonus(species.rarity,tier,level);
- const factor=(1+growth/100)*(1+percent/100)*mult*(1+fed*.05);
- const harvestMs = task.job==='farm' ? Math.max(1,Math.round(task.cycleMs/4400))*Math.round(4400/factor) : Math.round(task.cycleMs/factor);
- const cycle=harvestMs+(task.refillMs??0)/regen;
- const yieldPerCycle=task.yield*outputMultiplier+extra;
+ const factor=workSpeed(growth,percent,fed,mult);
+ const harvestMs=task.job==='farm'?cropTime(task.cycleMs,factor):workInterval(task.cycleMs,factor);
+ const cycle=harvestMs+refillInterval(task.refillMs??0,regen);
+ const yieldPerCycle=task.yield*outputMultiplier*auraOutput+extra;
+ const stamina=task.resource==='berry'?0:task.stamina*Math.max(0,1+staminaPercent/100);
  return {perHour:3600000/Math.max(1,cycle)*yieldPerCycle, staminaPerHour:3600000/Math.max(1,cycle)*stamina*(1-Math.min(100,free)/100),cycleMs:cycle,growth,percent,excluded};
 }
 export function rankFarmer(rolls:Roll[],species:YkSpecies,tier:string,level:number,skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {

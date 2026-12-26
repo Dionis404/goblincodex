@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import CatchOddsCalculator from '../../components/yakkamon/CatchOddsCalculator';
 import type {CatchOdds} from '../../lib/yakkamon-catch';
 import HuntClock from '../../components/yakkamon/HuntClock';
@@ -54,8 +55,8 @@ const huntGuides = [
   title="Охота в Yakkamon — зоны сафари и приручение | GoblinCodex"
   description="Где искать Яккамонов в сафари, чем их кормить, как призывать и приручать гостей на ферме."
 >
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--hunting">
+    <PageHead showcase={{"eyebrow": "САФАРИ И ПРИРУЧЕНИЕ", "images": ["/sprites/yakkamon/species/pandore.webp", "/sprites/yakkamon/species/aratabota.webp", "/sprites/yakkamon/resources/berry.webp"], "tags": ["Зоны сафари", "Шанс приручения", "Приманки и часы"]}}
       title="Охота"
       lede="Зоны сафари, время встреч, рецепты ловли и способы призыва."
       current="ohota"

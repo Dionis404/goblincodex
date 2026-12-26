@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import { YkIcon } from '../../components/yakkamon/icons';
 import { RarityChip, Sprite, TypeChip } from '../../components/yakkamon/ui';
@@ -18,8 +19,8 @@ const eventDate = (iso: string) => `${date.format(new Date(iso))} · ${time.form
   title="События Yakkamon — конкурс охоты, особые встречи и рейды | GoblinCodex"
   description="Расписание конкурса охоты и особых встреч Yakkamon, условия участия и архив результатов."
 >
-  <div class="gc-content gc-page-enter yk-section" data-ap-blacklist="">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--arenas" data-ap-blacklist="">
+    <PageHead showcase={{"eyebrow": "КАЛЕНДАРЬ И ВСТРЕЧИ", "images": ["/sprites/yakkamon/species/buiqs.webp", "/sprites/yakkamon/species/pandore.webp", "/sprites/yakkamon/species/spidillo.webp"], "tags": ["Особые встречи", "Рейды", "Архив результатов"]}}
       title="События Yakkamon"
       lede="Места и время особых встреч, условия участия и результаты прошедших событий."
       current="sobytiya"

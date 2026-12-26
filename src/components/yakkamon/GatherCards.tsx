@@ -7,11 +7,12 @@ import FarmerGrowthFields, { defaultFarmerGrowth, type FarmerGrowth, type Farmer
 import { TypeChip } from './ui';
 import { yk, type YkLang } from './useYkLang';
 import './farm-cards.css';
+import { workSpeed, workInterval, refillInterval } from '../../lib/yakkamon-work';
 
 const gatherGroups = [
   { id: 'renewable', ru: 'Дерево и ягоды', en: 'Wood and berries', nodes: ['tree', 'bush'] },
-  { id: 'mining', ru: 'Камень и глина', en: 'Stone and clay', nodes: ['stone', 'clay'] },
-  { id: 'water', ru: 'Вода', en: 'Water', nodes: ['water'] },
+  { id: 'bottomless', ru: 'Камень и вода', en: 'Stone and water', nodes: ['stone', 'water'] },
+  { id: 'clay', ru: 'Глина и открытие карьера', en: 'Clay and reopening the pit', nodes: ['clay'] },
 ];
 const nodeNames: Record<string, string> = {
   tree: 'Дуб', bush: 'Ягодный куст', stone: 'Валун', clay: 'Глиняный карьер', water: 'Источник воды',
@@ -19,7 +20,7 @@ const nodeNames: Record<string, string> = {
 export const gatherSkillIds = [
   'enthusiast', 'expert-gatherer', 'proficient-gatherer', 'consecutive-gatherer', 'shredder', 'strong-sniffer',
   'wood-chopper', 'bird-berries', 'storage-pouch',
-  'rock-dweller', 'geologist', 'clay-collector',
+  'rock-dweller', 'geologist', 'clay-collector', 'photosynthesis', 'night-crawler', 'iridescent', 'dexterous', 'naturally-handy', 'light-seeker', 'proud-minded', 'solitary',
   'sea-swimmer', 'natural-fisherman', 'tidecaller', 'absorbent',
 ];
 export const regenerationSkillIds = ['photosynthesis', 'enthusiast', 'motivational-leader'];
@@ -29,33 +30,39 @@ interface Props {
   skills: FarmWorkSkill[];
   regenerationSkills: FarmWorkSkill[];
   excavationSkills: FarmWorkSkill[];
+  diggerSpecies: {id:string;name:string;type:string;rarity:string}[];
+  farmSpecies: {id:string;name:string;type:string;rarity:string}[];
   rarityLabels: FarmerRarityLabels;
   labels: Record<string, { en: string; ru: string | null }>;
   typeLabels: Props['labels'];
   lang: YkLang;
 }
 
+interface GatherSettings extends FarmerGrowth { level:number; fedStacks:number; hungry:boolean; phase:'day'|'night'; }
+const defaultGather:GatherSettings={...defaultFarmerGrowth,level:1,fedStacks:0,hungry:false,phase:'day'};
 interface RegenerationSettings extends FarmerGrowth {
   active: boolean;
   level: number;
-  skillId: string;
-  wellFed: boolean;
+  skillIds: string[];
+  fedStacks: number;
+  hungry: boolean;
 }
 
 const activeRegenerationMs = 20_000;
 const activeRegenerationStamina = 25;
 const minimumRegenerationLevel = 3;
-const fedSpeedPercent = 5;
 const regeneratorLevels = Array.from(
   { length: ykRoleLevelCap.farmer - minimumRegenerationLevel + 1 },
   (_, index) => minimumRegenerationLevel + index,
 );
 const defaultRegeneration: RegenerationSettings = {
-  ...defaultFarmerGrowth, active: false, level: minimumRegenerationLevel, skillId: '', wellFed: false,
+  ...defaultFarmerGrowth, active: false, level: minimumRegenerationLevel, skillIds: [], fedStacks: 0, hungry:false,
 };
 
-export default function GatherCards({ nodes, skills, regenerationSkills, excavationSkills, rarityLabels, labels, typeLabels, lang }: Props) {
+export default function GatherCards({ nodes, skills, regenerationSkills, excavationSkills, diggerSpecies, farmSpecies, rarityLabels, labels, typeLabels, lang }: Props) {
   const ru = lang === 'ru';
+  const [gatherSettings,setGatherSettings]=useState<Record<string,GatherSettings>>({});
+  const setGather=(id:string,patch:Partial<GatherSettings>)=>setGatherSettings(prev=>({...prev,[id]:{...(prev[id]??defaultGather),...patch}}));
   const [skillIds, setSkillIds] = useState<Record<string, string[]>>({});
   const toggleSkill = (nodeId: string, skillId: string, checked: boolean) => {
     setSkillIds((previous) => {
@@ -74,7 +81,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
   };
   const gatherBonuses = skills.flatMap((item) => {
     const rule = item.work?.rules.find(({ effect, when, reach }) =>
-      !reach && (when?.job === 'gather' || (when?.job === 'work' && effect.kind === 'speed')));
+      !reach && (when?.job === 'gather' || (when?.job === 'work' && effect.kind === 'speed')) && (effect.kind==='speed'||effect.kind==='node_recharge'||effect.kind==='bonus_per'||effect.kind==='bonus_chance'));
     if (!rule) return [];
     const { effect } = rule;
     const effects: Record<string, string> = {
@@ -90,6 +97,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
       compatibleSpecies: item.compatibleSpecies,
       generic: item.pool === 'generic',
       resource: rule.when?.resource,
+      time: rule.when?.time,
       effect,
     }];
   });
@@ -104,6 +112,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
       name: yk(lang, item.nameRu, item.name),
       percent: rule.effect.percent ?? 0,
       byDay: rule.when?.time === 'day',
+      compatibleSpecies:item.compatibleSpecies,
     }] : [];
   });
 
@@ -116,35 +125,41 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
           <div className="yk-production-grid">
             {group.nodes.map((id) => {
               const node = nodes[id];
+              const settings=gatherSettings[id]??defaultGather;
               const canRegenerate = Boolean(node.regen);
               const regeneration = regenerationByNode[id] ?? defaultRegeneration;
               const regenerate = canRegenerate && regeneration.active;
-              const skillBonus = regenerationBonuses.find((item) => item.id === regeneration.skillId)?.percent ?? 0;
+              const candidatesRegen=new Set(farmSpecies.filter(m=>m.rarity===regeneration.rarity&&m.type==='grass').map(m=>m.id));
+              const regenOptions=regenerationBonuses.map(b=>({...b,compatibleSpecies:b.compatibleSpecies?.filter(id=>candidatesRegen.has(id))})).filter(b=>!b.compatibleSpecies||b.compatibleSpecies.length>0);
+              const regenSelected=regenOptions.filter(b=>regeneration.skillIds.includes(b.id));
+              const regenLimit=farmerWorkSkillLevels.filter(l=>l<=regeneration.level).length;
+              const skillBonus=regenSelected.slice(0,regenLimit).filter(b=>!b.byDay||settings.phase==='day').reduce((n,b)=>n+b.percent,0);
               const [minBonus, maxBonus] = ykFarmerWorkSpeedRange(regeneration.rarity, regeneration.pace, regeneration.level, regeneration.variant);
-              const regenerationSpeed = (1 + skillBonus / 100)
-                * (regeneration.wellFed ? 1 + fedSpeedPercent / 100 : 1);
-              const fastestRegeneration = Math.round(activeRegenerationMs / (regenerationSpeed * (1 + maxBonus / 100)));
-              const slowestRegeneration = Math.round(activeRegenerationMs / (regenerationSpeed * (1 + minBonus / 100)));
+              const fastestRegeneration=workInterval(activeRegenerationMs,workSpeed(maxBonus,skillBonus,regeneration.fedStacks,1,regeneration.hungry));
+              const slowestRegeneration=workInterval(activeRegenerationMs,workSpeed(minBonus,skillBonus,regeneration.fedStacks,1,regeneration.hungry));
               const isClayPit = id === 'clay';
               const resource = resourceName(node.resource);
-              const eligible = gatherBonuses.filter((bonus) =>
-                (!bonus.resource || bonus.resource === node.resource)
-                && (!node.requiresType || bonus.generic || bonus.type === node.requiresType));
+              const candidates=new Set(farmSpecies.filter(m=>m.rarity===settings.rarity&&(!node.requiresType||m.type===node.requiresType)).map(m=>m.id));
+              const eligible = gatherBonuses.filter(b=>!b.resource||b.resource===node.resource).map(b=>({...b,compatibleSpecies:b.compatibleSpecies?.filter(id=>candidates.has(id))})).filter(b=>!b.compatibleSpecies||b.compatibleSpecies.length>0);
               const selected = eligible.filter((bonus) => skillIds[id]?.includes(bonus.id));
-              const speedPercent = selected.reduce((total, { effect }) =>
+              const active=selected.filter(b=>!b.time||b.time===settings.phase).slice(0,farmerWorkSkillLevels.filter(l=>l<=settings.level).length);
+              const [minGatherBonus,maxGatherBonus]=ykFarmerWorkSpeedRange(settings.rarity,settings.pace,settings.level,settings.variant);
+              const speedPercent = active.reduce((total, { effect }) =>
                 total + (effect.kind === 'speed' ? effect.percent ?? 0 : 0), 0);
-              const gatherTime = Math.round(node.tickMs / (1 + speedPercent / 100));
+              const fastestGather=workInterval(node.tickMs,workSpeed(maxGatherBonus,speedPercent,settings.fedStacks,1,id==='bush'?false:settings.hungry));
+              const slowestGather=workInterval(node.tickMs,workSpeed(minGatherBonus,speedPercent,settings.fedStacks,1,id==='bush'?false:settings.hungry));
               const baseRefill = node.bottomless ? null : node.regenMs;
-              const recharge = selected.reduce((fastest, { effect }) =>
+              const recharge = active.reduce((fastest, { effect }) =>
                 effect.kind === 'node_recharge' ? Math.max(fastest, effect.times ?? 1) : fastest, 1);
               const refillTime = baseRefill !== null
-                ? baseRefill - Math.round(baseRefill * (1 - 1 / recharge)) : null;
+                ? refillInterval(baseRefill,recharge) : null;
               const nextRefill = (regenerationMs: number) => node.bottomless ? 0
                 : (regenerate ? Math.min(refillTime ?? Infinity, regenerationMs) : refillTime);
               const fastestRefill = nextRefill(fastestRegeneration);
               const slowestRefill = nextRefill(slowestRegeneration);
-              const yieldBonuses = selected.filter(({ effect }) =>
+              const yieldBonuses = active.filter(({ effect }) =>
                 effect.kind === 'bonus_per' || effect.kind === 'bonus_chance');
+              const expectedYield=node.yield+yieldBonuses.reduce((n,{effect})=>n+(effect.kind==='bonus_chance'?(effect.amount??0)*(effect.percent??0)/100:(effect.count==='units'?node.yield:1)/(effect.every??1)),0);
               return (
                 <article key={id} id={`gather-${id}`} className="yk-production-card">
                   <header>
@@ -155,14 +170,24 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                       <h4>{ru ? nodeNames[id] : node.name}</h4>
                       <span>{resource} ×{node.yield} · {node.staminaCost === 0
                         ? (ru ? 'без расхода выносливости' : 'no stamina cost')
-                        : `${node.staminaCost} ${ru ? 'выносливости' : 'stamina'}`}</span>
+                        : `${node.staminaCost/25} ${ru ? 'заряд выносливости' : 'stamina chunk'}`}</span>
                     </div>
                   </header>
+                  <details className="yk-work-skills">
+                    <summary>{ru?'Параметры сборщика':'Gatherer parameters'}</summary>
+                    <div className="yk-production-controls">
+                    <label className="yk-field"><span>{ru?'Уровень':'Level'}</span><select className="yk-select" value={settings.level} onChange={e=>{const level=+e.target.value;setGather(id,{level});setSkillIds(prev=>({...prev,[id]:(prev[id]??[]).slice(0,farmerWorkSkillLevels.filter(l=>l<=level).length)}))}}>{Array.from({length:10},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
+                    <FarmerGrowthFields growth={settings} rarityLabels={rarityLabels} lang={lang} onChange={patch=>{setGather(id,patch);if(patch.rarity&&patch.rarity!==settings.rarity)setSkillIds(prev=>({...prev,[id]:[]}))}}/>
+                    <label className="yk-field"><span>{ru?'Фаза':'Phase'}</span><select className="yk-select" value={settings.phase} onChange={e=>setGather(id,{phase:e.target.value as GatherSettings['phase']})}><option value="day">{ru?'День':'Day'}</option><option value="night">{ru?'Ночь':'Night'}</option></select></label>
+                    <label className="yk-field"><span>{ru?'Заряды сытости':'Well Fed stacks'}</span><select className="yk-select" value={settings.fedStacks} onChange={e=>setGather(id,{fedStacks:+e.target.value})}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
+                    {id!=='bush'&&<label className="yk-check"><input type="checkbox" checked={settings.hungry} onChange={e=>setGather(id,{hungry:e.target.checked})}/>{ru?'Голодный (×0,25 скорости)':'Hungry (×0.25 speed)'}</label>}
+                    </div>
+                  </details>
                   {eligible.length > 0 && (
                     <details className="yk-work-skills">
                       <summary>
                         {ru ? 'Навыки сборщика' : 'Gatherer skills'}
-                        <span className="yk-work-skill-count">{selected.length}/{farmerWorkSkillLevels.length}</span>
+                        <span className="yk-work-skill-count">{selected.length}/{farmerWorkSkillLevels.filter(l=>l<=settings.level).length}</span>
                       </summary>
                       <p className="yk-production-effect">{ru ? 'Навыки одного Яккамона. Открываются на 1, 4 и 8 ур.' : 'Skills of one Yakkamon. Unlock at levels 1, 4 and 8.'}</p>
                       <div className="yk-work-skill-options" role="group"
@@ -170,9 +195,9 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                         {eligible.map((bonus) => (
                           <label className="yk-check" key={bonus.id}>
                             <input type="checkbox" checked={skillIds[id]?.includes(bonus.id) ?? false}
-                              disabled={!canSelectFarmSkill(bonus, selected, farmerWorkSkillLevels.length)}
+                              disabled={!canSelectFarmSkill(bonus, selected, farmerWorkSkillLevels.filter(l=>l<=settings.level).length)}
                               onChange={(event) => toggleSkill(id, bonus.id, event.target.checked)} />
-                            <span>{bonus.label}</span>
+                            <span>{bonus.label}{bonus.time?' · '+(bonus.time==='day'?(ru?'днём':'day'):(ru?'ночью':'night')):''}</span>
                           </label>
                         ))}
                       </div>
@@ -190,34 +215,22 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                       <div className="yk-production-controls">
                         <label>
                           <span>{ru ? 'Уровень фермера' : 'Farmer level'}</span>
-                          <select className="yk-select" value={regeneration.level} onChange={(event) => setRegeneration(id, { level: Number(event.target.value) })}>
+                          <select className="yk-select" value={regeneration.level} onChange={e=>{const level=+e.target.value;setRegeneration(id,{level,skillIds:regeneration.skillIds.slice(0,farmerWorkSkillLevels.filter(l=>l<=level).length)})}}>
                             {regeneratorLevels.map((level) => <option key={level} value={level}>{level}</option>)}
                           </select>
                         </label>
                         <FarmerGrowthFields growth={regeneration} rarityLabels={rarityLabels} lang={lang}
-                          onChange={(patch) => setRegeneration(id, patch)} />
-                        <label>
-                          <span>{ru ? 'Навык травяного Яккамона' : 'Grass Yakkamon skill'}</span>
-                          <select className="yk-select" value={regeneration.skillId} onChange={(event) => setRegeneration(id, { skillId: event.target.value })}>
-                            <option value="">{ru ? 'Без навыка' : 'No skill'}</option>
-                            {regenerationBonuses.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.name} · +{item.percent}%{item.byDay ? (ru ? ' днём' : ' by day') : ''}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="yk-check">
-                          <input type="checkbox" checked={regeneration.wellFed} onChange={(event) => setRegeneration(id, { wellFed: event.target.checked })} />
-                          <span>{ru ? 'Сытость' : 'Well Fed'} · +{fedSpeedPercent}%</span>
-                        </label>
+                          onChange={patch=>setRegeneration(id,{...patch,...(patch.rarity&&patch.rarity!==regeneration.rarity?{skillIds:[]}:{})})} />
+                        <label className="yk-field"><span>{ru?'Сытость (заряды)':'Well Fed stacks'}</span><select className="yk-select" value={regeneration.fedStacks} onChange={e=>setRegeneration(id,{fedStacks:+e.target.value})}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
+                        <label className="yk-check"><input type="checkbox" checked={regeneration.hungry} onChange={e=>setRegeneration(id,{hungry:e.target.checked})}/>{ru?'Голодный ×0,25':'Hungry ×0.25'}</label>
+                        <div className="yk-regen-skills"><p className="yk-production-effect">{ru?'Навыки травяного Яккамона':'Grass Yakkamon skills'} · {regenSelected.length}/{regenLimit}</p>{regenOptions.map(b=><label key={b.id} className="yk-check"><input type="checkbox" checked={regeneration.skillIds.includes(b.id)} disabled={!canSelectFarmSkill(b,regenSelected,regenLimit)} onChange={e=>setRegeneration(id,{skillIds:e.target.checked?[...regeneration.skillIds,b.id]:regeneration.skillIds.filter(x=>x!==b.id)})}/>{b.name} · +{b.percent}%{b.byDay?(ru?' днём':' day'):''}</label>)}</div>
                       </div>
                     </fieldset>
                   )}
                   <dl className="yk-production-time">
                     <div>
                       <dt>{ru ? 'Сбор' : 'Gathering'}</dt>
-                      <dd>{time(node.tickMs)}{gatherTime !== node.tickMs && ` → ${time(gatherTime)}`}</dd>
+                      <dd>{time(node.tickMs)}{(fastestGather!==node.tickMs||slowestGather!==node.tickMs)&&<><br/>{formatFarmRange(fastestGather,slowestGather,time)}</>}</dd>
                     </div>
                     {baseRefill !== null && refillTime !== null && <div>
                       <dt>{ru ? 'Самовосстановление' : 'Passive refill'}</dt>
@@ -230,8 +243,9 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                     </div>}
                     {fastestRefill !== null && slowestRefill !== null && <div>
                       <dt>{ru ? 'Сбор + ожидание' : 'Gathering + wait'}</dt>
-                      <dd>{formatFarmRange(gatherTime + fastestRefill, gatherTime + slowestRefill, time)}</dd>
+                      <dd>{formatFarmRange(fastestGather + fastestRefill, slowestGather + slowestRefill, time)}</dd>
                     </div>}
+                    {!isClayPit && fastestRefill!==null && slowestRefill!==null && <div><dt>{ru?'Средняя добыча в час':'Average yield per hour'}</dt><dd>{formatFarmRange(3600000*expectedYield/(slowestGather+slowestRefill),3600000*expectedYield/(fastestGather+fastestRefill),v=>v.toLocaleString(lang,{maximumFractionDigits:2}))}</dd></div>}
                   </dl>
                   {yieldBonuses.map(({ id, effect }) => (
                     <p className="yk-production-effect" key={id}>
@@ -256,11 +270,11 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
                       <dt>{ru ? 'Работа «Восстановление»' : 'Regenerate job'}</dt>
                       <dd>
                         <TypeChip type="grass" label={yk(lang, typeLabels.grass?.ru, typeLabels.grass?.en ?? 'Grass')} small />
-                        {' '}{ru ? `с ${minimumRegenerationLevel} ур.` : `Lv ${minimumRegenerationLevel}+`} · {activeRegenerationStamina} {ru ? 'выносливости' : 'stamina'}
+                        {' '}{ru ? `с ${minimumRegenerationLevel} ур.` : `Lv ${minimumRegenerationLevel}+`} · {activeRegenerationStamina/25} {ru ? 'заряд выносливости' : 'stamina chunk'}
                       </dd>
                     </div>
                   </dl>}
-                  {isClayPit && <ClayExcavation skills={excavationSkills} rarityLabels={rarityLabels} typeLabels={typeLabels} lang={lang} />}
+                  {isClayPit && <ClayExcavation skills={excavationSkills} rarityLabels={rarityLabels} typeLabels={typeLabels} lang={lang} collectMs={slowestGather} collectFastMs={fastestGather} expectedYield={expectedYield} diggerSpecies={diggerSpecies}/>}
                 </article>
               );
             })}
@@ -269,8 +283,8 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
       ))}
       <p className="yk-production-effect">
         {ru
-          ? 'В расчёте Яккамон начинает восстановление сразу после сбора. Время перехода между нодами не учитывается.'
-          : 'Regeneration starts immediately after gathering. Travel between nodes is excluded.'}
+          ? 'Расчёт для одной ноды, одиночного сборщика и постоянных бонусов. Активное восстановление начинается сразу после сбора; переходы, кормление, отдых и заполненность склада не учитываются.'
+          : 'One node, one collector and constant bonuses. Active regeneration begins immediately after collection; travel, feeding, rest and full storage are excluded.'}
       </p>
     </section>
   );

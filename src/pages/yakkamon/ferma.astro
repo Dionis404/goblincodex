@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import FarmTables, { type WorkshopRecipe } from '../../components/yakkamon/FarmTables.tsx';
 import { cropSpeedSkillIds } from '../../components/yakkamon/CropCards';
@@ -26,7 +27,10 @@ const { bySpecies, byType } = ykData<{
   bySpecies: Record<string, string[]>;
   byType: Record<string, { generic: string[]; type: string[] }>;
 }>('skill-pools.json');
-const farmerPools = ykData<YkSpecies[]>('species.json').map(({ id, type }) => ({
+const allSpecies = ykData<YkSpecies[]>('species.json');
+const farmSpecies = allSpecies.filter(m=>m.name).map(m=>({id:m.id,name:m.name!,type:m.type,rarity:m.rarity}));
+const diggerSpecies = farmSpecies.filter(m=>['rock','bug'].includes(m.type));
+const farmerPools = allSpecies.map(({ id, type }) => ({
   id,
   skills: new Set([...(bySpecies[id] ?? []), ...(byType[type]?.generic ?? []), ...(byType[type]?.type ?? [])]),
 }));
@@ -51,8 +55,8 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
   title="Ферма: культуры и добыча ресурсов — Yakkamon | GoblinCodex"
   description="Культуры и мутации, добыча ресурсов, раскопка глины и рецепты мастерской."
 >
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--farm">
+    <PageHead showcase={{"eyebrow": "СЕЛЬСКОЕ ХОЗЯЙСТВО", "images": ["/sprites/yakkamon/resources/grass.webp", "/sprites/yakkamon/resources/clay.webp", "/sprites/yakkamon/resources/wood.webp"], "tags": ["7 культур", "5 видов нод", "Расчёт скорости работы"]}}
       title="Ферма"
       lede={`${cropCount} культур, ${nodeCount} ресурсных нод и рецепты мастерской. На карточках можно сравнить время работы с разными навыками.`}
       current="ferma"
@@ -67,6 +71,8 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
       {gatherSkills}
       {regenerationSkills}
       {excavationSkills}
+      {diggerSpecies}
+      {farmSpecies}
       {workshopRecipes}
       rarityLabels={catalogue.rarities}
       typeLabels={catalogue.types}

@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import '../../components/yakkamon/yakkamon.css';
+import '../../components/yakkamon/tool-pages.css';
 import YakkamonPointsCalculator from '../../components/tools/YakkamonPointsCalculator.tsx';
 import '../../styles/calculator.css';
 ---
@@ -9,25 +12,11 @@ import '../../styles/calculator.css';
   title="Калькулятор очков за депозит — Yakkamon | GoblinCodex"
   description="Неофициальный калькулятор очков за депозит $FLOWER в Yakkamon — считает бонус по community-формуле (тир по сумме депозита + текущий недельный множитель)."
 >
-  <div class="gc-content gc-page-enter">
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--market">
 
-    <a href="/yakkamon" class="gc-btn-secondary gc-guide-back-top">← Назад к разделу</a>
-
+    <PageHead current="kalkulyator-ochkov" title="Калькулятор очков за депозит" lede="Неофициальный инструмент сообщества для расчёта очков за депозит FLOWER." showcase={{eyebrow:"ЭКОНОМИКА",images:["/sprites/yakkamon/resources/crystalcrop.webp","/sprites/yakkamon/species/waddla.webp","/sprites/yakkamon/resources/ore.webp"],tags:["Community-формула","Недельный множитель","Неофициальный расчёт"]}} />
     <div class="gc-guide-layout">
       <div class="gc-guide-main">
-
-        <nav class="gc-breadcrumb">
-          <a href="/yakkamon">Yakkamon</a>
-          <span>›</span>
-          <span>Калькулятор очков за депозит</span>
-        </nav>
-
-        <div class="gc-guide-page-meta">
-          <span class="gc-tag gc-tag--yk">Экономика</span>
-        </div>
-
-        <h1 class="gc-guide-page-title">🧮 Калькулятор очков за депозит</h1>
-
         <p class="gc-yk-calc-intro">
           Неофициальный инструмент сообщества — считает очки по community-формуле (тир по сумме
           депозита + текущий недельный множитель). Официальную формулу Yakkamon не публикует.

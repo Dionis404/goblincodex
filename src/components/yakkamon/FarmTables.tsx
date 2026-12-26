@@ -49,13 +49,15 @@ export interface FarmProps {
   gatherSkills: FarmWorkSkill[];
   regenerationSkills: FarmWorkSkill[];
   excavationSkills: FarmWorkSkill[];
+  diggerSpecies: { id: string; name: string; type: string; rarity: string }[];
+  farmSpecies: { id: string; name: string; type: string; rarity: string }[];
   workshopRecipes: WorkshopRecipe[];
   rarityLabels: FarmerRarityLabels;
   typeLabels: Record<string, { en: string; ru: string | null }>;
 }
 
 export default function FarmTables(props: FarmProps) {
-  const { resources, cropMutations, cropSpeedSkills, gatherSkills, regenerationSkills, excavationSkills, workshopRecipes, rarityLabels, typeLabels } = props;
+  const { resources, cropMutations, cropSpeedSkills, gatherSkills, regenerationSkills, excavationSkills, diggerSpecies, farmSpecies, workshopRecipes, rarityLabels, typeLabels } = props;
   const lang = useYkLang();
 
   const resLabel = (r: string) => yk(lang, resources.labels[r]?.ru, resources.labels[r]?.en ?? r);
@@ -65,6 +67,7 @@ export default function FarmTables(props: FarmProps) {
         {([
           ['crops', 'Культуры', 'Crops'],
           ['wood-and-berries', 'Добыча ресурсов', 'Gathering resources'],
+          ['gather-clay', 'Глина', 'Clay'],
           ['workshop-resources', 'Ресурсы мастерской', 'Workshop resources'],
         ] as const).map(([id, russian, english]) => (
           <a key={id} href={`#${id}`}>{yk(lang, russian, english)}</a>
@@ -95,9 +98,9 @@ export default function FarmTables(props: FarmProps) {
           'For example, +18% from levels, +20% from a skill and one Well Fed stack give 1.18 × 1.20 × 1.05 = 1.4868, or 148.68% speed. A 20-second work step takes about 13.45 seconds because 20 is divided by 1.4868.')}</p>
       </details>
       <CropCards crops={resources.crops} mutations={cropMutations} typeLabels={typeLabels}
-        skills={cropSpeedSkills} lang={lang} />
+        skills={cropSpeedSkills} farmSpecies={farmSpecies} rarityLabels={rarityLabels} lang={lang} />
       <GatherCards nodes={resources.resourceNodes} labels={resources.labels} typeLabels={typeLabels}
-        skills={gatherSkills} regenerationSkills={regenerationSkills} excavationSkills={excavationSkills}
+        skills={gatherSkills} regenerationSkills={regenerationSkills} excavationSkills={excavationSkills} diggerSpecies={diggerSpecies} farmSpecies={farmSpecies}
         rarityLabels={rarityLabels} lang={lang} />
 
       <section id="workshop-resources" className="yk-production-section" aria-labelledby="yk-workshop-heading">

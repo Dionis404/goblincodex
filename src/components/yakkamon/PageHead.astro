@@ -18,11 +18,11 @@ const { title, lede, current, note, showcase } = Astro.props;
 ---
 
 <div class="yk-page-head">
-  <nav class="yk-breadcrumb" aria-label="Хлебные крошки">
+  {current!=='dex'&&<nav class="yk-breadcrumb" aria-label="Хлебные крошки">
     <a href="/yakkamon">Справочник Yakkamon</a>
     <span aria-hidden="true">/</span>
     <span>{title}</span>
-  </nav>
+  </nav>}
 
   {showcase ? <div class="yk-tool-hero">
     <div class="yk-tool-hero-copy">

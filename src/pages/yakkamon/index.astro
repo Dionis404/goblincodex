@@ -8,7 +8,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DexCatalog, { type DexProps } from '../../components/yakkamon/DexCatalog.tsx';
 import CodexSearch from '../../components/yakkamon/CodexSearch';
 import '../../components/yakkamon/ideal.css';
-import SectionNav from '../../components/yakkamon/SectionNav.astro';
+import PageHead from '../../components/yakkamon/PageHead.astro';
+import '../../components/yakkamon/tool-pages.css';
 import { YkIcon } from '../../components/yakkamon/icons';
 import type { LiveEncounters } from '../../components/yakkamon/hunt-labels';
 import type { DuelSkillPosition } from '../../components/yakkamon/SkillPosition';
@@ -61,29 +62,14 @@ const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??
   title="Яккамон-декс — справочник по Yakkamon | GoblinCodex"
   description="Справочник по Yakkamon: характеристики видов, каталог навыков, таблица стихий, охота, ферма и контракты."
 >
-  <div class="gc-content gc-page-enter yk-section">
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--home">
 
-    <header class="yk-hero">
-      <h1 class="yk-hero-title">Справочник Yakkamon</h1>
-      <p class="yk-hero-desc">
-        Справочник собран по данным клиента раннего доступа. Часть механик и чисел ещё
-        сверяем с текущей версией игры. Названия можно переключать между русским и английским.
-      </p>
-      <ul class="yk-hero-stats">
-        <li><b>{released}</b> с артом</li>
-        <li><b>{species.length}</b> записей</li>
-        <li><b>{skills.length}</b> навыков</li>
-        <li><b>13</b> стихий</li>
-      </ul>
-    </header>
-
+    <PageHead current="dex" title="Справочник Yakkamon" lede="Изучай Яккамонов, навыки, развивай ферму и собирай команду. Справочник по данным публичного клиента раннего доступа." showcase={{eyebrow:"GOBLIN CODEX · YAKKAMON",images:["/sprites/yakkamon/species/waddla.webp","/sprites/yakkamon/species/blazhos.webp","/sprites/yakkamon/species/spudling.webp"],tags:[released+' с артом',species.length+' записей',skills.length+' навыков','13 стихий']}} />
     <CodexSearch client:load items={searchItems}/>
-    <SectionNav current="dex" />
-
     <div class="yk-home-groups">
-      <section><h2>Начать играть</h2><a href="/yakkamon/pervye-shagi">Первые шаги</a><a href="/yakkamon/progressiya">Маршрут развития</a><a href="/yakkamon/zaly#land7">Первый зал</a></section>
-      <section><h2>Развивать ферму</h2><a href="/yakkamon/ferma">Ресурсы и работа</a><a href="/yakkamon/proizvodstvo">План производства</a><a href="/yakkamon/kontrakty">Контракты</a><a href="/yakkamon/rynok">Сравнить покупку</a></section>
-      <section><h2>Охота и сражения</h2><a href="#yakkamon-dex">Найти Яккамона</a><a href="/yakkamon/ideal">Идеальная особь</a><a href="/yakkamon/komanda">Собрать команду</a><a href="/yakkamon/sobytiya">События и рейды</a></section>
+      <section><div class="yk-hub-card-head"><span class="yk-tool-step"><YkIcon name="star" size={20}/></span><h2>Начать играть</h2></div><a href="/yakkamon/pervye-shagi">Первые шаги</a><a href="/yakkamon/progressiya">Маршрут развития</a><a href="/yakkamon/zaly#land7">Первый зал</a></section>
+      <section><div class="yk-hub-card-head"><span class="yk-tool-step"><YkIcon name="farm" size={20}/></span><h2>Развивать ферму</h2></div><a href="/yakkamon/ferma">Ресурсы и работа</a><a href="/yakkamon/proizvodstvo">План производства</a><a href="/yakkamon/kontrakty">Контракты</a><a href="/yakkamon/rynok">Сравнить покупку</a></section>
+      <section><div class="yk-hub-card-head"><span class="yk-tool-step"><YkIcon name="battle" size={20}/></span><h2>Охота и сражения</h2></div><a href="#yakkamon-dex">Найти Яккамона</a><a href="/yakkamon/ideal">Идеальная особь</a><a href="/yakkamon/komanda">Собрать команду</a><a href="/yakkamon/sobytiya">События и рейды</a></section>
     </div>
 
     <div class="yk-dex-heading">
@@ -211,21 +197,8 @@ const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??
 
 <style>
   .yk-home-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin:18px 0}.yk-home-groups section{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;gap:8px}.yk-home-groups h2{font-size:16px;margin:0 0 3px}.yk-home-groups a{color:var(--yk-accent);font-size:13px;text-decoration:none}.yk-home-groups a:hover{text-decoration:underline}
-  .yk-hero { margin: 24px 0 28px; }
-  .yk-hero-title {
-    margin: 0 0 8px;
-    font-family: var(--font-head);
-    font-size: 34px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .yk-hero-desc { margin: 0 0 14px; max-width: 640px; color: var(--text-sec); font-size: 14px; line-height: 1.55; }
-  .yk-hero-stats { list-style: none; display: flex; gap: 18px; flex-wrap: wrap; margin: 0; padding: 0; font-size: 13px; color: var(--text-sec); }
-  .yk-hero-stats b { color: var(--yk-accent); font-size: 16px; }
   .yk-dex-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 28px 0 14px; }
   .yk-h2 { margin: 0; font-family: var(--font-head); font-size: 20px; font-weight: 700; scroll-margin-top: 85px; }
 
-  @media (max-width: 640px) {
-    .yk-hero-title { font-size: 25px; }
-  }
+
 </style>

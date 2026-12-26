@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import type { YkStatProgression } from '../../lib/yakkamon-stats';
 import DuelCalculator from '../../components/yakkamon/DuelCalculator.tsx';
 import PageHead from '../../components/yakkamon/PageHead.astro';
@@ -38,8 +39,8 @@ const coreStats: { icon: YkIconName; code: string; title: string; text: string }
   title="Стихии и бой Yakkamon — урон, защита и скорость | GoblinCodex"
   description="Как рассчитывается урон в дуэли Yakkamon, что меняют ATK, DEF и SPD, а также таблица эффективности 13 стихий."
 >
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--team">
+    <PageHead showcase={{"eyebrow": "БОЕВАЯ МЕХАНИКА", "images": ["/sprites/yakkamon/types/fire.svg", "/sprites/yakkamon/types/water.svg", "/sprites/yakkamon/types/grass.svg"], "tags": ["13 стихий", "Расчёт урона", "Дуэль и автоатаки"]}}
       title="Стихии и бой"
       lede="Разберите удар по шагам и сравните, как меняются урон и темп боя при разных характеристиках."
       current="stikhii"

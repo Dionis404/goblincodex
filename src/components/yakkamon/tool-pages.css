@@ -187,3 +187,56 @@
 .yk-tool-page .yk-gym-section>.yk-tool-section-title{margin-bottom:8px}
 .yk-tool-page .yk-gym-section>p{margin:0 0 12px;line-height:1.55}
 @media(max-width:480px){.yk-tool-page .yk-tool-hero{min-height:0;padding:16px;gap:0}.yk-tool-page .yk-tool-hero-art{display:none}.yk-tool-page .yk-tool-hero .yk-page-title{font-size:25px;margin-bottom:8px}.yk-tool-page .yk-tool-hero .yk-lede{font-size:13px}.yk-tool-page .yk-tool-tags{margin-top:11px}.yk-tool-page .yk-tool-hero .yk-note{margin-top:9px}.yk-tool-page .yk-tool-hero+ .yk-nav{margin-top:0}}
+/* Shared reference-page treatment; legacy card internals keep their behaviour. */
+.yk-tool--hunting { --tool-tint:#4d8468; }
+[data-theme='dark'] .yk-tool--hunting { --tool-tint:#7dc9a3; }
+.yk-tool--guide,.yk-tool--home { --tool-tint:#2f7c8c; }
+[data-theme='dark'] .yk-tool--guide,[data-theme='dark'] .yk-tool--home { --tool-tint:#6db7c7; }
+.yk-tool-page .yk-toolbar,.yk-tool-page .yk-farm-nav,.yk-tool-page .yk-progression-nav { padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--card-bg); margin-top:12px; }
+.yk-tool-page .yk-farm-nav a,.yk-tool-page .yk-progression-nav a {font-weight:600; padding:6px 9px; color:var(--text);border:1px solid var(--border);border-radius:8px;text-decoration:none}
+.yk-tool-page .yk-farm-nav a:hover,.yk-tool-page .yk-progression-nav a:hover{border-color:var(--tool-tint)}
+.yk-tool-page .yk-h3,.yk-tool-page .yk-h2 {font-family:var(--font-head);font-weight:700;color:var(--text);line-height:1.35}
+.yk-tool-page .yk-h4{color:var(--tool-tint)}
+.yk-tool-page :is(.yk-production-card,.yk-leveling-calculator,.yk-card,.yk-block,.yk-calc-card,.yk-leveling-guide section){border-radius:15px}
+.yk-tool-page .yk-production-card{border:1px solid var(--tool-line);background:var(--card-bg);padding:16px;min-width:0}
+.yk-tool-page .yk-production-card header{margin-bottom:13px}
+.yk-tool-page .yk-production-art{background:color-mix(in srgb,var(--tool-tint) 9%,var(--card-bg));border:1px solid var(--tool-line);border-radius:12px}
+.yk-tool-page .yk-work-skills,.yk-tool-page .yk-regeneration-settings,.yk-tool-page .yk-dig-worker{border-radius:11px;border-color:var(--border); background:color-mix(in srgb,var(--tool-tint) 3%,var(--card-bg));}
+.yk-tool-page .yk-work-skills summary,.yk-tool-page .yk-dig-worker summary{font-weight:600;color:var(--text);cursor:pointer}
+.yk-tool-page .yk-production-controls,.yk-tool-page .yk-dig-controls{min-width:0}
+.yk-tool-page .yk-production-controls label,.yk-tool-page .yk-dig-controls label{min-width:0}
+.yk-tool-page .yk-production-controls .yk-select,.yk-tool-page .yk-dig-controls .yk-select{width:100%;min-width:0;box-sizing:border-box}
+.yk-tool-page .yk-production-time{border-radius:12px;background:color-mix(in srgb,var(--tool-tint) 6%,var(--card-bg));padding:10px;border:1px solid var(--tool-line)}
+.yk-tool-page .yk-production-time dd{color:var(--tool-tint);font-variant-numeric:tabular-nums}
+.yk-tool-page #gather-clay{grid-column:1/-1}
+.yk-tool-page .yk-clay-dig{border:1px solid var(--tool-line);padding:15px;border-radius:14px;background:color-mix(in srgb,var(--tool-tint) 4%,var(--card-bg))}
+.yk-tool-page .yk-clay-dig h5{font-family:var(--font-head);font-size:17px;color:var(--text);margin:0 0 8px}
+.yk-tool-page .yk-clay-dig .yk-production-time{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+.yk-tool-page .yk-clay-dig .yk-production-time>div{display:grid;gap:6px;align-content:start;padding:9px;border:1px solid var(--border);border-radius:9px}
+.yk-tool-page .yk-clay-dig .yk-production-time dt{font-size:12px}
+.yk-tool-page .yk-clay-dig .yk-production-time dd{font-weight:700;font-size:15px;text-align:left;overflow-wrap:anywhere}
+.yk-tool-page .yk-clay-dig .yk-production-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yk-tool-page .yk-clay-dig .yk-dig-controls{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px}
+.yk-tool-page .yk-clay-dig .yk-regeneration-settings{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.yk-tool-page .yk-clay-dig .yk-regeneration-settings .yk-check{font-size:12px}
+.yk-tool-page .yk-card{border-color:var(--border);transition:border-color .15s,background .15s}
+.yk-tool-page .yk-card:hover{border-color:var(--tool-line);background:color-mix(in srgb,var(--tool-tint) 4%,var(--card-bg))}
+.yk-tool-page .yk-block{border:1px solid var(--border);padding:16px;background:var(--card-bg);margin:16px 0}
+.yk-tool-page .yk-block>h2{font-size:19px;color:var(--text)}
+.yk-tool-page .yk-leveling-total{border-radius:14px;border:1px solid var(--tool-line);background:color-mix(in srgb,var(--tool-tint) 8%,var(--card-bg))}
+.yk-tool-page .yk-progression-section{margin:24px 0}
+.yk-tool-page .yk-progression-xp{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:14px;gap:10px}
+.yk-tool-page .yk-progression-xp .yk-target-out{color:var(--tool-tint);font-weight:600}
+.yk-tool-page .yk-expansion-unlocks ul{gap:7px}
+.yk-tool-page .yk-home-groups section{padding:16px;border:1px solid var(--tool-line);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--tool-tint) 6%,var(--card-bg)),var(--card-bg));gap:5px}
+.yk-hub-card-head{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.yk-tool-page .yk-home-groups h2{color:var(--text);font-size:16px;margin:0}
+.yk-tool-page .yk-home-groups a{color:var(--text);border:1px solid transparent;border-radius:8px;padding:7px 9px;background:color-mix(in srgb,var(--tool-tint) 4%,var(--card-bg))}
+.yk-tool-page .yk-home-groups a:hover{border-color:var(--tool-line);text-decoration:none}
+.yk-tool-page .gc-guide-layout{max-width:900px;margin:0 auto 40px}
+.yk-tool-page .gc-guide-article{border:1px solid var(--border);border-radius:16px;background:var(--card-bg);padding:clamp(16px,3vw,30px)}
+.yk-tool-page .gc-yk-calc-intro{border-left:3px solid var(--tool-tint);padding:12px 16px;margin:0 0 12px;background:var(--card-bg);border-radius:0 10px 10px 0}
+@media(max-width:620px){.yk-tool-page .yk-toolbar,.yk-tool-page .yk-farm-nav,.yk-tool-page .yk-progression-nav{padding:8px}.yk-tool-page .yk-production-card{padding:13px}.yk-tool-page .yk-clay-dig{padding:11px}.yk-tool-page .yk-clay-dig .yk-production-time{grid-template-columns:1fr 1fr}.yk-tool-page .yk-clay-dig .yk-dig-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.yk-tool-page .yk-regen-skills{grid-column:1/-1;display:grid;gap:6px;min-width:0}
+.yk-tool-page #gather-clay{scroll-margin-top:85px}
+.yk-tool-page .yk-tool--home .yk-page-head{margin-top:20px}

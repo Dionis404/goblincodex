@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import SkillsCatalog, { type SkillsSpeciesRef } from '../../components/yakkamon/SkillsCatalog.tsx';
 import type { DuelSkillPosition } from '../../components/yakkamon/SkillPosition';
@@ -45,8 +46,8 @@ const spriteMap = Object.fromEntries(ykData<{ sprites: { id: string; ok: boolean
   title="Навыки Yakkamon — поиск, эффекты и пулы | GoblinCodex"
   description="Боевые и рабочие навыки Yakkamon. Поиск по тегам, Яккамону, стихии, пулу и редкости. Отдельная пометка для автоатак."
 >
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
+    <PageHead showcase={{"eyebrow": "БАЗА ЗНАНИЙ", "images": ["/sprites/yakkamon/species/woolix.webp", "/sprites/yakkamon/species/arok.webp", "/sprites/yakkamon/species/aratapata.webp"], "tags": ["375 навыков", "Рабочие и боевые", "Поиск по виду и эффекту"]}}
       title="Навыки"
       lede="Найдите навык по названию или эффекту. Выберите Яккамона, чтобы посмотреть доступные ему навыки."
       current="navyki"

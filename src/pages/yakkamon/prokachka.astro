@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
 import LevelingTools, { type LevelingCalculatorProps } from '../../components/yakkamon/LevelingCalculator.tsx';
 import { YkIcon } from '../../components/yakkamon/icons';
@@ -30,8 +31,8 @@ const { types: typeLabels, rarities: rarityLabels } = ykData<{
   title="Прокачка Яккамонов и амулеты — Yakkamon | GoblinCodex"
   description="Как повышать уровень бойца и фермера, где ловить Яккамонов ради амулетов и сколько амулетов нужно на прокачку."
 >
-  <div class="gc-content gc-page-enter yk-section" data-ap-blacklist="">
-    <PageHead
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab" data-ap-blacklist="">
+    <PageHead showcase={{"eyebrow": "РАЗВИТИЕ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/arok.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/waddla.webp"], "tags": ["Уровни бойцов и фермеров", "Стоимость амулетов", "План прокачки"]}}
       title="Прокачка Яккамонов"
       lede="Выбери Яккамона и уровни, чтобы узнать, сколько амулетов нужно и где их добыть."
       current="prokachka"
