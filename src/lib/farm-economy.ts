@@ -5,6 +5,8 @@ import { coinRateRows, coinRateSummary } from './coinRate';
 import { createValuer } from './rewardValue';
 import { FARM_COLLECTIBLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isTradeResource, isWearableTradeable, isPetTradeable } from './tradeable';
+import { RESOURCE_FILTERS, matchesResourceBoost } from './catalog-resource-filters';
+import { buildReadiness, type FarmReadiness } from './farm-readiness';
 import type { MarketQuote } from './farm-valuation';
 
 type Obj=Record<string,unknown>;
@@ -14,15 +16,15 @@ const str=(x:unknown)=>typeof x==='string'?x.slice(0,120):'';
 const P=86400000;
 export const BONUS_KINDS=['placed','wearable','skill','bud','badge','temporary'] as const;
 export type BonusKind=typeof BONUS_KINDS[number];
-export type FarmBonus={id:string;name:string;kind:BonusKind;label:string;effects:string[];icon?:string;count?:number};
-export type CatalogBoost={name:string;type:string;sprite?:string|null;boosts?:{shortDescription?:string;shortDescriptionRu?:string;isDebuff?:boolean}[]};
-export type ProductionRow={name:string;label:string;nodes:number;covered:number;legacy:number;cycles:number|null;quantity:number|null;unitSale:number|null;gross:number|null;afterFee:number|null;tools:number|null;toolName:ToolName;cost:number|null;net:number|null;coins:number|null};
+export type FarmBonus={id:string;name:string;kind:BonusKind;label:string;effects:string[];icon?:string;count?:number;resourceIds?:string[]};
+export type CatalogBoost={name:string;type:string;sprite?:string|null;boosts?:{shortDescription?:string;shortDescriptionRu?:string;isDebuff?:boolean;affectedStat?:string|null}[]};
+export type ProductionRow={name:string;label:string;nodes:number;covered:number;legacy:number;cycles:number|null;quantity:number|null;baseQuantity:number|null;unitSale:number|null;gross:number|null;afterFee:number|null;tools:number|null;toolName:ToolName;cost:number|null;net:number|null;coins:number|null};
 export type DeliveryRow={name:string;items:{name:string;quantity:number;available:number}[];ready:boolean;reward:number;cost:number|null;profit:number|null;missing:string[]};
 export type FarmEconomy={tracked:{flowerEarned:number|null;sflSpent:number|null;flowerSpent:number|null;coinsEarned:number|null;coinsSpent:number|null;marketFee:number|null;flowerOrders:number|null;coinOrders:number|null;ticketOrders:number|null;fulfilledOrders:number|null};production:ProductionRow[];coinRate:number|null;delivery:DeliveryRow[];infrastructure:{label:string;count:number}[]};
 export type WorldGroup={name:string;count:number};
 export type FarmWorld={land:number|null;faction:string;factionPoints:number|null;season:string;farmHands:number;fields:WorldGroup[];fruit:WorldGroup[];greenhouse:WorldGroup[];animals:WorldGroup[];pets:{name:string;type:string;xp:number|null}[];buildings:WorldGroup[];nodes:WorldGroup[];chores:{name:string;done:boolean}[];bounties:number;fulfilledBounties:number;emptyPlots:number;greenhouseOil:number|null;saltLevel:number|null};
 export type FarmOtherItem={name:string;quantity:number;group:string};
-export type FarmAnalysis={bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
+export type FarmAnalysis={readiness:FarmReadiness;bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
 const labelMap:Record<string,string>={bumpkins:'Bumpkin',goblins:'Goblin',nightshades:'Nightshade',sunflorians:'Sunflorian'};
 const skillMap=new Map(SKILLS.map(s=>[s.name,s]));
 const sprites=(s:string|null|undefined)=>s&&/^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(s)&&!s.includes('..')?'/sprites/'+s:undefined;
@@ -63,11 +65,15 @@ function calcBonuses(f:Obj,catalog:CatalogBoost[],now:number) {
   const list:FarmBonus[]=[], placed=placementMap(f,now),worn=equipment(f), skills=obj(obj(f.bumpkin).skills),inventory=obj(f.inventory);
   const byType=new Map(catalog.map(i=>[`${i.type}:${i.name}`,i]));
   const cd=(kind:string,name:string)=>byType.get(`${kind}:${name}`);
-  const effects=(item:CatalogBoost|undefined)=> [...new Set((item?.boosts??[]).map(b=>str(b.shortDescriptionRu||b.shortDescription)).filter(Boolean))].slice(0,8);
+  const effects=(item:CatalogBoost|undefined)=> [...new Set((item?.boosts??[]).map(b=>{
+    const ru=str(b.shortDescriptionRu),en=str(b.shortDescription);
+    return /\d/.test(en)&&!/\d/.test(ru)&&ru ? ru+' ('+en+')' : ru||en;
+  }).filter(Boolean))].slice(0,8);
   const addItem=(name:string,kind:'placed'|'wearable',count?:number)=>{
     const item=cd(kind==='placed'?'collectible':'wearable',name);
     const eff=effects(item);if(!eff.length)return;
-    list.push({id:`${kind}:${name}`,name,kind,label:kind==='placed'?'Размещено':'Надето (Bumpkin или помощник)',effects:eff,icon:sprites(item?.sprite),count});
+    const resourceIds=RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id);
+    list.push({id:`${kind}:${name}`,name,kind,label:kind==='placed'?'Размещено':'Надето (Bumpkin или помощник)',effects:eff,icon:sprites(item?.sprite),count,resourceIds});
   };
   for(const [name,count] of placed)addItem(name,'placed',count);
   for(const name of worn)addItem(name,'wearable');
@@ -171,7 +177,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   };
   const production=PROD.map<ProductionRow>(def=>{
     const nodes=activeNodes(f[def.field]);
-    let cycles=0,quantity=0,tools=0,covered=0,legacy=0;
+    let cycles=0,quantity=0,baseQuantity=0,tools=0,covered=0,legacy=0;
     for(const raw of nodes){
       const node=obj(raw),state=obj(node[def.sub]);
       const recorded=n(state.baseDurationMs),duration=recorded??def.hours*3600000;
@@ -180,7 +186,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
       const multiplier=def.name==='Crimstone'?1:n(node.multiplier)??1;
       const tier=n(node.tier)??1;
       const amount=def.name==='Crimstone'?base(def.name):Math.max(0,base(def.name)*multiplier+(tier===2?.5:tier===3?2.5:0));
-      const c=P/duration;cycles+=c;quantity+=c*amount;covered++;
+      const c=P/duration;cycles+=c;quantity+=c*amount;baseQuantity+=c*(def.name==='Crimstone'?1.4:multiplier+(tier===2?.5:tier===3?2.5:0));covered++;
       let itemCount=multiplier;
       if(def.name==='Wood')itemCount=has('Foreman Beaver')?0:owns('Logger')?multiplier*.5:multiplier;
       if(def.name==='Stone'&&has('Quarry'))itemCount=0;
@@ -200,7 +206,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
         if(values.every(v=>v!=null)&&(coinRate!=null||coins===0))cost=tools*values.reduce<number>((s,v)=>s+(v??0),0)+(coins===0?0:coins!/coinRate!);
       }
     }
-    return {name:def.name,label:def.label,nodes:nodes.length,covered,legacy,cycles:covered?cycles:null,quantity:covered?quantity:null,unitSale,gross,afterFee,tools:covered?tools:null,toolName:def.tool,cost,net:afterFee!=null&&cost!=null?afterFee-cost:null,coins};
+    return {name:def.name,label:def.label,nodes:nodes.length,covered,legacy,cycles:covered?cycles:null,quantity:covered?quantity:null,baseQuantity:covered?baseQuantity:null,unitSale,gross,afterFee,tools:covered?tools:null,toolName:def.tool,cost,net:afterFee!=null&&cost!=null?afterFee-cost:null,coins};
   });
   const a=obj(f.farmActivity),d=obj(f.delivery);
   const delivery:DeliveryRow[]=[];
@@ -215,5 +221,5 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const plotCount=activeNodes(f.crops).length;
   const infrastructure=[{label:'Грядки',count:plotCount},{label:'Засажено грядок',count:activeNodes(f.crops).filter(p=>!!obj(p).crop).length},{label:'Фруктовые участки',count:activeNodes(f.fruitPatches).length},{label:'Ульи',count:activeNodes(f.beehives).length},{label:'Поты теплицы',count:Object.keys(obj(obj(f.greenhouse).pots)).length},...production.map(r=>({label:r.label,count:r.nodes}))];
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
-  return {bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world:farmWorld(f),otherInventory:otherInventory(f,now)};
+  return {readiness:buildReadiness(f,now),bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world:farmWorld(f),otherInventory:otherInventory(f,now)};
 }

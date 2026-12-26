@@ -86,6 +86,16 @@ export const GET:APIRoute=async context=>{
   const wait=limit(clientIp(context.request,socket),id);
   if(wait)return json({status:'limited'},429,{'Retry-After':String(wait)});
   try {
+    if(url.searchParams.get('view')==='stamp'){
+      const u=new URL(`${SFL_API_BASE}/farms`);u.searchParams.set('ids',id);
+      const r=await fetchWithTimeout(u.toString(),10000);
+      if(!r.ok)throw Error('collector unavailable');
+      const snapshot=(await r.json())?.[id],stamp=snapshot?.updated_at;
+      if(typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return json({status:'pending'},202);
+      const cached=profiles.get(id)?.profile;
+      if(cached&&Date.parse(stamp)>Date.parse(cached.capturedAt))profiles.delete(id);
+      return json({status:'ready',capturedAt:stamp});
+    }
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
     if(url.searchParams.get('view')==='overview')return json({status:'ready',world:profile.analysis.world,otherCount:profile.analysis.otherInventory.length});
@@ -96,10 +106,11 @@ export const GET:APIRoute=async context=>{
       return json({status:'ready',items:items.slice((page-1)*pageSize,page*pageSize),matched:items.length,page,pages});
     }
     if(url.searchParams.get('view')==='bonuses'){
+      const resource=url.searchParams.get('resource')??'all';
       const kind=url.searchParams.get('kind')??'all',q=(url.searchParams.get('q')??'').trim().slice(0,100).toLowerCase();
-      const items=profile.analysis.bonuses.filter(b=>(kind==='all'||(BONUS_KINDS.includes(kind as BonusKind)&&b.kind===kind))&&(!q||[b.name,b.label,...b.effects].some(s=>s.toLowerCase().includes(q))));
+      const items=profile.analysis.bonuses.filter(b=>(resource==='all'||b.resourceIds?.includes(resource))&&(kind==='all'||(BONUS_KINDS.includes(kind as BonusKind)&&b.kind===kind))&&(!q||[b.name,b.label,...b.effects].some(s=>s.toLowerCase().includes(q))));
       const pageSize=12,pages=Math.max(1,Math.ceil(items.length/pageSize)),page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
-      return json({status:'ready',items:items.slice((page-1)*pageSize,page*pageSize),matched:items.length,page,pages,counts:profile.analysis.bonusCounts,catalogAvailable:profile.catalogAvailable});
+      return json({status:'ready',items:items.slice((page-1)*pageSize,page*pageSize),matched:items.length,page,pages,resources:Object.fromEntries([...new Set(profile.analysis.bonuses.flatMap(b=>b.resourceIds??[]))].map(id=>[id,profile.analysis.bonuses.filter(b=>b.resourceIds?.includes(id)).length])),counts:profile.analysis.bonusCounts,catalogAvailable:profile.catalogAvailable});
     }
     const category=url.searchParams.get('category')??'all';
     const mode:PriceMode=PRICE_MODES.includes(url.searchParams.get('sort') as PriceMode)?url.searchParams.get('sort') as PriceMode:'sale';
@@ -114,9 +125,43 @@ export const GET:APIRoute=async context=>{
     const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
     const page=Math.min(pages,Math.max(1,Math.floor(Number(url.searchParams.get('page'))||1)));
     const {assets,analysis,...summary}=profile;
-    return json({status:'ready',summary:{...summary,economy:analysis.economy,bonusCounts:analysis.bonusCounts},rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
+    return json({status:'ready',summary:{...summary,readiness:analysis.readiness,economy:analysis.economy,bonusCounts:analysis.bonusCounts},rows:filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),page,pages,matched:filtered.length});
   }catch(err){
     console.error('[farm-profile] unavailable',err instanceof Error?err.message:'unknown');
     return json({status:'unavailable'},503);
   }
+};
+
+// A manual refresh only enqueues a read-only snapshot in the existing collector.
+// Never expose credentials or start direct SFL requests, and bound queue pressure.
+const refreshRequests=new Map<string,number[]>(),farmRefreshes=new Map<string,number>();
+let globalRefreshes:number[]=[];
+export const POST:APIRoute=async context=>{
+  const id=(context.url.searchParams.get('id')??'').trim();
+  if(!validFarmId(id))return json({status:'invalid'},400);
+  if(!context.request.headers.get('content-type')?.startsWith('application/json'))return json({status:'invalid'},415);
+  const origin=context.request.headers.get('origin');
+  const fetchSite=context.request.headers.get('sec-fetch-site');
+  if(fetchSite==='cross-site'||(origin&&origin!==context.url.origin&&fetchSite!=='same-origin'))return json({status:'forbidden'},403);
+  let socket:string|undefined;try{socket=context.clientAddress;}catch{}
+  const ip=clientIp(context.request,socket),now=Date.now(),period=5*60_000;
+  // Refresh only an already opened profile. The ordinary GET covers unseen IDs.
+  const profile=profiles.get(id)?.profile;
+  if(!profile)return json({status:'unavailable'},409);
+  if(now-Date.parse(profile.capturedAt)<period)return json({status:'fresh'});
+  for(const [key,at] of farmRefreshes)if(now-at>=period)farmRefreshes.delete(key);
+  for(const [key,stamps] of refreshRequests){const recent=stamps.filter(t=>now-t<period);if(recent.length)refreshRequests.set(key,recent);else refreshRequests.delete(key);}
+  const recent=refreshRequests.get(ip)??[];
+  globalRefreshes=globalRefreshes.filter(t=>now-t<60_000);
+  if(farmRefreshes.has(id))return json({status:'refreshing'},202);
+  if(recent.length>=2||globalRefreshes.length>=4)return json({status:'limited'},429,{'Retry-After':'60'});
+  refreshRequests.set(ip,[...recent,now]);globalRefreshes.push(now);farmRefreshes.set(id,now);
+  try{
+    const r=await fetch(`${SFL_API_BASE}/farm/${id}/refresh`,{method:'POST',signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw Error('queue unavailable');
+    const data=await r.json();
+    if(data.status==='fresh'){profiles.delete(id);return json({status:'fresh'});}
+    if(data.status!=='refreshing'){farmRefreshes.delete(id);return json({status:'unavailable'},503);}
+    return json({status:'refreshing'},202);
+  }catch{farmRefreshes.delete(id);return json({status:'unavailable'},503);}
 };

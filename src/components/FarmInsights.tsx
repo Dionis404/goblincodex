@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { farmUsdValue,type FarmFx } from '../lib/farm-fx';
 import type { FarmEconomy,FarmBonus,BonusKind } from '../lib/farm-economy';
+import { RESOURCE_FILTERS } from '../lib/catalog-resource-filters';
 import './FarmInsights.css';
-type BonusResponse={items:FarmBonus[];matched:number;page:number;pages:number;counts:Record<BonusKind,number>;catalogAvailable:boolean};
+type BonusResponse={items:FarmBonus[];matched:number;page:number;pages:number;counts:Record<BonusKind,number>;catalogAvailable:boolean;resources?:Record<string,number>};
 const labels:{id:'all'|BonusKind;label:string}[]=[{id:'all',label:'Все'},{id:'placed',label:'Коллекционки'},{id:'wearable',label:'Одежда'},{id:'bud',label:'Buds'},{id:'skill',label:'Навыки'},{id:'badge',label:'Бейджи'},{id:'temporary',label:'Временные'}];
 const num=(n:number|null,digits=2)=>n==null?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:Math.abs(n)>0&&Math.abs(n)<.01?5:digits});
 function Cash({value,rate,positive=false}:{value:number|null;rate:FarmFx|null;positive?:boolean}) {
@@ -11,25 +12,27 @@ function Cash({value,rate,positive=false}:{value:number|null;rate:FarmFx|null;po
 }
 const icons:Record<string,string>={Wood:'/sprites/resources/wood.png',Stone:'/sprites/resources/stone.png',Iron:'/sprites/resources/iron_ore.png',Gold:'/sprites/resources/gold_ore.png',Crimstone:'/sprites/resources/crimstone.png'};
 export function FarmBonusPanel({id,counts,catalogAvailable}:{id:string;counts:Record<BonusKind,number>;catalogAvailable:boolean}) {
+  const [resource,setResource]=useState('all');
   const [kind,setKind]=useState<'all'|BonusKind>('all'),[input,setInput]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1),[data,setData]=useState<BonusResponse|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   useEffect(()=>{const t=setTimeout(()=>{setQuery(input.trim());setPage(1)},300);return()=>clearTimeout(t)},[input]);
   useEffect(()=>{
     const controller=new AbortController();setBusy(true);setError('');
-    fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'bonuses',kind,q:query,page:String(page)}),{signal:controller.signal})
+    fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'bonuses',kind,resource,q:query,page:String(page)}),{signal:controller.signal})
       .then(async r=>{if(!r.ok||r.status===202)throw Error(r.status===429?'Слишком много запросов. Повторите через минуту.':'Не удалось получить бонусы.');return r.json()})
       .then(d=>{if(controller.signal.aborted)return;setData(d);setBusy(false)})
       .catch(e=>{if(!controller.signal.aborted){setError(e instanceof Error?e.message:'Ошибка загрузки');setBusy(false)}});
     return()=>controller.abort();
-  },[id,kind,query,page,retry]);
+  },[id,kind,resource,query,page,retry]);
   const count=Object.values(counts).reduce((a,b)=>a+b,0);
   return <section className="farm-panel fi-panel" aria-label="Бонусы фермы">
     <div className="farm-table-head"><div><p className="farm-kicker">Усиления и навыки</p><h2>Бонусы фермы</h2><p>{count} известных источников эффектов. Учитывается размещение, экипировка Bumpkin и помощников, изученные навыки.</p></div><div className="farm-table-search"><input type="search" aria-label="Поиск бонуса" placeholder="Название или эффект" value={input} onChange={e=>setInput(e.target.value)}/></div></div>
     {!catalogAvailable&&<p className="farm-note">Каталог NFT временно недоступен. Коллекционки и экипировка могут отображаться не полностью.</p>}
     <div className="farm-filter-bar">{labels.map(l=><button type="button" className={kind===l.id?'is-active':''} aria-pressed={kind===l.id} key={l.id} onClick={()=>{setKind(l.id);setPage(1)}}>{l.label}{l.id!=='all'&&<small>{counts[l.id]}</small>}</button>)}</div>
+    <label className="fd-resource-select"><span>Эффекты по ресурсу (предметы)</span><select value={resource} onChange={e=>{setResource(e.target.value);setPage(1)}}><option value="all">Все ресурсы</option>{RESOURCE_FILTERS.filter(r=>data?.resources?.[r.id]).map(r=><option key={r.id} value={r.id}>{r.name} · {data?.resources?.[r.id]}</option>)}</select></label>
     <p className="farm-note">Размещение или экипировка — это наличие источника бонуса, не гарантия совместимости. Условные эффекты зависят от ресурса, зоны, сезона и механики игры. Buds рассчитаны по сильнейшему подходящему размещённому Bud для каждой категории, без суммирования.</p>
     {error&&<div className="farm-error-box"><p>{error}</p><button className="farm-secondary" onClick={()=>setRetry(x=>x+1)}>Повторить</button></div>}
     <div className="fi-bonus-grid" aria-busy={busy}>
-      {data?.items.map(b=><article className="fi-bonus" key={b.id}><div className="fi-bonus-top">{b.icon?<img src={b.icon} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="fi-bonus-mark" aria-hidden="true">{(b.kind==='bud'?'B':b.kind==='skill'?'S':b.kind==='temporary'?'T':'•')}</span>}<div><strong>{b.name}</strong><small>{b.label}{b.count&&b.count>1?` · ${b.count} шт.`:''}</small></div></div>{b.effects.length?<ul>{b.effects.map((effect,i)=><li key={i}>{effect}</li>)}</ul>:<p>Временной эффект зарегистрирован в снимке.</p>}</article>)}
+      {data?.items.map(b=><article className="fi-bonus" key={b.id}><div className="fi-bonus-top">{b.icon?<img src={b.icon} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="fi-bonus-mark" aria-hidden="true">{(b.kind==='bud'?'B':b.kind==='skill'?'S':b.kind==='temporary'?'T':'•')}</span>}<div><strong>{b.name}</strong><small>{b.label}{b.count&&b.count>1?` · ${b.count} шт.`:''}</small></div></div>{b.effects.length?<ul>{b.effects.map((effect,i)=><li key={i}>{effect.split(/([+−–-]?\d+(?:[.,]\d+)?%?|[×x]\d+(?:[.,]\d+)?)/g).map((part,k)=>/\d/.test(part)?<strong className="fd-bonus-number" key={k}>{part}</strong>:part)}</li>)}</ul>:<p>Временной эффект зарегистрирован в снимке.</p>}</article>)}
       {!data?.items.length&&<p className="farm-caption">{busy?'Загружаем бонусы…':'Нет бонусов по выбранному фильтру.'}</p>}
     </div>
     {data&&<div className="farm-pagination"><button className="farm-secondary" disabled={busy||data.page<=1} onClick={()=>setPage(v=>v-1)}>Назад</button><span>Страница {data.page} из {data.pages} · {data.matched} позиций</span><button className="farm-secondary" disabled={busy||data.page>=data.pages} onClick={()=>setPage(v=>v+1)}>Далее</button></div>}

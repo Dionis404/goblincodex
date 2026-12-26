@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
+import { FarmDashboard,FarmNumericBonuses } from './FarmDashboard';
+import type { FarmReadiness } from '../lib/farm-readiness';
 import { FarmBonusPanel,FarmEconomyPanel,FarmWorldPanel } from './FarmInsights';
 import type { FarmEconomy,BonusKind } from '../lib/farm-economy';
-type Summary=Omit<FarmProfile,'assets'|'analysis'>&{economy:FarmEconomy;bonusCounts:Record<BonusKind,number>};
+type Summary=Omit<FarmProfile,'assets'|'analysis'>&{readiness:FarmReadiness;economy:FarmEconomy;bonusCounts:Record<BonusKind,number>};
 type Ready={status:'ready';summary:Summary;rows:Asset[];page:number;pages:number;matched:number};
 const GROUPS: {id:'all'|AssetGroup;label:string}[]=[
   {id:'all',label:'Все предметы'},{id:'resources',label:'Ресурсы'},{id:'collectibles',label:'NFT'},{id:'wearables',label:'Одежда'},{id:'buds',label:'Buds'},{id:'pets',label:'Питомцы'}
@@ -27,7 +29,7 @@ function Value({value,digits=2,rate}:{value:number|null;digits?:number;rate?:Far
 export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const [input,setInput]=useState(initialId);
   const [id,setId]=useState(validId(initialId)?initialId:'');
-  const [insightTab,setInsightTab]=useState<'assets'|'bonuses'|'economy'|'world'>('assets');
+  const [insightTab,setInsightTab]=useState<'dashboard'|'assets'|'bonuses'|'economy'|'world'>('dashboard');
   const [group,setGroup]=useState<'all'|AssetGroup>('all');
   const [sort,setSort]=useState<PriceMode>('sale');
   const [query,setQuery]=useState('');
@@ -40,6 +42,9 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const [busy,setBusy]=useState(false);
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
+  const [refreshing,setRefreshing]=useState(false),[refreshInfo,setRefreshInfo]=useState('');
+  const refreshAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{refreshAbort.current?.abort()},[]);
   const [formError,setFormError]=useState(initialId&&!validId(initialId)?'Введите корректный Farm ID.':'');
   const tableRef=useRef<HTMLElement|null>(null);
   useEffect(()=>{const t=setTimeout(()=>{setQ(query.trim());setPage(1);},350);return()=>clearTimeout(t)},[query]);
@@ -72,10 +77,33 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const submit=(e:SubmitEvent)=>{
     e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');
     if(!validId(clean)){setFormError('Введите Farm ID: положительное целое число.');return}
-    setFormError('');setData(null);setInsightTab('assets');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);setRevision(n=>n+1);
+    refreshAbort.current?.abort();setRefreshing(false);setRefreshInfo('');setFormError('');setData(null);setInsightTab('dashboard');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);setRevision(n=>n+1);
     const url=new URL(window.location.href);url.searchParams.set('id',clean);window.history.replaceState(null,'',url);
   };
   const summary=data?.summary;
+  const refreshSnapshot=async()=>{
+    if(!summary||refreshing)return;const controller=new AbortController();refreshAbort.current=controller;
+    setRefreshing(true);setRefreshInfo('');
+    try{
+      const base='/api/farm-profile.json?id='+encodeURIComponent(summary.id);
+      const r=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal});
+      const result=await r.json().catch(()=>({status:'unavailable'}));
+      if(r.status===429){setRefreshInfo('Лимит обновлений. Попробуйте чуть позже.');return;}
+      if(!r.ok)throw Error('Не удалось запросить новый снимок.');
+      if(result.status==='fresh'){setRefreshInfo('Снимок обновлялся менее 5 минут назад.');setRevision(n=>n+1);return;}
+      setRefreshInfo('Запрос поставлен в очередь Collector. Ожидаем новый снимок…');
+      for(let i=0;i<6;i++){
+        await new Promise(resolve=>setTimeout(resolve,10000));if(controller.signal.aborted)return;
+        const check=await fetch(base+'&view=stamp',{signal:controller.signal});
+        if(check.status===429)break;
+        const stamp=await check.json();
+        if(check.ok&&Date.parse(stamp.capturedAt)>Date.parse(summary.capturedAt)){setRevision(n=>n+1);setRefreshInfo('Получен новый снимок.');return;}
+      }
+      setRefreshInfo('Обновление ещё в очереди. Повторите проверку позже.');
+    }catch(e){if(!controller.signal.aborted)setRefreshInfo(e instanceof Error?e.message:'Обновление недоступно.');}
+    finally{if(!controller.signal.aborted)setRefreshing(false);}
+  };
+
   return <div className="farm-explorer">
     <form className="farm-search farm-panel" onSubmit={submit}>
       <div><label htmlFor="gc-farm-id">Найти ферму</label><p>Введите ID из игры. Не нужен кошелёк или регистрация.</p></div>
@@ -91,11 +119,20 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <div className="farm-profile-main"><span className="farm-kicker">Публичный профиль · #{summary.id}</span><h2>{summary.name}</h2><div className="farm-profile-tags"><span>{ISLANDS[summary.island]??(summary.island==='unknown'?'Остров неизвестен':summary.island)}</span><span>{summary.level!=null?`Уровень ${summary.level}`:'Уровень неизвестен'}</span>{summary.ascension>0&&<span>Возвышение {summary.ascension}</span>}{summary.vip&&<span className="farm-vip">VIP</span>}</div><p>Снимок фермы: {timestamp(summary.capturedAt)}</p></div>
         <a className="farm-secondary" href={`https://sunflower-land.com/play/#/visit/${summary.id}`} target="_blank" rel="noopener noreferrer">Открыть в игре</a>
       </section>
+      <nav className="fi-tabs" aria-label="Разделы профиля">
+        <button type="button" aria-pressed={insightTab==='dashboard'} onClick={()=>setInsightTab('dashboard')}>Обзор<small>Таймеры и сводка</small></button>
+        <button type="button" aria-pressed={insightTab==='assets'} onClick={()=>setInsightTab('assets')}>Имущество<small>{Object.values(summary.counts).reduce((a,b)=>a+b,0)} позиций</small></button>
+        <button type="button" aria-pressed={insightTab==='bonuses'} onClick={()=>setInsightTab('bonuses')}>Бонусы<small>{Object.values(summary.bonusCounts??{}).reduce((a,b)=>a+b,0)} источников</small></button>
+        <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
+        <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
+      </nav>
+      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
+      {(insightTab==='dashboard'||insightTab==='assets')&&<>
       <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}
       <div className="farm-valuations">{MODES.map(m=>{
         const t=summary.totals[m.id], has=t.priced>0||Object.values(summary.counts).every(n=>n===0);
-        return <button key={m.id} type="button" className={'farm-panel farm-valuation'+(sort===m.id?' is-selected':'')} onClick={()=>{setSort(m.id);setPage(1)}} aria-pressed={sort===m.id}>
+        return <button key={m.id} type="button" className={'farm-panel farm-valuation'+(sort===m.id?' is-selected':'')} onClick={()=>{setSort(m.id);setPage(1);setInsightTab('assets')}} aria-pressed={sort===m.id}>
           <div className="farm-valuation-label"><span>{m.label}</span><span className="farm-dot"/></div><strong><Value value={has?t.gross:null} rate={summary.flowerRate}/></strong>
           <div className="farm-net">После игровой комиссии <b><Value value={has?t.net:null} rate={summary.flowerRate}/></b></div>
           <p>{m.desc}</p><div className="farm-coverage"><span>{t.priced} оценено · {t.missing} без цены</span><div className="farm-progress"><i style={{width:`${(t.priced/(t.priced+t.missing||1))*100}%`}}/></div></div>
@@ -108,12 +145,8 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <div className="farm-panel"><span>Опыт Bumpkin</span><strong>{format(summary.xp,0)}</strong></div>
         <div className="farm-panel"><span>{summary.ticketName??'Билеты главы'}</span><strong>{format(summary.tickets,0)}</strong></div>
       </div>
-      <nav className="fi-tabs" aria-label="Разделы профиля">
-        <button type="button" aria-pressed={insightTab==='assets'} onClick={()=>setInsightTab('assets')}>Имущество<small>{Object.values(summary.counts).reduce((a,b)=>a+b,0)} позиций</small></button>
-        <button type="button" aria-pressed={insightTab==='bonuses'} onClick={()=>setInsightTab('bonuses')}>Бонусы<small>{Object.values(summary.bonusCounts??{}).reduce((a,b)=>a+b,0)} источников</small></button>
-        <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
-        <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
-      </nav>
+      </>}
+      {insightTab==='bonuses'&&summary.economy&&<FarmNumericBonuses economy={summary.economy}/>}
       {insightTab==='bonuses'&&summary.bonusCounts&&<FarmBonusPanel key={summary.id} id={summary.id} counts={summary.bonusCounts} catalogAvailable={summary.catalogAvailable}/>}
       {insightTab==='economy'&&summary.economy&&<FarmEconomyPanel economy={summary.economy} rate={summary.flowerRate}/>}
       {insightTab==='world'&&<FarmWorldPanel key={summary.id} id={summary.id}/>}
