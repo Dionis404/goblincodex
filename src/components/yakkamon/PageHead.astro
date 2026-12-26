@@ -11,21 +11,35 @@ interface Props {
   current: string;
   /** Optional line rendered under the lede (counts, source note, etc). */
   note?: string;
+  showcase?: { eyebrow: string; images: string[]; tags: string[] };
 }
 
-const { title, lede, current, note } = Astro.props;
+const { title, lede, current, note, showcase } = Astro.props;
 ---
 
 <div class="yk-page-head">
   <nav class="yk-breadcrumb" aria-label="Хлебные крошки">
     <a href="/yakkamon">Справочник Yakkamon</a>
-    <span aria-hidden="true">›</span>
+    <span aria-hidden="true">/</span>
     <span>{title}</span>
   </nav>
 
-  <h1 class="yk-page-title">{title}</h1>
-  <p class="yk-lede">{lede}</p>
-  {note && <p class="yk-note">{note}</p>}
+  {showcase ? <div class="yk-tool-hero">
+    <div class="yk-tool-hero-copy">
+      <div class="yk-tool-eyebrow">{showcase.eyebrow}</div>
+      <h1 class="yk-page-title">{title}</h1>
+      <p class="yk-lede">{lede}</p>
+      <ul class="yk-tool-tags">{showcase.tags.map(tag => <li>{tag}</li>)}</ul>
+      {note && <p class="yk-note">{note}</p>}
+    </div>
+    <div class="yk-tool-hero-art" aria-hidden="true">
+      {showcase.images.map((image,index) => <span class:list={['yk-tool-art', `yk-tool-art-${index}`]}><img src={image} alt="" width="90" height="90" /></span>)}
+    </div>
+  </div> : <>
+    <h1 class="yk-page-title">{title}</h1>
+    <p class="yk-lede">{lede}</p>
+    {note && <p class="yk-note">{note}</p>}
+  </>}
 
   <SectionNav {current} />
 </div>

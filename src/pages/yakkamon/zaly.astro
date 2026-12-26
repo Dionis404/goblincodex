@@ -5,6 +5,7 @@ import GymBattle from '../../components/yakkamon/GymBattle.astro';
 import { ykData, type YkSpecies, type YkSkill } from '../../lib/yakkamon';
 import '../../components/yakkamon/yakkamon.css';
 import '../../components/yakkamon/gyms.css';
+import '../../components/yakkamon/tool-pages.css';
 type Battle = { team: { species: string; level: number; reserve?: boolean; nickname?: string; build?: { skills?: string[] } }[]; reward: { coins: number; trainerXp: number } };
 type Gym = { id: string; name: string; nameRu: string | null; place: {kind: string; level?: number; zone?: string; section?: string}; rare?: string | null; battles: Battle[] };
 type Floor = { floor: number; gymId?: string; battles?: Battle[] };
@@ -20,6 +21,7 @@ const zoneNames:Record<string,string> = {clover:'Клеверный луг',bram
 const props = {species, skills, types, matrix, sprites};
 const total = Object.values(tower.zones).reduce((n,list)=>n+list.length,0);
 const nameOf = (id:string) => species[id]?.name || id;
+const battleCount = (n:number) => `${n} ${n===1?'бой':n>=2&&n<=4?'боя':'боёв'}`;
 // The rematch eligibility check (Fc/gS in the public game module) selects only
 // the first special gym of each safari tower, not all 14 floors.
 const rematchNames: Record<string,string> = {
@@ -40,27 +42,27 @@ const rematches = Object.entries(tower.zones).flatMap(([zone, floors]) => {
 });
 ---
 <BaseLayout currentPage="yakkamon" title="Залы и башни Yakkamon | GoblinCodex" description="Составы противников, уровни, стихии, награды и прохождение залов фермы и башен сафари.">
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead current="zaly" title="Залы и башни" lede="Первое прохождение залов и башен, а также ежедневные повторные бои — разные режимы. Здесь собраны противники, награды и подходящие стихии для каждого." note="Публичная сборка клиента от 26.12.2026. Составы и награды могут меняться в раннем доступе." />
-    <div class="yk-gym-intro"><div><b>{farms.length}</b><span>Зала фермы</span></div><div><b>{total}</b><span>Этажа первого прохождения</span></div><div><b>3</b><span>Повторные арены</span></div></div>
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--arenas">
+    <PageHead showcase={{"eyebrow": "БОЕВОЙ СПРАВОЧНИК", "images": ["/sprites/yakkamon/species/pandore.webp", "/sprites/yakkamon/species/spidillo.webp", "/sprites/yakkamon/species/buiqs.webp"], "tags": ["4 зала фермы", "3 башни", "3 ежедневные арены"]}} current="zaly" title="Залы и башни" lede="Первое прохождение залов и башен, а также ежедневные повторные бои — разные режимы. Здесь собраны противники, награды и подходящие стихии для каждого." note="Публичная сборка клиента от 26.12.2026. Составы и награды могут меняться в раннем доступе." />
+    <div class="yk-gym-intro"><a href="#farm"><small>Развитие фермы</small><b>{farms.length}</b><span>Зала фермы</span></a><a href="#towers"><small>Сафари</small><b>{total}</b><span>Этажа первого прохождения</span></a><a href="#rematches"><small>Ежедневные бои</small><b>{rematches.length}</b><span>Повторные арены</span></a></div>
     <nav class="yk-gym-nav" aria-label="Выбрать раздел"><a href="#farm">Залы фермы</a><a href="#rematches">Повторные бои на аренах</a>{Object.keys(tower.zones).map(z=><a href={`#${z}`}>{zoneNames[z]}</a>)}</nav>
-    <section id="farm" class="yk-gym-section"><h2>Залы фермы</h2><p>Чтобы открыть участок с залом, выиграй все его поединки. Начни с Роко на уровне фермы 7.</p>
-      <div class="yk-gym-grid">{farms.map(g=><article class="yk-gym-card" id={g.id}><header><div><small>Участок {g.place.level}</small><h3>{g.nameRu || g.name}</h3></div><span class="yk-gym-badge">{g.battles.length} боёв</span></header>{g.battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}</article>)}</div>
+    <section id="farm" class="yk-gym-section"><div class="yk-tool-section-title"><h2>Залы фермы</h2><span>Открытие новых участков</span></div><p>Чтобы открыть участок с залом, выиграй все его поединки. Начни с Роко на уровне фермы 7.</p>
+      <div class="yk-gym-grid">{farms.map(g=><article class="yk-gym-card" id={g.id}><header><div><small>Участок {g.place.level}</small><h3>{g.nameRu || g.name}</h3></div><span class="yk-gym-badge">{battleCount(g.battles.length)}</span></header>{g.battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}</article>)}</div>
     </section>
     <section id="rematches" class="yk-gym-section">
-      <h2>Повторные бои на аренах</h2>
+      <div class="yk-tool-section-title"><h2>Повторные бои на аренах</h2><span>До 3 испытаний за день UTC</span></div>
       <p>Это три арены из игрового окна повторных боёв. Каждая открывается после победы в первом особом зале соответствующей башни (3-й этаж). Лимит — до 3 начатых повторных испытаний за день UTC, по одному завершённому испытанию на арену. Повторять все 14 этажей не нужно.</p>
       <p>Награды за повтор: 10% базовых монет (округление до ближайших 5) и 25% опыта (округление до целого) за каждый бой.</p>
-      <div class="yk-gym-grid">{rematches.map(({zone,gym,floor,battles}) => <article class="yk-gym-card">
-        <header><div><small>Первый особый зал · этаж {floor}</small><h3>{rematchNames[zone]}</h3></div><span class="yk-gym-badge">{battles.length} боёв</span></header>
-        <p class="yk-gym-hint">Всего за повторное прохождение: <b>{battles.reduce((n,b)=>n+b.reward.coins,0)} монет · {battles.reduce((n,b)=>n+b.reward.trainerXp,0)} XP</b></p>
+      <div class="yk-gym-grid yk-rematch-grid">{rematches.map(({zone,gym,floor,battles}) => <article class="yk-gym-card yk-rematch-card">
+        <header class="yk-rematch-head"><div><small>Первый особый зал · этаж {floor}</small><h3>{rematchNames[zone]}</h3><span class="yk-gym-badge">{battleCount(battles.length)}</span></div>{gym.rare && sprites.has(gym.rare)&&<span class="yk-tool-portrait"><img src={`/sprites/yakkamon/species/${gym.rare}.webp`} alt={nameOf(gym.rare)} width="64" height="64"/></span>}</header>
+        <div class="yk-rematch-reward"><small>За полное повторное прохождение</small><div><span><b>{battles.reduce((n,b)=>n+b.reward.coins,0)}</b> монет</span><span><b>{battles.reduce((n,b)=>n+b.reward.trainerXp,0)}</b> XP</span></div></div>
         <p class="yk-gym-hint"><a href={`#${gym.id}`}>Условия и состав первого прохождения</a></p>
         <details class="yk-rematch-details"><summary>Составы и награды по боям</summary>{battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}</details>
       </article>)}</div>
     </section>
-    <h2 class="yk-gym-section">Башни сафари — первое прохождение</h2>
-    {Object.entries(tower.zones).map(([z,floors])=><section class="yk-gym-section" id={z}><h2>{zoneNames[z]}</h2><p>На карте сафари башня содержит 14 последовательных этажей. Особые залы находятся на 3, 6, 9 и 12 этажах. Здесь показаны награды первого прохождения; повторные бои относятся только к первому особому залу (этаж 3).</p>
-      <div class="yk-gym-floors">{floors.map(f=>{ const g = f.gymId ? gyms[f.gymId] : undefined; const battles = g?.battles ?? f.battles ?? [];return <details class:list={['yk-gym-card','yk-gym-floor',g && 'is-special']} id={g?.id || `${z}-floor${f.floor}`}><summary><span class="yk-floor-number">{f.floor}</span><span><b>{g?.nameRu || (g ? g.name : `Этаж ${f.floor}`)}</b><small>{g ? `Особый зал · ${battles.length} боёв` : 'Обычный этаж'}{g?.rare ? ` · встреча: ${nameOf(g.rare)}` : ''}</small></span><span class="yk-floor-reward">{battles.reduce((n,b)=>n+b.reward.trainerXp,0)} XP</span></summary><div class="yk-gym-floor-body">{battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}{g?.rare && <a class="yk-nav-link" href={`/yakkamon?species=${g.rare}#yakkamon-dex`}>Кого можно вызвать: {nameOf(g.rare)}</a>}</div></details>})}</div>
+    <div id="towers" class="yk-tool-section-title yk-tower-heading"><h2>Башни сафари — первое прохождение</h2><span>3 зоны · по 14 этажей</span></div>
+    {Object.entries(tower.zones).map(([z,floors])=><section class="yk-gym-section yk-tower-zone" id={z}><header class="yk-zone-title"><div><small>БАШНЯ САФАРИ</small><h2>{zoneNames[z]}</h2></div><span class="yk-gym-badge">{floors.length} этажей · 4 особых зала</span></header><p>На карте сафари башня содержит 14 последовательных этажей. Особые залы находятся на 3, 6, 9 и 12 этажах. Здесь показаны награды первого прохождения; повторные бои относятся только к первому особому залу (этаж 3).</p>
+      <div class="yk-gym-floors">{floors.map(f=>{ const g = f.gymId ? gyms[f.gymId] : undefined; const battles = g?.battles ?? f.battles ?? [];return <details class:list={['yk-gym-card','yk-gym-floor',g && 'is-special']} id={g?.id || `${z}-floor${f.floor}`}><summary><span class="yk-floor-number">{f.floor}</span><span><b>{g?.nameRu || (g ? g.name : `Этаж ${f.floor}`)}</b><small>{g ? `Особый зал · ${battleCount(battles.length)}` : 'Обычный этаж · 1 бой'}{g?.rare ? ` · встреча: ${nameOf(g.rare)}` : ''}</small></span><span class="yk-floor-reward">{battles.reduce((n,b)=>n+b.reward.trainerXp,0)} XP</span></summary><div class="yk-gym-floor-body">{battles.map((battle,index)=><GymBattle {battle} {index} {...props} />)}{g?.rare && <a class="yk-nav-link" href={`/yakkamon?species=${g.rare}#yakkamon-dex`}>Кого можно вызвать: {nameOf(g.rare)}</a>}</div></details>})}</div>
     </section>)}
     <p class="yk-muted">Преимущества рассчитаны по матрице стихий без учёта навыков, здоровья и особых эффектов. <a href="/yakkamon/stikhii">Подробнее о боевой механике</a>.</p>
     <p class="yk-muted"><a href={tower.source}>Источник таблиц башен</a>. Проверено {tower.verifiedAt}.</p>

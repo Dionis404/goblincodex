@@ -8,6 +8,7 @@ import type { DuelRules } from '../../lib/yakkamon-duel';
 import type { IdealTask,IdealSkill,Roll } from '../../lib/yakkamon-ideal';
 import '../../components/yakkamon/yakkamon.css';
 import '../../components/yakkamon/ideal.css';
+import '../../components/yakkamon/tool-pages.css';
 const rolls=ykData<{samplesPerCase:number;bySpecies:Record<string,Record<'farmer'|'fighter',Record<string,Roll[]>>>}>('world/ideal-rolls.json');
 const all=ykData<YkSpecies[]>('species.json').filter(m=>rolls.bySpecies[m.id]);
 const mon=all.find(m=>m.id===Astro.url.searchParams.get('species'))??all[0];
@@ -23,9 +24,9 @@ const r=ykData<any>('world/resources.json');
 const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>id!=='clay').map(([id,n])=>({id,name:r.labels[n.resource]?.ru??n.name,resource:n.resource,job:'gather' as const,cycleMs:n.tickMs,yield:n.yield,stamina:n.staminaCost,refillMs:n.bottomless?0:n.regenMs??0,requiresType:n.requiresType})),...Object.entries<any>(r.crops).filter(([,n])=>!n.base).map(([id,n])=>({id,name:n.nameRu||n.name,resource:n.resource,job:'farm' as const,cycleMs:n.cycleMs,yield:n.yield,stamina:n.budget.grower,requiresType:({rockfruit:'rock',grass:'grass',psycrop:'psychic'} as Record<string,string>)[id]}))];
 ---
 <BaseLayout currentPage="yakkamon" title="Идеальный Яккамон — наборы навыков и статы | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
-  <div class="gc-content gc-page-enter yk-section">
-    <PageHead current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя." note="Проверенный прототип: публичная сборка 26.12.2026. Только базовые расцветки и моделируемые эффекты."/>
-    <form method="get" class="yk-ideal-species"><label for="yk-ideal-species">Яккамон</label><select class="yk-select" id="yk-ideal-species" name="species">{all.map(m=><option value={m.id} selected={m.id===mon.id}>{m.name||m.id}</option>)}</select><button type="submit" class="yk-nav-link">Рассчитать выбранного</button></form>
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
+    <PageHead showcase={{"eyebrow": "ЛАБОРАТОРИЯ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp"], "tags": ["Фермеры и бойцы", "Тиры и навыки", "Сравнение с твоей особью"]}} current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя." note="Проверенный прототип: публичная сборка 26.12.2026. Только базовые расцветки и моделируемые эффекты."/>
+    <form method="get" class="yk-ideal-species"><div class="yk-tool-form-title"><span class="yk-tool-step">01</span><div><b>Выбери вид</b><small>Показаны виды с доступными наборами навыков</small></div></div><label class="yk-visually-hidden" for="yk-ideal-species">Яккамон</label><select class="yk-select" id="yk-ideal-species" name="species">{all.map(m=><option value={m.id} selected={m.id===mon.id}>{m.name||m.id}</option>)}</select><button type="submit" class="yk-tool-primary">Рассчитать</button></form>
     <IdealCalculator client:load species={mon} {skills} {roles} {tasks} {progression} {matrix} {rules} {types} {archetypes} samples={rolls.samplesPerCase}/>
   </div>
 </BaseLayout>
