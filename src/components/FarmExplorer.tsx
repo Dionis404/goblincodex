@@ -3,7 +3,7 @@ import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valu
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
 import { readFarmSelection,saveFarmSelection,farmRefLink } from '../lib/farm-calculator-data';
-import { FarmDashboard,FarmNumericBonuses } from './FarmDashboard';
+import { FarmDashboard } from './FarmDashboard';
 import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmReadiness } from '../lib/farm-readiness';
 import { FarmBonusPanel,FarmEconomyPanel,FarmWorldPanel } from './FarmInsights';
@@ -131,7 +131,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
       </nav>
       {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} farmId={summary.id} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
-      {insightTab==='dashboard'&&<section className="farm-panel farm-ref-links"><div className="farm-section-head"><div><p className="farm-kicker">Единые расчёты</p><h2>Справочник по этой ферме</h2></div><span className="farm-caption">Настройки подставятся автоматически</span></div><div className="farm-ref-link-grid">{[['skills','Навыки'],['animals','Животные'],['bait','Рыбалка'],['food','Еда и готовка'],['tools','Инструменты'],['expansions','Расширения'],['compost','Компостеры'],['fermentation','Ферментация'],['flowers','Цветы'],['coins','Курс монет'],['crustaceans','Раки'],['npcgifts','Подарки NPC']].map(([ref,label])=><a key={ref} className="farm-secondary" href={farmRefLink(summary.id,ref)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}>{label}</a>)}</div></section>}
+      {insightTab==='dashboard'&&<section className="farm-panel farm-ref-links"><div className="farm-section-head"><div><p className="farm-kicker">Единые расчёты</p><h2>Справочник по этой ферме</h2></div><span className="farm-caption">Настройки подставятся автоматически</span></div><div className="farm-ref-link-grid">{[['crops','Урожай'],['fruits','Фрукты'],['greenhouse','Теплица'],['mining','Добыча'],['salt','Соляная ферма'],['honey','Мёд'],['cropmachine','Crop Machine'],['operations','Задания и запасы'],['skills','Навыки'],['animals','Животные'],['bait','Рыбалка'],['food','Еда и готовка'],['tools','Инструменты'],['expansions','Расширения'],['compost','Компостеры'],['fermentation','Ферментация'],['flowers','Цветы'],['coins','Курс монет'],['crustaceans','Раки'],['npcgifts','Подарки NPC']].map(([ref,label])=><a key={ref} className="farm-secondary" href={farmRefLink(summary.id,ref)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}>{label}</a>)}</div></section>}
       {(insightTab==='dashboard'||insightTab==='assets')&&<>
       <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}
@@ -151,7 +151,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <div className="farm-panel"><span>{summary.ticketName??'Билеты главы'}</span><strong>{format(summary.tickets,0)}</strong></div>
       </div>
       </>}
-      {insightTab==='bonuses'&&summary.economy&&<FarmNumericBonuses economy={summary.economy}/>}
+      {insightTab==='bonuses'&&summary.economy&&<section className="farm-panel"><div className="farm-section-head"><div><p className="farm-kicker">Числовые эффекты</p><h2>Расчёты добычи перенесены в справочник</h2><p>Средний сбор, постоянные бонусы, тиры и скорость по этой ферме.</p></div><a className="farm-secondary" href={farmRefLink(summary.id,'mining')}>Открыть расчёт добычи</a></div></section>}
       {insightTab==='bonuses'&&summary.bonusCounts&&<FarmBonusPanel key={summary.id} id={summary.id} counts={summary.bonusCounts} catalogAvailable={summary.catalogAvailable}/>}
       {insightTab==='economy'&&summary.economy&&<FarmEconomyPanel economy={summary.economy} rate={summary.flowerRate}/>}
       {insightTab==='world'&&<FarmWorldPanel key={summary.id} id={summary.id}/>}

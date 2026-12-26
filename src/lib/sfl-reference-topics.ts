@@ -1,6 +1,8 @@
 export const groups = [
   { id: 'economy', label: 'Экономика', glyph: '◈' },
   { id: 'progress', label: 'Прогресс', glyph: '✦' },
+  { id: 'resources', label: 'Выращивание и добыча', glyph: '✿' },
+  { id: 'routine', label: 'Задания и запасы', glyph: '✦' },
   { id: 'farm', label: 'Ферма и производство', glyph: '✿' },
   { id: 'fishing', label: 'Рыбалка', glyph: '≈' },
 ] as const;
@@ -14,6 +16,14 @@ export const topics = [
   { id: 'expansions', group: 'progress', icon: '🌋', label: 'Стоимость расширений', hint: 'Выбери текущий участок и цель. В расчёте видно, что потребуется и какие ноды откроются.' },
   { id: 'levels', group: 'progress', icon: '⭐', label: 'Опыт и Возвышение', hint: 'Сравните требования по уровням или посчитайте опыт до цели.' },
   { id: 'upgrades', group: 'progress', icon: '⛏️', label: 'Улучшение ресурсных нод', hint: 'Выберите ресурс, чтобы посмотреть стоимость апгрейдов и прибавку к добыче.' },
+  { id: 'crops', group: 'resources', icon: '🌾', label: 'Урожай и посадка', hint: 'Посев, сезон, средняя урожайность, постоянные бусты и доход за период.' },
+  { id: 'fruits', group: 'resources', icon: '🍎', label: 'Фруктовые участки', hint: 'Серия сборов, плодоношение, стоимость семени и потенциальный доход.' },
+  { id: 'greenhouse', group: 'resources', icon: '🌿', label: 'Теплица', hint: 'Оливки, рис, виноград, масло и постоянные ускорения.' },
+  { id: 'mining', group: 'resources', icon: '⛏️', label: 'Добыча ресурсов', hint: 'Ранги навыков, тиры, урожайность, случайные эффекты и скорость.' },
+  { id: 'salt', group: 'resources', icon: '🧂', label: 'Соляная ферма', hint: 'Число нод, заряды, добыча соли и стоимость улучшений.' },
+  { id: 'honey', group: 'resources', icon: '🍯', label: 'Мёд и пчёлы', hint: 'Скорость заполнения ульев, выход мёда и фактические данные фермы.' },
+  { id: 'cropmachine', group: 'farm', icon: '⚙️', label: 'Crop Machine', hint: 'Время партии, требуемое топливо, очередь и ожидаемый урожай.' },
+  { id: 'operations', group: 'routine', icon: '📋', label: 'Задания, доставки и запасы', hint: 'Остатки, ежедневные дела и заказы NPC по выбранной ферме.' },
   { id: 'animals', group: 'farm', icon: '🐔', label: 'Животные', hint: 'Сравните стоимость корма, выход продукции и итог за цикл.' },
   { id: 'food', group: 'farm', icon: '🍳', label: 'Еда и готовка', hint: 'Выберите кухню и сравните блюда по опыту, времени и цене.' },
   { id: 'compost', group: 'farm', icon: '🪱', label: 'Компостер', hint: 'Проверьте сезонные ингредиенты, стоимость запуска и выход компоста и червей.' },

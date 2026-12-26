@@ -2,6 +2,7 @@
  * are returned. Windowed speed model follows SFL boostWindows.ts; weather schedule
  * and weather protection are intentionally not reconstructed from private flags.
  */
+import { baseGrowMs } from './sfl-produce-data';
 import { SELLABLES } from './coinRate';
 type Obj=Record<string,unknown>;
 const obj=(x:unknown):Obj=>x&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
@@ -11,9 +12,7 @@ const str=(x:unknown)=>typeof x==='string'?x.slice(0,100):'';
 const hour=3600000;
 // Base times from types/crops.ts and types/fruits.ts for legacy snapshots
 // without baseDurationMs. Unknown future crops keep an unavailable timer.
-const cropHours:Record<string,number>={Sunflower:1/60,Potato:5/60,Rhubarb:10/60,Pumpkin:.5,Zucchini:.5,Carrot:1,Yam:1,Cabbage:2,Broccoli:2,Soybean:3,Beetroot:4,Pepper:4,Cauliflower:8,Parsnip:12,Eggplant:16,Corn:20,Onion:20,Radish:24,Wheat:24,Turnip:24,Kale:36,Artichoke:36,Barley:48,Saltwort:12,'Crystal Leaf':24,Rice:32,Olive:44,Grape:12};
-const fruitHours:Record<string,number>={Tomato:2,Lemon:4,Blueberry:6,Orange:8,Apple:12,Banana:12,Celestine:6,Lunara:12,Duskberry:24};
-const base=(hours:Record<string,number>,name:string)=>Object.hasOwn(hours,name)?hours[name]*hour:undefined;
+
 const day=24*hour;
 export type TimerGroup='crops'|'fruit'|'greenhouse'|'mining'|'animals'|'flowers'|'production'|'deliveries';
 export type FarmTimer={group:TimerGroup;name:string;label:string;icon?:string;at:number|null;count:number;approx:boolean;action?:string};
@@ -75,17 +74,17 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
  const fert=(raw:unknown,types:Record<string,number>):Window[]=>{const p=obj(raw),from=number(p.fertilisedAt),speed=types[str(p.name)];return from!==null&&speed?[{from,to:Number.MAX_SAFE_INTEGER,speed}]:[];};
  for(const p of nodes(f.crops)){
   const c=obj(p.crop),name=str(c.name);if(!name){emptyPlots++;continue;}
-  put('crops',name,ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],base(cropHours,name)),true);
+  put('crops',name,ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],baseGrowMs(name)),true);
  }
  for(const p of nodes(f.fruitPatches)){
   const c=obj(p.fruit),name=str(c.name);if(!name){emptyFruit++;continue;}
   if(number(c.harvestsLeft)===0){put('fruit',name,0,false,{action:'Пересадить'});continue;}
   const start=number(c.harvestedAt)||number(c.plantedAt)||0;
-  put('fruit',name,start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],base(fruitHours,name)):null,true);
+  put('fruit',name,start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],baseGrowMs(name)):null,true);
  }
  for(const raw of Object.values(obj(obj(f.greenhouse).pots))){
   const p=obj(raw),c=obj(p.plant),name=str(c.name);if(!name){emptyPots++;continue;}
-  put('greenhouse',name,ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],base(cropHours,name)),true);
+  put('greenhouse',name,ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],baseGrowMs(name)),true);
  }
  const ores=[
   ['trees','wood','choppedAt','Wood','Древесина','wood.png',2,[...totems,...per('Timber Hourglass',1.35),...per('Badger Shrine',1.35)]],

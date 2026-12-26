@@ -1,6 +1,7 @@
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
 import {FarmCalculatorProvider,FarmSettingsBar,useFarmSetting} from './FarmCalculatorContext';
+import { CropsReference,FruitsReference,GreenhouseReference,MiningReference,SaltReference,HoneyReference,MachineReference,OperationsReference } from './tools/FarmMechanicSections';
 import './ReferenceCatalog.css';
 import ChestRewards from './tools/ChestRewards';
 import { CompactReference } from '../lib/sfl-reference-context';
@@ -1626,6 +1627,14 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'crustaceans', icon: '🦀', label: 'Раки', Content: CrustaceanSection },
   { id: 'compost', icon: '🪱', label: 'Компостер', Content: CompostSection },
   { id: 'fermentation', icon: '🫙', label: 'Ферментация и специи', Content: FermentationSection },
+  { id: 'crops', icon: '🌾', label: 'Урожай и посадка', Content: CropsReference },
+  { id: 'fruits', icon: '🍎', label: 'Фруктовые участки', Content: FruitsReference },
+  { id: 'greenhouse', icon: '🌿', label: 'Теплица', Content: GreenhouseReference },
+  { id: 'mining', icon: '⛏️', label: 'Добыча ресурсов', Content: MiningReference },
+  { id: 'salt', icon: '🧂', label: 'Соляная ферма', Content: SaltReference },
+  { id: 'honey', icon: '🍯', label: 'Мёд и пчёлы', Content: HoneyReference },
+  { id: 'cropmachine', icon: '⚙️', label: 'Crop Machine', Content: MachineReference },
+  { id: 'operations', icon: '📋', label: 'Задания, доставки и запасы', Content: OperationsReference },
   { id: 'animals', icon: '🐔', label: 'Животные', Content: AnimalsSection },
   { id: 'flowers', icon: '🌸', label: 'Цветы', Content: FlowerSection },
   { id: 'npcgifts', icon: '🎁', label: 'Подарки NPC', Content: NpcGiftSection },
@@ -1687,7 +1696,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food"].includes(activeId)}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

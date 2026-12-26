@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react';
 import type { FarmReadiness,FarmTimer,TimerGroup } from '../lib/farm-readiness';
 import { farmRefLink,saveFarmSelection } from '../lib/farm-calculator-data';
-import { FarmOperationsPanel } from './FarmOperations';
+import { FarmOperationsSummary } from './FarmOperations';
 import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmEconomy } from '../lib/farm-economy';
 import './FarmDashboard.css';
@@ -47,14 +47,14 @@ export function FarmDashboard({data,operations,farmId,capturedAt,onReload,busy,r
    <div><small>Нет точного таймера</small><strong>{data.unavailable}</strong><span>требуют проверки в игре</span></div>
   </div>
   <div className="farm-filter-bar fd-filters"><button type="button" className={filter==='all'?'is-active':''} onClick={()=>{setFilter('all');setShowAll(false)}}>Все</button>{Object.entries(GROUPS).filter(([g])=>data.timers.some(t=>t.group===g)).map(([g,label])=><button type="button" className={filter===g?'is-active':''} key={g} onClick={()=>{setFilter(g as TimerGroup);setShowAll(false)}}>{label}</button>)}</div>
-  {({animals:'animals',mining:'tools',flowers:'flowers',production:'food'} as Record<string,string>)[filter]&&<a className="farm-secondary fd-ref-link" href={farmRefLink(farmId,({animals:'animals',mining:'tools',flowers:'flowers',production:'food'} as Record<string,string>)[filter])} onClick={()=>saveFarmSelection({id:farmId,mode:'farm'})}>Открыть расчёты по этой ферме</a>}
+  {({crops:'crops',fruit:'fruits',greenhouse:'greenhouse',animals:'animals',mining:'mining',flowers:'flowers',production:'cropmachine',deliveries:'operations'} as Record<string,string>)[filter]&&<a className="farm-secondary fd-ref-link" href={farmRefLink(farmId,({crops:'crops',fruit:'fruits',greenhouse:'greenhouse',animals:'animals',mining:'mining',flowers:'flowers',production:'cropmachine',deliveries:'operations'} as Record<string,string>)[filter])} onClick={()=>saveFarmSelection({id:farmId,mode:'farm'})}>Открыть расчёты по этой ферме</a>}
   <div className="fd-columns">
    <article><h3>Готово <small>{total(ready)}</small></h3>{ready.length?ready.map((r,i)=><Timer key={i} row={r} now={now}/>):<p className="farm-caption">Нет готовых объектов по выбранному фильтру.</p>}</article>
    <article><h3>Скоро будет готово <small>{total(upcoming)}</small></h3>{upcoming.length?upcoming.slice(0,showAll?undefined:12).map((r,i)=><Timer key={i} row={r} now={now}/>):<p className="farm-caption">Нет известных будущих таймеров.</p>}{upcoming.length>12&&<button className="farm-secondary fd-show" type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Свернуть':'Все ближайшие таймеры ('+upcoming.length+')'}</button>}</article>
   </div>
   {unknown.length>0&&<details className="fd-unknown"><summary>Без точного времени · {total(unknown)}</summary>{unknown.map((r,i)=><Timer key={i} row={r} now={now}/>)}</details>}
   <p className="farm-note">Таймеры идут от сохранённого состояния даже без новых запросов к игре. ≈ — расчёт по длительности цикла, известным временным усилениям и удобрениям; погода и некоторые динамические события не моделируются. Готовность означает истечение таймера, а не подтверждение нового сбора. После действий игрока потребуется новый снимок Collector.</p>
- </section>{operations&&<FarmOperationsPanel data={operations} readiness={data} now={now}/>}</>;
+ </section>{operations&&<><FarmOperationsSummary data={operations} now={now}/><a className="farm-secondary fd-ref-link" href={farmRefLink(farmId,'operations')}>Все задания, доставки и запасы</a></>}</>;
 }
 const effectLabels:Record<string,string>={yield:'Добыча',chance:'Шанс',speed:'Время',streak:'Серия',area:'Зона'};
 function hours(value:number){const minutes=Math.round(value*60);return minutes>=60?Math.floor(minutes/60)+' ч'+(minutes%60?' '+minutes%60+' мин':''):minutes+' мин'}

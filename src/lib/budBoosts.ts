@@ -63,8 +63,8 @@ export const BUD_BOOST_CATEGORIES: BudBoostCategory[] = [
   },
   {
     key: "carrot", label: "Морковь", kind: "yield",
-    typeBoost: t => (t === "Plaza" ? 0.3 : 0),
-    stemBoost: s => (s === "3 Leaf Clover" ? 0.5 : s === "Basic Leaf" ? 0.2 : s === "Carrot Head" ? 0.3 : 0),
+    typeBoost: t => (t === "Castle" ? 0.3 : 0),
+    stemBoost: s => (s === "3 Leaf Clover" ? 0.5 : s === "Carrot Head" ? 0.3 : 0),
   },
   {
     key: "basic-crop", label: "Другие базовые культуры", kind: "yield",

@@ -77,7 +77,7 @@ export function useFarmSetting<T>(key:string,initial:T,importer:(s:FarmCalculato
  const set:Dispatch<SetStateAction<T>>=(next)=>{const current=ctx.values.has(storeKey)?ctx.values.get(storeKey) as T:value;ctx.update(storeKey,typeof next==='function'?(next as (x:T)=>T)(current):next);};
  return [value,set];
 }
-export function FarmSettingsBar({supported=true}:{supported?:boolean}){
+export function FarmSettingsBar({supported=true,statusOnly=false}:{supported?:boolean;statusOnly?:boolean}){
  const ctx=useContext(Context);
  const [input,setInput]=useState(''),[error,setError]=useState('');
  const inputId=useId();
@@ -92,6 +92,6 @@ export function FarmSettingsBar({supported=true}:{supported?:boolean}){
   {selection.mode==='farm'&&<div className="gcf-state" aria-busy={busy}><span>{busy?'Загружаем настройки…':snapshot?'Снимок: '+new Date(snapshot.capturedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':'Нет снимка · пока используются ручные настройки'}</span>{snapshot&&<div><button type="button" className="gc-btn-secondary" disabled={busy||refreshing} onClick={ctx.refresh}>{refreshing?'Обновляем…':'Обновить снимок'}</button><button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить к ферме</button></div>}</div>}
   {message&&<p role="status">{message}</p>}
   {selection.mode==='farm'&&snapshot&&<p className="gcf-profile-note">Уровень {snapshot.level??'—'} · Участков {snapshot.land??'—'} · Навыков {Object.keys(snapshot.skills).length} · {snapshot.vip?'VIP':'Без VIP'}</p>}
-  {selection.mode==='farm'&&snapshot&&<p className="gcf-note">{supported?'Постоянные бонусы подставлены из снимка. Можно менять их для сравнения; реальные данные фермы не меняются. Временные усиления, локальные условия и расходники выбираются вручную.':'В этом разделе пока общий справочник, персональные значения не подставляются.'}{snapshot.temporary.length>0&&supported?' Есть временные эффекты: '+snapshot.temporary.slice(0,5).join(', ')+(snapshot.temporary.length>5?'…':'')+'.':''}</p>}
+  {selection.mode==='farm'&&snapshot&&<p className="gcf-note">{statusOnly?'Показано сохранённое состояние выбранной фермы.':supported?'Постоянные бонусы подставлены из снимка. Можно менять их для сравнения; реальные данные фермы не меняются. Временные усиления, локальные условия и расходники выбираются вручную.':'В этом разделе пока общий справочник, персональные значения не подставляются.'}{snapshot.temporary.length>0&&supported?' Есть временные эффекты: '+snapshot.temporary.slice(0,5).join(', ')+(snapshot.temporary.length>5?'…':'')+'.':''}</p>}
  </section>;
 }

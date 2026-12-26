@@ -5,21 +5,24 @@ const fmt=(n:number|null)=>n===null?'—':n.toLocaleString('ru-RU',{maximumFract
 function remaining(at:number,now:number){const m=Math.ceil((at-now)/60000);if(m<=0)return 'Готово';const h=Math.floor(m/60);return h?h+' ч '+m%60+' мин':m+' мин';}
 function orderStatus(o:FarmOrder,now:number){if(o.status==='completed')return 'Выполнено';if(o.status==='skipped')return 'Пропущено';if(o.readyAt===null)return 'Нет данных';if(o.readyAt>now)return remaining(o.readyAt,now);if(!o.items.length)return 'Нет списка';if(o.items.some(i=>i.available===null))return 'Нет данных';return o.items.every(i=>i.available!>=i.required)?'Можно сдать':'Не хватает';}
 const reward=(o:FarmOrder)=>[o.reward.flower!=null&&o.reward.flower>0?fmt(o.reward.flower)+' FLOWER':null,o.reward.coins!=null&&o.reward.coins>0?fmt(o.reward.coins)+' монет':null,...o.reward.items.map(i=>fmt(i.count)+' '+i.name)].filter(Boolean).join(' · ')||'Не указана';
-export function FarmOperationsPanel({data,readiness,now}:{data:FarmOperations;readiness:FarmReadiness;now:number}){
- const [orderFilter,setOrderFilter]=useState<'all'|'open'|'completed'|'skipped'>('open'),[stockFilter,setStockFilter]=useState<'all'|'seeds'|'tools'|'other'>('all');
- const daily=data.daily;
- const orders=data.orders.filter(o=>orderFilter==='all'||o.status===orderFilter);
- const ready=data.orders.filter(o=>orderStatus(o,now)==='Можно сдать').length;
- const stocks=data.stock.filter(o=>stockFilter==='all'||o.category===stockFilter);
+export function FarmOperationsSummary({data,now}:{data:FarmOperations;now:number}){
+ const daily=data.daily,ready=data.orders.filter(o=>orderStatus(o,now)==='Можно сдать').length;
  const collected=daily.chestCollectedAt==null?null:new Date(daily.chestCollectedAt).toISOString().slice(0,10);
  const today=new Date(now).toISOString().slice(0,10);
- return <div className="fd-operations">
-  <div className="fd-metrics fd-daily">
+ return <div className="fd-metrics fd-daily">
    <div><small>Ежедневный сундук</small><strong>{collected===null?'—':collected===today?'Забран':'Ранее'}</strong><span>{collected?'Последний сбор '+collected:'Нет данных'}</span></div>
    <div><small>Серия наград</small><strong>{fmt(daily.streak)}</strong><span>Из сохранённого состояния</span></div>
    <div><small>Доставки доступны</small><strong>{ready} / {data.orders.filter(o=>o.status==='open').length}</strong><span>Открытые заказы</span></div>
    <div><small>Попытки рыбалки</small><strong>{fmt(daily.fishingAttempts)}</strong><span>За {daily.fishingDate} UTC</span></div>
-  </div>
+  </div>;
+}
+export function FarmOperationsPanel({data,readiness,now}:{data:FarmOperations;readiness:FarmReadiness;now:number}){
+ const [orderFilter,setOrderFilter]=useState<'all'|'open'|'completed'|'skipped'>('open'),[stockFilter,setStockFilter]=useState<'all'|'seeds'|'tools'|'other'>('all');
+ const orders=data.orders.filter(o=>orderFilter==='all'||o.status===orderFilter);
+ const ready=data.orders.filter(o=>orderStatus(o,now)==='Можно сдать').length;
+ const stocks=data.stock.filter(o=>stockFilter==='all'||o.category===stockFilter);
+ return <div className="fd-operations">
+  <FarmOperationsSummary data={data} now={now}/>
   <details className="farm-panel fd-operation-panel" open>
    <summary>Ресурсы и запасы <small>{data.resources.length} позиций</small></summary>
    <div className="farm-table-scroll"><table className="farm-table fd-stock-table"><thead><tr><th>Ресурс</th><th>В инвентаре</th><th>Готовых нод / участков</th><th>Ближайший таймер</th></tr></thead><tbody>{data.resources.map(r=>{
