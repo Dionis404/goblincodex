@@ -49,7 +49,7 @@ const locations=Object.fromEntries(species.flatMap(m=>{
  return enc||farm?[[m.id,{zone:enc?.zone??'farm',farm,time:enc?.time??'any'}]]:[];
 }));
 ---
-<BaseLayout currentPage="yakkamon" title="Анализатор отряда Yakkamon | GoblinCodex" description="Проверь отряд, навыки и расстановку против любой стихии, фермерских залов и этажей башен.">
+<BaseLayout currentPage="yakkamon" title="Yakkamon: подбор боевого отряда и расстановки | GoblinCodex" description="Проверь отряд, навыки и расстановку против любой стихии, фермерских залов и этажей башен.">
  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--team">
   <PageHead showcase={{eyebrow:"БОЕВАЯ ТАКТИКА",images:["/sprites/yakkamon/species/spudling.webp","/sprites/yakkamon/species/blazhos.webp","/sprites/yakkamon/species/waddla.webp"],tags:["3 бойца и резерв","Подбор под арену","Синергии и расстановка"]}} current="komanda" title="Анализатор отряда" lede="Выбери противника, проверь свою команду и найди более подходящую расстановку или состав."/>
   <TeamPlanner client:load {species} {skills} {pools} {progression} {matrix} {types} {archetypes} {autoattacks} {conflicts} battles={battleList} {initialBattle} {locations} {zoneLabels}/>

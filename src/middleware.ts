@@ -26,9 +26,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // localhost тоже пропускаем: иначе `npm run dev` из README открывает
   // http://localhost:4321, а любой раздел (/codex, /news, /yakkamon) сразу
   // улетает на прод-поддомен, и локально раздел посмотреть нельзя.
-  if (isDevHost(host) || isLocalHost(host)) {
-    return next();
+  if (isDevHost(host)) {
+    const result = await next();
+    const headers = new Headers(result.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(result.body, { status: result.status, statusText: result.statusText, headers });
   }
+  if (isLocalHost(host)) return next();
 
   if (context.url.pathname.startsWith('/api/')) {
     let socketIp: string | undefined;
@@ -70,6 +74,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isTestHost(host)) {
     const path = context.url.pathname;
     if (path === '/') return context.rewrite('/test');
+    if (path === '/robots.txt' || /^\/sitemap(?:-index|-0)?\.xml$/.test(path)) {
+      const result = await next();
+      const headers = new Headers(result.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(result.body, { status: result.status, statusText: result.statusText, headers });
+    }
     if (path === '/test'
       || path.startsWith('/_astro/')
       || path.startsWith('/images/')

@@ -14,6 +14,7 @@ import { Sprite, TypeChip, TypeIcon, RarityChip, LangToggle, TYPE_COLOR } from '
 import { YkIcon } from './icons';
 import { SkillPositionBadge, type DuelSkillPosition } from './SkillPosition';
 import StatPreview from './StatPreview';
+import { monPath } from '../../lib/yakkamon-slugs';
 import { huntTimeLabel, huntZoneLabel, type LiveEncounters } from './hunt-labels';
 
 export interface DexProps {
@@ -270,6 +271,7 @@ export default function DexCatalog(props: DexProps) {
                 ))}
               </span>}
             </button>
+            {s.name&&<a className="yk-mon-permalink" href={monPath(s)}>{lang==='ru'?'Карточка вида':'Species profile'}: {nameOf(s)}</a>}
           </li>
         ))}
       </ul>
@@ -338,7 +340,7 @@ export default function DexCatalog(props: DexProps) {
                 variantLabel={variantLabel}
               />
               {spriteMap[open.id] && (
-                <div className="yk-dex-quick-links"><a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
+                <div className="yk-dex-quick-links"><a className="yk-dex-hunt-link" href={monPath(open)}>{lang === 'ru' ? 'Полная карточка вида' : 'Species profile'}</a><a className="yk-dex-hunt-link" href={`/yakkamon/prokachka?species=${encodeURIComponent(open.id)}#charm-calculator`}>
                   {lang === 'ru' ? 'Где брать амулеты для прокачки' : 'Find charms for leveling'}
                 </a><a className="yk-dex-hunt-link" href={`/yakkamon/ideal?species=${encodeURIComponent(open.id)}`}>
                   {lang === 'ru' ? 'Найти идеальный набор навыков' : 'Find ideal skill sets'}

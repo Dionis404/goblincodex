@@ -4,6 +4,8 @@
 //
 // All data is read at build time from data/yakkamon/ and handed to the island as
 // props, matching the codex catalog pattern. The pages stay useful without JS.
+import { resourcePages, resourcePath } from '../../lib/yakkamon-resource-pages';
+import { monPath } from '../../lib/yakkamon-slugs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DexCatalog, { type DexProps } from '../../components/yakkamon/DexCatalog.tsx';
 import CodexSearch from '../../components/yakkamon/CodexSearch';
@@ -54,7 +56,8 @@ for (const s of species) {
 
 const released = species.filter((s) => spriteMap[s.id]).length;
 const {labels: resourceLabels}=ykData<{labels:Record<string,{ru:string|null;en:string}>}>('world/resources.json');
-const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??s.id,alt:`${s.id} ${s.dexId}`,kind:'Яккамон',href:`/yakkamon?species=${s.id}#yakkamon-dex`})),...skills.map(s=>({label:s.nameRu??s.name,alt:`${s.name} ${s.descriptionRu??''}`,kind:'Навык',href:`/yakkamon/navyki?skill=${s.id}`})),...Object.entries(resourceLabels).map(([id,l])=>({label:l.ru??l.en,alt:l.en,kind:'Ресурс',href:'/yakkamon/proizvodstvo'}))];
+const resourceIds = new Set(resourcePages().map(resource=>resource.id));
+const searchItems=[...species.filter(s=>spriteMap[s.id]).map(s=>({label:s.name??s.id,alt:`${s.id} ${s.dexId}`,kind:'Яккамон',href:monPath(s)})),...skills.map(s=>({label:s.nameRu??s.name,alt:`${s.name} ${s.descriptionRu??''}`,kind:'Навык',href:`/yakkamon/navyki?skill=${s.id}`})),...Object.entries(resourceLabels).map(([id,l])=>({label:l.ru??l.en,alt:l.en,kind:'Ресурс',href:resourceIds.has(id)?resourcePath(id):'/yakkamon/proizvodstvo'}))];
 ---
 
 <BaseLayout

@@ -26,7 +26,7 @@ const {types,archetypes,rarities}=ykData<{types:Record<string,{en:string;ru:stri
 const r=ykData<any>('world/resources.json');
 const tasks:IdealTask[]=[...Object.entries<any>(r.resourceNodes).filter(([id])=>id!=='clay').map(([id,n])=>({id,name:r.labels[n.resource]?.ru??n.name,resource:n.resource,job:'gather' as const,cycleMs:n.tickMs,yield:n.yield,stamina:n.staminaCost,refillMs:n.bottomless?0:n.regenMs??0,requiresType:n.requiresType})),...Object.entries<any>(r.crops).filter(([,n])=>!n.base).map(([id,n])=>({id,name:n.nameRu||n.name,resource:n.resource,job:'farm' as const,cycleMs:n.cycleMs,yield:n.yield,stamina:n.budget.grower,requiresType:({rockfruit:'rock',grass:'grass',psycrop:'psychic'} as Record<string,string>)[id]}))];
 ---
-<BaseLayout currentPage="yakkamon" title="Идеальный Яккамон — наборы навыков и статы | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
+<BaseLayout currentPage="yakkamon" title="Лучшие навыки и идеальный Яккамон — калькулятор Yakkamon | GoblinCodex" description="Сравнение достижимых наборов навыков и характеристик для рабочих и бойцов Yakkamon.">
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
     <PageHead showcase={{"eyebrow": "ЛАБОРАТОРИЯ ЯККАМОНОВ", "images": ["/sprites/yakkamon/species/waddla.webp", "/sprites/yakkamon/species/spudling.webp", "/sprites/yakkamon/species/blazhos.webp"], "tags": ["Фермеры и бойцы", "Тиры и навыки", "Сравнение с твоей особью"]}} current="ideal" title="Идеальный Яккамон" lede="Выбери вид и задачу. Сравни сильные наборы навыков, полученные по правилам генератора игры, с тем, что уже есть у тебя."/>
     <section class="yk-ideal-picker" aria-labelledby="yk-ideal-picker-title">

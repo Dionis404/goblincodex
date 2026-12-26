@@ -33,3 +33,11 @@ export function isYakkamonSlug(id: string): boolean {
 export function isRemovedYakkamonResult(result: { collection: string; entryId: string }): boolean {
   return result.collection === 'yakkamon' && result.entryId === 'nagrady';
 }
+
+/** Public URLs use the creature's display name, not internal placeholder IDs. */
+export function monSlug(mon: { id: string; name: string | null }) {
+  return (mon.name || mon.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || mon.id;
+}
+export function monPath(mon: { id: string; name: string | null }) {
+  return `/yakkamon/mon/${monSlug(mon)}`;
+}

@@ -1,4 +1,5 @@
 ---
+import { resourcePages, resourcePath } from '../../lib/yakkamon-resource-pages';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../components/yakkamon/tool-pages.css';
 import PageHead from '../../components/yakkamon/PageHead.astro';
@@ -56,7 +57,7 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
 
 <BaseLayout
   currentPage="yakkamon"
-  title="Ферма: культуры и добыча ресурсов — Yakkamon | GoblinCodex"
+  title="Yakkamon: калькулятор добычи глины, ресурсов и выращивания | GoblinCodex"
   description="Культуры и мутации, добыча ресурсов, раскопка глины и рецепты мастерской."
 >
   <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--farm">
@@ -67,6 +68,7 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
     />
 
     <p><a class="yk-nav-link" href="/yakkamon/proizvodstvo">Планировщик фермы и все рецепты</a></p>
+    <details class="yk-resource-links"><summary>Справочник ресурсов: добыча и выращивание</summary><div>{resourcePages().map(p=><a href={resourcePath(p.id)}><img src={`/sprites/yakkamon/resources/${p.id}.webp`} alt="" width="28" height="28"/>{p.name}</a>)}</div></details>
     <FarmTables
       client:visible
       resources={resources}
@@ -90,4 +92,8 @@ const nodeCount = Object.keys(resources.resourceNodes).length;
 
 <style is:global>
   @import '../../components/yakkamon/yakkamon.css';
+</style>
+
+<style>
+.yk-resource-links{border:1px solid var(--border);background:var(--card-bg);border-radius:12px;padding:12px;margin:0 0 14px}.yk-resource-links summary{font-weight:650;font-size:13px;cursor:pointer}.yk-resource-links div{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px}.yk-resource-links a{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:12px}.yk-resource-links a:hover{border-color:var(--yk-accent)}.yk-resource-links img{image-rendering:pixelated}
 </style>

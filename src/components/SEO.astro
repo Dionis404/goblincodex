@@ -1,5 +1,5 @@
 ---
-import { SECTIONS, sectionForHost, subdomainFor, mainDomainFor } from '../lib/subdomains';
+import { SECTIONS, sectionForHost, subdomainFor, mainDomainFor, isDevHost, isTestHost } from '../lib/subdomains';
 
 interface Props {
   title: string;
@@ -26,6 +26,7 @@ const {
 // HTTP (Astro.url.protocol видит "http:"), а http:// в og:image/og:url
 // не по всем сайтам грузится в превью Telegram/соцсетей.
 const requestHost = Astro.request.headers.get('host');
+const privateStand = isDevHost(requestHost) || isTestHost(requestHost);
 // Разделы живут на своих поддоменах (см. src/lib/subdomains.ts):
 // 1) путь раздела (/codex, /yakkamon, /news) — canonical всегда на поддомен
 //    раздела, с какого бы хоста страницу ни открыли;
@@ -49,7 +50,7 @@ const imageMeta = image.startsWith('/og-default.png')
     : undefined;
 const canonicalHost = pathSection
   ? subdomainFor(requestHost, pathSection.id)
-  : (hostSection ? mainDomainFor(requestHost) : requestHost);
+  : (hostSection || privateStand ? mainDomainFor(requestHost) : requestHost);
 // goblincodex.ru — запасное зеркало: сайт там полностью
 // работает и ссылки остаются на .ru, но для поисковиков главный адрес
 // всегда на .fun, иначе .ru и .fun конкурируют в выдаче как дубли.
@@ -84,7 +85,7 @@ const jsonLd = {
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalURL} />
-{noindex && <meta name="robots" content="noindex, nofollow" />}
+{(noindex || privateStand) && <meta name="robots" content="noindex, nofollow" />}
 
 <meta property="og:type" content={type} />
 <meta property="og:title" content={title} />

@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHead from '../../../components/yakkamon/PageHead.astro';
+import { publishedMons } from '../../../lib/yakkamon-published';
+import { monPath, monSlug } from '../../../lib/yakkamon-slugs';
+import { ykData, type YkSkill } from '../../../lib/yakkamon';
+import { ykFarmerWorkSpeedBonus, type YkVariant } from '../../../lib/yakkamon-stats';
+import { duelAutoattackForSpecies, duelAutoattackRange, type DuelAutoattackData } from '../../../lib/yakkamon-duel';
+import { huntTimeLabel, huntZoneLabel, type LiveEncounters } from '../../../components/yakkamon/hunt-labels';
+import '../../../components/yakkamon/yakkamon.css';
+import '../../../components/yakkamon/tool-pages.css';
+
+const mons=publishedMons();
+const slug=Astro.params.slug;
+const mon=mons.find(m=>monSlug(m)===slug);
+if(!mon){
+  const legacy=mons.find(m=>m.id===slug);
+  return legacy?Astro.redirect(monPath(legacy),301):new Response(null,{status:404});
+}
+const name=mon.nameRu||mon.name||mon.id;
+const type=mon.typeRu||mon.type;
+const rarity=mon.rarityRu||mon.rarity;
+const image=`/sprites/yakkamon/species/${mon.id}.webp`;
+const encounters=ykData<LiveEncounters>('world/encounters.json');
+const encounter=encounters.bySpecies[mon.id];
+const arrival=encounters.farmArrivals[mon.id];
+const zone=encounter?huntZoneLabel('ru',encounter.zone,encounters.zones):null;
+const location=zone?`${zone}, ${huntTimeLabel('ru',encounter.time)}`:arrival&&'farmLevel' in arrival?`Гость на ферме с ${arrival.farmLevel} уровня`:arrival&&'nightWork' in arrival?'Гость на ферме при ночной работе':'Подтверждённое место поимки не указано';
+const catalog=ykData<{jobs:Record<string,{ru:string|null;en:string}>;archetypes:Record<string,{ru:string|null;en:string}>;types:Record<string,{ru:string|null;en:string}>}>('i18n/ru.json');
+const skills=ykData<YkSkill[]>('skills.json');
+const pools=ykData<{bySpecies:Record<string,string[]>;skillOverrides:Partial<Record<string,Partial<YkSkill>>>}>('skill-pools.json');
+const skillMap=new Map(skills.map(s=>[s.id,{...s,...pools.skillOverrides?.[s.id]}]));
+const speciesSkills=[...new Set([...(pools.bySpecies[mon.id]??mon.learnset),...mon.startingSkills])].map(id=>skillMap.get(id)).filter((s):s is YkSkill=>!!s);
+const workSkills=speciesSkills.filter(s=>s.usage==='work');
+const battleSkills=speciesSkills.filter(s=>s.usage==='battle');
+const ability=mon.ability?skillMap.get(mon.ability):undefined;
+const auto=duelAutoattackForSpecies(mon,ykData<DuelAutoattackData>('world/duel-guide.json'));
+const variants=ykData<{variants?:Record<string,YkVariant[]>}>('world/sprites.json').variants?.[mon.id]??[];
+const variantLabel:Record<number,string>={2:'Особая',3:'Суперособая',4:'Теневая',5:'Голо'};
+const stats=[['Здоровье',mon.baseHp],['Атака',mon.baseAtk],['Защита',mon.baseDef],['Скорость',mon.baseSpd]] as const;
+const {matrix}=ykData<{matrix:Record<string,Record<string,number>>}>('world/types.json');
+const defense=Object.entries(matrix).map(([element,matchups])=>({element,value:matchups[mon.type]})).filter(x=>typeof x.value==='number');
+const vulnerable=defense.filter(x=>x.value>1).map(x=>catalog.types[x.element]?.ru||x.element);
+const resistant=defense.filter(x=>x.value<1).map(x=>catalog.types[x.element]?.ru||x.element);
+const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+const related=mons.filter(m=>m.id!==mon.id&&m.type===mon.type).slice(0,6);
+const description=`${name} в Yakkamon: ${type}, ${rarity.toLowerCase()}. ${zone?`Где поймать: ${zone}. `:''}Характеристики, врождённая работа, боевые и рабочие навыки, калькулятор идеальной особи.`;
+---
+<BaseLayout currentPage="yakkamon" title={`${name} в Yakkamon: навыки, характеристики и где поймать | GoblinCodex`} {description}>
+  <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--lab">
+    <PageHead current="mon" title={name} lede={`Яккамон ${mon.dexId} · ${type} · ${rarity}`} showcase={{eyebrow:'YAKKAMON · КАРТОЧКА ВИДА',images:[image],tags:[mon.dexId,type,rarity]}}/>
+    <div class="mon-jump">
+      <a href="/yakkamon#yakkamon-dex">Все Яккамоны</a>
+      <a href={`/yakkamon/ideal?species=${encodeURIComponent(mon.id)}#yk-ideal-result`}>Сравнить с идеальной особью</a>
+      <a href={`/yakkamon/prokachka?species=${encodeURIComponent(mon.id)}#charm-calculator`}>Калькулятор прокачки</a>
+    </div>
+
+    <div class="mon-overview">
+      <section class="mon-panel"><h2>Где поймать {name}</h2><p class="mon-highlight">{location}</p>{arrival&&zone&&<p>{'farmLevel' in arrival?`Также может прийти на ферму с ${arrival.farmLevel} уровня.`:'Также может появиться на ферме при ночной работе.'}</p>}<a href="/yakkamon/ohota">Зоны охоты и правила приручения</a><p class="mon-note">Появления и доступность могут меняться в раннем доступе.</p></section>
+      <section class="mon-panel"><h2>Характеристики бойца</h2><dl class="mon-stats">{stats.map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p class="mon-note">Базовые показатели вида, не итоговые статы особи.</p>{auto&&<p><b>Автоатака:</b> {auto.nameRu||auto.name} · {duelAutoattackRange[auto.range].ru} · {auto.power} силы</p>}{vulnerable.length>0&&<p><b>Слабости:</b> {vulnerable.join(', ')}</p>}{resistant.length>0&&<p><b>Сопротивления:</b> {resistant.join(', ')}</p>}<a href="/yakkamon/stikhii">Таблица стихий</a>{ability?.usage==='battle'&&<><h3>Врождённая способность</h3><p><b>{ability.nameRu||ability.name}</b></p><p>{ability.descriptionRu||ability.description}</p></>}</section>
+      <section class="mon-panel">
+        <h2>{name} на ферме</h2>
+        <p>Активность: <b>{mon.activityRu||mon.activityPattern}</b></p>
+        <p>Бонус скорости работы на 10 уровне без навыков и сытости (тир S):</p>
+        <dl class="mon-stats mon-variants"><div><dt>Обычная</dt><dd>+{fmt.format(ykFarmerWorkSpeedBonus(mon.rarity,'S',10))}%</dd></div>{variants.map(v=><div><dt>{variantLabel[v]}</dt><dd>+{fmt.format(ykFarmerWorkSpeedBonus(mon.rarity,'S',10,v))}%</dd></div>)}</dl>
+        <h3>Врождённая работа</h3>
+        {mon.jobs.length?<ul>{mon.jobs.map(j=><li>{catalog.jobs[j.id]?.ru||j.nameRu||j.name} — с {j.level} уровня</li>)}</ul>:<p>Врождённых работ не указано.</p>}
+        {ability&&ability.usage!=='battle'&&<><h3>Врождённая способность</h3><p><b>{ability.nameRu||ability.name}</b></p><p>{ability.descriptionRu||ability.description}</p></>}
+        <a href="/yakkamon/ferma">Калькуляторы фермы и ресурсов</a>
+      </section>
+    </div>
+    <section class="mon-panel mon-skill-panel"><h2>Навыки {name}</h2><p class="mon-note">Навыки из видового пула и стартового набора. Общие и стихийные навыки также могут выпадать по правилам генератора; не все сочетания возможны.</p>
+      {[{title:'Боевые навыки',list:battleSkills},{title:'Рабочие навыки',list:workSkills}].map(group=><div><h3>{group.title}</h3>{group.list.length?<div class="mon-skills">{group.list.map(s=><article><a href={`/yakkamon/navyki?skill=${encodeURIComponent(s.id)}`}>{s.nameRu||s.name}</a><p>{s.descriptionRu||s.description}</p>{mon.startingSkills.includes(s.id)&&<small>Стартовый навык</small>}</article>)}</div>:<p>В видовом пуле нет подтверждённых навыков этой категории.</p>}</div>)}
+      <a class="mon-primary" href={`/yakkamon/ideal?species=${encodeURIComponent(mon.id)}#yk-ideal-result`}>Подобрать сильный набор навыков {name}</a>
+    </section>
+    {related.length>0&&<section class="mon-panel"><h2>Другие Яккамоны стихии {type}</h2><div class="mon-related">{related.map(m=><a href={monPath(m)}><img src={`/sprites/yakkamon/species/${m.id}.webp`} alt="" width="42" height="42" loading="lazy"/><span><b>{m.nameRu||m.name}</b><small>{m.rarityRu||m.rarity}</small></span></a>)}</div></section>}
+    <p class="mon-note">Источник: публичные данные клиента Yakkamon. Справочник не является официальным сайтом игры.</p>
+  </div>
+</BaseLayout>
+<style>
+.mon-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.mon-jump a,.mon-primary{display:inline-block;border:1px solid var(--yk-accent-line);background:var(--yk-accent-pale);color:var(--text);border-radius:8px;padding:10px 12px;font-weight:650;font-size:13px;text-decoration:none}.mon-jump a:hover,.mon-primary:hover{border-color:var(--yk-accent)}
+.mon-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.mon-panel{border:1px solid var(--border);background:var(--card-bg);border-radius:14px;padding:clamp(14px,2vw,22px);margin-bottom:14px;min-width:0}.mon-overview .mon-panel{margin-bottom:0}.mon-overview{margin-bottom:14px}.mon-panel h2{font-size:clamp(17px,2.1vw,21px);margin:0 0 14px}.mon-panel h3{font-size:15px;margin:16px 0 8px}.mon-panel p,.mon-panel li{font-size:14px;line-height:1.55}.mon-panel ul{padding-inline-start:18px}.mon-panel a:not(.mon-primary){color:var(--yk-accent);font-weight:600}.mon-highlight{font-size:17px!important;color:var(--yk-accent);font-weight:700}.mon-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}.mon-stats div,.mon-skills article{background:var(--yk-accent-pale);border:1px solid var(--yk-accent-line);border-radius:10px;padding:12px}.mon-stats dt{color:var(--text-sec);font-size:12px}.mon-stats dd{margin:4px 0 0;font-weight:800;font-size:23px;color:var(--text);font-variant-numeric:tabular-nums}.mon-variants dd{font-size:18px}.mon-note{color:var(--text-sec);font-size:12px!important}.mon-skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:9px}.mon-skills article p{margin:6px 0 0}.mon-skills small{display:block;color:var(--text-sec);margin-top:5px}.mon-primary{margin-top:16px}.mon-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}.mon-related a{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:8px;text-decoration:none}.mon-related img{image-rendering:pixelated}.mon-related small{display:block;color:var(--text-sec);font-size:11px}@media(max-width:920px){.mon-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.mon-overview{grid-template-columns:1fr}}
+</style>

@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHead from '../../../components/yakkamon/PageHead.astro';
+import FarmIdeal from '../../../components/yakkamon/FarmIdeal';
+import { formatFarmTime } from '../../../components/yakkamon/farm-work';
+import { resourcePages,resourcePath } from '../../../lib/yakkamon-resource-pages';
+import { ykData,type YkSkill } from '../../../lib/yakkamon';
+import { publishedMons } from '../../../lib/yakkamon-published';
+import { monPath } from '../../../lib/yakkamon-slugs';
+import { CLAY_DIG_MS } from '../../../lib/yakkamon-work';
+import '../../../components/yakkamon/yakkamon.css';
+import '../../../components/yakkamon/farm-cards.css';
+import '../../../components/yakkamon/tool-pages.css';
+const pages=resourcePages();
+const resource=pages.find(p=>p.id===Astro.params.id);
+if(!resource)return new Response(null,{status:404});
+const {id,name,english,node,crop,optimal,anchor}=resource;
+const clay=id==='clay';
+const {cropMutations}=ykData<{cropMutations:Record<string,Record<string,string>>}>('world/progression.json');
+const primaryTypes:Record<string,string>={rockfruit:'Камень',grass:'Трава',psycrop:'Психо'};
+const typeLabels:Record<string,string>={...primaryTypes,rock:'Камень',grass:'Трава',psychic:'Психо',fire:'Огонь',water:'Вода'};
+const primary=crop?primaryTypes[crop.base??id]:null;
+const partner=crop?.base?Object.entries(cropMutations[crop.base]??{}).find(([,result])=>result===id)?.[0]:undefined;
+const labels=Object.fromEntries(ykData<YkSkill[]>('skills.json').map(s=>[s.id,{name:s.name,nameRu:s.nameRu}]));
+const mons=publishedMons();
+const names=[...new Set(optimal.productive.workers.map(w=>w.candidate.mon.id))];
+const workers=names.flatMap(monId=>{const mon=mons.find(m=>m.id===monId);return mon?[mon]:[]});
+const format=(ms:number)=>formatFarmTime(ms,'ru');
+const n=(value:number)=>value.toLocaleString('ru-RU',{maximumFractionDigits:2});
+const description=`${name} (${english}) в Yakkamon: ${crop?'как выращивать':'как добывать'}, время работы и урожай, подходящие Яккамоны и расчёт лучшего найденного состава.`;
+---
+<BaseLayout currentPage="yakkamon" title={`${name} в Yakkamon: ${crop?'выращивание':'добыча'}, скорость и лучшие Яккамоны | GoblinCodex`} {description}>
+ <div class="gc-content gc-page-enter yk-section yk-tool-page yk-tool--farm">
+  <PageHead current="ferma" title={name} lede={description} showcase={{eyebrow:'YAKKAMON · РЕСУРСЫ ФЕРМЫ',images:[`/sprites/yakkamon/resources/${id}.webp`],tags:[english,crop?'Культура':'Добыча',crop?.base?'Мутация':'Ферма']}}/>
+  <div class="res-grid">
+   <section class="res-panel">
+    <h2>{crop?'Как вырастить':'Как добыть'}: {name}</h2>
+    {node&&<><dl><div><dt>Базовое время сбора</dt><dd>{format(node.tickMs)}</dd></div><div><dt>Ресурсов за сбор</dt><dd>{node.yield}</dd></div>{clay?<div><dt>Базовая раскопка одним копателем</dt><dd>{format(CLAY_DIG_MS)}</dd></div>:node.bottomless?<div><dt>Восстановление</dt><dd>Не требуется</dd></div>:node.regenMs&&<div><dt>Пассивное восстановление</dt><dd>{format(node.regenMs)}</dd></div>}<div><dt>Выносливость за сбор</dt><dd>{node.staminaCost} ед.</dd></div></dl>
+    {node.requiresType&&<p>Для сбора нужен Яккамон стихии <b>{typeLabels[node.requiresType]??node.requiresType}</b>.</p>}
+    {clay?<p>Карьер нужно сначала открыть: до четырёх копателей типов Камень или Жук работают одновременно. После открытия отдельный сборщик забирает глину. Ауры и навыки сбора учитываются на соответствующем этапе.</p>:node.bottomless?<p>Нода неисчерпаемая: рабочий цикл состоит из сбора, без отдельного времени восстановления.</p>:<p>После каждого сбора дождись восстановления ноды либо назначь подходящего Яккамона для её восстановления.</p>}</>}
+    {crop&&<><dl><div><dt>Базовый цикл культуры</dt><dd>{format(crop.cycleMs)}</dd></div><div><dt>Урожай за цикл</dt><dd>{crop.yield}</dd></div><div><dt>Основной фермер</dt><dd>{primary||'По типу культуры'}</dd></div>{partner&&<div><dt>Напарник для мутации</dt><dd>{typeLabels[partner]||partner}</dd></div>}</dl>{crop.base?<p>Это мутация культуры <b>{pages.find(p=>p.id===crop.base)?.name??crop.base}</b>. Два фермера работают вместе; без напарника получается базовая культура. Можно дополнительно назначить полив.</p>:<p>Подходящий фермер выращивает культуру; полив может ускорить рост. Прокачка, навыки и сытость меняют время цикла.</p>}</>}
+    <a class="res-button" href={`/yakkamon/ferma#${anchor}`}>Открыть калькулятор ресурса</a>
+   </section>
+   <section class="res-panel">
+    <h2>Лучший найденный расчёт добычи</h2>
+    <dl><div><dt>Средняя добыча в час</dt><dd class="res-accent">{n(optimal.productive.perHour)}</dd></div><div><dt>Полный цикл</dt><dd>{format(optimal.productive.cycleMs)}</dd></div><div><dt>Минимальное время цикла</dt><dd>{format(optimal.fastest.cycleMs)}</dd></div><div><dt>Фаза продуктивного состава</dt><dd>{optimal.productive.phase==='day'?'День':'Ночь'}</dd></div></dl>
+    <p>Расчёт на одну ноду или грядку, 10 уровень и тир S. Среднее при заданных постоянных условиях, без отдыха и внешних аур. Это лучший найденный вариант, а не гарантированный абсолютный максимум.</p>
+    <div class="res-mons">{workers.map(m=><a href={monPath(m)}><img src={`/sprites/yakkamon/species/${m.id}.webp`} alt="" width="44" height="44"/><b>{m.nameRu||m.name}</b></a>)}</div>
+   </section>
+  </div>
+  <section class="res-panel"><h2>Подходящие навыки и состав команды</h2><FarmIdeal result={optimal} {labels} lang="ru"/></section>
+  <section class="res-panel"><h2>Другие ресурсы фермы</h2><div class="res-mons">{pages.filter(p=>p.id!==id).map(p=><a href={resourcePath(p.id)}><img src={`/sprites/yakkamon/resources/${p.id}.webp`} alt="" width="32" height="32" loading="lazy"/><span>{p.name}</span></a>)}</div></section>
+  <p class="res-note">Источник: данные публичного клиента Yakkamon. Механики могут меняться в раннем доступе.</p>
+ </div>
+</BaseLayout>
+<style>
+.res-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.res-panel{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:clamp(14px,2vw,22px);margin-bottom:14px;min-width:0}.res-panel h2{margin:0 0 14px;font-size:clamp(17px,2.1vw,21px)}.res-panel p{font-size:14px;line-height:1.55}.res-panel dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}.res-panel dl div{background:var(--yk-accent-pale);border:1px solid var(--yk-accent-line);padding:12px;border-radius:10px}.res-panel dt{font-size:12px;color:var(--text-sec)}.res-panel dd{margin:4px 0 0;font-weight:800;font-size:clamp(16px,2vw,23px);color:var(--text);font-variant-numeric:tabular-nums}.res-panel dd.res-accent{color:var(--yk-accent)}.res-button,.res-mons a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;padding:9px 12px;border:1px solid var(--yk-accent-line);border-radius:8px;color:var(--text);font-weight:600;background:var(--yk-accent-pale);font-size:13px}.res-mons{display:flex;flex-wrap:wrap;gap:8px}.res-mons img{image-rendering:pixelated}.res-button:hover,.res-mons a:hover{border-color:var(--yk-accent)}.res-note{font-size:12px;color:var(--text-sec)}.res-panel :global(.yk-work-ideal summary),.res-panel :global(.yk-ideal-result h5){color:var(--yk-accent)}.res-panel :global(.yk-work-ideal summary b){color:var(--text)}.res-panel :global(.yk-ideal-workers){min-width:0}@media(max-width:640px){.res-grid{grid-template-columns:1fr}}
+</style>

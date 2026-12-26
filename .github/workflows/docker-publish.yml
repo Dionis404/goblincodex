@@ -95,6 +95,7 @@ jobs:
           fi
 
       - name: Deploy via Komodo
+        id: komodo
         if: steps.guard.outputs.deploy == 'true'
         run: |
           # Теги -> прод, main -> dev. Но контентные коммиты из CMS
@@ -116,6 +117,9 @@ jobs:
                 STACKS="$STACKS goblincodex"
               fi
             fi
+          fi
+          if [[ " $STACKS " == *" goblincodex "* ]]; then
+            echo "production=true" >> "$GITHUB_OUTPUT"
           fi
           for STACK in $STACKS; do
             curl -sf -X POST https://panel.belitser.ru/execute \
@@ -144,6 +148,24 @@ jobs:
           done
           echo "сайт не поднялся за 150 с — пост в Telegram не отправляем" >&2
           exit 1
+
+      - name: Notify IndexNow about changed public pages
+        if: steps.komodo.outputs.production == 'true'
+        continue-on-error: true
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Compare with previous production release, not with every main
+            # commit (main-only code updates go to dev).
+            PREV="$(git ls-remote --refs --tags origin 'refs/tags/v*' | cut -f2 | sed 's@refs/tags/@@' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -Vr | awk -v current="$GITHUB_REF_NAME" 'found {print; exit} $0==current {found=1}')"
+            if [[ -z "$PREV" ]]; then echo "No previous production release; skip"; exit 0; fi
+            git fetch --depth=1 origin "refs/tags/$PREV:refs/tags/$PREV"
+            BEFORE="$PREV"
+          fi
+          if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
+            echo "No verified baseline; skip IndexNow"; exit 0
+          fi
+          node scripts/seo-indexnow.mjs "--from=$BEFORE" --submit
 
   tg-notify:
     # Автопостинг новых статей в ТГ-группу (ботом Гоблина).
