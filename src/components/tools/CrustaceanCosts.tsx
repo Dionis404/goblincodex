@@ -1,3 +1,5 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { crustaceansFromFarm,seasonFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
@@ -123,6 +125,8 @@ function PotCard({
 export default function CrustaceanCosts() {
   const prices = useItemPrices(PRICE_NAMES);
   const { rate: coinRate } = useCoinRate();
+  const [scope,setScope]=useState<BoostScope>('relevant');
+  const [selectedPot,setSelectedPot]=useState<PotName|'all'>('all');
   const [boosts, setBoosts] = useFarmSetting('crustaceans',NO_CRUSTACEAN_BOOSTS,crustaceansFromFarm);
   const [season, setSeason] = useFarmSetting<SeasonChoice>('crab-season','avg',s=>seasonFromFarm(s)??'avg');
 
@@ -140,6 +144,9 @@ export default function CrustaceanCosts() {
   }
   const chumPrices = prices ? { ...prices, ...Object.fromEntries(BAITS.map((b) => [b, baitPrices[b] ?? null])) } : null;
   const baitPriced = new Set(Object.keys(baitPrices));
+  const visiblePots=POTS.filter(p=>selectedPot==='all'||p===selectedPot);
+  const measure=(b:CrustaceanBoosts)=>visiblePots.map(p=>[expectedYield(b),readyHours(p,b),potCost(p,prices??{},coinRate,b)]);
+  const visible=(key:keyof CrustaceanBoosts)=>isInBoostScope(scope,booleanOrRankChanges(boosts,key,measure),boosts[key]);
 
   return (
     <div className="ref-crust-calc">
@@ -151,10 +158,10 @@ export default function CrustaceanCosts() {
             {SEASON_NAMES.map((n) => <option key={n} value={n}>{SEASON_INFO[n].label}</option>)}
           </select>
         </label>
-        <BoostPanel title="Бусты ловушек" count={countSelectedBoosts(boosts)}>
+        <label className="ref-crust-season"><span>Ловушка</span><select value={selectedPot} onChange={e=>setSelectedPot(e.target.value as PotName|'all')}><option value="all">Все ловушки</option>{POTS.map(p=><option key={p}>{p}</option>)}</select></label><BoostPanel title="Бусты ловушек" count={BOOST_OPTIONS.filter(o=>visible(o.key)&&boosts[o.key]).length} controls={<BoostScopePicker scope={scope} setScope={setScope} label="Для выбранных ловушек"/>}>
           <div className="ref-marvel-boost-widget">
             <div className="ref-food-boost-checks">
-              {BOOST_OPTIONS.map((o) => (
+              {BOOST_OPTIONS.filter(o=>visible(o.key)).map((o) => (
                 <label className="ref-marvel-boost-check" key={o.key}>
                   <input
                     type="checkbox"
@@ -171,7 +178,7 @@ export default function CrustaceanCosts() {
       </div>
 
       <div className="ref-crust-grid">
-        {POTS.map((pot) => (
+        {visiblePots.map((pot) => (
           <PotCard key={pot} pot={pot} prices={chumPrices} coinRate={coinRate} boosts={boosts} baitPriced={baitPriced} />
         ))}
       </div>

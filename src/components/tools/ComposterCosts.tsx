@@ -1,3 +1,6 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
+import {SKILL_ICONS} from '../../lib/skills';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { compostFromFarm,seasonFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
@@ -183,11 +186,16 @@ function ComposterCard({
 }
 
 export default function ComposterCosts() {
+  const [scope,setScope]=useState<BoostScope>('relevant');
+  const [composter,setComposter]=useState<ComposterName|'all'>('all');
   const [season, setSeason] = useFarmSetting<(typeof SEASON_NAMES)[number] | 'all'>('compost-season','all',s=>seasonFromFarm(s)??'all');
   const prices = useItemPrices(COMPOSTER_PRICE_NAMES);
   const [boosts, setBoosts] = useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const set = <K extends keyof ComposterBoosts>(key: K, value: ComposterBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_COMPOSTER_BOOSTS);
+  const selectedComposters=COMPOSTER_NAMES.filter(n=>composter==='all'||n===composter);
+  const measure=(b:ComposterBoosts)=>selectedComposters.map(n=>[compostAmount(n,b),wormStats(n,b),composterHours(n,b),speedUp(n,b)]);
+  const visible=(key:keyof ComposterBoosts)=>isInBoostScope(scope,booleanOrRankChanges(boosts,key,measure),Boolean(boosts[key]));
 
   return (
     <div className="ref-comp-calc">
@@ -205,10 +213,10 @@ export default function ComposterCosts() {
           ))}
         </div>
       </div>
-      <BoostPanel title="Бусты компостера" count={countSelectedBoosts(boosts)}>
+      <label className="gcm-field"><span>Компостер</span><select value={composter} onChange={e=>setComposter(e.target.value as ComposterName|'all')}><option value="all">Все компостеры</option>{COMPOSTER_NAMES.map(n=><option key={n}>{n}</option>)}</select></label><BoostPanel title="Бусты компостера" count={Object.keys(boosts).filter(k=>visible(k as keyof ComposterBoosts)&&boosts[k as keyof ComposterBoosts]).length} controls={<BoostScopePicker scope={scope} setScope={setScope} label={composter==='all'?'Для компостеров':'Для этого компостера'}/>}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
-            {ITEM_BOOSTS.map((o) => (
+            {ITEM_BOOSTS.filter(o=>visible(o.key)).map((o) => (
               <label className="ref-marvel-boost-check" key={o.key}>
                 <input type="checkbox" checked={boosts[o.key]} onChange={(e) => set(o.key, e.target.checked)} />
                 <img src={o.icon} alt="" className="ref-marvel-icon ref-food-icon--sm" />
@@ -217,9 +225,9 @@ export default function ComposterCosts() {
             ))}
           </div>
           <div className="ref-food-boost-selects">
-            {SKILL_BOOSTS.map((s) => (
+            {SKILL_BOOSTS.filter(s=>visible(s.key)).map((s) => (
               <label className="ref-marvel-boost-check" key={s.key}>
-                <span>
+                {SKILL_ICONS[s.skill]&&<img src={SKILL_ICONS[s.skill]} alt="" className="ref-marvel-icon ref-food-icon--sm"/>}<span>
                   {s.skill} <span className="ref-price-hint">({s.hint})</span>
                 </span>
                 <select
@@ -246,7 +254,7 @@ export default function ComposterCosts() {
       </BoostPanel>
 
       <div className="ref-comp-list" data-single-season={season !== 'all'}>
-        {COMPOSTER_NAMES.map((n) => (
+        {selectedComposters.map((n) => (
           <ComposterCard key={n} name={n} prices={prices} boosts={boosts} season={season} />
         ))}
       </div>

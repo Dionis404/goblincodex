@@ -1,3 +1,5 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { agingFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
@@ -173,6 +175,7 @@ const rankHint = (skill: string, fmt: (v: number) => string) =>
     .join(' / ');
 
 export default function FermentationRecipes() {
+  const [scope,setScope]=useState<BoostScope>('relevant');
   const [rack, setRack] = useState<'fermentation' | 'spice'>('fermentation');
   const [queries, setQueries] = useState({ fermentation: '', spice: '' });
   const prices = useItemPrices(FERMENTATION_PRICE_NAMES);
@@ -189,6 +192,10 @@ export default function FermentationRecipes() {
   const spice = recipeRows('spice', p, rate, boosts).filter(recipeMatches);
   const baits = baitRows(p, rate, boosts).filter((row) => matches([row.bait, row.pickle, row.fish]));
   const count = rack === 'spice' ? spice.length : ferm.length + baits.length;
+  const measure=(b:AgingBoosts)=>[...recipeRows(rack,p,rate,b).filter(recipeMatches).map(r=>[r.output_,r.cost.total,r.unitCost]),...(rack==='fermentation'?baitRows(p,rate,b).filter(row=>matches([row.bait,row.pickle,row.fish])):[])];
+  const visible=(key:keyof AgingBoosts)=>isInBoostScope(scope,booleanOrRankChanges(boosts,key,measure),Boolean(boosts[key]));
+  const visibleCount=(Object.keys(boosts) as (keyof AgingBoosts)[]).filter(k=>visible(k)&&boosts[k]).length;
+
   const groups: { title: string; rows: RecipeRow[] }[] = [
     { title: 'Маринады', rows: ferm.filter((r) => r.recipe.name.startsWith('Pickled')) },
     { title: 'Теплица: Greenhouse Glow и Goodie', rows: ferm.filter((r) => r.recipe.name.startsWith('Greenhouse')) },
@@ -212,41 +219,41 @@ export default function FermentationRecipes() {
         </label>
         {query && <span role="status">Найдено: {count}</span>}
       </div>
-      <BoostPanel title="Бусты сарая выдержки" count={countSelectedBoosts(boosts)}>
+      <BoostPanel title="Бусты сарая выдержки" count={visibleCount} controls={<BoostScopePicker scope={scope} setScope={setScope} label={rack==='spice'?'Для стойки специй':'Для ферментации'}/>}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
-            <Check
+            {visible('astrolabe')&&(<Check
               label={`Astrolabe — ${ASTROLABE_DOUBLE_CHANCE}% шанс удвоить выход`}
               icon="Astrolabe"
               checked={boosts.astrolabe}
               onChange={(v) => set('astrolabe', v)}
-            />
-            <Check
+            />)}
+            {visible('saltBottleOnesie')&&(<Check
               label="Salt Bottle Onesie — +1 на стойке специй"
               icon="Salt Bottle Onesie"
               checked={boosts.saltBottleOnesie}
               onChange={(v) => set('saltBottleOnesie', v)}
-            />
+            />)}
           </div>
           <div className="ref-food-boost-selects">
-            <RankSelect
+            {visible('ager')&&(<RankSelect
               label={`Ager — выход и расход ×${rankHint('Ager', (v) => String(v))}`}
               icon="Ager"
               value={boosts.ager}
               onChange={(v) => set('ager', v as AgingBoosts['ager'])}
-            />
-            <RankSelect
+            />)}
+            {visible('refiner')&&(<RankSelect
               label={`Refiner — шанс +1 Refined Salt ${rankHint('Refiner', (v) => `${v}%`)}`}
               icon="Refiner"
               value={boosts.refiner}
               onChange={(v) => set('refiner', v as AgingBoosts['refiner'])}
-            />
-            <RankSelect
+            />)}
+            {visible('bacalhau')&&(<RankSelect
               label={`Bacalhau — к наживке +${rankHint('Bacalhau', (v) => String(v))}`}
               icon="Bacalhau"
               value={boosts.bacalhau}
               onChange={(v) => set('bacalhau', v as AgingBoosts['bacalhau'])}
-            />
+            />)}
           </div>
           {changed && (
             <p className="ref-fishing-boosts-sum">

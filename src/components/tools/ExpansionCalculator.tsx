@@ -296,7 +296,7 @@ function ExpansionCalculatorContent({embedded=false,sharedBoosts,onBoostsChange}
         </div>}
         {!invalidRange&&<FarmNeedsSummary resources={total.resources} coins={total.coins}/>}
         <div className="gc-exp-plan-options">
-          <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} />
+          <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} stages={stages.slice(Math.max(0,fromIndex+1),toIndex+1)}/>
           <details className="gc-exp-node-filter">
             <summary>Подсветить ноды{filter ? `: ${NODE_LABELS[filter]}` : ''}</summary>
             <div className="gc-exp-filter-options">

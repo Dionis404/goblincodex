@@ -1,3 +1,5 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
 import { animalsFromFarm } from '../../lib/farm-presets';
 import { Fragment, useEffect, useId, useMemo, useState } from 'react';
@@ -239,7 +241,17 @@ export default function AnimalsCalculator() {
   const perDay = 24 / max.sleepHours;
   const love = averageLoveXp(animal, summaryLevel, boosts);
 
-  const items = ITEM_BOOSTS.filter((b) => b.animals.includes(animal));
+  const [scope,setScope]=useState<BoostScope>('relevant');
+  const measure=(b:AnimalBoosts)=>{
+    const selectedLevels=level==='all'?Array.from({length:MAX_LEVEL+1},(_,i)=>i):[summaryLevel];
+    return [selectedLevels.map(l=>{const r=cycleRow(animal,l,b,prices??{},gemFlower);return [r.foodUnits,r.feeds,r.free,r.xpPerFeed,r.loveXp,r.sleepHours,r.produce.map(p=>p.amount)];}),b.feedBuff!=='none'?buffHarvests(b.feedBuff,b):null,animal==='Pig'&&b.mud?buffHarvests('Mud',b):null];
+  };
+  const relevantItem=(name:string)=>booleanOrRankChanges({...boosts.items,[name]:!!boosts.items[name]},name,items=>measure({...boosts,items}));
+  const items = ITEM_BOOSTS.filter(b=>isInBoostScope(scope,b.animals.includes(animal)&&relevantItem(b.name),!!boosts.items[b.name]));
+  const allSkillLines=[...new Map([...ANIMALS.filter(a=>a!==animal).flatMap(skillLines),...skillLines(animal)].map(x=>[x.name,x])).values()];
+  const skills=allSkillLines.filter(x=>isInBoostScope(scope,booleanOrRankChanges({...boosts.skills,[x.name]:boosts.skills[x.name]??0},x.name,skills=>measure({...boosts,skills})),!!boosts.skills[x.name]));
+  const baleVisible=isInBoostScope(scope,booleanOrRankChanges(boosts,'baleEconomy',measure),boosts.baleEconomy);
+
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_ANIMAL_BOOSTS);
 
   return (
@@ -388,7 +400,7 @@ export default function AnimalsCalculator() {
       </div>
 
       </BoostPanel>
-      <BoostPanel title={`Бусты: ${ANIMAL_LABEL[animal].toLowerCase()}`}>
+      <BoostPanel title={`Бусты: ${ANIMAL_LABEL[animal].toLowerCase()}`} controls={<BoostScopePicker scope={scope} setScope={setScope} label="Для этого животного"/>}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">
             {items.map((b) => (
@@ -396,11 +408,11 @@ export default function AnimalsCalculator() {
                 <input type="checkbox" checked={!!boosts.items[b.name]} onChange={(e) => setItem(b.name, e.target.checked)} />
                 <Icon name={b.name} />
                 <span>
-                  {b.name} — {itemEffect(b)}
+                  {b.name} — {itemEffect(b)}{scope!=='relevant'&&<> · {b.animals.map(a=>ANIMAL_LABEL[a]).join(', ')}</>}
                 </span>
               </label>
             ))}
-            {animal !== 'Pig' && animal !== 'Chicken' && (
+            {baleVisible && (
               <label className="ref-marvel-boost-check">
                 <input type="checkbox" checked={boosts.baleEconomy} onChange={(e) => set('baleEconomy', e.target.checked)} />
                 <Icon name="Bale" />
@@ -409,7 +421,7 @@ export default function AnimalsCalculator() {
             )}
           </div>
           <div className="ref-food-boost-selects">
-            {skillLines(animal).map((s) => (
+            {skills.map((s) => (
               <label className="ref-marvel-boost-check" key={s.name}>
                 <Icon name={s.name} />
                 <span>

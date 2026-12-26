@@ -1,3 +1,6 @@
+import {SKILL_ICONS} from '../../lib/skills';
+import BoostScopePicker from './BoostScopePicker';
+import {isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { FarmCalculatorProvider,FarmSettingsBar,useFarmSetting } from '../FarmCalculatorContext';
 import { fishAgingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
@@ -69,6 +72,7 @@ const FISH = Object.entries(FISH_BASE_XP).map(([name, baseXP]) => ({
 
 export default function FishAgingTable(){return <FarmCalculatorProvider><FarmSettingsBar/><FishAgingContent/></FarmCalculatorProvider>}
 function FishAgingContent() {
+  const [scope,setScope]=useState<BoostScope>('relevant');
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<Order>('xpPerHour');
   const [mode, setMode] = useState<Mode>('aged');
@@ -104,39 +108,39 @@ function FishAgingContent() {
           ))}
         </div>
         <span className="ref-aging-prime" aria-live="polite">Шанс Prime Aged <strong>{chance}%</strong></span>
-        <BoostPanel title="Бусты соления" count={countSelectedBoosts(boosts)} footer={
+        <BoostPanel title="Бусты соления" count={countSelectedBoosts(boosts)} controls={<BoostScopePicker scope={scope} setScope={setScope} label="Для соления"/>} footer={
           <button type="button" disabled={countSelectedBoosts(boosts) === 0} onClick={() => setBoosts(NO_BOOSTS)}>Сбросить бусты</button>
         }>
           <div className="ref-aging-boosts">
-            <label>
-              <span>Speedy Aging <small>Время соления</small></span>
+            {isInBoostScope(scope,true,Boolean(boosts.speedy))&&(<label>
+              <span><img src={SKILL_ICONS["Speedy Aging"]} alt="" className="ref-marvel-icon ref-food-icon--sm"/> Speedy Aging <small>Время соления</small></span>
               <select aria-label="Speedy Aging" value={boosts.speedy} onChange={e => set('speedy', Number(e.target.value))}>
                 <option value={0}>Выкл.</option><option value={1}>Ранг 1 · −10%</option>
                 <option value={2}>Ранг 2 · −15%</option><option value={3}>Ранг 3 · −20%</option>
               </select>
-            </label>
-            <label>
-              <span>Fish Smoking <small>Базовый шанс Prime Aged</small></span>
+            </label>)}
+            {isInBoostScope(scope,true,Boolean(boosts.smoking))&&(<label>
+              <span><img src={SKILL_ICONS["Fish Smoking"]} alt="" className="ref-marvel-icon ref-food-icon--sm"/> Fish Smoking <small>Базовый шанс Prime Aged</small></span>
               <select aria-label="Fish Smoking" value={boosts.smoking} onChange={e => set('smoking', Number(e.target.value))}>
                 <option value={0}>Выкл.</option><option value={1}>Ранг 1 · ×2</option>
                 <option value={2}>Ранг 2 · ×3</option><option value={3}>Ранг 3 · ×4</option>
               </select>
-            </label>
-            <label>
-              <span>Salt Sculpture <small>Шанс и время</small></span>
+            </label>)}
+            {isInBoostScope(scope,true,Boolean(boosts.sculpture))&&(<label>
+              <span><img src={"/sprites/sculptures/salt_sculpture_01.webp"} alt="" className="ref-marvel-icon ref-food-icon--sm"/> Salt Sculpture <small>Шанс и время</small></span>
               <select aria-label="Salt Sculpture" value={boosts.sculpture} onChange={e => set('sculpture', Number(e.target.value))}>
                 <option value={0}>Выкл. / уровень 1</option><option value={2}>Уровни 2–4 · +4 п. п.</option>
                 <option value={5}>Уровни 5–6 · +4 п. п., −5% времени</option>
               </select>
-            </label>
-            <label className="ref-aging-check">
+            </label>)}
+            {isInBoostScope(scope,true,Boolean(boosts.trap))&&(<label className="ref-aging-check">
               <input type="checkbox" checked={boosts.trap} onChange={e => set('trap', e.target.checked)} />
-              <span>Fish Trap <small>−20% времени</small></span>
-            </label>
-            <label className="ref-aging-check">
+              <span><img src={"/sprites/wearables/232.webp"} alt="" className="ref-marvel-icon ref-food-icon--sm"/> Fish Trap <small>−20% времени</small></span>
+            </label>)}
+            {isInBoostScope(scope,true,Boolean(boosts.vase))&&(<label className="ref-aging-check">
               <input type="checkbox" checked={boosts.vase} onChange={e => set('vase', e.target.checked)} />
-              <span>Winged Vase <small>+14 п. п. к шансу Prime Aged</small></span>
-            </label>
+              <span><img src={"/sprites/sfts/winged_vase.webp"} alt="" className="ref-marvel-icon ref-food-icon--sm"/> Winged Vase <small>+14 п. п. к шансу Prime Aged</small></span>
+            </label>)}
           </div>
         </BoostPanel>
       </div>

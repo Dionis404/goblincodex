@@ -1,3 +1,5 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import FarmNeedsSummary from '../FarmNeedsSummary';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { toolsFromFarm,oilFromFarm } from '../../lib/farm-presets';
@@ -122,6 +124,7 @@ function Check({
 
 export default function ToolCostCalculator() {
   const prices = useItemPrices(TOOL_PRICE_NAMES);
+  const [scope,setScope]=useState<BoostScope>('relevant');
   const [boosts, setBoosts] = useFarmSetting('tools',NO_TOOL_BOOSTS,toolsFromFarm);
   const [amounts, setAmounts] = useState<Partial<Record<ToolName, number>>>({});
 
@@ -149,27 +152,29 @@ export default function ToolCostCalculator() {
   const totalValue = effectivePrices ? resourcesFlowerValue(total.resources, effectivePrices) : null;
   const totalCoinsFlower = coinsFlower(total.coins);
   const totalOil = total.resources.Oil ?? 0;
+  const measure=(b:ToolBoosts)=>total.count>0?[toolOrderTotal(amounts,b),totalOil>0?oilUnitCost(b,oilBoosts):null]:TOOLS.map(t=>[toolUnitPrice(t,b),toolIngredients(t,b)]);
+  const visible=(key:keyof ToolBoosts)=>isInBoostScope(scope,booleanOrRankChanges(boosts,key,measure),Boolean(boosts[key]));
 
   return (
     <div className="ref-tool-calc">
-      <BoostPanel title="Бусты инструментов" count={countSelectedBoosts(boosts)}>
+      <BoostPanel title="Бусты инструментов" count={Object.keys(boosts).filter(k=>visible(k as keyof ToolBoosts)&&boosts[k as keyof ToolBoosts]).length} controls={<BoostScopePicker scope={scope} setScope={setScope} label={total.count>0?'Для этого заказа':'Для инструментов'}/>}>
         <div className="ref-marvel-boost-widget">
           <div className="ref-food-boost-checks">
-            <Check
+            {visible('artist')&&(<Check
               label="Artist — бейдж (−10% на всё)"
               icon="/sprites/icons/artist.png"
               checked={boosts.artist}
               onChange={(v) => setBoost('artist', v)}
-            />
-            <Check
+            />)}
+            {visible('saltSculpture')&&(<Check
               label="Salt Sculpture ур. 4+ (−10% Salt Rake)"
               icon="/sprites/sculptures/salt_sculpture_01.webp"
               checked={boosts.saltSculpture}
               onChange={(v) => setBoost('saltSculpture', v)}
-            />
+            />)}
           </div>
           <div className="ref-food-boost-selects">
-            {TOOL_SKILLS.map((s) => (
+            {TOOL_SKILLS.filter(s=>visible(s.key)).map((s) => (
               <RankSelect
                 key={s.key}
                 skill={s.skill}

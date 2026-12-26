@@ -1,3 +1,5 @@
+import BoostScopePicker from './BoostScopePicker';
+import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { cookingFromFarm,xpBoostsFromFarm,primeChanceFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
@@ -584,16 +586,17 @@ function FoodSettings({ mode, time, xp, onTimeChange, onXpChange }: {
   onXpChange: (value: XpBoosts) => void;
 }) {
   const [tab, setTab] = useState<'time' | 'xp'>('time');
+  const [scope,setScope]=useState<BoostScope>('relevant');
   const fish = mode === 'Fish';
+  const recipes=fish?[]:BUILDINGS.find(b=>b.key===mode)?.recipes??[];
   const visibleTab = fish ? 'xp' : tab;
-  const visibleXpKeys = fish ? FISH_XP_KEYS : (Object.keys(xp) as (keyof XpBoosts)[]).filter((key) => !FISH_ONLY_XP_KEYS.includes(key));
-  const timeCount = fish ? 0 : Object.values(time).filter(Boolean).length;
+  const timeKeys=(Object.keys(time) as (keyof TimeBoosts)[]).filter(key=>isInBoostScope(scope,!fish&&booleanOrRankChanges(time,key,b=>recipes.map(r=>timeMultiplier(r,b))),Boolean(time[key])));
+  const visibleXpKeys=(Object.keys(xp) as (keyof XpBoosts)[]).filter(key=>isInBoostScope(scope,booleanOrRankChanges(xp,key,b=>fish?fishXpMultiplier(b):recipes.map(r=>foodXp(r,b))),Boolean(xp[key])));
+  const timeCount = fish ? 0 : timeKeys.filter(key=>Boolean(time[key])).length;
   const xpCount = visibleXpKeys.filter((key) => Boolean(xp[key])).length;
   function reset() {
-    if (!fish) onTimeChange(NO_TIME_BOOSTS);
-    onXpChange({ ...NO_XP_BOOSTS, ...Object.fromEntries(
-      (Object.keys(xp) as (keyof XpBoosts)[]).filter((key) => !visibleXpKeys.includes(key)).map((key) => [key, xp[key]]),
-    ) });
+    if (!fish) onTimeChange({...time,...Object.fromEntries(timeKeys.map(k=>[k,NO_TIME_BOOSTS[k]]))});
+    onXpChange({...xp,...Object.fromEntries(visibleXpKeys.map(k=>[k,NO_XP_BOOSTS[k]]))});
   }
 
   return (
@@ -602,18 +605,18 @@ function FoodSettings({ mode, time, xp, onTimeChange, onXpChange }: {
       triggerLabel="Настроить бусты"
       subtitle={fish ? 'Рыба' : mode}
       count={timeCount + xpCount}
-      footer={<button type="button" disabled={timeCount + xpCount === 0} onClick={reset}>Сбросить бусты</button>}
+      footer={<button type="button" disabled={timeCount + xpCount === 0} onClick={reset}>Сбросить видимые</button>}
       controls={<>
         {!fish && <div className="gc-boost-tabs" role="group" aria-label="Тип бустов">
           <button type="button" aria-pressed={visibleTab === 'time'} onClick={() => setTab('time')}>Скорость <span>{timeCount}</span></button>
           <button type="button" aria-pressed={visibleTab === 'xp'} onClick={() => setTab('xp')}>Опыт <span>{xpCount}</span></button>
         </div>}
-        <p className="gc-boost-hint">{fish ? 'Только бусты, которые работают на рыбу.' : 'Таблица пересчитывается сразу. К каждому блюду применяются только подходящие бусты.'}</p>
+        <BoostScopePicker scope={scope} setScope={setScope} label={fish?'Для рыбы':'Для этой кухни'}/><p className="gc-boost-hint">{fish ? 'Только бусты, которые работают на рыбу.' : 'Таблица пересчитывается сразу. К каждому блюду применяются только подходящие бусты.'}</p>
       </>}
     >
       {visibleTab === 'time'
-        ? <TimeBoostsPanel boosts={time} onChange={onTimeChange} inline />
-        : <XpBoostsPanel boosts={xp} onChange={onXpChange} inline mode={fish ? 'fish' : 'food'} />}
+        ? <TimeBoostsPanel boosts={time} onChange={onTimeChange} inline visibleKeys={new Set(timeKeys)}/>
+        : <XpBoostsPanel boosts={xp} onChange={onXpChange} inline mode="all" visibleKeys={new Set(visibleXpKeys)}/>}
     </BoostPanel>
   );
 }

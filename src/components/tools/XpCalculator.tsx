@@ -577,7 +577,7 @@ function XpCalculatorContent() {
           </div>
 
           <TimeBoostsPanel boosts={timeBoosts} onChange={setTimeBoosts} />
-          <XpBoostsPanel boosts={xpBoosts} onChange={setXpBoosts} />
+          <XpBoostsPanel boosts={xpBoosts} onChange={setXpBoosts} mode={fishingOn?'all':'food'}/>
           {fishingOn && <FishingBoostsWidget boosts={fishing} onChange={setFishing} prices={marketPrices} coinRate={coinRate} />}
         </div>
       )}
