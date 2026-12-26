@@ -1,3 +1,5 @@
+import { FarmCalculatorProvider,FarmSettingsBar,useFarmSetting } from '../FarmCalculatorContext';
+import { xpBoostsFromFarm,cookingFromFarm,fishingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
 import './XpCalculator.css';
 import NumberStepper from '../NumberStepper';
@@ -301,24 +303,25 @@ function PlanDetails({ plan, capacity, prices }: { plan: Plan; capacity: Capacit
   );
 }
 
-export default function XpCalculator() {
+export default function XpCalculator(){return <FarmCalculatorProvider><FarmSettingsBar/><XpCalculatorContent/></FarmCalculatorProvider>}
+function XpCalculatorContent() {
   // ── где сейчас игрок ──
-  const [inputMode, setInputMode] = useState<'position' | 'total'>('position');
-  const [ascensionsDone, setAscensionsDone] = useState(0);
-  const [level, setLevel] = useState(1);
+  const [inputMode, setInputMode] = useFarmSetting<'position'|'total'>('xp-input-mode','position',()=> 'total');
+  const [ascensionsDone, setAscensionsDone] = useFarmSetting('xp-ascension',0,s=>s.ascension);
+  const [level, setLevel] = useFarmSetting('xp-level',1,s=>s.level??1);
   const [xpInLevel, setXpInLevel] = useState(0);
-  const [totalXp, setTotalXp] = useState(0);
+  const [totalXp, setTotalXp] = useFarmSetting('xp-total',0,s=>s.xp??0);
   const [target, setTarget] = useState<Target>({ kind: 'level', level: PRE_ASCENSION_MAX_LEVEL });
 
   // ── план ──
-  const [xpBoosts, setXpBoosts] = useState<XpBoosts>(NO_XP_BOOSTS);
-  const [timeBoosts, setTimeBoosts] = useState<TimeBoosts>(NO_TIME_BOOSTS);
-  const [enabled, setEnabled] = useState<Building[]>(BUILDINGS.map((b) => b.key));
+  const [xpBoosts, setXpBoosts] = useFarmSetting('food-xp',NO_XP_BOOSTS,xpBoostsFromFarm);
+  const [timeBoosts, setTimeBoosts] = useFarmSetting('cooking',NO_TIME_BOOSTS,cookingFromFarm);
+  const [enabled, setEnabled]=useFarmSetting<Building[]>('xp-buildings',BUILDINGS.map(b=>b.key),s=>{const actual=BUILDINGS.filter(b=>(s.buildingCounts[b.key]??0)>0).map(b=>b.key);return actual.length?actual:BUILDINGS.map(b=>b.key);});
   const [hoursPerDay, setHoursPerDay] = useState(24);
   const [fishingOn, setFishingOn] = useState(true);
   const [castsPerDay, setCastsPerDay] = useState(20);
   const [trapSpots, setTrapSpots] = useState(4);
-  const [fishing, setFishing] = useState<FishingBoosts>(NO_FISHING_BOOSTS);
+  const [fishing, setFishing] = useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
   const [stretch, setStretch] = useState(3);
   const [mode, setMode] = useState<PlanMode>('balanced');
   const [customDays, setCustomDays] = useState(100);

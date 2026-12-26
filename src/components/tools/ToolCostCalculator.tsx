@@ -1,3 +1,6 @@
+import FarmNeedsSummary from '../FarmNeedsSummary';
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { toolsFromFarm,oilFromFarm } from '../../lib/farm-presets';
 import { Fragment, useState } from 'react';
 import NumberStepper from '../NumberStepper';
 import { CoinsIcon, FlowerAmount } from '../ResourceIcon';
@@ -119,10 +122,10 @@ function Check({
 
 export default function ToolCostCalculator() {
   const prices = useItemPrices(TOOL_PRICE_NAMES);
-  const [boosts, setBoosts] = useState<ToolBoosts>(NO_TOOL_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('tools',NO_TOOL_BOOSTS,toolsFromFarm);
   const [amounts, setAmounts] = useState<Partial<Record<ToolName, number>>>({});
 
-  const [oilBoosts, setOilBoosts] = useState<OilBoosts>(NO_OIL_BOOSTS);
+  const [oilBoosts, setOilBoosts] = useFarmSetting('oil',NO_OIL_BOOSTS,oilFromFarm);
 
   const setBoost = <K extends keyof ToolBoosts>(key: K, value: ToolBoosts[K]) =>
     setBoosts((prev) => ({ ...prev, [key]: value }));
@@ -196,6 +199,7 @@ export default function ToolCostCalculator() {
             <p className="ref-tool-summary-line">
               <span>Ресурсы:</span> <ResourceList resources={total.resources} />
             </p>
+            <FarmNeedsSummary resources={total.resources} coins={total.coins}/>
             {Object.keys(total.resources).length > 0 && (
               <p className="ref-tool-summary-line">
                 <span>{totalOil > 0 ? 'Стоимость ресурсов:' : 'Рыночная стоимость ресурсов:'}</span>{' '}

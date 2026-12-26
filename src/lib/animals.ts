@@ -135,6 +135,7 @@ export interface AnimalBoosts {
   mud: boolean;
   /** Бад на ферме: засчитывается лучший один (тип Retreat, стебель Egg Head, аура). */
   bud: { retreat: boolean; eggHead: boolean; aura: BudAura };
+  importedBudYields?: { egg: number; other: number };
   /**
    * Buckaroo (старый навык): шанс двойного сбора, %. Шанс бросает сервер, в коде
    * игры его нет — вводит игрок; в расчёте среднее ×(1 + шанс).
@@ -158,6 +159,7 @@ export const NO_ANIMAL_BOOSTS: AnimalBoosts = {
 
 /** Прибавка бада к ресурсу: аура × (тип + стебель). */
 export function budBoost(resource: string, b: AnimalBoosts): number {
+  if(b.importedBudYields)return resource==='Egg'?b.importedBudYields.egg:b.importedBudYields.other;
   const add = (b.bud.retreat ? BUD_RETREAT : 0) + (resource === 'Egg' && b.bud.eggHead ? BUD_EGG_HEAD : 0);
   return Number((BUD_AURA[b.bud.aura] * add).toFixed(4));
 }

@@ -8,7 +8,7 @@ const description =
   'Считай суммарную стоимость расширений острова в Sunflower Land — от текущего размера до полного Вулкана и дальше, после Возвышения (Ascension).';
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout noindex={Astro.url.searchParams.has("farm")} title={title} description={description}>
   <main class="gc-calc-page">
     <a href="/tools" class="gc-btn-secondary gc-calc-back">← Инструменты</a>
 

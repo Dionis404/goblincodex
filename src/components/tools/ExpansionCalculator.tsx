@@ -1,3 +1,6 @@
+import FarmNeedsSummary from '../FarmNeedsSummary';
+import { useFarmSetting,useFarmCalculator,FarmCalculatorProvider,FarmSettingsBar } from '../FarmCalculatorContext';
+import { expansionFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
 import '../../styles/calculator.css';
 import './ExpansionPlanner.css';
@@ -205,14 +208,34 @@ function ExpansionMap({ side, value, onChange, stages, filter, activeOnPhone }: 
   );
 }
 
-export default function ExpansionCalculator({ embedded = false, sharedBoosts, onBoostsChange }: {
-  embedded?: boolean;
-  sharedBoosts?: ExpansionBoosts;
-  onBoostsChange?: (boosts: ExpansionBoosts) => void;
-}) {
-  const [from, setFrom] = useState<Selection>(embedded ? { kind: 'island', island: 'basic', number: 3 } : { kind: 'start' });
-  const [to, setTo] = useState<Selection>(embedded ? { kind: 'island', island: 'basic', number: 4 } : { kind: 'island', island: 'volcano', number: 30 });
-  const [localBoosts, setLocalBoosts] = useState<ExpansionBoosts>(NO_EXPANSION_BOOSTS);
+type ExpansionCalculatorProps={embedded?:boolean;sharedBoosts?:ExpansionBoosts;onBoostsChange?:(boosts:ExpansionBoosts)=>void};
+export default function ExpansionCalculator(props:ExpansionCalculatorProps){
+ const ctx=useFarmCalculator();
+ return ctx?<ExpansionCalculatorContent {...props}/>:<FarmCalculatorProvider><FarmSettingsBar/><ExpansionCalculatorContent {...props}/></FarmCalculatorProvider>;
+}
+function ExpansionCalculatorContent({embedded=false,sharedBoosts,onBoostsChange}:ExpansionCalculatorProps){
+  const [from,setFrom]=useFarmSetting<Selection>('expansion-from',embedded?{kind:'island',island:'basic',number:3}:{kind:'start'},s=>{
+    if(s.land!==null&&ISLAND_GROUPS_ORDER.includes(s.island as IslandChainGroup)){
+      const island=s.island as IslandChainGroup,range=islandRange(island);
+      if(Number.isInteger(s.land)&&s.land>=range.min-1&&s.land<=range.max)return {kind:'island',island,number:s.land};
+    }
+    if(['swamp','spooky','crystal','galaxy','marble'].includes(s.island)&&s.ascension>0&&s.land!==null&&s.land>=ASCENSION_STARTING_EXPANSIONS&&s.land<=ASCENSION_STARTING_EXPANSIONS+EXPANSIONS_PER_ASCENSION)
+      return {kind:'ascension',level:s.ascension,number:s.land-ASCENSION_STARTING_EXPANSIONS};
+    return embedded?{kind:'island',island:'basic',number:3}:{kind:'start'};
+  });
+  const [to,setTo]=useFarmSetting<Selection>('expansion-to',embedded?{kind:'island',island:'basic',number:4}:{kind:'island',island:'volcano',number:30},s=>{
+    if(s.land!==null&&ISLAND_GROUPS_ORDER.includes(s.island as IslandChainGroup)){
+      const island=s.island as IslandChainGroup,range=islandRange(island);
+      if(Number.isInteger(s.land)&&s.land>=range.min-1&&s.land<range.max)return {kind:'island',island,number:s.land+1};
+      const next=ISLAND_GROUPS_ORDER[ISLAND_GROUPS_ORDER.indexOf(island)+1];
+      if(next&&s.land===range.max)return {kind:'island',island:next,number:islandRange(next).min};
+      if(island==='volcano'&&s.land===range.max)return {kind:'ascension',level:1,number:1};
+    }
+    if(['swamp','spooky','crystal','galaxy','marble'].includes(s.island)&&s.ascension>0&&s.land!==null&&s.land>=ASCENSION_STARTING_EXPANSIONS&&s.land<ASCENSION_STARTING_EXPANSIONS+EXPANSIONS_PER_ASCENSION)
+      return {kind:'ascension',level:s.ascension,number:s.land-ASCENSION_STARTING_EXPANSIONS+1};
+    return {kind:'island',island:'volcano',number:30};
+  });
+  const [localBoosts, setLocalBoosts] = useFarmSetting('expansion',NO_EXPANSION_BOOSTS,expansionFromFarm);
   const boosts = sharedBoosts ?? localBoosts;
   const setBoosts = onBoostsChange ?? setLocalBoosts;
 
@@ -271,6 +294,7 @@ export default function ExpansionCalculator({ embedded = false, sharedBoosts, on
           <div><small>Время</small><strong>{formatDuration(total.seconds)}</strong></div>
           <div><small>Новые участки</small><strong>{total.stagesCount}</strong></div>
         </div>}
+        {!invalidRange&&<FarmNeedsSummary resources={total.resources} coins={total.coins}/>}
         <div className="gc-exp-plan-options">
           <ExpansionBoostToggles boosts={boosts} onChange={setBoosts} />
           <details className="gc-exp-node-filter">

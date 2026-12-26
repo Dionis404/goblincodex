@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { blossomFromFarm } from '../../lib/farm-presets';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
@@ -142,7 +144,7 @@ function FlowerChip({ row, label }: { row: GiftRow; label: string }) {
 export default function NpcGifts() {
   const prices = useItemPrices(FLOWER_PRICE_NAMES);
   const { rate } = useCoinRate();
-  const [blossom, setBlossom] = useState<SkillRank>(0);
+  const [blossom, setBlossom] = useFarmSetting<SkillRank>('npc-gifts',0,blossomFromFarm);
   const [npc, setNpc] = useState<string>(NPC_NAMES[0]);
   const [sort, setSort] = useState<GiftSort>('value');
   const [showAll, setShowAll] = useState(false);

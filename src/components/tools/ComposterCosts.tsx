@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { compostFromFarm,seasonFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
 import './FishCatalog.css';
 import './ComposterCosts.css';
@@ -181,9 +183,9 @@ function ComposterCard({
 }
 
 export default function ComposterCosts() {
-  const [season, setSeason] = useState<(typeof SEASON_NAMES)[number] | 'all'>('all');
+  const [season, setSeason] = useFarmSetting<(typeof SEASON_NAMES)[number] | 'all'>('compost-season','all',s=>seasonFromFarm(s)??'all');
   const prices = useItemPrices(COMPOSTER_PRICE_NAMES);
-  const [boosts, setBoosts] = useState<ComposterBoosts>(NO_COMPOSTER_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const set = <K extends keyof ComposterBoosts>(key: K, value: ComposterBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_COMPOSTER_BOOSTS);
 

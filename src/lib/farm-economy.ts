@@ -7,6 +7,10 @@ import { FARM_COLLECTIBLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isTradeResource, isWearableTradeable, isPetTradeable } from './tradeable';
 import { RESOURCE_FILTERS, matchesResourceBoost } from './catalog-resource-filters';
 import { buildReadiness, type FarmReadiness } from './farm-readiness';
+import { ANIMAL_LEVELS } from './animalData.generated';
+import { RESOURCE_ORDER } from './expansions';
+import { TOOL_RESOURCE_ORDER } from './toolCosts';
+import type { FarmCalculatorData } from './farm-calculator-data';
 import { buildFarmOperations,type FarmOperations } from './farm-operations';
 import { miningBreakdown,miningTier,type MiningBreakdown } from './farm-mining-boosts';
 import type { MarketQuote } from './farm-valuation';
@@ -26,7 +30,7 @@ export type FarmEconomy={tracked:{flowerEarned:number|null;sflSpent:number|null;
 export type WorldGroup={name:string;count:number};
 export type FarmWorld={land:number|null;faction:string;factionPoints:number|null;season:string;farmHands:number;fields:WorldGroup[];fruit:WorldGroup[];greenhouse:WorldGroup[];animals:WorldGroup[];pets:{name:string;type:string;xp:number|null}[];buildings:WorldGroup[];nodes:WorldGroup[];chores:{name:string;done:boolean}[];bounties:number;fulfilledBounties:number;emptyPlots:number;greenhouseOil:number|null;saltLevel:number|null};
 export type FarmOtherItem={name:string;quantity:number;group:string};
-export type FarmAnalysis={operations:FarmOperations;readiness:FarmReadiness;bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
+export type FarmAnalysis={calculator:FarmCalculatorData;operations:FarmOperations;readiness:FarmReadiness;bonuses:FarmBonus[];bonusCounts:Record<BonusKind,number>;economy:FarmEconomy;world:FarmWorld;otherInventory:FarmOtherItem[]};
 const labelMap:Record<string,string>={bumpkins:'Bumpkin',goblins:'Goblin',nightshades:'Nightshade',sunflorians:'Sunflorian'};
 const skillMap=new Map(SKILLS.map(s=>[s.name,s]));
 const sprites=(s:string|null|undefined)=>s&&/^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(s)&&!s.includes('..')?'/sprites/'+s:undefined;
@@ -142,6 +146,30 @@ function farmWorld(f:Obj):FarmWorld {
   const bounty=obj(f.bounties);
   return {land:n(obj(f.inventory)['Basic Land']),faction:str(obj(f.faction).name),factionPoints:n(obj(f.faction).points),season:str(obj(f.season).season)||str(obj(f.season).name)||str(f.season),farmHands:Object.keys(obj(obj(f.farmHands).bumpkins)).length,fields,fruit,greenhouse,animals,pets,buildings,nodes,chores,bounties:Array.isArray(bounty.requests)?bounty.requests.length:0,fulfilledBounties:Array.isArray(bounty.completed)?bounty.completed.length:Object.keys(obj(bounty.completed)).length,emptyPlots:plots.filter(p=>!obj(p).crop).length,greenhouseOil:n(obj(f.greenhouse).oil),saltLevel:n(obj(f.saltFarm).level)};
 }
+function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
+  const ranks=obj(obj(f.bumpkin).skills),inv=obj(f.inventory);
+  const skills=Object.fromEntries(Object.entries(ranks).flatMap(([name,value])=>{
+    const rank=n(value);return rank!=null&&rank>=1&&skillMap.has(name)?[[name,Math.min(3,Math.floor(rank))]]:[];
+  }));
+  const placed=[...placementMap(f,now).keys()].filter(name=>!Object.hasOwn(TEMPORARY_DURATION,name));
+  const equipped=[...equipment(f)];
+  const badges=['Artist','Green Thumb','Bale Economy','Buckaroo'].filter(name=>(n(inv[name])??0)>0);
+  const buds=Object.values(obj(f.buds)).flatMap(raw=>{const b=obj(raw);return b.coordinates?[{type:str(b.type),stem:str(b.stem),aura:str(b.aura)}]:[];}).slice(0,100);
+  const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,'Gem'])];
+  const stocks=Object.fromEntries(stockNames.map(name=>[name,n(inv[name])??(f.inventory?0:null)]));
+  const animalLevels:Record<string,Record<string,number>>={};
+  for(const building of ['barn','henHouse','pigpen'])for(const raw of Object.values(obj(obj(f[building]).animals))){
+    const a=obj(raw),type=str(a.type),xp=n(a.experience);
+    if(!Object.hasOwn(ANIMAL_LEVELS,type)||xp===null)continue;
+    const levels=ANIMAL_LEVELS[type as keyof typeof ANIMAL_LEVELS];
+    const level=Math.max(1,...Object.entries(levels).filter(([_,threshold])=>xp>=Number(threshold)).map(([level])=>Number(level)));
+    const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
+  }
+  const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
+  return {skills,placed,equipped,badges,stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+    animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
+    buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
+}
 function otherInventory(f:Obj,now:number):FarmOtherItem[]{
   const items:FarmOtherItem[]=[];
   for(const [name,v] of Object.entries(obj(f.inventory))){const q=n(v);if(q&& !isTradeResource(name)&&!isCollectibleTradeable(name,now))items.push({name,quantity:q,group:'Инвентарь'});}
@@ -247,6 +275,6 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const plotCount=activeNodes(f.crops).length;
   const infrastructure=[{label:'Грядки',count:plotCount},{label:'Засажено грядок',count:activeNodes(f.crops).filter(p=>!!obj(p).crop).length},{label:'Фруктовые участки',count:activeNodes(f.fruitPatches).length},{label:'Ульи',count:activeNodes(f.beehives).length},{label:'Поты теплицы',count:Object.keys(obj(obj(f.greenhouse).pots)).length},...production.map(r=>({label:r.label,count:r.nodes}))];
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
-  const readiness=buildReadiness(f,now);
-  return {operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world:farmWorld(f),otherInventory:otherInventory(f,now)};
+  const readiness=buildReadiness(f,now),world=farmWorld(f);
+  return {calculator:calculatorData(f,now,world),operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};
 }

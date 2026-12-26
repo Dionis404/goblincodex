@@ -33,3 +33,4 @@
 .farm-net .farm-usd,.farm-table .farm-usd{font-size:11px}
 .farm-exchange{text-align:right}.farm-exchange b{color:var(--farm-accent)}
 @media(max-width:620px){.farm-exchange{text-align:left}}
+.farm-ref-link-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.farm-ref-link-grid .farm-secondary{white-space:normal;text-align:center;padding:9px;font-size:.81rem}.farm-profile-top>a.farm-secondary{white-space:normal;text-align:center}@media(max-width:650px){.farm-ref-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

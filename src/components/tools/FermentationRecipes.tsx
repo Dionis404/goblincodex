@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { agingFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
 import './FishCatalog.css';
 import './FermentationRecipes.css';
@@ -175,7 +177,7 @@ export default function FermentationRecipes() {
   const [queries, setQueries] = useState({ fermentation: '', spice: '' });
   const prices = useItemPrices(FERMENTATION_PRICE_NAMES);
   const { rate } = useCoinRate();
-  const [boosts, setBoosts] = useState<AgingBoosts>(NO_AGING_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('aging',NO_AGING_BOOSTS,agingFromFarm);
   const set = <K extends keyof AgingBoosts>(key: K, value: AgingBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_AGING_BOOSTS);
 

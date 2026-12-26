@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { fishingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
 import { NO_FISHING_BOOSTS, type FishingBoosts } from '../../lib/fishYield';
 import './FishCatalog.css';
@@ -219,7 +221,7 @@ function FishTable() {
 
 export default function FishCatalog() {
   // Бусты рыбалки: от них зависит цена рыбы, а через неё — наживок.
-  const [fishing, setFishing] = useState<FishingBoosts>(NO_FISHING_BOOSTS);
+  const [fishing, setFishing] = useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
   const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
   const [guaranteedBait, setGuaranteedBait] = useState<BaitName>(BAITS[0]);
   return (

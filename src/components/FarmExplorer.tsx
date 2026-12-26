@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
+import { readFarmSelection,saveFarmSelection,farmRefLink } from '../lib/farm-calculator-data';
 import { FarmDashboard,FarmNumericBonuses } from './FarmDashboard';
 import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmReadiness } from '../lib/farm-readiness';
@@ -30,6 +31,7 @@ function Value({value,digits=2,rate}:{value:number|null;digits?:number;rate?:Far
 export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const [input,setInput]=useState(initialId);
   const [id,setId]=useState(validId(initialId)?initialId:'');
+  useEffect(()=>{if(!initialId){const saved=readFarmSelection();if(validId(saved.id)){setId(saved.id);setInput(saved.id);}}},[initialId]);
   const [insightTab,setInsightTab]=useState<'dashboard'|'assets'|'bonuses'|'economy'|'world'>('dashboard');
   const [group,setGroup]=useState<'all'|AssetGroup>('all');
   const [sort,setSort]=useState<PriceMode>('sale');
@@ -118,6 +120,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
       <section className="farm-panel farm-profile-top">
         <div className="farm-avatar" aria-hidden="true"><img src="/images/brand/sunflower-land.webp" alt="" /></div>
         <div className="farm-profile-main"><span className="farm-kicker">Публичный профиль · #{summary.id}</span><h2>{summary.name}</h2><div className="farm-profile-tags"><span>{ISLANDS[summary.island]??(summary.island==='unknown'?'Остров неизвестен':summary.island)}</span><span>{summary.level!=null?`Уровень ${summary.level}`:'Уровень неизвестен'}</span>{summary.ascension>0&&<span>Возвышение {summary.ascension}</span>}{summary.vip&&<span className="farm-vip">VIP</span>}</div><p>Снимок фермы: {timestamp(summary.capturedAt)}</p></div>
+        <a className="farm-secondary" href={farmRefLink(summary.id,'skills')} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}>Использовать в справочнике</a>
         <a className="farm-secondary" href={`https://sunflower-land.com/play/#/visit/${summary.id}`} target="_blank" rel="noopener noreferrer">Открыть в игре</a>
       </section>
       <nav className="fi-tabs" aria-label="Разделы профиля">
@@ -127,7 +130,8 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
         <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
       </nav>
-      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
+      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} farmId={summary.id} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
+      {insightTab==='dashboard'&&<section className="farm-panel farm-ref-links"><div className="farm-section-head"><div><p className="farm-kicker">Единые расчёты</p><h2>Справочник по этой ферме</h2></div><span className="farm-caption">Настройки подставятся автоматически</span></div><div className="farm-ref-link-grid">{[['skills','Навыки'],['animals','Животные'],['bait','Рыбалка'],['food','Еда и готовка'],['tools','Инструменты'],['expansions','Расширения'],['compost','Компостеры'],['fermentation','Ферментация'],['flowers','Цветы'],['coins','Курс монет'],['crustaceans','Раки'],['npcgifts','Подарки NPC']].map(([ref,label])=><a key={ref} className="farm-secondary" href={farmRefLink(summary.id,ref)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}>{label}</a>)}</div></section>}
       {(insightTab==='dashboard'||insightTab==='assets')&&<>
       <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}

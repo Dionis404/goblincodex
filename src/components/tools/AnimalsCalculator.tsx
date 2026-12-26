@@ -1,3 +1,5 @@
+import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
+import { animalsFromFarm } from '../../lib/farm-presets';
 import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishCatalog.css';
@@ -195,11 +197,12 @@ function FoodCell({ row, loading, compact = false }: { row: CycleRow; loading: b
 }
 
 export default function AnimalsCalculator() {
+  const farm=useFarmCalculator();
   const [level, setLevel] = useState('all');
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const rowId = useId();
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
-  const [boosts, setBoosts] = useState<AnimalBoosts>(NO_ANIMAL_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
   const prices = useItemPrices([...ANIMAL_PRICE_NAMES, ...FERMENTATION_PRICE_NAMES]);
   const { rate } = useCoinRate();
   const flowerUsd = useFlowerUsd();
@@ -209,10 +212,10 @@ export default function AnimalsCalculator() {
   const gemFlower = flowerUsd ? gemUsd(gemPack, payFlower) / flowerUsd : null;
   const loading = prices == null;
 
-  const set = <K extends keyof AnimalBoosts>(key: K, value: AnimalBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
+  const set = <K extends keyof AnimalBoosts>(key: K, value: AnimalBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value, ...(key==='bud'?{importedBudYields:undefined}:{}) }));
   const setItem = (name: string, on: boolean) => setBoosts((b) => ({ ...b, items: { ...b.items, [name]: on } }));
   const setSkill = (name: SkillName, r: Rank) => setBoosts((b) => ({ ...b, skills: { ...b.skills, [name]: r } }));
-  const setBud = (patch: Partial<AnimalBoosts['bud']>) => setBoosts((b) => ({ ...b, bud: { ...b.bud, ...patch } }));
+  const setBud = (patch: Partial<AnimalBoosts['bud']>) => setBoosts((b) => ({ ...b, bud: { ...b.bud, ...patch },importedBudYields:undefined }));
 
   const rows = useMemo(
     () => Array.from({ length: MAX_LEVEL + 1 }, (_, level) => cycleRow(animal, level, boosts, prices ?? {}, gemFlower)),
@@ -251,11 +254,12 @@ export default function AnimalsCalculator() {
             onClick={() => setAnimal(a)}
           >
             <Icon name={a} size={26} />
-            {ANIMAL_LABEL[a]}
+            {ANIMAL_LABEL[a]}{farm?.selection.mode==='farm'&&farm.snapshot&&<small className="ref-price-hint"> · {farm.snapshot.animalCounts[a]??0}</small>}
           </button>
         ))}
       </div>
 
+      {farm?.selection.mode==='farm'&&farm.snapshot?.animalLevels[animal]&&<p className="ref-section-desc">На выбранной ферме: {Object.entries(farm.snapshot.animalLevels[animal]).map(([lvl,count])=>count+' шт. ур. '+lvl).join(' · ')}</p>}
       <p className="ref-section-desc ac-facts">
         Живут в здании <strong>{ANIMAL_BUILDING[animal]}</strong>, покупка — {ANIMAL_COINS[animal]} монет. Порция корма —{' '}
         {REQUIRED_FOOD_QTY[animal]} шт. {animal === 'Pig' ? 'Едят только помои (Slop) четырёх уровней; ' : 'Едят Kernel Blend, Hay, NutriBarley, Mixed Grain и Omnifeed; '}
@@ -427,6 +431,7 @@ export default function AnimalsCalculator() {
             ))}
           </div>
           <div className="ref-food-boost-selects ac-extra">
+            {boosts.importedBudYields&&<p className="ref-section-desc">Из снимка выбран сильнейший Bud для каждого ресурса: яйца +{num(boosts.importedBudYields.egg,4)}, остальная продукция +{num(boosts.importedBudYields.other,4)}. При изменении настроек Bud используется ручной вариант.</p>}
             <label className="ref-marvel-boost-check">
               <input type="checkbox" checked={boosts.bud.retreat} onChange={(e) => setBud({ retreat: e.target.checked })} />
               <span>Бад с типом Retreat — +0,2 ко всей продукции животных × аура</span>

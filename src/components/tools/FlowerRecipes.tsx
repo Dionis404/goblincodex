@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { flowersFromFarm } from '../../lib/farm-presets';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
@@ -232,7 +234,7 @@ function BoostsPanel({ boosts, onChange }: { boosts: FlowerBoosts; onChange: (b:
 export default function FlowerRecipes() {
   const prices = useItemPrices(FLOWER_PRICE_NAMES);
   const { rate } = useCoinRate();
-  const [boosts, setBoosts] = useState<FlowerBoosts>(NO_FLOWER_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('flowers',NO_FLOWER_BOOSTS,flowersFromFarm);
   const [sort, setSort] = useState<FlowerSort>('fast');
   // Долгие рецепты (цветок-ингредиент растёт дольше LONG_WAIT_DAYS) по умолчанию скрыты.
   const [showLong, setShowLong] = useState(false);

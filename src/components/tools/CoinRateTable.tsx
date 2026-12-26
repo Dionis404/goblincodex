@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { coinsFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
 import { CoinsIcon } from '../ResourceIcon';
 import { useItemPrices } from '../../lib/useItemPrices';
@@ -26,7 +28,7 @@ function formatFloor(n: number): string {
 
 export default function CoinRateTable() {
   const prices = useItemPrices(SELLABLE_PRICE_NAMES);
-  const [boosts, setBoosts] = useState<CoinSellBoosts>(NO_COIN_SELL_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('coin-rate',NO_COIN_SELL_BOOSTS,coinsFromFarm);
 
   const rows = prices ? coinRateRows(prices, boosts) : null;
   const summary = rows ? coinRateSummary(rows) : null;

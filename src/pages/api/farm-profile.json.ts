@@ -98,6 +98,10 @@ export const GET:APIRoute=async context=>{
     }
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
+    if(url.searchParams.get('view')==='calculator'){
+      const {id,name,capturedAt,vip,island,xp,level,ascension,coins}=profile;
+      return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,...profile.analysis.calculator}});
+    }
     if(url.searchParams.get('view')==='overview')return json({status:'ready',world:profile.analysis.world,otherCount:profile.analysis.otherInventory.length});
     if(url.searchParams.get('view')==='inventory'){
       const q=(url.searchParams.get('q')??'').trim().slice(0,100).toLowerCase();

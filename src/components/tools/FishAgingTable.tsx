@@ -1,3 +1,5 @@
+import { FarmCalculatorProvider,FarmSettingsBar,useFarmSetting } from '../FarmCalculatorContext';
+import { fishAgingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishAgingTable.css';
@@ -65,12 +67,13 @@ const FISH = Object.entries(FISH_BASE_XP).map(([name, baseXP]) => ({
   baseHours: getAgingTimeHours(baseXP),
 }));
 
-export default function FishAgingTable() {
+export default function FishAgingTable(){return <FarmCalculatorProvider><FarmSettingsBar/><FishAgingContent/></FarmCalculatorProvider>}
+function FishAgingContent() {
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<Order>('xpPerHour');
   const [mode, setMode] = useState<Mode>('aged');
   const [limit, setLimit] = useState(PAGE);
-  const [boosts, setBoosts] = useState<FishAgingBoosts>(NO_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting<FishAgingBoosts>('fish-aging',NO_BOOSTS,fishAgingFromFarm);
   // Bonuses from the game's agingFormulas.ts; ranks are from bumpkinSkills.ts.
   const chance = 10 * (boosts.smoking ? boosts.smoking + 1 : 1) + (boosts.sculpture >= 2 ? 4 : 0) + (boosts.vase ? 14 : 0);
   const timeFactor = [1, 0.9, 0.85, 0.8][boosts.speedy] * (boosts.sculpture >= 5 ? 0.95 : 1) * (boosts.trap ? 0.8 : 1);

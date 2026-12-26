@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { cookingFromFarm,xpBoostsFromFarm,primeChanceFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
 import '../SortableTable.css';
 import FOOD_ICONS from '../../lib/foodIcons.json';
@@ -377,11 +379,7 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
   const { rate: coinRate } = useCoinRate();
   const [sortKey, setSortKey] = useState<FishSortKey>('rawXp');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-  const [primeBoosts, setPrimeBoosts] = useState<PrimeChanceBoosts>({
-    fishSmokingRank: 0,
-    saltSculpture: false,
-    wingedVase: false,
-  });
+  const [primeBoosts, setPrimeBoosts] = useFarmSetting<PrimeChanceBoosts>('prime-chance',{fishSmokingRank:0,saltSculpture:false,wingedVase:false},primeChanceFromFarm);
 
   function toggleSort(key: FishSortKey) {
     if (key === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -629,9 +627,9 @@ export default function FoodCatalogTable() {
   }, [marketPrices, coinRate]);
   const [activeTab, setActiveTab] = useState<Building | 'Fish'>('Fire Pit');
 
-  const [timeBoosts, setTimeBoosts] = useState<TimeBoosts>(NO_TIME_BOOSTS);
+  const [timeBoosts, setTimeBoosts] = useFarmSetting('cooking',NO_TIME_BOOSTS,cookingFromFarm);
 
-  const [xpBoosts, setXpBoosts] = useState<XpBoosts>(NO_XP_BOOSTS);
+  const [xpBoosts, setXpBoosts] = useFarmSetting('food-xp',NO_XP_BOOSTS,xpBoostsFromFarm);
 
   const activeGroup = activeTab === 'Fish' ? null : BUILDINGS.find((b) => b.key === activeTab)!;
 

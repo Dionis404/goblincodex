@@ -1,3 +1,5 @@
+import { useFarmSetting } from '../FarmCalculatorContext';
+import { crustaceansFromFarm,seasonFromFarm } from '../../lib/farm-presets';
 import { useState } from 'react';
 import { CoinsIcon, FlowerAmount } from '../ResourceIcon';
 import CoinRateNote from '../CoinRateNote';
@@ -121,8 +123,8 @@ function PotCard({
 export default function CrustaceanCosts() {
   const prices = useItemPrices(PRICE_NAMES);
   const { rate: coinRate } = useCoinRate();
-  const [boosts, setBoosts] = useState<CrustaceanBoosts>(NO_CRUSTACEAN_BOOSTS);
-  const [season, setSeason] = useState<SeasonChoice>('avg');
+  const [boosts, setBoosts] = useFarmSetting('crustaceans',NO_CRUSTACEAN_BOOSTS,crustaceansFromFarm);
+  const [season, setSeason] = useFarmSetting<SeasonChoice>('crab-season','avg',s=>seasonFromFarm(s)??'avg');
 
   // Fish Stick, Fish Oil и Crab Stick на маркетплейсе не торгуются — цена по рецепту (baitCosts).
   const hasRodCost = prices?.Wood != null && prices?.Stone != null && coinRate != null;

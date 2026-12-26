@@ -1,5 +1,6 @@
 import { useEffect,useState } from 'react';
 import type { FarmReadiness,FarmTimer,TimerGroup } from '../lib/farm-readiness';
+import { farmRefLink,saveFarmSelection } from '../lib/farm-calculator-data';
 import { FarmOperationsPanel } from './FarmOperations';
 import type { FarmOperations } from '../lib/farm-operations';
 import type { FarmEconomy } from '../lib/farm-economy';
@@ -18,7 +19,7 @@ function Timer({row,now}:{row:FarmTimer;now:number}){
   <b className="fd-count">{row.count} <small>шт.</small></b><span className={row.at!==null&&row.at<=now?'fd-done':'fd-time'}>{row.at===null?'Нет таймера':row.at<=now?(row.approx?'≈ готово':'Готово'):(row.approx?'≈ ':'')+remaining(row.at,now)}</span>
  </div>;
 }
-export function FarmDashboard({data,operations,capturedAt,onReload,busy,refreshInfo}:{data:FarmReadiness;operations?:FarmOperations;capturedAt:string|null;onReload:()=>void;busy:boolean;refreshInfo:string}){
+export function FarmDashboard({data,operations,farmId,capturedAt,onReload,busy,refreshInfo}:{data:FarmReadiness;farmId:string;operations?:FarmOperations;capturedAt:string|null;onReload:()=>void;busy:boolean;refreshInfo:string}){
  const [now,setNow]=useState(Date.now()),[filter,setFilter]=useState<'all'|TimerGroup>('all'),[showAll,setShowAll]=useState(false);
  useEffect(()=>{setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
  const rows=data.timers.filter(t=>filter==='all'||filter===t.group);
@@ -46,6 +47,7 @@ export function FarmDashboard({data,operations,capturedAt,onReload,busy,refreshI
    <div><small>Нет точного таймера</small><strong>{data.unavailable}</strong><span>требуют проверки в игре</span></div>
   </div>
   <div className="farm-filter-bar fd-filters"><button type="button" className={filter==='all'?'is-active':''} onClick={()=>{setFilter('all');setShowAll(false)}}>Все</button>{Object.entries(GROUPS).filter(([g])=>data.timers.some(t=>t.group===g)).map(([g,label])=><button type="button" className={filter===g?'is-active':''} key={g} onClick={()=>{setFilter(g as TimerGroup);setShowAll(false)}}>{label}</button>)}</div>
+  {({animals:'animals',mining:'tools',flowers:'flowers',production:'food'} as Record<string,string>)[filter]&&<a className="farm-secondary fd-ref-link" href={farmRefLink(farmId,({animals:'animals',mining:'tools',flowers:'flowers',production:'food'} as Record<string,string>)[filter])} onClick={()=>saveFarmSelection({id:farmId,mode:'farm'})}>Открыть расчёты по этой ферме</a>}
   <div className="fd-columns">
    <article><h3>Готово <small>{total(ready)}</small></h3>{ready.length?ready.map((r,i)=><Timer key={i} row={r} now={now}/>):<p className="farm-caption">Нет готовых объектов по выбранному фильтру.</p>}</article>
    <article><h3>Скоро будет готово <small>{total(upcoming)}</small></h3>{upcoming.length?upcoming.slice(0,showAll?undefined:12).map((r,i)=><Timer key={i} row={r} now={now}/>):<p className="farm-caption">Нет известных будущих таймеров.</p>}{upcoming.length>12&&<button className="farm-secondary fd-show" type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Свернуть':'Все ближайшие таймеры ('+upcoming.length+')'}</button>}</article>

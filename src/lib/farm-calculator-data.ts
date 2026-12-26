@@ -1,0 +1,27 @@
+/** Public allowlisted snapshot for existing calculator presets.
+ * No private game session, coordinates, wallet, Telegram ID or unrestricted
+ * inventory object is sent by this endpoint. */
+export type FarmCalculatorData={
+ skills:Record<string,number>;placed:string[];equipped:string[];badges:string[];
+ temporary:string[];buds:{type:string;stem:string;aura:string}[];
+ land:number|null;season:string;faction:string;saltSculptureLevel:number;animalCounts:Record<string,number>;animalLevels:Record<string,Record<string,number>>;buildingCounts:Record<string,number>;buildingLevels:Record<string,number>;stocks:Record<string,number|null>;
+};
+export type FarmCalculatorSnapshot=FarmCalculatorData&{id:string;name:string;capturedAt:string;vip:boolean;island:string;xp:number|null;level:number|null;ascension:number;coins:number|null};
+export const FARM_SELECTION_KEY='gc-selected-farm-v1';
+export const FARM_SELECTION_EVENT='gc:active-farm';
+export type FarmSelection={id:string;mode:'manual'|'farm'};
+export const validFarmSelectionId=(id:unknown):id is string=>typeof id==='string'&&/^[1-9]\d{0,15}$/.test(id)&&Number.isSafeInteger(Number(id));
+export function readFarmSelection():FarmSelection{
+ if(typeof window==='undefined')return {id:'',mode:'manual'};
+ try{const d=JSON.parse(window.localStorage.getItem(FARM_SELECTION_KEY)||'null');
+  if(validFarmSelectionId(d?.id))return {id:d.id,mode:d.mode==='farm'?'farm':'manual'};
+ }catch{}
+ return {id:'',mode:'manual'};
+}
+export function saveFarmSelection(s:FarmSelection):void{
+ if(typeof window==='undefined')return;
+ const value:FarmSelection=validFarmSelectionId(s.id)?s:{id:'',mode:'manual'};
+ try{window.localStorage.setItem(FARM_SELECTION_KEY,JSON.stringify(value));}catch{}
+ window.dispatchEvent(new CustomEvent(FARM_SELECTION_EVENT,{detail:value}));
+}
+export const farmRefLink=(id:string,ref:string)=>'/codex?tab=mechanics&ref='+encodeURIComponent(ref)+'&farm='+encodeURIComponent(id);

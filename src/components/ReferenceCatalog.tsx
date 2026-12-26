@@ -1,4 +1,6 @@
+import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
+import {FarmCalculatorProvider,FarmSettingsBar,useFarmSetting} from './FarmCalculatorContext';
 import './ReferenceCatalog.css';
 import ChestRewards from './tools/ChestRewards';
 import { CompactReference } from '../lib/sfl-reference-context';
@@ -887,7 +889,7 @@ function AscensionAccordion({ boosts }: { boosts: ExpansionBoosts }) {
 }
 
 function ExpansionTablesSection() {
-  const [boosts, setBoosts] = useState<ExpansionBoosts>(NO_EXPANSION_BOOSTS);
+  const [boosts, setBoosts] = useFarmSetting('expansion',NO_EXPANSION_BOOSTS,expansionFromFarm);
   const [island, setIsland] = useState<IslandGroup>(ISLAND_GROUPS[0]);
   return (
     <section className="ref-section">
@@ -1094,7 +1096,7 @@ function SkillTreeAccordion({
 }
 
 function SkillsSection() {
-  const [ranks, setRanks] = useState<Record<string, number>>({});
+  const [ranks, setRanks] = useFarmSetting<Record<string,number>>('skills',{},skillsFromFarm);
   const [tree, setTree] = useState<(typeof SKILL_TREE_ORDER)[number]>(SKILL_TREE_ORDER[0]);
   const spentByTree = pointsSpentByTree(ranks);
   const totalSpent = totalPointsSpent(ranks);
@@ -1336,12 +1338,7 @@ function MarvelCards({ rows, multiplier, current = false }: { rows: MarvelRow[];
 }
 
 function MarvelsSection() {
-  const [boosts, setBoosts] = useState<MarvelBoosts>({
-    navigationTable: false,
-    deepSeaHelm: false,
-    fullMoon: false,
-    guardian: false,
-  });
+  const [boosts, setBoosts] = useFarmSetting<MarvelBoosts>('marvels',{navigationTable:false,deepSeaHelm:false,fullMoon:false,guardian:false},marvelsFromFarm);
   const multiplier = marvelMultiplier(boosts);
 
   return (
@@ -1690,7 +1687,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <CompactReference.Provider value><ActiveContent /></CompactReference.Provider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food"].includes(activeId)}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

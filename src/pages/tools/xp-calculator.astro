@@ -8,7 +8,7 @@ const description =
   'Калькулятор опыта бампкина Sunflower Land: введи уровень и опыт как в игре, выбери цель — и получи самый быстрый, самый дешёвый или оптимальный план прокачки едой с учётом навыков и ежедневных VIP-блюд.';
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout noindex={Astro.url.searchParams.has("farm")} title={title} description={description}>
   <main class="gc-calc-page">
     <a href="/tools" class="gc-btn-secondary gc-calc-back">← Инструменты</a>
 
