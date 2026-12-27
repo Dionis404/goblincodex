@@ -88,3 +88,19 @@ assert.equal(optimizerBuyPrice({Wheat:spike},'Wheat','average'),2);
 assert.equal(optimizerSalePrice({Wheat:spike},'Wheat','sale'),50);
 assert.equal(optimizerSalePrice({Wheat:{...spike,average:null}},'Wheat','average'),null);
 assert.equal(optimizerBuyPrice({Wheat:{...spike,averageFloor:null}},'Wheat','average'),null);
+
+// Internal production is not an unpriced market position and stale quotes
+// cannot turn non-tradeable materials into revenue.
+const internalPlan:PlanEntry[]=[
+ {id:'c',group:'compost',name:'Compost Bin',count:1},
+ {id:'l',group:'lava',name:'Obsidian',count:1},
+];
+const internalMarket={...processingMarket,'Sprout Mix':q(99),Earthworm:q(99),Obsidian:q(99),'Merino Wool':q(1),Onion:q(1),Turnip:q(1),Crimstone:q(1)};
+const internalOnly=evaluatePortfolio(internalPlan,EMPTY_SETUP,internalMarket,opts);
+assert.equal(internalOnly.internal,2);assert.equal(internalOnly.missing,0);assert.equal(internalOnly.total,null);
+assert.ok(internalOnly.rows.every(r=>r.net===null&&r.cost!==null));
+const mixed=evaluatePortfolio([...entries,...internalPlan],EMPTY_SETUP,internalMarket,opts);
+assert.equal(mixed.internal,2);assert.equal(mixed.missing,0);near(mixed.total,base.total!);
+near(comparableProfitDelta(base,mixed),0);
+const missingSale=evaluatePortfolio([...entries,...internalPlan],EMPTY_SETUP,{...internalMarket,Wheat:{...q(1),average:null}},opts);
+assert.equal(missingSale.internal,2);assert.equal(missingSale.missing,1);assert.equal(missingSale.total,null);

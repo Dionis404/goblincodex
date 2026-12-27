@@ -371,3 +371,5 @@
  .fo-setting-accordions{grid-template-columns:1fr}
  .fo-dialog-inner>footer{padding:8px 10px}
 }
+
+.fo-internal-coverage{background:color-mix(in srgb,var(--green-mid) 7%,var(--card-bg));border-color:color-mix(in srgb,var(--green-mid) 36%,var(--border));margin-top:0}.fo-internal-coverage .fo-coverage-dot{background:var(--green-mid)}.fo-internal-label{color:var(--text-sec);font-weight:650}

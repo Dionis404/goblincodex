@@ -1,3 +1,4 @@
+import {isTradeResource} from './tradeable';
 import {applyRestocks,dailyShopStock,DEFAULT_RESTOCK,type RestockOptions,type RestockReport} from './farm-restock';
 import {lavaPitModel} from './sfl-lava-pit';
 import {READY_VISITS,DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
@@ -28,7 +29,11 @@ export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|nu
 export const DEFAULT_OPTIONS:OptimizerOptions={visits:READY_VISITS,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'average',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0,restock:DEFAULT_RESTOCK};
 export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки',lava:'Обсидиан'};
 export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number;shopDemand?:Record<string,number>;restockCost?:number|null};
-export type OptResult={rows:OptRow[];knownNet:number;missing:number;total:number|null;oilCost:number|null;oilDemand:number;restock?:RestockReport};
+export type OptResult={rows:OptRow[];knownNet:number;missing:number;internal:number;total:number|null;oilCost:number|null;oilDemand:number;restock?:RestockReport};
+// Compost and lava production create game materials, not market revenue.
+export function isInternalProduction(r:Pick<OptRow,'group'|'output'>):boolean{
+ return (r.group==='compost'||r.group==='lava')&&Object.keys(r.output).every(n=>!isTradeResource(n));
+}
 const finite=(n:number|null|undefined):n is number=>typeof n==='number'&&Number.isFinite(n);
 const positive=(n:number|null|undefined):n is number=>finite(n)&&n>0;
 const rank=(s:MechanicSetup,n:string)=>mechanicRank(s,n) as SkillRank;
@@ -48,7 +53,7 @@ export function cyclesPerDay(hours:number,visits:number):number{
 }
 export function plannedCycles(hours:number,o:OptimizerOptions,instantPct=0){return o.schedule||o.visits===READY_VISITS?scheduledCyclesPerDay(hours,o.visits,o.schedule??DEFAULT_SCHEDULE,instantPct):cyclesPerDay(hours,o.visits)/(1-instantPct/100);}
 function row(entry:PlanEntry,hours:number,normal:number|null,mean:number|null,output:Record<string,number>,costValue:number|null,m:OptimizerMarket,o:OptimizerOptions,note:string,unitLabel='шт.',oil=0):OptRow{
- const perDay=Object.hasOwn(output,entry.name)?output[entry.name]:Object.keys(output).length===1?Object.values(output)[0]:null,gross=sum(Object.entries(output).map(([n,q])=>cost(q,optimizerSalePrice(m,n,o.saleMode))));
+ const perDay=Object.hasOwn(output,entry.name)?output[entry.name]:Object.keys(output).length===1?Object.values(output)[0]:null,gross=isInternalProduction({...entry,output})?null:sum(Object.entries(output).map(([n,q])=>cost(q,optimizerSalePrice(m,n,o.saleMode))));
  const revenue=gross!==null&&o.fee!==null?gross*(1-o.fee):null,net=revenue!==null&&costValue!==null?revenue-costValue:null;
  return {...entry,hours,perUnit:normal,expectedPerUnit:mean,perDay,unitLabel,gross,revenue,cost:costValue,net,note,output,oil};
 }
@@ -165,8 +170,8 @@ export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:Optimize
  const unit=optimizerOilCost(s,m,o),oil=optimizerOilUnit(s);
  const raw=entries.flatMap(e=>{const r=evaluateEntry(e,s,m,o,unit);if(!r)return [];if(r.oil>0&&!oil.free&&oil.perDrill>0){r.shopDemand={...r.shopDemand,'Oil Drill':r.oil/oil.perDrill};}return [r];});
  const capped=o.restock?applyRestocks(raw,s,o.restock):null,rows=capped?.rows??raw;
- const knownNet=rows.reduce((a,r)=>a+(r.net??0),0),missing=rows.filter(r=>r.net===null).length;
- return {rows,knownNet,missing,total:missing||!rows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0),restock:capped?.report};
+ const saleRows=rows.filter(r=>!isInternalProduction(r)),knownNet=saleRows.reduce((a,r)=>a+(r.net??0),0),missing=saleRows.filter(r=>r.net===null).length,internal=rows.length-saleRows.length;
+ return {rows,knownNet,missing,internal,total:missing||!saleRows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0),restock:capped?.report};
 }
 export function farmPlan(s:FarmCalculatorSnapshot):PlanEntry[]{
  const m=s.mechanics;const groups:PlanEntry[]=[...(['crop','fruit','greenhouse'] as const).flatMap(group=>(group==='crop'?m.crops:group==='fruit'?m.fruits:m.greenhouse).filter(g=>PRODUCE_BY_NAME.has(g.name)).map(g=>({id:group+':'+g.name,group,name:g.name,count:g.count}))),...(s.economy?.production??[]).filter(r=>r.nodes>0).map(r=>({id:'mine:'+r.name,group:'mining' as const,name:r.name,count:r.nodes,tiers:r.boosts.tiers.map(t=>({tier:t.tier,multiplier:t.multiplier,count:t.count,areaBonus:t.areaBonus}))})),{id:'salt',group:'salt',name:'Salt',count:SALT_NODES[m.saltLevel]??0},{id:'honey',group:'honey',name:'Honey',count:m.hives.length},{id:'machine',group:'machine',name:m.machine.queue[0]?.crop??'Potato',count:m.machine.placed},...['Chicken','Sheep','Cow','Pig'].map(name=>({id:'animal:'+name,group:'animal' as const,name,count:s.animalCounts[name]??0})),...COMPOSTER_NAMES.map(name=>({id:'compost:'+name,group:'compost' as const,name,count:s.buildingCounts?.[name]??0})),{id:'lava',group:'lava',name:'Obsidian',count:m.lavaPitCount??0}];
@@ -223,7 +228,7 @@ export function profitOnlyPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapsh
  return {entries:best.filter(e=>!ids.has(e.id)),excluded};
 }
 export function comparableProfitDelta(before:OptResult,after:OptResult):number|null{
- const missing=(r:OptResult)=>r.rows.filter(x=>x.net===null).map(x=>x.id).sort().join('|');
+ const missing=(r:OptResult)=>r.rows.filter(x=>x.net===null&&!isInternalProduction(x)).map(x=>x.id).sort().join('|');
  return missing(before)===missing(after)&&before.rows.some(r=>r.net!==null)&&after.rows.some(r=>r.net!==null)?after.knownNet-before.knownNet:null;
 }
 export type UpgradeNext={setup:MechanicSetup;entries:PlanEntry[];saltLevel:number;equipment?:Record<string,string>[]};
