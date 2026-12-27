@@ -220,3 +220,21 @@
   #gc-codex-main .gc-section-tab { flex-direction:row; min-height:44px; gap:4px; font-size:12px; padding:5px 2px; }
   #gc-codex-main .gc-section-tab img { width:20px; height:20px; }
 }
+/* A compact context bar leaves room for the farm calculator's actual answer. */
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head{padding:10px 12px;margin-bottom:8px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head>p:first-child{margin-bottom:3px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-topic-icon{width:42px;height:42px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-topic-icon img{width:30px;height:30px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-heading-row h2{font-size:clamp(22px,2vw,29px);margin-bottom:3px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config{padding:9px 12px;margin-bottom:9px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-head p{display:none}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-head{margin:0}
+@media(min-width:1050px){
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:center}
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-fields,.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config>p{grid-column:1/-1}
+}
+@media(max-width:660px){
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head>p:first-child,.gc-ref-content-wrap[data-ref-topic="optimizer"] #gc-ref-hint{display:none}
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-head{margin-bottom:4px}
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-mobile-summary small{font-size:.68rem}
+}
