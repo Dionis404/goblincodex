@@ -238,3 +238,33 @@
  .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-head{margin-bottom:4px}
  .gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-mobile-summary small{font-size:.68rem}
 }
+/* The optimizer has its own focused workspace. Keep the general title/search
+   on all other Codex pages, and retain section navigation in the side menu. */
+#gc-codex-main[data-codex-view="mechanics"]:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]){max-width:1260px;padding-top:12px}
+#gc-codex-main[data-codex-view="mechanics"]:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]) .gc-sfl-intro{display:none}
+#gc-codex-main[data-codex-view="mechanics"]:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]) .gc-codex-nav-block{margin-bottom:10px}
+#gc-codex-main[data-codex-view="mechanics"]:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]) .gc-section-tab{min-height:38px}
+#mechanicsPanel:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]){gap:10px}
+#mechanicsPanel:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]) .gc-ref-menu{width:212px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head{padding:6px 10px;margin-bottom:6px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head>p:first-child{display:none}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-heading-row h2{font-size:22px;margin-bottom:2px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] #gc-ref-hint{font-size:11px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-topic-icon{height:34px;width:34px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-topic-icon img{height:25px;width:25px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config{padding:6px 8px;margin-bottom:7px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-config-head h3{font-size:.89rem}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-mode button{font-size:.72rem;padding:5px 8px}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-mobile-summary small{font-size:.66rem}
+.gc-ref-content-wrap[data-ref-topic="optimizer"] .gcf-mobile-summary .gc-btn-secondary{min-height:30px;padding:5px 7px;font-size:.69rem}
+@media(max-width:900px){
+ #mechanicsPanel:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]) .gc-ref-menu{width:100%}
+ #gc-codex-main[data-codex-view="mechanics"]:has(.gc-ref-content-wrap[data-ref-topic="optimizer"]){padding-top:7px!important}
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head{padding:5px 8px;margin-bottom:5px}
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-heading-row h2{font-size:19px}
+}
+@media(max-width:680px){
+ .gc-ref-content-wrap[data-ref-topic="optimizer"] .gc-ref-page-head{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0;
+ }
+}
