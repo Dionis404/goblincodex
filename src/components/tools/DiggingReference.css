@@ -5,7 +5,7 @@
 .gc-dig-reset{text-align:right;display:grid;gap:3px}.gc-dig-reset strong{font-variant-numeric:tabular-nums;font-size:1.3rem}
 .gc-dig-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .gc-dig-stats>div,.gc-dig-card,.gc-dig-notice{border:1px solid var(--border,#d4bd90);border-radius:12px;background:var(--bg,#f4e9cf);padding:14px;min-width:0}
-.gc-dig-stats>div{display:flex;align-items:center;gap:8px;padding:12px}.gc-dig-stats span{display:grid;gap:4px;font-size:.8rem}
+.gc-dig-stats>div{display:flex;align-items:center;gap:8px;padding:12px}.gc-dig-stats>div>span{display:grid;gap:4px;font-size:.8rem}
 .gc-dig-stats strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
 .gc-dig-sprite{width:26px;height:26px;object-fit:contain;image-rendering:pixelated;flex:none}.gc-dig-stats .gc-dig-sprite{width:32px;height:32px}
 .gc-dig-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:12px}
@@ -25,3 +25,22 @@
 .gc-dig-notice{border-color:#c49c4f;font-size:.9rem}.gc-dig-explain{line-height:1.4;border-top:1px solid var(--border,#d4bd90);padding-top:8px}
 @media(max-width:950px){.gc-dig-layout{grid-template-columns:minmax(0,1fr)}.gc-dig-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.gc-dig-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gc-dig-card{padding:10px}.gc-dig-board{grid-template-columns:14px repeat(10,minmax(0,1fr));gap:2px}.gc-dig-side{grid-template-columns:1fr}.gc-dig-cell{border-radius:3px}.gc-dig-cell.sure{border-width:1px}.gc-dig-stats>div{padding:8px}.gc-dig-stats strong{font-size:1.05rem}.gc-dig-stats .gc-dig-sprite{width:24px;height:24px}.gc-dig-reset{text-align:left}}
+
+.gc-dig-cell.empty.predicted .gc-dig-sprite{opacity:.62}
+.gc-dig-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:1px solid var(--border);background:var(--card-bg);padding:5px;border-radius:10px}
+.gc-dig-tabs button{border:1px solid transparent;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text);background:transparent;font:inherit;font-weight:650;font-size:.86rem;padding:8px;cursor:pointer}
+.gc-dig-tabs button[aria-pressed=true]{border-color:var(--green-mid);background:color-mix(in srgb,var(--green-mid) 15%,var(--card-bg));color:var(--text)}
+.gc-dig-tabs .gc-dig-sprite{width:24px;height:24px}.gc-dig-coin{display:inline-flex!important;align-items:center;gap:4px;white-space:nowrap}.gc-dig-coin .gc-dig-sprite{width:17px!important;height:17px!important}
+.gc-dig-economics{display:grid;gap:12px}.gc-dig-econ-settings>span{font-size:.84rem;color:var(--text-sec)}.gc-dig-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gc-dig-tool-grid h3{display:flex;gap:8px;align-items:center}
+.gc-dig-econ-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.gc-dig-econ-grid>div{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:10px;display:grid;gap:5px;align-content:start}.gc-dig-econ-grid strong{font-size:1.04rem;overflow-wrap:anywhere}
+.gc-dig-profit,.gc-dig-loss{display:grid;gap:3px;color:var(--green-mid);font-weight:750}.gc-dig-loss{color:#c15545}.gc-dig-profit small,.gc-dig-loss small{font-weight:400}.gc-dig-tool-total{font-size:1.3rem}
+.gc-dig-loot-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.gc-dig-loot-list>div{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--border);border-radius:7px}.gc-dig-loot-list b{margin-left:auto;font-size:.84rem}.gc-dig-loot-list span{font-size:.82rem;min-width:0}
+.gc-dig-materials{display:flex;flex-wrap:wrap;gap:6px}.gc-dig-materials>span{display:flex;align-items:center;gap:4px;padding:5px;border:1px solid var(--border);background:var(--bg);border-radius:6px;font-size:.78rem}
+.gc-dig-econ-boosts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.gc-dig-econ-boosts label{opacity:.64;padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:5px;font-size:.78rem;line-height:1.3;overflow-wrap:anywhere}.gc-dig-econ-boosts label.on{opacity:1;border-color:var(--green-mid);background:color-mix(in srgb,var(--green-mid) 10%,var(--card-bg))}.gc-dig-econ-boosts small{display:block}
+.gc-dig-price-table{min-width:0;display:grid;gap:3px}.gc-dig-price-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:5px;border-bottom:1px solid var(--border);padding:7px;font-size:.82rem}.gc-dig-price-row>span:first-child{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}.gc-dig-price-header{background:var(--bg);border-radius:7px;font-weight:700;font-size:.74rem;line-height:1.2}
+.gc-dig-plan{border:1px solid var(--border);padding:10px;border-radius:8px;background:var(--bg)}.gc-dig-plan summary{cursor:pointer;font-weight:650;margin-bottom:8px}.gc-dig-plan-inputs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.gc-dig-plan-inputs label{display:grid;gap:5px;font-size:.82rem}.gc-dig-plan-inputs input{width:100px;border:1px solid var(--border);border-radius:6px;color:var(--text);background:var(--card-bg);padding:7px}
+.gc-dig-cell-economy{display:grid;gap:5px;border-top:1px solid var(--border);padding-top:7px}.gc-dig-cell-economy>div{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:.79rem}.gc-dig-cell-economy strong{text-align:right}
+@media(max-width:800px){.gc-dig-econ-boosts{grid-template-columns:repeat(2,minmax(0,1fr))}.gc-dig-econ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.gc-dig-tabs button{font-size:.75rem;padding:7px 3px;gap:3px}.gc-dig-tabs .gc-dig-sprite{width:18px;height:18px}.gc-dig-tool-grid,.gc-dig-loot-list{grid-template-columns:1fr}.gc-dig-price-row{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.8fr));font-size:.69rem;padding:5px;gap:3px}.gc-dig-price-row .gc-dig-sprite{width:18px;height:18px}.gc-dig-price-row .gc-dig-coin .gc-dig-sprite{width:11px!important;height:11px!important}.gc-dig-price-header{font-size:.63rem}}
+
+.gc-dig-econ-strip>div{padding:9px}.gc-dig-econ-strip>div>span{gap:2px}.gc-dig-econ-strip strong{font-size:1.04rem}.gc-dig-econ-strip .gc-dig-sprite{width:24px;height:24px}

@@ -4,7 +4,7 @@ import './FarmCalculatorContext.css';
 type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
 const Context=createContext<FarmContext|null>(null);
 export function useFarmCalculator(){return useContext(Context);}
-export function FarmCalculatorProvider({children}:{children:ReactNode}){
+export function FarmCalculatorProvider({children,live=false}:{children:ReactNode;live?:boolean}){
  const [selection,setSelection]=useState<FarmSelection>({id:'',mode:'manual'});
  const [snapshot,setSnapshot]=useState<FarmCalculatorSnapshot|null>(null),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState(''),[loadRevision,setLoadRevision]=useState(0),[revision,setRevision]=useState(0);
  const values=useRef(new Map<string,unknown>()),refreshAbort=useRef<AbortController|null>(null);
@@ -37,6 +37,26 @@ export function FarmCalculatorProvider({children}:{children:ReactNode}){
   }
   void load();return()=>{c.abort();if(timer)clearTimeout(timer);};
  },[selection.id,selection.mode,loadRevision]);
+ // Interactive maps check the existing collector timestamp rather than
+ // triggering a costly refresh on every dig. Only while the tab is visible.
+ useEffect(()=>{
+  if(!live||selection.mode!=='farm'||!snapshot||snapshot.id!==selection.id)return;
+  const controller=new AbortController();let pending=false;
+  async function check(){
+   if(pending||document.visibilityState!=='visible'||refreshing||busy)return;
+   pending=true;
+   try{
+    const r=await fetch('/api/farm-profile.json?'+new URLSearchParams({id:selection.id,view:'stamp'}),{signal:controller.signal});
+    if(!r.ok||controller.signal.aborted)return;
+    const d=await r.json();
+    if(d.status==='ready'&&Date.parse(d.capturedAt)>Date.parse(snapshot!.capturedAt)&&!controller.signal.aborted)setLoadRevision(n=>n+1);
+   }catch{/* manual refresh remains available */}finally{pending=false;}
+  }
+  const timer=setInterval(()=>void check(),30_000);
+  const visibility=()=>{if(document.visibilityState==='visible')void check();};
+  document.addEventListener('visibilitychange',visibility);
+  return()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',visibility);};
+ },[live,selection.mode,selection.id,snapshot?.capturedAt,busy,refreshing]);
  const change=(s:FarmSelection)=>{
   refreshAbort.current?.abort();setRefreshing(false);setMessage('');setSelection(s);saveFarmSelection(s);
   const url=new URL(location.href);if(s.mode==='farm'&&s.id)url.searchParams.set('farm',s.id);else url.searchParams.delete('farm');history.replaceState(null,'',url);

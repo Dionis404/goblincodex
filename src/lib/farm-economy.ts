@@ -1,3 +1,4 @@
+import {projectCave} from './sfl-cave';
 import {projectDigging} from './sfl-digging';
 import {sflItemIcon} from './item-icons';
 import {projectPrngCounters} from './farm-prng-data';
@@ -176,7 +177,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
     const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
   }
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
-  return {mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+  return {mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),cave:projectCave(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
     animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
     buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
 }

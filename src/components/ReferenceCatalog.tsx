@@ -15,6 +15,7 @@ import { CompactReference } from '../lib/sfl-reference-context';
 import FoodCatalogTable from './tools/FoodCatalogTable';
 import ExpansionCalculator from './tools/ExpansionCalculator';
 import ToolCostCalculator from './tools/ToolCostCalculator';
+import CaveReference from './tools/CaveReference';
 import DiggingReference from './tools/DiggingReference';
 import FishCatalog from './tools/FishCatalog';
 import ComposterCosts from './tools/ComposterCosts';
@@ -1565,6 +1566,7 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'prices', icon: '📈', label: 'История цен', Content: RefPriceHistory },
   { id: 'levels', icon: '⭐', label: 'Опыт и Возвышение', Content: LevelsAndAscensionSection },
   { id: 'bait', icon: '🎣', label: 'Рыбалка', Content: BaitFishSection },
+  { id: 'cave', icon: '⛏️', label: 'Пещера и торговец', Content: CaveReference },
   { id: 'digging', icon: '⛏️', label: 'Раскопки', Content: DiggingReference },
   { id: 'crustaceans', icon: '🦀', label: 'Раки', Content: CrustaceanSection },
   { id: 'compost', icon: '🪱', label: 'Компостер', Content: CompostSection },
@@ -1638,7 +1640,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider>{activeId!=="prices"&&<FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","digging","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian"].includes(activeId)&&<CalculationConditions/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"}>{activeId!=="prices"&&<FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian"].includes(activeId)&&<CalculationConditions/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }
