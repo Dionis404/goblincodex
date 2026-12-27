@@ -99,6 +99,8 @@ export type MarketRanking = {
   nfts: MarketRankingEntry[];
 };
 
+// Exclude these special collectibles from rankings only; keep price history intact.
+const RANKING_EXCLUDED_COLLECTIBLES = new Set(['Stone Beetle', 'CluckCoin']);
 const collectibleNames = new Map(Object.entries(FARM_COLLECTIBLE_IDS).map(([name,id])=>[id,name]));
 const wearableNames = new Map(Object.entries(FARM_WEARABLE_IDS).map(([name,id])=>[id,name]));
 const nonnegative = (n: number | null): number | null => n!==null&&Number.isFinite(n)&&n>=0 ? n : null;
@@ -121,7 +123,7 @@ export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), ho
     let name:string|undefined;
     if(match[1]==='collectibles'){
       name=collectibleNames.get(id)??row.item_name??undefined;
-      if(!name)continue;
+      if(!name || RANKING_EXCLUDED_COLLECTIBLES.has(name))continue;
       if(isMarketResource(name))category='resources';
       else if(isCollectibleTradeable(name,now))category='items';
       else continue;
