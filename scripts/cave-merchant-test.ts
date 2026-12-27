@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {projectCave} from '../src/lib/sfl-cave';
+import {availableCaveOffers} from '../src/lib/cave-merchant';
+const now=1798380000000;
+const offers=[1,2,3,4,5].map(slot=>({slot,cost:{item:'Wood',amount:slot*2},reward:{item:'Stone',amount:slot},limit:3}));
+const farm=projectCave({cave:{tier:3,machines:{},merchantVisit:{index:7,opensAt:now-1000,closesAt:now+1000,nextOpensAt:now+10000,offers},merchant:{purchases:{'7':{'1':3,'2':1,'3':0}}}},inventory:{Wood:4}})!;
+const out=availableCaveOffers(farm,now);
+assert.deepEqual(out.map(x=>x.offer.slot),[2,3]);assert.equal(out[0].readiness,'ready');assert.equal(out[0].canBuy,1);assert.equal(out[1].readiness,'missing');assert.equal(out[1].missing,2);
+assert.deepEqual(availableCaveOffers(farm,now+2000),[]);
+const unknown={...farm,visit:{...farm.visit!,offers:farm.visit!.offers!.map(o=>({...o,left:null}))}};
+assert.equal(availableCaveOffers(unknown,now)[0].readiness,'missing');assert.equal(availableCaveOffers(unknown,now).find(x=>x.offer.slot===1)?.readiness,'unknown');
+assert.equal(availableCaveOffers(null,now).length,0);
+console.log('cave merchant availability tests passed');
