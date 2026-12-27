@@ -206,3 +206,15 @@
 .rph-usd { display:block; font-size:11px; line-height:1.3; color:var(--text-sec); font-variant-numeric:tabular-nums; }
 .rph-usd.inline { display:inline; margin-inline-start:4px; white-space:nowrap; }
 .gc-ref-price-workspace .rph-card-price { text-align:right; }
+
+/* Resource quotes and price changes follow the same period as the chart. */
+.rph-resource-period { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; align-items:baseline; font-size:11px; color:var(--text-sec); }
+.rph-resource-period strong { color:var(--text); font-weight:650; }
+.gc-ref-price-workspace .rph-resource-row { min-height:47px; align-items:center; }
+.rph-resource-info { min-width:0; display:grid; gap:3px; }
+.rph-resource-change-line { display:flex; flex-wrap:wrap; align-items:center; gap:3px 5px; font-size:10px; color:var(--text-sec); }
+.rph-resource-change { font-size:11px; font-weight:700; color:var(--text-sec); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rph-resource-change.up { color:var(--green-dark); }
+.rph-resource-change.down { color:var(--red,#bd3535); }
+[data-theme=dark] .rph-resource-change.up { color:#92d093; }
+.rph-resource-note { font-size:10px; color:var(--text-sec); line-height:1.35; margin:0; }

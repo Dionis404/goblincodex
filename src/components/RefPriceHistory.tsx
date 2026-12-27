@@ -7,17 +7,13 @@ import {currentMarketFx,formatMarketRate,formatMarketUsd} from '../lib/market-fx
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
-import { isMarketResource, petTradeAt } from '../lib/tradeable';
+import { petTradeAt } from '../lib/tradeable';
 import { TRADE_RESOURCE_LIMITS } from '../lib/tradeableData.generated';
 import type {MarketNftItem,MarketNftPage,NftKind,NftBoostFilter} from '../lib/market-nft-search';
+import type {MarketResourceQuote,MarketResourceSummaries} from '../lib/market-resource-summary';
 import type { MarketRanking, MarketRankingItem, MarketRankingEntry, MarketPriceMovement, MarketRankingHours } from '../lib/market-ranking';
 import './PriceHistory.css';
 import './RefPriceHistory.css';
-
-// Окно поиска последней цены для сетки ресурсов: две недели без сделок —
-// карточку не показываем (торговля ресурсом при этом определяется кодом игры,
-// см. isMarketResource ниже).
-const LAST_PRICE_HOURS = 24 * 14;
 
 type MarketTab = 'resources' | 'items' | 'pets' | 'buds';
 const MARKET_TABS: {id:MarketTab;label:string;icon:string}[]=[
@@ -157,27 +153,7 @@ function CatalogPager({page,pages,setPage,start,total}:{page:number;pages:number
   </div>;
 }
 
-interface ResourceEntry {
-  key: string;
-  name: string;
-  icon: string;
-  /** null — ресурс торгуется по коду игры, но сделок на маркетплейсе не было. */
-  price: number | null;
-}
-
-interface ChartResponse {
-  points: { t: string; f: number | null; s: number | null }[];
-  summary: {
-    first: number | null;
-    last: number | null;
-    min: number | null;
-    max: number | null;
-    average?: number | null;
-    change: number | null;
-    changePct: number | null;
-  } | null;
-  totalPoints: number;
-}
+type ResourceEntry=MarketResourceQuote&{icon:string};
 
 interface NftItem {
   id: number;
@@ -194,101 +170,77 @@ type FetchState =
 
 // ─── Ресурсы: сетка с иконками и текущей ценой ──────────────────────────────
 
-function ResourcesGrid({ onSelect, selectedName, reveal, rate }: {
-  onSelect: SelectItem;
-  selectedName: string | null;
-  reveal:number;
-  rate:FarmFx|null;
-}) {
-  const [state, setState] = useState<
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; entries: ResourceEntry[] }
-  >({ status: 'loading' });
-  const [search, setSearch] = useState('');
-  const selectedRef = useRef(selectedName);
-  selectedRef.current = selectedName;
+function resourceChange(value:number|null):string{
+  if(value===null)return '—';
+  if(value===0)return '0%';
+  const abs=Math.abs(value);
+  return (value>0?'+':'−')+(abs<.01?'<0,01':abs.toLocaleString('ru-RU',{maximumFractionDigits:2}))+'%';
+}
+
+function ResourcesGrid({onSelect,selectedName,reveal,rate,hours}:{
+  onSelect:SelectItem;selectedName:string|null;reveal:number;rate:FarmFx|null;hours:number;
+}){
+  const [data,setData]=useState<MarketResourceSummaries|null>(null);
+  const [error,setError]=useState(false);
+  const [search,setSearch]=useState('');
+  const selectedRef=useRef(selectedName);selectedRef.current=selectedName;
   useEffect(()=>{setSearch('')},[reveal]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const names = RESOURCES.map((r) => r.name);
-      const lookupRes = await fetch(`/api/prices/lookup.json?names=${names.map(encodeURIComponent).join(',')}`);
-      if (!lookupRes.ok) throw new Error(`HTTP ${lookupRes.status}`);
-      const { keys }: { keys: Record<string, string | null> } = await lookupRes.json();
-
-      // Одним запросом на ресурс: последняя известная цена (компактный
-      // chart.json — большие ответы истории обрываются на пути к клиенту).
-      // Торговля ресурсом определяется кодом игры (обычные и недельные лимиты); цены на
-      // маркетплейсе при этом может не быть — карточка показывается с пометкой
-      // «нет торгов».
-      const entries = (await Promise.all(
-        RESOURCES.map(async (r) => {
-          // Obsidian торгуется в отдельной недельной категории (цена есть).
-          if (!isMarketResource(r.name)) return null;
-          const key = keys[r.name];
-          if (!key) return { key: '', name: r.name, icon: r.icon, price: null as number | null };
-          const res = await fetch(`/api/prices/${encodeURIComponent(key)}/chart.json?hours=${LAST_PRICE_HOURS}`);
-          if (!res.ok) return { key, name: r.name, icon: r.icon, price: null as number | null };
-          const chart: ChartResponse = await res.json();
-          return { key, name: r.name, icon: r.icon, price: chart.summary?.last ?? null };
-        }),
-      )).filter((e): e is ResourceEntry => e != null);
-
-      if (cancelled) return;
-      setState({ status: 'ready', entries });
-      if (entries[0] && !selectedRef.current) onSelect({ key: entries[0].key, name: entries[0].name, icon: entries[0].icon });
-    })().catch(() => {
-      if (!cancelled) setState({ status: 'error' });
-    });
-    return () => { cancelled = true; };
-  }, [onSelect]);
-
-  const q = search.toLowerCase().trim();
-  const all=state.status==='ready'?state.entries:[];
-  const entries = q ? all.filter((e) => e.name.toLowerCase().includes(q)) : all;
+  useEffect(()=>{
+    const controller=new AbortController();setError(false);
+    fetch(`/api/prices/resources-summary.json?hours=${hours}`,{signal:controller.signal})
+      .then(res=>{if(!res.ok)throw Error('resource summary unavailable');return res.json() as Promise<MarketResourceSummaries>;})
+      .then(result=>{
+        if(controller.signal.aborted)return;
+        setData(result);
+        if(!selectedRef.current){
+          const first=result.items.find(r=>r.name===RESOURCES[0]?.name)??result.items[0];
+          if(first)onSelect({key:first.key,name:first.name,icon:RESOURCES.find(r=>r.name===first.name)?.icon??sflItemIcon(first.name,'inventory')});
+        }
+      }).catch(()=>{if(!controller.signal.aborted)setError(true)});
+    return()=>controller.abort();
+  },[hours,onSelect]);
+  const pending=!data||data.hours!==hours;
+  const order=new Map(RESOURCES.map((r,i)=>[r.name,i]));
+  const all:ResourceEntry[]=(data?.items??[]).map(r=>({...r,icon:RESOURCES.find(x=>x.name===r.name)?.icon??sflItemIcon(r.name,'inventory')??'◈'}))
+    .sort((a,b)=>(order.get(a.name)??999)-(order.get(b.name)??999)||a.name.localeCompare(b.name));
+  const q=search.toLowerCase().trim(),entries=q?all.filter(e=>e.name.toLowerCase().includes(q)):all;
   const pager=useCatalogPage(entries,entries.findIndex(e=>e.name===selectedName),q,reveal);
-  if (state.status === 'loading') return <div className="ph-status">Загрузка ресурсов...</div>;
-  if (state.status === 'error') return <div className="ph-status ph-status--error">Не удалось загрузить цены ресурсов.</div>;
-  if (state.entries.length === 0) return <div className="ph-status">Ни один из ресурсов сейчас не торгуется.</div>;
-
-  return (
-    <>
-      <div className="rph-toolbar">
-        <input
-          type="search"
-          aria-label="Поиск ресурса"
-          className="ph-search rph-search-sm"
-          placeholder="Найти ресурс..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          autoComplete="off"
-        />
-      </div>
-      {entries.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
-      <div className="rph-grid" role="group" aria-label="Ресурсы">
-        {pager.visible.map((e) => (
-          <button
-            key={e.name}
-            type="button"
-            aria-pressed={selectedName === e.name}
-            className={`rph-card${selectedName === e.name ? ' active' : ''}`}
-            onClick={() => onSelect({ key: e.key, name: e.name, icon: e.icon },true)}
-          >
-            {e.icon.startsWith('/')
-              ? <img src={e.icon} alt="" className="rph-card-icon" loading="lazy" />
-              : <span className="rph-card-emoji">{e.icon}</span>}
+  if(!data)return <div className={`ph-status${error?' ph-status--error':''}`}>{error?'Не удалось загрузить цены ресурсов.':'Загрузка ресурсов…'}</div>;
+  const period=RANGE_OPTIONS.find(r=>r.hours===hours)?.label??'выбранный период';
+  return <>
+    <div className="rph-toolbar">
+      <input type="search" aria-label="Поиск ресурса" className="ph-search rph-search-sm" placeholder="Найти ресурс..."
+        value={search} onChange={e=>setSearch(e.target.value)} autoComplete="off"/>
+    </div>
+    <div className="rph-resource-period" role="status">
+      <strong>Изменение за {period}</strong>
+      <span>{error?'Не удалось обновить':pending?'Обновляем…':!data.complete?'Нет полной истории периода':data.endAt?`${rankDate(data.endAt)} UTC`:'Нет данных'}</span>
+    </div>
+    {!entries.length&&<p className="ph-select-status" role="status">Ничего не найдено</p>}
+    <div className="rph-grid" role="group" aria-label="Ресурсы">
+      {pager.visible.map(e=>{
+        const delta=pending||error?null:e.changePct;
+        return <button key={e.key} type="button" aria-pressed={selectedName===e.name}
+          className={`rph-card rph-resource-row${selectedName===e.name?' active':''}`}
+          onClick={()=>onSelect({key:e.key,name:e.name,icon:e.icon},true)}>
+          {e.icon.startsWith('/')?<img src={e.icon} alt="" className="rph-card-icon" loading="lazy"/>:<span className="rph-card-emoji">{e.icon}</span>}
+          <span className="rph-resource-info">
             <span className="rph-card-title">{e.name}</span>
-            <span className="rph-card-price">
-              {e.price != null ? <><FlowerAmount compact value={e.price} /><MarketUsd value={e.price} rate={rate}/></> : <span className="rph-progress">нет торгов</span>}
+            <span className="rph-resource-change-line">
+              <small className={`rph-resource-change${delta!==null&&delta>0?' up':delta!==null&&delta<0?' down':''}`}
+                title={delta===null?'Нет сравнимой начальной цены':`Изменение ${e.source==='sale'?'последней продажи':'минимального лота'} за ${period}`}>{resourceChange(delta)}</small>
+              {e.source==='sale'&&<small>Посл. продажа</small>}
             </span>
-          </button>
-        ))}
-      </div>
-      <CatalogPager {...pager}/>
-    </>
-  );
+          </span>
+          <span className="rph-card-price">
+            {e.price!==null?<><FlowerAmount compact value={e.price}/><MarketUsd value={e.price} rate={rate}/></>:<span className="rph-progress">Нет цены</span>}
+          </span>
+        </button>
+      })}
+    </div>
+    <p className="rph-resource-note">Проценты в FLOWER. Сравниваем одинаковый тип цены; прочерк — нет начальной котировки.</p>
+    <CatalogPager {...pager}/>
+  </>;
 }
 
 // ─── NFT предметы: коллекционки + одежда, только торгующиеся ────────────────
@@ -708,7 +660,7 @@ export default function RefPriceHistory() {
       <div className={`ph-panel rph-picker${tab==='pets'||tab==='buds'?' rph-picker--mint':''}`}>
         <div className="rph-picker-heading"><h3>{MARKET_LABELS[tab].picker}</h3><span>для графика цены</span></div>
 
-        {tab === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} rate={rate} />}
+        {tab === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} rate={rate} hours={hours} />}
         {tab === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} reveal={reveal} />}
         {tab === 'pets' && <NftGrid key="pets" category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
         {tab === 'buds' && <NftGrid key="buds" category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}

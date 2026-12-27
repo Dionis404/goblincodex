@@ -923,3 +923,35 @@ export async function getMarketChartRows(itemKey:string,hours:number) {
   `,[itemKey,hours]);
   return rows;
 }
+
+/** One indexed lookup per boundary and resource, not a bulk scan of history.
+ * The same heartbeat rule and quote fields as getMarketChartRows. */
+export async function getMarketResourceSummaryRows(keys:string[],hours:number) {
+  const {rows}=await getPool().query<import('./market-resource-summary').ResourceSummaryRow>(`
+    WITH clock AS (
+      SELECT max(captured_at) AS end_at FROM flower_price_history
+    ), bounds AS (
+      SELECT end_at,end_at-make_interval(hours=>$2::int) AS requested_at FROM clock
+      WHERE end_at IS NOT NULL AND end_at<=now()+interval '5 minutes'
+    ), covered AS (
+      SELECT *,EXISTS (SELECT 1 FROM flower_price_history h
+        WHERE h.captured_at<=b.requested_at AND h.captured_at>=b.requested_at-interval '15 minutes') AS complete
+      FROM bounds b
+    )
+    SELECT k.item_key,b.requested_at,b.end_at,b.complete,
+      a.floor::double precision AS start_floor,a.latest_sale::double precision AS start_sale,
+      a.listing_count::double precision AS start_listing_count,
+      z.floor::double precision AS end_floor,z.latest_sale::double precision AS end_sale,
+      z.listing_count::double precision AS end_listing_count
+    FROM covered b CROSS JOIN unnest($1::text[]) k(item_key)
+    LEFT JOIN LATERAL (
+      SELECT floor,latest_sale,listing_count FROM sfl_resource_prices
+      WHERE item_key=k.item_key AND captured_at<=b.requested_at ORDER BY captured_at DESC LIMIT 1
+    ) a ON b.complete
+    LEFT JOIN LATERAL (
+      SELECT floor,latest_sale,listing_count FROM sfl_resource_prices
+      WHERE item_key=k.item_key AND captured_at<=b.end_at ORDER BY captured_at DESC LIMIT 1
+    ) z ON TRUE
+  `,[keys,hours]);
+  return rows;
+}
