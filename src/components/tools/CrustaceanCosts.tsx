@@ -4,12 +4,12 @@ import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
-import { crustaceansFromFarm,seasonFromFarm } from '../../lib/farm-presets';
+import { crustaceansFromFarm } from '../../lib/farm-presets';
 import { useMemo,useState } from 'react';
 import { CoinsIcon, FlowerAmount } from '../ResourceIcon';
 import CoinRateNote from '../CoinRateNote';
 import { TOOLS } from '../../lib/toolCosts';
-import { BAITS, SEASON_NAMES, baitCosts, baitUnitPrice, type SeasonName } from '../../lib/baitCosts';
+import { BAITS, baitCosts, baitUnitPrice, type SeasonName } from '../../lib/baitCosts';
 import { SEASON_INFO } from '../../lib/fishCatalog';
 import { NO_FISHING_BOOSTS } from '../../lib/fishYield';
 import { WATER_TRAPS } from '../../lib/fishData.generated';
@@ -30,7 +30,6 @@ import {
 } from '../../lib/crustaceans';
 
 
-type SeasonChoice = SeasonName | 'avg';
 
 const BOOST_OPTIONS: { key: keyof CrustaceanBoosts; label: string; icon: string }[] = [
   { key: 'royalCrabPot', label: 'Royal Crab Pot — ловушка не тратится', icon: '/sprites/sfts/royal_crab_pot.webp' },
@@ -129,7 +128,7 @@ export default function CrustaceanCosts() {
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [selectedPot,setSelectedPot]=useState<PotName|'all'>('all');
   const [boosts, setBoosts] = useFarmSetting('crustaceans',NO_CRUSTACEAN_BOOSTS,crustaceansFromFarm);
-  const [season, setSeason] = useFarmSetting<SeasonChoice>('crab-season','avg',s=>seasonFromFarm(s)??'avg');
+  const season=econ.options.season as SeasonName;
 
   // Fish Stick, Fish Oil и Crab Stick на маркетплейсе не торгуются — цена по рецепту (baitCosts).
   const hasRodCost = prices?.Wood != null && prices?.Stone != null && coinRate != null;
@@ -152,13 +151,7 @@ export default function CrustaceanCosts() {
   return (
     <div className="ref-crust-calc">
       <div className="ref-crust-toolbar">
-        <label className="ref-crust-season">
-          <span>Сезон для цены приманок</span>
-          <select aria-label="Сезон для цены приманок" value={season} onChange={(e) => setSeason(e.target.value as SeasonChoice)} className="ref-food-rank-select">
-            <option value="avg">Среднее по сезонам</option>
-            {SEASON_NAMES.map((n) => <option key={n} value={n}>{SEASON_INFO[n].label}</option>)}
-          </select>
-        </label>
+        <div className="ref-crust-season"><span>Сезон для цены приманок</span><strong>{SEASON_INFO[season]?.label??season}</strong></div>
         <label className="ref-crust-season"><span>Ловушка</span><select value={selectedPot} onChange={e=>setSelectedPot(e.target.value as PotName|'all')}><option value="all">Все ловушки</option>{POTS.map(p=><option key={p}>{p}</option>)}</select></label><BoostPanel title="Бусты ловушек" count={BOOST_OPTIONS.filter(o=>visible(o.key)&&boosts[o.key]).length} controls={<BoostScopePicker scope={scope} setScope={setScope} label="Для выбранных ловушек"/>}>
           <div className="ref-marvel-boost-widget">
             <div className="ref-food-boost-checks">

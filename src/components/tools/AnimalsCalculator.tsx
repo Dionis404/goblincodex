@@ -1,6 +1,6 @@
 import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
-import {EconomicsFields,useResourceEconomics} from './ResourceEconomics';
+import {useResourceEconomics} from './ResourceEconomics';
 import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
 import {scheduledAnimalLoves} from '../../lib/farm-schedule';
 import BoostScopePicker from './BoostScopePicker';
@@ -208,8 +208,9 @@ export default function AnimalsCalculator() {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const rowId = useId();
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
-  const [boosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
+  const [rawBoosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
   const econ=useResourceEconomics();
+  const boosts=useMemo(()=>({...rawBoosts,loves:econ.options.animalLoves as 0|1|2}),[rawBoosts,econ.options.animalLoves]);
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
   const flowerUsd = useFlowerUsd();
@@ -290,7 +291,7 @@ export default function AnimalsCalculator() {
           {rows.map(r => <option key={r.level} value={r.level}>{r.level}</option>)}
         </select>
       </label></div>
-      <section className="gcm-panel"><div className="gcm-head"><h3>График и экономика</h3><span>Общие условия калькулятора фермы</span></div><EconomicsFields state={econ}/><label className="gcm-field"><span>Выбор корма</span><select value={econ.options.animalFeedMode??'favorite'} onChange={e=>econ.update('animalFeedMode',e.target.value as 'favorite'|'best')}><option value="favorite">Любимый корм</option><option value="best">Самый выгодный известный корм</option></select></label><p className="gcm-muted">Среднее число поглаживаний по графику: {num(actualLoves(boosts),2)} из {boosts.loves}. Доход после комиссии; дополнительные затраты на грязь не оценены.</p></section>
+      <p className="gcm-muted">Среднее число поглаживаний по графику: {num(actualLoves(boosts),2)} из {boosts.loves}. Доход после комиссии, дополнительные затраты на грязь не оценены.</p>
       <div className="ac-summary gc-card">
         <div className="ac-summary-head">
           <Icon name={animal} size={36} />
@@ -343,11 +344,7 @@ export default function AnimalsCalculator() {
         <label className="ref-marvel-boost-check">
           <Icon name="Music Box" />
           <span>Поглаживаний за сон</span>
-          <select value={boosts.loves} onChange={(e) => set('loves', Number(e.target.value) as 0 | 1 | 2)} className="ref-food-rank-select">
-            <option value={0}>не гладить</option>
-            <option value={1}>1</option>
-            <option value={2}>2 (максимум)</option>
-          </select>
+          <strong>{boosts.loves} · в общих условиях</strong>
         </label>
         <label className="ref-marvel-boost-check">
           <Icon name={boosts.feedBuff === 'none' ? 'Honey Treat' : boosts.feedBuff} />

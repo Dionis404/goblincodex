@@ -1,3 +1,4 @@
+import CalculationConditions from './tools/CalculationConditions';
 import ProductionPeriodSummary from './tools/ProductionPeriodSummary';
 import {useResourceEconomics} from './tools/ResourceEconomics';
 import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,lavaPitModel,type LavaPitRecipe} from '../lib/sfl-lava-pit';
@@ -503,7 +504,7 @@ function ObsidianSection() {
   const obsidianPerCycle = 1 + active.reduce((s, b) => s + b.yield, 0);
   const cycleHours = 72 * timeMult;
   const [season, setSeason] = useFarmSetting<LavaPitRecipe['id']|'all'>('lava-season','all',s=>(LAVA_PIT_RECIPES.find(r=>r.id===s.season.toLowerCase())?.id??'all'));
-  const model=lavaPitModel(season==='all'?econ.options.season:season,active.map(b=>b.label));
+  const model=lavaPitModel(econ.options.season,active.map(b=>b.label));
   const inputs=Object.entries(model.ingredients);const cost=inputs.length&&inputs.every(([n])=>prices?.[n]!=null)?inputs.reduce((a,[n,q])=>a+prices![n]!*q,0):null;
   return (
     <section className="ref-section ref-obsidian">
@@ -511,7 +512,7 @@ function ObsidianSection() {
         <div className="gc-ref-stat gc-ref-stat--primary"><span>Выход за цикл</span><strong>{obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}</strong><small>Obsidian за {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч · Volcano</small></div>
         <div className="gc-ref-stat"><span>Obsidian</span><strong>1 шт. в неделю</strong><small>Продажа на всю ферму · комиссия 10%</small></div>
       </div>
-      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон выбран выше или из общего калькулятора, если показаны все рецепты. Firefly Aura учитывает средний шанс мгновенной плавки. Доход ограничен 1 Obsidian в неделю на ферму, комиссия 10%; показано среднее за выбранный период."/>
+      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон из общих условий расчёта. Firefly Aura учитывает средний шанс мгновенной плавки. Доход ограничен 1 Obsidian в неделю на ферму, комиссия 10%; показано среднее за выбранный период."/>
       <p className="ref-section-desc ref-section-desc--spaced">
         Рецепт зависит от игрового сезона на момент запуска плавки.
       </p>
@@ -1635,7 +1636,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/><CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>{["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian"].includes(activeId)&&<CalculationConditions/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }
