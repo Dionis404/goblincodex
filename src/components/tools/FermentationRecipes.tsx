@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import {useResourceEconomics} from './ResourceEconomics';
@@ -53,7 +54,7 @@ const slug = (s: string) => s.toLowerCase().replace(/ /g, '-');
 const agedIcon = (fish: string) => `/sprites/fish/aged/generated/aged-${slug(fish)}.webp`;
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
-  const src = ICONS[name];
+  const src = sflItemIcon(name,'inventory') ?? ICONS[name];
   if (!src) return null;
   return <img src={src} alt="" className="ref-fish-icon" style={{ width: size, height: size }} />;
 }
@@ -70,7 +71,7 @@ function RecipeCard({ row }: { row: RecipeRow }) {
   return (
     <li className="ref-ferm-row">
       <span className="ref-ferm-name">
-        {ICONS[output] && <img src={ICONS[output]} alt="" />}
+        <Icon name={output} size={28}/>
         <span>
           {recipe.name}
           <span className="ref-ferm-sub">

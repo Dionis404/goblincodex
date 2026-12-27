@@ -1,3 +1,4 @@
+import {sflItemIcon} from './item-icons';
 import {projectPrngCounters} from './farm-prng-data';
 import {miningAreaBonus} from './farm-mine-area';
 import {MECHANIC_BOOST_NAMES} from './mechanic-boost-catalog';
@@ -103,7 +104,7 @@ function calcBonuses(f:Obj,catalog:CatalogBoost[],now:number) {
     const item=cd(kind==='placed'?'collectible':'wearable',name);
     const eff=effects(item);if(!eff.length)return;
     const resourceIds=RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id);
-    list.push({id:`${kind}:${name}`,name,kind,label:kind==='placed'?'Размещено':'Надето (Bumpkin или помощник)',effects:eff,icon:sprites(item?.sprite),count,resourceIds});
+    list.push({id:`${kind}:${name}`,name,kind,label:kind==='placed'?'Размещено':'Надето (Bumpkin или помощник)',effects:eff,icon:sflItemIcon(name,kind==='wearable'?'wearable':'inventory')??sprites(item?.sprite),count,resourceIds});
   };
   for(const [name,count] of placed)if(!Object.hasOwn(TEMPORARY_DURATION,name))addItem(name,'placed',count);
   for(const name of worn)addItem(name,'wearable');
@@ -123,7 +124,7 @@ function calcBonuses(f:Obj,catalog:CatalogBoost[],now:number) {
   }
   for(const [name,until] of activePeriods(f,now)){
     const item=cd('collectible',name);
-    list.push({id:'temporary:'+name,name,kind:'temporary',label:until===Number.MAX_SAFE_INTEGER?'Через Golden Shrine':'До '+new Date(until).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC',effects:effects(item),icon:sprites(item?.sprite),resourceIds:RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id)});
+    list.push({id:'temporary:'+name,name,kind:'temporary',label:until===Number.MAX_SAFE_INTEGER?'Через Golden Shrine':'До '+new Date(until).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC',effects:effects(item),icon:sflItemIcon(name,'inventory')??sprites(item?.sprite),resourceIds:RESOURCE_FILTERS.filter(r=>(item?.boosts??[]).some(b=>matchesResourceBoost({affectedStat:b.affectedStat??null,shortDescription:b.shortDescription??'',shortDescriptionRu:b.shortDescriptionRu??''},r))).map(r=>r.id)});
   }
   const order:BonusKind[]=['placed','wearable','bud','temporary','skill','badge'];
   list.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||a.name.localeCompare(b.name));

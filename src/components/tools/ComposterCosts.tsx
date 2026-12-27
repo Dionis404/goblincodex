@@ -1,3 +1,4 @@
+import SflItemIcon from '../SflItemIcon';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import {useResourceEconomics} from './ResourceEconomics';
@@ -82,7 +83,7 @@ const ICONS: Record<string, string> = {
 function ItemChip({ name, amount }: { name: string; amount: number }) {
   return (
     <span className="ref-bait-ing">
-      {ICONS[name] && <img src={ICONS[name]} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} />}
+      <SflItemIcon name={name} src={ICONS[name]} className="ref-fish-icon" size={18}/>
       {amount}× {name}
     </span>
   );

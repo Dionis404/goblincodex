@@ -1,3 +1,4 @@
+import {sflItemIcon} from './item-icons';
 import { FARM_COLLECTIBLE_IDS, FARM_WEARABLE_IDS } from './farm-market-ids.generated';
 import { isCollectibleTradeable, isWearableTradeable, isMarketResource, isLimitedTradeResource, WEEKLY_RESOURCE_SALE_LIMITS, LIMITED_MARKETPLACE_FEE, isPetTradeable } from './tradeable';
 import { levelForXp, ascensionStandingForXp } from './bumpkinXp';
@@ -100,7 +101,7 @@ export function buildFarmProfile(input: {
     if(fulfilled.has(key)) return;
     const floor=q?.listing_count===0?null:positive(q?.floor);
     const offer=q?.offer_count===0?null:positive(q?.best_offer);
-    assets.push({key,name,group,quantity,fee:isLimitedTradeResource(name)?LIMITED_MARKETPLACE_FEE:group==='resources'?fee:0.1,...(isLimitedTradeResource(name)?{weeklySaleLimit:WEEKLY_RESOURCE_SALE_LIMITS[name]}:{}),prices:{floor,sale:positive(q?.latest_sale),offer},capturedAt:q?.captured_at??null,sprite:input.spriteByName?.get(`${collection}:${name}`)});
+    assets.push({key,name,group,quantity,fee:isLimitedTradeResource(name)?LIMITED_MARKETPLACE_FEE:group==='resources'?fee:0.1,...(isLimitedTradeResource(name)?{weeklySaleLimit:WEEKLY_RESOURCE_SALE_LIMITS[name]}:{}),prices:{floor,sale:positive(q?.latest_sale),offer},capturedAt:q?.captured_at??null,sprite:(group==='wearables'?sflItemIcon(name,'wearable'):group==='resources'||group==='collectibles'?sflItemIcon(name,'inventory'):undefined)??input.spriteByName?.get(`${collection}:${name}`)});
   };
   // Inventory includes placed items and wardrobe includes equipped items;
   // never add collectibles/home/interior/equipped a second time.

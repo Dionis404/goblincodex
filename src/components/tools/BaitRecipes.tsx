@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import { FlowerAmount } from '../ResourceIcon';
 import FishingBoostsWidget from './FishingBoostsWidget';
 import { useItemPrices } from '../../lib/useItemPrices';
@@ -31,7 +32,7 @@ const INGREDIENT_TITLES: Record<IngredientCost['kind'], string> = {
 };
 
 function IngredientChip({ item }: { item: IngredientCost }) {
-  const icon = fishIcon(item.name) ?? (item.kind === 'crustacean' ? crustaceanIcon(item.name) : null);
+  const icon = sflItemIcon(item.name,'inventory') ?? fishIcon(item.name) ?? (item.kind === 'crustacean' ? crustaceanIcon(item.name) : null);
   return (
     <span className={`ref-bait-ing ref-bait-ing--${item.kind}`} title={INGREDIENT_TITLES[item.kind]}>
       {icon ? <img src={icon} alt="" className="ref-fish-icon" style={{ width: 18, height: 18 }} /> : <span aria-hidden="true">🦀</span>}

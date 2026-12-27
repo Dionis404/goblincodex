@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import {useEffect,useMemo,useState,type Dispatch,type SetStateAction} from 'react';
 import BoostPanel from '../BoostPanel';
 import {SKILLS,describeSkillRank,SKILL_ICONS} from '../../lib/skills';
@@ -22,7 +23,7 @@ function useCatalog(){
 }
 const skillMap=new Map(SKILLS.map(s=>[s.name,s]));
 const sourceName=(n:string)=>n.split(' / ')[0];
-function spriteFor(n:string,items:Map<string,MechanicBoostEntry>){const label=sourceName(n),sprite=items.get(label)?.sprite;return SKILL_ICONS[label]??(sprite?'/sprites/'+sprite:undefined);}
+function spriteFor(n:string,items:Map<string,MechanicBoostEntry>){const label=sourceName(n).split(' · ')[0],sprite=items.get(label)?.sprite;return (label==='Соляная ферма'?sflItemIcon('Salt'):undefined)??SKILL_ICONS[label]??sflItemIcon(label,items.get(label)?.type==='wearable'?'wearable':'any')??(sprite?'/sprites/'+sprite:undefined);}
 export function MechanicBoostIcon({name,catalog=base}:{name:string;catalog?:Map<string,MechanicBoostEntry>}){
  const src=spriteFor(name,catalog);
  return src?<img className="gcm-boost-icon" src={src} alt="" loading="lazy"/>:<span className="gcm-boost-placeholder" aria-hidden="true">+</span>;

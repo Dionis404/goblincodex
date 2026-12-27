@@ -1,3 +1,4 @@
+import {sflItemIcon} from './item-icons';
 /** Public, sanitized operational snapshot: never expose raw challenge codes,
  * account metadata, order IDs, locations, or the game's full saved state. */
 import { SELLABLES } from './coinRate';
@@ -10,7 +11,7 @@ const str=(x:unknown)=>typeof x==='string'?x.slice(0,100):'';
 export type FarmOrder={npc:string;status:'completed'|'skipped'|'open';readyAt:number|null;items:{name:string;required:number;available:number|null}[];reward:{coins:number|null;flower:number|null;items:{name:string;count:number}[]}};
 export type FarmOperations={stock:{name:string;count:number;category:'seeds'|'tools'|'other'}[];resources:{name:string;label:string;icon?:string;count:number|null}[];orders:FarmOrder[];daily:{chestCollectedAt:number|null;streak:number|null;fishingAttempts:number|null;fishingDate:string}};
 const resourceNames:Record<string,string>={Wood:'Древесина',Stone:'Камень',Iron:'Железо',Gold:'Золото',Crimstone:'Кримстоун',Oil:'Нефть',Salt:'Соль',Honey:'Мёд'};
-const animalStock=['Egg','Milk','Wool','Feather','Leather','Pig Bristle'];
+const animalStock=['Egg','Milk','Wool','Feather','Leather','Pig Bristles'];
 const known=new Map(SELLABLES.map(x=>[x.name,x]));
 export function buildFarmOperations(f:Obj,readiness:FarmReadiness,now:number):FarmOperations {
  const inv=obj(f.inventory),wardrobe=obj(f.wardrobe);
@@ -21,7 +22,7 @@ export function buildFarmOperations(f:Obj,readiness:FarmReadiness,now:number):Fa
   return [{name,count,category}];
  }).sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
  const names=new Set([...Object.keys(resourceNames),...animalStock,...readiness.timers.filter(t=>['crops','fruit','greenhouse','mining'].includes(t.group)).map(t=>t.name)]);
- const resources=[...names].map(name=>({name,label:known.get(name)?.labelRu??resourceNames[name]??name,icon:known.get(name)?.icon,count:available(name)})).sort((a,b)=>a.label.localeCompare(b.label));
+ const resources=[...names].map(name=>({name,label:known.get(name)?.labelRu??resourceNames[name]??name,icon:known.get(name)?.icon??sflItemIcon(name),count:available(name)})).sort((a,b)=>a.label.localeCompare(b.label));
  const orders=arr(obj(f.delivery).orders).flatMap(raw=>{
   const o=obj(raw),npc=str(o.from);if(!npc)return [];
   const reward=obj(o.reward),items=Object.entries(obj(o.items)).flatMap(([name,v])=>{const required=n(v);return required!==null&&required>0?[{name,required,available:available(name)}]:[]});

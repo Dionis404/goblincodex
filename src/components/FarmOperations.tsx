@@ -1,3 +1,4 @@
+import SflItemIcon from './SflItemIcon';
 import './FarmDashboard.css';
 import './FarmExplorer.css';
 import './FarmInsights.css';
@@ -32,18 +33,18 @@ export function FarmOperationsPanel({data,readiness,now}:{data:FarmOperations;re
     const timers=readiness.timers.filter(t=>t.name===r.name&&['crops','fruit','greenhouse','mining','production'].includes(t.group));
     const current=timers.filter(t=>t.at!==null&&t.at<=now).reduce((sum,t)=>sum+t.count,0);
     const future=timers.filter(t=>t.at!==null&&t.at>now).map(t=>t.at!);const next=future.length?Math.min(...future):null;
-    return <tr key={r.name}><td><div className="farm-item">{r.icon&&<img src={r.icon} alt="" loading="lazy"/>}<b>{r.label}</b></div></td><td>{fmt(r.count)}</td><td className={current?'fd-done':''}>{timers.length?current:'—'}</td><td>{next===null?(current?'Готово':'—'):remaining(next,now)}</td></tr>
+    return <tr key={r.name}><td><div className="farm-item"><SflItemIcon name={r.name} src={r.icon}/><b>{r.label}</b></div></td><td>{fmt(r.count)}</td><td className={current?'fd-done':''}>{timers.length?current:'—'}</td><td>{next===null?(current?'Готово':'—'):remaining(next,now)}</td></tr>
    })}</tbody></table></div><p className="farm-note">Количество в инвентаре из снимка; готовность — по сохранённым таймерам. Это количество объектов, не гарантированный объём будущего сбора.</p>
   </details>
   <details className="farm-panel fd-operation-panel">
    <summary>Все доставки <small>{data.orders.length} заказов · {ready} можно сдать</small></summary>
    <div className="farm-filter-bar">{([['all','Все'],['open','Открытые'],['completed','Выполненные'],['skipped','Пропущенные']] as const).map(([v,l])=><button type="button" className={orderFilter===v?'is-active':''} key={v} onClick={()=>setOrderFilter(v)}>{l}</button>)}</div>
-   <div className="farm-table-scroll"><table className="farm-table fd-order-table"><thead><tr><th>NPC / статус</th><th>Награда</th><th>Предметы · есть / нужно</th></tr></thead><tbody>{orders.map((o,i)=><tr key={i}><td><b>{o.npc}</b><small className={'fi-cell-note '+(orderStatus(o,now)==='Можно сдать'?'fd-done':'')}>{orderStatus(o,now)}</small></td><td>{reward(o)}</td><td>{o.items.length?o.items.map(x=><div key={x.name} className="fd-order-ingredient"><span>{x.name}</span><b className={x.available!==null&&x.available>=x.required?'fd-done':''}>{fmt(x.available)} / {fmt(x.required)}</b></div>):'—'}</td></tr>)}{orders.length===0&&<tr><td colSpan={3}>Нет заказов</td></tr>}</tbody></table></div><p className="farm-note">Показываем сохранённую базовую награду, не подставляем неизвестную награду. Если одни и те же материалы требуются нескольким заказам, каждый проверяется отдельно.</p>
+   <div className="farm-table-scroll"><table className="farm-table fd-order-table"><thead><tr><th>NPC / статус</th><th>Награда</th><th>Предметы · есть / нужно</th></tr></thead><tbody>{orders.map((o,i)=><tr key={i}><td><b>{o.npc}</b><small className={'fi-cell-note '+(orderStatus(o,now)==='Можно сдать'?'fd-done':'')}>{orderStatus(o,now)}</small></td><td>{reward(o)}</td><td>{o.items.length?o.items.map(x=><div key={x.name} className="fd-order-ingredient"><span className="gc-item-label"><SflItemIcon name={x.name} size={18}/>{x.name}</span><b className={x.available!==null&&x.available>=x.required?'fd-done':''}>{fmt(x.available)} / {fmt(x.required)}</b></div>):'—'}</td></tr>)}{orders.length===0&&<tr><td colSpan={3}>Нет заказов</td></tr>}</tbody></table></div><p className="farm-note">Показываем сохранённую базовую награду, не подставляем неизвестную награду. Если одни и те же материалы требуются нескольким заказам, каждый проверяется отдельно.</p>
   </details>
   <details className="farm-panel fd-operation-panel">
    <summary>Остатки в магазине <small>{data.stock.length} позиций</small></summary>
    <div className="farm-filter-bar">{([['all','Все'],['seeds','Семена и растения'],['tools','Инструменты'],['other','Прочее']] as const).map(([v,l])=><button type="button" key={v} className={stockFilter===v?'is-active':''} onClick={()=>setStockFilter(v)}>{l}</button>)}</div>
-   <div className="fi-stat-grid">{stocks.map(s=><div key={s.name}><small>{s.name}</small><strong>{fmt(s.count)}</strong></div>)}</div><p className="farm-note">Остатки магазина из последнего снимка, без прогнозирования будущего пополнения.</p>
+   <div className="fi-stat-grid">{stocks.map(s=><div key={s.name}><small className="gc-item-label"><SflItemIcon name={s.name} kind="inventory" size={20}/>{s.name}</small><strong>{fmt(s.count)}</strong></div>)}</div><p className="farm-note">Остатки магазина из последнего снимка, без прогнозирования будущего пополнения.</p>
   </details>
  </div>;
 }

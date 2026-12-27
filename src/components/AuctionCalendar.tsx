@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../lib/item-icons';
 import { useEffect, useMemo, useState } from 'react';
 
 // Месяц с выбором недели и списком слотов выбранной недели.
@@ -75,7 +76,7 @@ function itemSprite(a: CalendarAuction, catalog: Props['catalog']): string | nul
 
 /** Значок валюты: спрайт игры / каталога, либо эмодзи-фолбэк. */
 function CurrencyBadge({ name, catalog, size = 14 }: { name: string; catalog: Props['catalog']; size?: number }) {
-  const sprite = CURRENCY_SPRITES[name] ?? catalog[name]?.sprite;
+  const sprite = CURRENCY_SPRITES[name] ?? sflItemIcon(name,'inventory')?.slice('/sprites/'.length) ?? catalog[name]?.sprite;
   if (!sprite) return <span className="cac-cur-fallback" title={name}>🎫</span>;
   return <img src={`/sprites/${sprite}`} alt={name} title={name} width={size} height={size} loading="lazy" />;
 }

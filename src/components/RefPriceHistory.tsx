@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../lib/item-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RefPriceChart from './RefPriceChart';
 import { FlowerAmount } from './ResourceIcon';
@@ -32,8 +33,7 @@ const RANGE_OPTIONS = [
 
 // Торгующиеся ресурсы маркетплейса — весь список из TRADE_LIMITS игры:
 // базовые ресурсы, урожай (культуры, фрукты, теплица), продукты животных
-// и лесные находки. Иконки — спрайты проекта; где чистой иконки нет
-// (молоко, яйцо, часть фруктов) — эмодзи-фолбэк. Obsidian — ограниченная
+// и лесные находки. Используем реальные игровые спрайты. Obsidian — ограниченная
 // по неделям торговля, а не обычный ресурс из TRADE_LIMITS.
 const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Wood', icon: TOOL_RESOURCE_ICONS.Wood },
@@ -42,7 +42,7 @@ const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Gold', icon: TOOL_RESOURCE_ICONS.Gold },
   { name: 'Crimstone', icon: TOOL_RESOURCE_ICONS.Crimstone },
   { name: 'Obsidian', icon: '/sprites/resources/obsidian.webp' },
-  { name: 'Salt', icon: '🧂' },
+  { name: 'Salt', icon: sflItemIcon('Salt','inventory')! },
   // Урожай — культуры
   { name: 'Sunflower', icon: '/sprites/crops/sunflower/crop.png' },
   { name: 'Potato', icon: '/sprites/crops/potato/crop.png' },
@@ -68,14 +68,14 @@ const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Artichoke', icon: '/sprites/crops/artichoke/crop.png' },
   { name: 'Barley', icon: '/sprites/crops/barley/crop.png' },
   { name: 'Saltwort', icon: '/sprites/crops/saltwort/crop.png' },
-  { name: 'Crystal Leaf', icon: '🌿' },
+  { name: 'Crystal Leaf', icon: sflItemIcon('Crystal Leaf','inventory')! },
   // Урожай — фрукты и теплица
   { name: 'Tomato', icon: '/sprites/fruit/tomato/tomato.webp' },
-  { name: 'Apple', icon: '🍎' },
-  { name: 'Lemon', icon: '🍋' },
-  { name: 'Blueberry', icon: '🫐' },
-  { name: 'Orange', icon: '🍊' },
-  { name: 'Banana', icon: '🍌' },
+  { name: 'Apple', icon: sflItemIcon('Apple','inventory')! },
+  { name: 'Lemon', icon: sflItemIcon('Lemon','inventory')! },
+  { name: 'Blueberry', icon: sflItemIcon('Blueberry','inventory')! },
+  { name: 'Orange', icon: sflItemIcon('Orange','inventory')! },
+  { name: 'Banana', icon: sflItemIcon('Banana','inventory')! },
   { name: 'Celestine', icon: '/sprites/fruit/celestine/celestine.webp' },
   { name: 'Lunara', icon: '/sprites/fruit/lunara/lunara.webp' },
   { name: 'Duskberry', icon: '/sprites/fruit/duskberry/duskberry.webp' },
@@ -83,10 +83,10 @@ const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Rice', icon: '/sprites/greenhouse/rice.webp' },
   { name: 'Olive', icon: '/sprites/greenhouse/olive.webp' },
   // Продукты животных
-  { name: 'Egg', icon: '🥚' },
+  { name: 'Egg', icon: sflItemIcon('Egg','inventory')! },
   { name: 'Feather', icon: TOOL_RESOURCE_ICONS.Feather },
-  { name: 'Honey', icon: '🍯' },
-  { name: 'Milk', icon: '🥛' },
+  { name: 'Honey', icon: sflItemIcon('Honey','inventory')! },
+  { name: 'Milk', icon: sflItemIcon('Milk','inventory')! },
   { name: 'Leather', icon: TOOL_RESOURCE_ICONS.Leather },
   { name: 'Wool', icon: TOOL_RESOURCE_ICONS.Wool },
   { name: 'Merino Wool', icon: TOOL_RESOURCE_ICONS['Merino Wool'] },

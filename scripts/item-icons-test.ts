@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {sflItemIcon,sflProductionIcon,hasMissingWearableArt} from '../src/lib/item-icons';
+import registry from '../src/lib/item-icons.generated.json';
+import {SELLABLES} from '../src/lib/coinRate';
+import {COMPOSTER_NAMES,COMPOST_ICONS,WORM_ICONS} from '../src/lib/composter';
+import {FERMENTATION_RECIPES,SPICE_RACK_RECIPES} from '../src/lib/fermentationData.generated';
+import {FISH_RECORDS,CRUSTACEAN_LOOKUP} from '../src/lib/fishData.generated';
+import {FLOWER_RECIPES,FLOWER_SEEDS} from '../src/lib/flowerData.generated';
+import {ANIMAL_TYPES} from '../src/lib/animalData.generated';
+import {SKILL_ICONS} from '../src/lib/skills';
+const check=(src:string|undefined,name:string)=>assert.ok(src&&existsSync('public'+src),`Missing sprite: ${name} = ${src}`);
+for(const [kind,entries] of Object.entries({inventory:registry.inventory,clothing:registry.clothing}))for(const [name,path] of Object.entries(entries))check('/sprites/'+path,`${kind}:${name}`);
+for(const x of SELLABLES){assert.equal(sflItemIcon(x.name,'inventory'),x.icon);check(x.icon,x.name);}
+for(const n of [...COMPOSTER_NAMES,...Object.keys(COMPOST_ICONS),...Object.keys(WORM_ICONS),...Object.keys(FLOWER_RECIPES),...Object.keys(FLOWER_SEEDS),...FISH_RECORDS.map(x=>x.name),...ANIMAL_TYPES,'Obsidian','Pig Bristles','Salt','Honey','Oil','Gem','Geniseed','Salt Rock','Crystal Leaf','Sunflower Seed','Crystal Leaf Seed'])check(sflProductionIcon(n),n);
+for(const r of [...FERMENTATION_RECIPES,...SPICE_RACK_RECIPES]){for(const n of [...Object.keys(r.ingredients),...Object.keys(r.outputs)])check(sflItemIcon(n,'inventory'),n);if(r.seconds>0)check(sflProductionIcon(r.name),r.name);}
+for(const [pot,chums] of Object.entries(CRUSTACEAN_LOOKUP))for(const chum of Object.keys(chums))check(sflProductionIcon(pot+' | '+chum),pot+' | '+chum);
+for(const [n,p] of Object.entries(SKILL_ICONS))check(p,n);
+assert.equal(sflItemIcon('Axe','inventory'),'/sprites/tools/axe.png');
+assert.equal(sflItemIcon('Axe','wearable'),'/sprites/wearables/44.webp');
+assert.equal(sflItemIcon('Parsnip','inventory'),'/sprites/crops/parsnip/crop.png');
+assert.equal(sflItemIcon('Parsnip','wearable'),'/sprites/wearables/56.webp');
+assert.equal(sflItemIcon('Unrecognised item','inventory'),undefined);
+assert.equal(hasMissingWearableArt('Angry Mouth'),true);
+const yk=(name:string)=>JSON.parse(readFileSync('data/yakkamon/world/'+name+'.json','utf8'));
+const sprites=yk('sprites'),types=yk('types').types,resources=yk('resources').resources,charms=yk('charms');
+for(const s of sprites.sprites)if(s.ok)check('/sprites/yakkamon/species/'+s.file,s.id);
+for(const t of types)check('/sprites/yakkamon/types/'+t+'.svg',t);
+for(const r of resources)check('/sprites/yakkamon/resources/'+r+'.webp',r);
+for(const t of types)for(const r of Object.keys(charms.rarityTiers))check('/sprites/yakkamon/charms/'+t+'.'+r+'.svg',t+'.'+r);
+console.log('Verified',Object.keys(registry.inventory).length,Object.keys(registry.clothing).length,'SFL icon mappings; published Yakkamon species, resource, type and charm sprites.');

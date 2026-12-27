@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import {scheduledCrimstoneRate} from '../../lib/farm-schedule';
 import PrngForecastPanel from './PrngForecastPanel';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
@@ -24,7 +25,7 @@ const hours=(h:number)=>{const total=Math.max(0,Math.round(h*3600));const d=Math
 const lang=new Map(SELLABLES.map(x=>[x.name,x]));
 const name=(n:string)=>lang.get(n)?.labelRu??({'Saltwort':'Солерос','Crystal Leaf':'Кристальный лист'} as Record<string,string>)[n]??n;
 const seasonLabels:Record<string,string>={spring:'Весна',summer:'Лето',autumn:'Осень',winter:'Зима'};
-const icon=(n:string)=>lang.get(n)?.icon??(n==='Saltwort'?'/sprites/crops/saltwort/crop.png':undefined);
+const icon=(n:string)=>sflItemIcon(n,'inventory');
 function useSelectedSnapshot(){const f=useFarmCalculator();return f?.selection.mode==='farm'?f.snapshot:null;}
 function useNow(){const [now,setNow]=useState(Date.now());useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(t)},[]);return now;}
 function useSetup(){return useFarmSetting('mechanics-global',EMPTY_SETUP,setupFromFarm);}

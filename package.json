@@ -13,6 +13,8 @@
     "astro": "astro",
     "sfl:populate": "tsx scripts/populate-buffs-db.ts",
     "sfl:sync-sprites": "tsx scripts/sync-sprites.ts",
+    "sfl:sync-item-icons": "tsx scripts/sync-item-icons.ts",
+    "sfl:verify-icons": "node --import tsx scripts/item-icons-test.ts",
     "sfl:sync-fish": "tsx scripts/sync-fish-data.ts",
     "sfl:sync-composter": "tsx scripts/sync-composter-data.ts",
     "sfl:sync-fermentation": "tsx scripts/sync-fermentation-data.ts",

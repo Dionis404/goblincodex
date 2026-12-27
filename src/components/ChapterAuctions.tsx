@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../lib/item-icons';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHAPTERS } from '../lib/chapters';
@@ -272,7 +273,7 @@ const COST_ICONS: Record<string, string> = {
 };
 
 function CostIcon({ name }: { name: string }) {
-  const sprite = COST_ICONS[name];
+  const sprite = COST_ICONS[name]??sflItemIcon(name,'inventory');
   if (!sprite) return null;
   return <img src={sprite} alt="" className="ca-cost-icon" />;
 }

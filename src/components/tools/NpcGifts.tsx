@@ -1,6 +1,6 @@
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { blossomFromFarm } from '../../lib/farm-presets';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
 import './NpcGifts.css';
@@ -21,7 +21,6 @@ import {
   flowersToReach,
   giftRows,
   milestones,
-  npcImageName,
   npcLabel,
   repeatGift,
   repeatStep,
@@ -38,27 +37,11 @@ const SORTS: { key: GiftSort; label: string; hint: string }[] = [
 
 const TOP_ROWS = 10;
 
-/** Show the character art if available, otherwise keep a stable monogram. */
+/** Game NPCs are assembled from clothing layers; there are no standalone
+ * portraits in the local sprites. Use a labelled monogram instead of a broken
+ * image or an unrelated NPC graphic. */
 function NpcAvatar({ npc, size = 'sm' }: { npc: string; size?: 'sm' | 'lg' }) {
-  const base = `/sprites/npcs/${npcImageName(npc)}`;
-  const sources = [`${base}.webp`, `${base}.png`];
-  const [index, setIndex] = useState(0);
-  const ref = useRef<HTMLImageElement>(null);
-  // Картинка из серверной разметки могла не загрузиться ещё до гидратации — onError тогда не придёт.
-  useEffect(() => {
-    const el = ref.current;
-    if (el && el.complete && el.naturalWidth === 0) setIndex((i) => i + 1);
-  }, [index]);
-  if (index >= sources.length) return <span aria-hidden="true" className={`ref-npc-avatar ref-npc-avatar--${size} ref-npc-avatar-fallback`}>{npcLabel(npc).slice(0, 1)}</span>;
-  return (
-    <img
-      ref={ref}
-      src={sources[index]}
-      alt=""
-      className={`ref-npc-avatar ref-npc-avatar--${size}`}
-      onError={() => setIndex((i) => i + 1)}
-    />
-  );
+  return <span aria-hidden="true" className={`ref-npc-avatar ref-npc-avatar--${size} ref-npc-avatar-fallback`}>{npcLabel(npc).slice(0, 1)}</span>;
 }
 const NPC_CHOICES = NPC_NAMES.slice().sort((a, b) => a.localeCompare(b, 'en'));
 

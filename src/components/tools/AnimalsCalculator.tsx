@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import {EconomicsFields,useResourceEconomics} from './ResourceEconomics';
 import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
@@ -52,7 +53,7 @@ import {
 const ICONS = ANIMAL_ICONS as unknown as Record<string, string>;
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
-  const src = ICONS[name];
+  const src = sflItemIcon(name,'inventory') ?? ICONS[name];
   if (!src) return null;
   return <img src={src} alt="" className="ref-fish-icon" style={{ width: size, height: size }} />;
 }

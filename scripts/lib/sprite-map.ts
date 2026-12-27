@@ -406,9 +406,9 @@ export function parseCropCdnMap(sflDir: string): Map<string, string> {
   const source = fs.readFileSync(file, "utf8");
   const block = extractNamedBlock(source, "export const IMAGES");
   const map = new Map<string, string>();
-  const re = /(\w+):\s*"([^"]+)"/g;
+  const re = /(?:"([^"]+)"|(\w+)):\s*"([^"]+)"/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(block))) map.set(m[1], `crops/${m[2]}/crop.png`);
+  while ((m = re.exec(block))) map.set(m[1] ?? m[2], `crops/${m[3]}/crop.png`);
   return map;
 }
 
@@ -484,6 +484,7 @@ export function parseCdnSpriteMap(sflDir: string): Map<string, string> {
   }
   for (const [name, rel] of parseCropCdnMap(sflDir)) {
     if (!result.has(name)) result.set(name, rel);
+    result.set(name + " Seed", rel.replace(/crop\.png$/, "seed.png"));
   }
   return result;
 }

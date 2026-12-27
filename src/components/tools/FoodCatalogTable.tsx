@@ -1,3 +1,4 @@
+import {sflItemIcon} from '../../lib/item-icons';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
@@ -47,7 +48,7 @@ import { Check, RankSelect, TimeBoostsPanel, XpBoostsPanel } from './FoodBoostPa
  */
 
 function FoodIcon({ name, small }: { name: string; small?: boolean }) {
-  const src = (FOOD_ICONS as Record<string, string>)[name];
+  const src = sflItemIcon(name,'inventory') ?? (FOOD_ICONS as Record<string, string>)[name];
   if (!src) return null;
   return <img src={src} alt="" className={small ? 'ref-marvel-icon ref-food-icon--sm' : 'ref-marvel-icon'} />;
 }

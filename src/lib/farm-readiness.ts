@@ -1,3 +1,4 @@
+import {sflProductionIcon,sflItemIcon} from './item-icons';
 import {prngNode,type PrngNode} from './farm-prng-data';
 import {miningAreaBonus} from './farm-mine-area';
 /** Read-only timeline derived from a saved farm. No game calls, IDs or coordinates
@@ -70,7 +71,7 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   const time=at!==null&&at<=now?0:at===null?null:Math.ceil(at/1000)*1000;
   const key=JSON.stringify([group,name,label,time,approx,extra.action]);
   const prev=rows.get(key);if(prev)prev.count+=extra.count??1;
-  else rows.set(key,{group,name,label,at:time,count:extra.count??1,approx,icon:extra.icon??def?.icon,action:extra.action});
+  else rows.set(key,{group,name,label,at:time,count:extra.count??1,approx,icon:extra.icon??def?.icon??sflProductionIcon(name)??(group==='deliveries'?sflItemIcon('Delivery'):extra.action?sflItemIcon(extra.action):undefined),action:extra.action});
  };
  const ready=(state:Obj,startKey:string,windows:Window[],fallback?:number)=>{const start=number(state[startKey]),work=number(state.baseDurationMs)??fallback??null;return start===null||work===null?null:workReadyAt(start,work,windows);};
  const fert=(raw:unknown,types:Record<string,number>):Window[]=>{const p=obj(raw),from=number(p.fertilisedAt),speed=types[str(p.name)];return from!==null&&speed?[{from,to:Number.MAX_SAFE_INTEGER,speed}]:[];};

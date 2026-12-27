@@ -1,3 +1,4 @@
+import {sflItemIcon,hasMissingWearableArt} from './item-icons';
 // Cached wrappers around the read-only src/lib/db.ts getters, shared by both
 // .astro pages (SSR props) and /api/*.json routes. Using the same cached
 // function in both places matters: previously codex/index.astro and
@@ -27,7 +28,7 @@ export function getCachedCatalogItems() {
   return withTtlCache('catalog-items', TTL_MS, async () => {
     const items = await getCatalogItems();
     return items.map(item => ({
-      ...item, tags: [...new Set([...item.tags, ...originTags(item.type, item.name)])],
+      ...item, sprite: (sflItemIcon(item.name,item.type==='wearable'?'wearable':'inventory')?.slice('/sprites/'.length))??(item.type==='wearable'&&hasMissingWearableArt(item.name)?null:item.sprite), tags: [...new Set([...item.tags, ...originTags(item.type, item.name)])],
     }));
   }, { swr: true });
 }
