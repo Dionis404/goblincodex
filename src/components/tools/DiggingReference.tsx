@@ -60,7 +60,7 @@ export default function DiggingReference(){
  <div><Sprite name="Pirate Bounty"/><span>Найдено кладов<strong>{found.length}{data.patterns?' / '+data.patterns.reduce((n,p)=>n+(DIG_FORMATIONS[p]?.length??0),0):''}</strong><small>{holes.length} открытых клеток</small></span></div>
  <div><Sprite name="Sand Drill"/><span>Инструменты<strong>{data.shovels??'—'} / {data.drills??'—'}</strong><small>Лопаты / буры</small></span></div>
  </div><div className="gc-dig-subline"><span>Серия: {data.streak??'—'} дн. {data.claimedAt&&utcDay(data.claimedAt)===utcDay(now)?'· Награда получена сегодня':''}</span><span>Снимок: {stamp(date)} · проверка каждые 30 с</span>{data.lastDigAt&&<span>Последняя раскопка: {stamp(data.lastDigAt)}</span>}</div></>}
- {isFarm&&data&&!outdated&&now-date>15*60000&&<div className="gc-dig-notice">Снимку больше 15 минут. Если уже копали после него, обновите карту перед использованием подсказок.</div>}
+ {tab!=='prices'&&isFarm&&data&&!outdated&&now-date>15*60000&&<div className="gc-dig-notice">{tab==='map'?'Снимку больше 15 минут. Если уже копали после него, обновите карту перед использованием подсказок.':'Снимку больше 15 минут. Итоги могут не включать последние раскопки.'}</div>}
  {outdated&&<div className="gc-dig-notice">Это карта предыдущего дня. Подсказки отключены до получения актуального поля. Откройте локацию в игре и обновите снимок фермы.</div>}
  {data?.invalid&&isFarm&&<div className="gc-dig-notice">Часть данных поля не распознана. Не используйте эту карту как подсказку.</div>}
  {tab==='map'&&<DigEconomyStrip economy={economy} holes={holes} data={data} artifact={artifact} disabled={disabled}/>}
