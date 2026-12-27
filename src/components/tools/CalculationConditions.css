@@ -4,3 +4,5 @@
 .gc-conditions-dialog{--fo-profit-color:#45813e}.gc-conditions-dialog .gc-conditions-period{grid-template-columns:1fr}.gc-conditions-dialog .gc-conditions-period>label{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.gc-conditions-dialog .gc-conditions-period small{grid-column:1/-1}.gc-conditions-dialog .fo-dialog-inner>footer{gap:7px;justify-content:flex-end}.gc-conditions-dialog .gc-conditions-reset{margin-right:auto}.gc-conditions-dialog .fo-dialog-inner>footer button{padding:9px 13px;white-space:nowrap;min-width:0}
 @media(max-width:600px){.gc-conditions-bar{padding:9px;gap:7px}.gc-conditions-summary img{width:24px;height:24px}.gc-conditions-summary small{font-size:.67rem}.gc-conditions-button{font-size:.72rem!important;padding:6px 9px!important}.gc-conditions-dialog .fo-dialog-inner>footer button{padding:7px 9px;font-size:.77rem}.gc-conditions-dialog .gc-conditions-period>label{grid-template-columns:1fr}}
 .gc-conditions-dialog .fo-input-unit input{width:100%;box-sizing:border-box}
+
+.gc-conditions-modal-only{display:contents}

@@ -9,7 +9,7 @@ import {RestockFields} from './RestockFields';
 import './FarmOptimizer.css';
 import './CalculationConditions.css';
 
-export default function CalculationConditions(){
+export default function CalculationConditions({modalOnly=false}:{modalOnly?:boolean}){
  const c=useCalculationConditions(),snapshot=c.snapshot;
  const settingsDialog=useRef<HTMLDialogElement>(null);
  const [draft,setDraft]=useState<Conditions>({options:c.options,period:c.period,faction:c.faction}),[resetDraft,setResetDraft]=useState(false);
@@ -19,9 +19,9 @@ export default function CalculationConditions(){
  useEffect(()=>{window.addEventListener('gc:calculation-conditions',open);return()=>window.removeEventListener('gc:calculation-conditions',open);},[c.options,c.period,c.faction,c.loadingFarm]);
  const changeOption=<K extends keyof OptimizerOptions>(k:K,v:OptimizerOptions[K])=>setDraft(s=>({...s,options:{...s.options,[k]:v}}));
  const saleLabels={average:'Медиана 7 дней',sale:'Последняя продажа',floor:'Цена лота',offer:'Лучший офер'};
- return <section className="gc-conditions-bar" aria-label="Общие условия расчёта">
- <div className="gc-conditions-summary"><img src="/sprites/icons/ancient_clock.png" width="27" height="27" alt=""/><div><strong>Условия расчёта</strong><small>{current.visits===0?'Без простоев':(24-schedule.sleepHours)+' ч доступности'} · {saleLabels[current.saleMode]} · {PERIODS.find(([v])=>v===c.period)?.[1]??'24 часа'}</small></div></div>
- <button type="button" className="gc-btn-secondary gc-conditions-button" aria-haspopup="dialog" aria-label="Настроить условия расчёта" disabled={c.loadingFarm} onClick={open}>Настроить</button>
+ return <section className={modalOnly?'gc-conditions-modal-only':'gc-conditions-bar'} aria-label="Общие условия расчёта">
+ {!modalOnly&&<><div className="gc-conditions-summary"><img src="/sprites/icons/ancient_clock.png" width="27" height="27" alt=""/><div><strong>Условия расчёта</strong><small>{current.visits===0?'Без простоев':(24-schedule.sleepHours)+' ч доступности'} · {saleLabels[current.saleMode]} · {PERIODS.find(([v])=>v===c.period)?.[1]??'24 часа'}</small></div></div>
+ <button type="button" className="gc-btn-secondary gc-conditions-button" aria-haspopup="dialog" aria-label="Настроить условия расчёта" disabled={c.loadingFarm} onClick={open}>Настроить</button></>}
   <dialog className="fo-dialog gc-conditions-dialog" ref={settingsDialog} aria-labelledby="gc-calculation-settings-title" onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close()}}>
    <div className="fo-dialog-inner"><header><div className="fo-dialog-title"><span className="fo-dialog-emblem"><img src="/sprites/icons/ancient_clock.png" alt=""/></span><div><h3 id="gc-calculation-settings-title">Условия расчёта</h3><p>Общие для калькуляторов; сохраняются в браузере</p></div></div><button className="fo-dialog-close" type="button" onClick={()=>settingsDialog.current?.close()} aria-label="Закрыть условия">×</button></header>
    <div className="fo-dialog-body">

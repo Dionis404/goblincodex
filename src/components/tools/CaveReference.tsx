@@ -6,7 +6,8 @@ import {useItemPrices} from '../../lib/useItemPrices';
 import {useCoinRate} from '../../lib/useCoinRate';
 import {isMarketResource,isCollectibleTradeable,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
 import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
-import {CAVE_RECIPES,CAVE_TIERS,CAVE_MUD_CROPS,caveComposition,caveVisitStatus,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
+import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
+import CaveRecipesEconomics from './CaveRecipesEconomics';
 import {availableCaveOffers} from '../../lib/cave-merchant';
 import './CaveReference.css';
 
@@ -128,25 +129,18 @@ function Trader({data,now,skills,artist,fee,usd,refresh,refreshing}:{data:CaveSn
  </div>;
 }
 
-function Recipes({data,skills,now}:{data:CaveSnapshot|null;skills:Record<string,number>;now:number}){
- const [crop,setCrop]=useState('Carrot'),[start,setStart]=useState<number|null>(null),[end,setEnd]=useState(8);
- const r=(name:string)=>rank(skills,name),costMultiplier=1-r('Lean Compost')*.05,hrs=12*(1-r('Rapid Mycelium')*.05),t0=start??data?.tier??1;
+function Recipes({data,now}:{data:CaveSnapshot|null;now:number}){
+ const [start,setStart]=useState<number|null>(null),[end,setEnd]=useState(8);
+ const t0=start??data?.tier??1;
  const tiers=CAVE_TIERS.filter(t=>t.tier>t0&&t.tier<=end);
  const aggregate:Record<string,number>={};for(const t of tiers)for(const [n,q] of Object.entries(t.materials))aggregate[n]=(aggregate[n]??0)+q;
- const prices=useItemPrices(['Wood','Egg',...Object.keys(CAVE_MUD_CROPS)]);
- const selectedCropPrice=prices?.[crop];
- return <div className="gc-cave-panel"><div className="gc-cave-panel-head"><div><h2>Замесы Myco Bin</h2><small>Один полный участок, без дополнительных NFT и Bud-усилений.</small></div><a className="gc-btn-secondary" href="/codex?tab=mechanics&ref=skills">Навыки пещеры</a></div>
- {data?.firstBatch&&<div className="gc-cave-note">Первый замес этой фермы: только грибы, время 10 минут. Ниже обычные циклы.</div>}
- <label className="gc-cave-field">Культура для замеса грязи<select value={crop} onChange={e=>setCrop(e.target.value)}>{Object.entries(CAVE_MUD_CROPS).map(([n,q])=><option key={n} value={n}>{label(n)} · {q}</option>)}</select></label>
- <div className="gc-cave-recipes">{(Object.keys(CAVE_RECIPES) as CaveRecipe[]).map(recipe=>{const c=caveComposition(recipe,r('Mushroom Bloom'),recipe==='Beetle'?r('Beetle Nest'):0),ing:Record<string,number>=recipe==='Mud'?{[crop]:CAVE_MUD_CROPS[crop]}:CAVE_RECIPES[recipe].ingredients;const price=Object.entries(ing).reduce<number|null>((n,[key,q])=>{const p=prices?.[key];return n===null||p==null?null:n+p*q*costMultiplier;},0);const muddy=c.Mud*CAVE_RECIPES[recipe].multiplier*(1+r('Muddy Bounty')*.1);return <article key={recipe} className="gc-cave-subcard">
- <h3><Sprite name={patchItems[recipe]}/>{label(recipe)}</h3><p>Рост: <strong>{fmtTime(hrs*3600000)}</strong> · 25 клеток</p><div className="gc-cave-materials">{Object.entries(ing).map(([n,q])=><Item key={n} name={n} amount={q*costMultiplier}/>)}</div><small>Сырьё: {price===null?'нет оценки':<FlowerAmount value={price} compact digits={4}/>}</small><div className="gc-cave-counts"><div><span className="gc-cave-item"><Sprite name="Wild Mushroom"/>Грибы</span><b>{c.Mushroom} клеток</b></div><div><span className="gc-cave-item"><Sprite name="Green Beetle"/>Жуки</span><b>{c.Beetle} клеток</b></div><div><Item name="Mud"/><b>{fmt(muddy)} шт.</b></div></div><small>Грибы: базово 1 на клетку{r('Fungal Harvest')?'; +'+[0,.2,.3,.4][r('Fungal Harvest')]+' от Fungal Harvest':''}. Жук: базово 1, возможны бонусы Twin Beetles и VIP.</small></article>;})}</div>
- <p className="gc-cave-muted">{selectedCropPrice==null?'Рыночная цена выбранной культуры отсутствует. ':''}Шанс волшебного гриба 10%; базовые шансы вида жука: 40%, 30%, 20%, 10%. Rare Breeds меняет распределение. Цена замеса не включает инструменты; неторгуемую продукцию не считаем прибылью.</p>
- <div className="gc-cave-panel-head"><div><h2>Развитие пещеры</h2><small>Каждый уровень открывает ещё один Myco Bin и слот торговца.</small></div></div>
+ return <div className="gc-cave-panel"><CaveRecipesEconomics now={now}/>
+ <details className="gc-cave-expansion"><summary><strong>Развитие пещеры</strong><small>Уровень {t0} · до {Math.max(t0,end)}</small></summary><div className="gc-cave-expansion-body"><small>Каждый уровень открывает ещё один Myco Bin и слот торговца.</small>
  {data?.construction&&<div className="gc-cave-note">Уровень {data.construction.tier} строится · {data.construction.readyAt>now?fmtTime(data.construction.readyAt-now):'готов к завершению в игре'}</div>}
  <div className="gc-cave-fields"><label>Текущий уровень<select value={t0} onChange={e=>{const n=+e.target.value;setStart(n);setEnd(Math.max(end,n))}}>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}</select></label><label>Целевой уровень<select value={Math.max(t0,end)} onChange={e=>setEnd(+e.target.value)}>{Array.from({length:9-t0},(_,i)=>i+t0).map(n=><option key={n}>{n}</option>)}</select></label></div>
  <div className="gc-cave-subcard"><h3>Для выбранной цели</h3><div className="gc-cave-materials"><Item name="Coins" amount={tiers.reduce((n,t)=>n+t.coins,0)}/>{Object.entries(aggregate).map(([n,q])=><Item name={n} amount={q} key={n}/>)}</div><p>Строительство по очереди: {fmtTime(tiers.reduce((n,t)=>n+t.hours,0)*3600000)}</p>{data&&Object.entries(aggregate).some(([n,q])=>data.inventory[n]!=null&&q>data.inventory[n]!)&&<div className="gc-cave-materials"><small>Не хватает:</small>{Object.entries(aggregate).filter(([n,q])=>data.inventory[n]!=null&&q>data.inventory[n]!).map(([n,q])=><Item name={n} amount={q-data.inventory[n]!} key={n}/>)}</div>}</div>
  <div className="gc-cave-tiers">{tiers.map(t=><div key={t.tier} className="gc-cave-subcard"><strong>Уровень {t.tier} · {islandLabels[t.island]??t.island}</strong><div className="gc-cave-materials"><Item name="Coins" amount={t.coins}/>{Object.entries(t.materials).map(([n,q])=><Item name={n} amount={q} key={n}/>)}</div><small>Время: {fmtTime(t.hours*3600000)}</small></div>)}</div>
- </div>;
+ </div></details></div>;
 }
 export default function CaveReference(){
  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
@@ -161,7 +155,7 @@ export default function CaveReference(){
  {([{id:'patches',label:'Участки',icon:'Cave'},{id:'trader',label:'Торговец',icon:'Green Beetle'},{id:'recipes',label:'Рецепты и развитие',icon:'Mud'}] as const).map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}><Sprite name={t.icon}/>{t.label}</button>)}
  </nav>
  {farm&&<div className="gc-cave-subline"><span>Ферма #{farm.id}</span><span>Снимок: {asDate(Date.parse(farm.capturedAt))} · проверка каждые 30 с</span>{!data&&<span>Данные пещеры недоступны</span>}</div>}
- {tab==='patches'?<Patches key={farm?.id??'manual'} data={data} now={now} loading={!!ctx?.busy}/>:tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd} refresh={ctx?.refresh} refreshing={ctx?.refreshing}/>:<Recipes data={data} skills={skills} now={now}/>}
+ {tab==='patches'?<Patches key={farm?.id??'manual'} data={data} now={now} loading={!!ctx?.busy}/>:tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd} refresh={ctx?.refresh} refreshing={ctx?.refreshing}/>:<Recipes data={data} now={now}/>}
  <details className="gc-ref-explainer"><summary>Как это работает</summary><p>В пещере пять на пять клеток на каждый Myco Bin. Число у открытой клетки означает количество грибов и жуков в четырёх соседних клетках. Бур открывает квадрат 2 × 2. Скрытая раскладка пересэмплируется при каждом раскопе; подсказки основаны только на уже известных цифрах и составе замеса, а не на скрытых данных.</p><p>Предложения Gloomwick и его следующее посещение поступают от API игры. При устаревшем снимке новые цены не прогнозируются. Источник: <a href="https://github.com/sunflower-land/sunflower-land/tree/32a0a47af83610f2fe7ff142948ac9ec006d7183/src/features/game/types" target="_blank" rel="noreferrer">официальные исходники Sunflower Land</a>.</p></details>
  </section>;
 }
