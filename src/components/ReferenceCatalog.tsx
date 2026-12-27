@@ -1636,7 +1636,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider><FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>{["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian"].includes(activeId)&&<CalculationConditions/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider>{activeId!=="prices"&&<FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian"].includes(activeId)&&<CalculationConditions/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

@@ -101,3 +101,30 @@
 .rph-change--up .rph-change-badge { color: var(--green-dark); }
 .rph-change--down .rph-change-badge { color: #B91C1C; }
 .rph-change--flat .rph-change-badge { color: var(--text-sec); }
+
+/* Рейтинг рынка: две компактные таблицы вместо большой карточной стены. */
+.rph-leaders { margin-bottom: 12px; }
+.rph-leaders-header { display:flex; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; margin-bottom:8px; }
+.rph-leaders-header h2 { font:700 19px var(--font-head); color:var(--text); margin:0 0 4px; }
+.rph-leaders-header p,.rph-leaders-period,.rph-leaders-note,.rph-source-note { font-size:12px; color:var(--text-sec); line-height:1.45; }
+.rph-leaders-period { white-space:nowrap; align-self:center; font-variant-numeric:tabular-nums; }
+.rph-leaders-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.rph-leaders-card { background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:10px; min-width:0; }
+.rph-leaders-card h3 { margin:0 0 4px; color:var(--text); font:700 14px var(--font-body); }
+.rph-leaders-list { margin:0; padding:0; list-style:none; }
+.rph-leaders-list li+li { border-top:1px solid var(--border); }
+.rph-leader-row { display:grid; grid-template-columns:20px 30px minmax(0,1fr) auto; align-items:center; gap:6px; width:100%; min-height:46px; border:0; border-radius:7px; background:transparent; color:var(--text); font:inherit; text-align:left; padding:4px; cursor:pointer; }
+.rph-leader-row:hover,.rph-leader-row:focus-visible { background:var(--green-pale); outline-offset:1px; }
+.rph-leader-position { font-size:12px; color:var(--text-sec); font-weight:700; text-align:center; }
+.rph-leader-icon,.rph-leader-fallback { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; }
+.rph-leader-fallback { display:grid; place-items:center; font-size:19px; color:var(--green-dark); }
+.rph-leader-name { font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.rph-leader-name small { display:flex; gap:3px 7px; flex-wrap:wrap; color:var(--text-sec); font-size:11px; font-weight:400; font-variant-numeric:tabular-nums; line-height:1.4; }
+.rph-leader-volume { white-space:nowrap; }
+.rph-leader-volume img { width:12px; height:12px; }
+.rph-leader-trades { text-align:right; color:var(--green-dark); font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
+.rph-leader-trades small { display:block; font-size:10px; color:var(--text-sec); font-weight:400; margin-top:3px; }
+.rph-rank-empty { color:var(--text-sec); background:var(--card-bg); border-radius:8px; padding:12px; font-size:13px; }
+.rph-leaders-note { margin:6px 0 0; }
+.rph-source-note { margin:10px 0 0; }
+@media(max-width:700px){.rph-leaders-grid{grid-template-columns:1fr}.rph-leaders-header h2{font-size:17px}.rph-leaders-card{padding:8px}}

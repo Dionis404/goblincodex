@@ -40,7 +40,7 @@ export async function farmHistoricalQuotes(keys:string[]):Promise<Map<string,His
   const ordered=[...new Set(keys)].sort();
   if(!ordered.length)return new Map();
   try{
-    const {data}=await withTtlCache('farm-optimizer-market-history-v1:'+ordered.join(','),30*60*1000,()=>getFarmPriceHistoryRows(ordered),{swr:true});
+    const {data}=await withTtlCache('farm-optimizer-market-history-v2:'+ordered.join(','),30*60*1000,()=>getFarmPriceHistoryRows(ordered),{swr:true});
     return normalizePriceHistory(data);
   }catch{
     return new Map();

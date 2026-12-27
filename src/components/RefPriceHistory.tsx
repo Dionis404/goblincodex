@@ -7,6 +7,7 @@ import { CHUM_ICONS } from '../lib/crustaceans';
 import { isMarketResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
 import { WEARABLE_NAMES } from '../lib/wearableNames';
 import type { PriceResource } from '../lib/sflApi';
+import type { MarketRanking, MarketRankingEntry,MarketRankingHours } from '../lib/market-ranking';
 import './PriceHistory.css';
 import './RefPriceHistory.css';
 
@@ -154,6 +155,8 @@ function ResourcesGrid({ onSelect, selectedName }: {
     | { status: 'ready'; entries: ResourceEntry[] }
   >({ status: 'loading' });
   const [search, setSearch] = useState('');
+  const selectedRef = useRef(selectedName);
+  selectedRef.current = selectedName;
 
   useEffect(() => {
     let cancelled = false;
@@ -183,7 +186,7 @@ function ResourcesGrid({ onSelect, selectedName }: {
 
       if (cancelled) return;
       setState({ status: 'ready', entries });
-      if (entries[0]) onSelect({ key: entries[0].key, name: entries[0].name, icon: entries[0].icon });
+      if (entries[0] && !selectedRef.current) onSelect({ key: entries[0].key, name: entries[0].name, icon: entries[0].icon });
     })().catch(() => {
       if (!cancelled) setState({ status: 'error' });
     });
@@ -294,7 +297,7 @@ function ItemsBlock({ onSelect, selected }: {
   useEffect(() => {
     if (listState.status !== 'ready') return;
     if (selectedName) return;
-    if (visible[0]) onSelect({ key: visible[0].item_key, name: visible[0].item_name });
+    if (visible[0]) { const item=visible[0]; onSelect({ key: item.item_key, name: item.item_name, icon:sflItemIcon(item.item_name,item.item_key.startsWith('wearables-')?'wearable':'inventory') }); }
   }, [visible, selectedName, onSelect, listState]);
 
   return (
@@ -309,13 +312,15 @@ function ItemsBlock({ onSelect, selected }: {
         <>
           {visible.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
           <div className="rph-grid" role="group" aria-label="NFT предметы">
-            {visible.map(r => <button key={r.item_name} type="button" aria-pressed={selectedName === r.item_name}
+            {visible.map(r => {
+              const icon=sflItemIcon(r.item_name,r.item_key.startsWith('wearables-')?'wearable':'inventory');
+              return <button key={r.item_name+':'+r.item_key} type="button" aria-pressed={selectedName === r.item_name}
               className={`rph-card${selectedName === r.item_name ? ' active' : ''}`}
-              onClick={() => onSelect({ key: r.item_key, name: r.item_name })}>
-              <span className="rph-card-emoji" aria-hidden="true">◈</span>
+              onClick={() => onSelect({ key: r.item_key, name: r.item_name,icon })}>
+              {icon?<img className="rph-leader-icon" src={icon} width="28" height="28" alt="" loading="lazy"/>:<span className="rph-card-emoji" aria-hidden="true">◈</span>}
               <span className="rph-card-title">{r.item_name}</span>
               <span className="rph-card-price">{!r.item_key && 'Нет сделок'}</span>
-            </button>)}
+            </button>})}
           </div>
         </>
       )}
@@ -345,7 +350,7 @@ function NftGrid({ category, onSelect, selectedKey }: {
     | { status: 'not-found' }
   >({ status: 'idle' });
 
-  // Показываем только продавшихся за 7 дней — проверка идёт на сервере
+  // Показываем только предметы со снимками цен за 7 дней — проверка идёт на сервере
   // порциями, доспрашиваем прогресс, пока done.
   useEffect(() => {
     let cancelled = false;
@@ -435,8 +440,8 @@ function NftGrid({ category, onSelect, selectedKey }: {
         />
         <span className="rph-progress">
           {state.done
-            ? `Продавались за 7 дней: ${state.items.length}${state.total !== state.items.length ? ` из ${state.total}` : ''}${state.truncated ? ' — показаны первые 150, уточните поиском по номеру' : ''}${category === 'pets' ? ' (питомцы открываются по расписанию глав)' : ''}`
-            : `Проверка продаж: ${state.checked}/${state.total} — показаны уже проверенные`}
+            ? `Есть история за 7 дней: ${state.items.length}${state.total !== state.items.length ? ` из ${state.total}` : ''}${state.truncated ? ' — показаны первые 150, уточните поиском по номеру' : ''}${category === 'pets' ? ' (питомцы открываются по расписанию глав)' : ''}`
+            : `Проверка истории: ${state.checked}/${state.total} — показаны уже проверенные`}
         </span>
       </div>
 
@@ -509,6 +514,64 @@ function PriceChange({ summary }: { summary: NonNullable<ChartResponse['summary'
   );
 }
 
+// ─── Реальные сделки по собранным накопительным счётчикам ─────────────────
+const rankNumber = (n: number) => n.toLocaleString('ru-RU', {maximumFractionDigits:2});
+const rankDate = (date:string) => new Date(date).toLocaleString('ru-RU',{
+  timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',
+});
+
+function leaderIcon(entry:MarketRankingEntry):string|undefined{
+  if(entry.icon)return entry.icon;
+  if(entry.category==='resources')return RESOURCES.find(row=>row.name===entry.name)?.icon??sflItemIcon(entry.name,'inventory');
+  if(entry.category==='items')return sflItemIcon(entry.name,entry.key.startsWith('wearables-')?'wearable':'inventory');
+}
+
+function MarketLeaders({onSelect}:{onSelect:(entry:MarketRankingEntry,hours:MarketRankingHours)=>void}){
+  const [rankHours,setRankHours]=useState<MarketRankingHours>(24);
+  const [state,setState]=useState<{status:'loading'|'error'}|{status:'ready';data:MarketRanking}>({status:'loading'});
+  useEffect(()=>{
+    const controller=new AbortController();
+    setState({status:'loading'});
+    fetch(`/api/prices/ranking.json?hours=${rankHours}`,{signal:controller.signal})
+      .then(res=>{if(!res.ok)throw Error('ranking unavailable');return res.json() as Promise<MarketRanking>;})
+      .then(data=>{if(!controller.signal.aborted)setState({status:'ready',data});})
+      .catch(()=>{if(!controller.signal.aborted)setState({status:'error'});});
+    return ()=>controller.abort();
+  },[rankHours]);
+  const complete=state.status==='ready'&&state.data.startAt&&state.data.endAt;
+  const cards=(label:string,entries:MarketRankingEntry[])=>(
+    <div className="rph-leaders-card">
+      <h3>{label}</h3>
+      {entries.length===0
+        ? <p className="rph-rank-empty">Нет подтверждённых продаж за этот период.</p>
+        : <ol className="rph-leaders-list">
+          {entries.map((entry,i)=>{
+            const icon=leaderIcon(entry);
+            return <li key={entry.key}><button type="button" className="rph-leader-row"
+              onClick={()=>onSelect(entry,rankHours)} aria-label={`История цен: ${entry.name}, ${rankNumber(entry.trades)} сделок`}>
+              <span className="rph-leader-position">{i+1}</span>
+              {icon&&(icon.startsWith('/')||icon.startsWith('https://'))?<img className="rph-leader-icon" src={icon} alt="" loading="lazy"/>:<span className="rph-leader-fallback" aria-hidden="true">{icon??(entry.category==='pets'?'🐾':entry.category==='buds'?'🌱':'◈')}</span>}
+              <span className="rph-leader-name">{entry.name}<small>{entry.quantity==null?'':`${rankNumber(entry.quantity)} ед.`}{entry.volume!=null&&<span className="rph-leader-volume"><FlowerAmount value={entry.volume} compact digits={2}/></span>}</small></span>
+              <span className="rph-leader-trades" aria-hidden="true">{rankNumber(entry.trades)}<small>сделок</small></span>
+            </button></li>;
+          })}
+        </ol>}
+    </div>
+  );
+  return <section className="rph-leaders" aria-label="Рейтинг продаж">
+    <div className="rph-leaders-header">
+      <div><h2>Лидеры продаж</h2><p>По числу совершённых сделок</p></div>
+      <div className="ph-segmented" role="group" aria-label="Период рейтинга">{RANGE_OPTIONS.map(opt=><button type="button" className={`ph-segment${rankHours===opt.hours?" active":""}`} key={opt.hours} aria-pressed={rankHours===opt.hours} onClick={()=>setRankHours(opt.hours as MarketRankingHours)}>{opt.label}</button>)}</div>
+      {complete&&state.status==='ready'&&<span className="rph-leaders-period">{rankDate(state.data.startAt!)} – {rankDate(state.data.endAt!)} UTC</span>}
+    </div>
+    {state.status==='loading'?<p className="rph-rank-empty" role="status">Загружаем рейтинг продаж…</p>
+      :state.status==='error'?<p className="rph-rank-empty" role="status">Рейтинг временно недоступен. История цен доступна ниже.</p>
+      :!complete?<p className="rph-rank-empty" role="status">Недостаточно свежих данных для рейтинга за выбранный период.</p>
+      :<div className="rph-leaders-grid">{cards('Топ ресурсов',state.data.resources)}{cards('Топ NFT',state.data.nfts)}</div>}
+    <p className="rph-leaders-note">Считаем прирост счётчиков завершённых сделок, количества проданных единиц и оборота FLOWER. Предметы с неполной историей не включены. Нажмите на предмет, чтобы открыть его график.</p>
+  </section>;
+}
+
 // ─── Секция ─────────────────────────────────────────────────────────────────
 
 export default function RefPriceHistory() {
@@ -551,8 +614,16 @@ export default function RefPriceHistory() {
       });
   }, [selected, hours]);
 
+  const selectLeader = (entry: MarketRankingEntry,rankHours:MarketRankingHours) => {
+    setBlock(entry.category);
+    setSelected({ key: entry.key, name: entry.name, icon: leaderIcon(entry) });
+    setHours(rankHours);
+    requestAnimationFrame(() => document.getElementById('gc-ref-price-chart')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
+  };
+
   return (
     <section className="ref-section">
+      <MarketLeaders onSelect={selectLeader}/>
       <div className="gc-ref-price-workspace">
       <div className="ph-panel">
         <div className="ph-toolbar">
@@ -563,7 +634,7 @@ export default function RefPriceHistory() {
                 aria-pressed={block === b.id}
                 type="button"
                 className={`ph-segment${block === b.id ? ' active' : ''}`}
-                onClick={() => { setBlock(b.id); setSelected(null); }}
+                onClick={() => { if(block!==b.id){setBlock(b.id);setSelected(null);} }}
               >
                 {b.label}
               </button>
@@ -596,7 +667,7 @@ export default function RefPriceHistory() {
         {selected && (
           <>
             <div className="ph-card-title rph-card-title-row">
-              {selected.icon && (selected.icon.startsWith('/')
+              {selected.icon && ((selected.icon.startsWith('/')||selected.icon.startsWith('https://'))
                 ? <img src={selected.icon} alt="" className="rph-title-icon" />
                 : <span className="rph-title-emoji">{selected.icon}</span>)}
               <span>{selected.name}</span>
@@ -618,14 +689,7 @@ export default function RefPriceHistory() {
         )}
       </div>
       </div>
-      <details className="gc-ref-explainer"><summary>Источник и доступность цен</summary>
-      <p className="ref-section-desc">
-        Рыночные цены маркетплейса по данным sfl-price-service: ресурсы (включая Obsidian), NFT предметы,
-        питомцы и Buds. Список строится по коду самой игры: не открытые для торговли предметы и питомцы до
-        даты открытия скрыты; торгующиеся, но без сделок на рынке, показаны с пометкой.
-      </p>
-
-      </details>
+      <p className="ref-section-desc rph-source-note">GoblinCodex самостоятельно собирает данные из API Sunflower Land примерно каждые 5 минут. В каталоге отображаются открытые для торговли предметы; если истории цены нет, она не подменяется нулём.</p>
     </section>
   );
 }

@@ -849,7 +849,8 @@ export async function getFarmPriceHistoryRows(keys: string[]) {
     ), points AS (
       SELECT * FROM anchor UNION ALL SELECT * FROM changes
     ), intervals AS (
-      SELECT *, greatest(captured_at,start_at) AS lo,
+      SELECT *, lag(trades) OVER(PARTITION BY item_key ORDER BY captured_at) AS prev_trades,
+        greatest(captured_at,start_at) AS lo,
         least(coalesce(lead(captured_at) OVER(PARTITION BY item_key ORDER BY captured_at),end_at),end_at) AS hi
       FROM points
     ), segments AS (
@@ -870,13 +871,21 @@ export async function getFarmPriceHistoryRows(keys: string[]) {
       SELECT DISTINCT ON(item_key,kind) item_key,kind,price,seconds,samples
       FROM weighted WHERE cumulative>=seconds/2 ORDER BY item_key,kind,price
     ), trade_days AS (
-      SELECT item_key,count(DISTINCT snapshot_date) FILTER(WHERE trades>0 AND latest_sale>0)::integer AS trade_days
-      FROM changes GROUP BY item_key
+      SELECT item_key,count(DISTINCT snapshot_date) FILTER(WHERE trades>prev_trades AND prev_trades>=0 AND latest_sale>0 AND captured_at>=start_at)::integer AS trade_days
+      FROM intervals GROUP BY item_key
+      HAVING NOT bool_or(trades<prev_trades)
     )
     SELECT m.item_key,m.kind,m.price,
       greatest(0,m.seconds+h.seconds-604800) AS seconds,m.samples,
       coalesce(t.trade_days,0) AS trade_days,b.end_at
     FROM medians m CROSS JOIN bounds b CROSS JOIN heartbeat h LEFT JOIN trade_days t USING(item_key)
   `, [keys]);
+  return rows;
+}
+
+/** One read-only query; do not make a per-item collector API request. */
+export async function getMarketRankingRows(hours:import('./market-ranking').MarketRankingHours) {
+  const { MARKET_RANKING_SQL } = await import('./market-ranking');
+  const { rows } = await getPool().query<import('./market-ranking').MarketRankingRow>(MARKET_RANKING_SQL, [hours]);
   return rows;
 }
