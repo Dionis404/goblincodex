@@ -165,3 +165,25 @@
   .rph-category,.rph-page-controls button { min-height:42px; }
   .gc-ref-price-workspace .rph-picker .rph-card { min-height:44px; }
 }
+
+/* Separate marketplaces: mint NFTs keep their own leaders and search. */
+.rph-market-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:5px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; margin:0 0 14px; }
+.rph-market-tab { min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:8px; padding:7px; color:var(--text); background:transparent; border:1px solid transparent; border-radius:8px; font:700 14px var(--font-body); cursor:pointer; }
+.rph-market-tab img { width:27px; height:27px; flex:none; object-fit:contain; image-rendering:pixelated; }
+.rph-market-tab.active,.rph-market-tab:hover { background:var(--green-pale); border-color:var(--green-mid); color:var(--green-dark); }
+.rph-market-tab:focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+.rph-leaders-grid--mint { grid-template-columns:minmax(0,1fr); }
+.rph-leaders-grid--mint .rph-leader-row { grid-template-columns:20px 40px minmax(0,1fr) auto; gap:9px; min-height:51px; }
+.rph-leaders-grid--mint .rph-leader-icon,.rph-leaders-grid--mint .rph-leader-fallback { width:38px; height:38px; border-radius:5px; }
+.rph-mint-type { color:var(--text-sec); font-size:12px; font-weight:400; }
+.gc-ref-price-workspace .rph-picker--mint .rph-grid--nft { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.gc-ref-price-workspace .rph-picker--mint .rph-card--nft { grid-template-columns:50px minmax(0,1fr); min-height:64px; padding:6px; column-gap:6px; }
+.gc-ref-price-workspace .rph-picker--mint .rph-card--nft img { width:48px; height:48px; border-radius:5px; }
+.gc-ref-price-workspace .rph-picker--mint .rph-card--nft .rph-card-title { align-self:end; }
+.gc-ref-price-workspace .rph-picker--mint .rph-card--nft .rph-card-sub { align-self:start; }
+@media(max-width:640px) {
+  .rph-market-tab { font-size:12px; gap:4px; padding:6px 3px; flex-direction:column; }
+  .rph-market-tab img { width:22px; height:22px; }
+  .gc-ref-price-workspace .rph-picker--mint .rph-card--nft { grid-template-columns:42px minmax(0,1fr); }
+  .gc-ref-price-workspace .rph-picker--mint .rph-card--nft img { width:40px; height:40px; }
+}

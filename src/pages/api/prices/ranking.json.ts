@@ -14,15 +14,15 @@ export const GET:APIRoute=async({url})=>{
     if(result.endAt){
       // Unique NFTs have mint-specific real artwork. Missing optional artwork
       // does not invalidate the measured trades.
-      const nfts=[...result.nfts,...result.rising.nfts,...result.falling.nfts];
+      const nfts=[...result.buds,...result.pets,...result.rising.buds,...result.rising.pets,...result.falling.buds,...result.falling.pets];
       const ids=(category:'pets'|'buds')=>[...new Set(nfts.filter(r=>r.category===category).map(r=>Number(r.key.split('-')[1])))];
       const [buds,pets]=await Promise.all([
         getBudInstancesByIds(ids('buds')).catch(()=>[]),
         getPetNftInstancesByIds(ids('pets')).catch(()=>[]),
       ]);
       for(const row of nfts){
-        if(row.category==='buds'){const bud=buds.find(x=>'buds-'+x.budId===row.key);if(bud)row.icon=bud.imageUrl;}
-        if(row.category==='pets'){const pet=pets.find(x=>'pets-'+x.petId===row.key);if(pet)row.icon=pet.imageUrl;}
+        if(row.category==='buds'){const bud=buds.find(x=>'buds-'+x.budId===row.key);if(bud){row.icon=bud.imageUrl;row.subtitle=bud.type;}}
+        if(row.category==='pets'){const pet=pets.find(x=>'pets-'+x.petId===row.key);if(pet){row.icon=pet.imageUrl;row.subtitle=pet.type;}}
       }
     }
     return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=60'}});

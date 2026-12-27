@@ -95,6 +95,7 @@ export type MarketRankingItem = {
   name: string;
   category: 'resources' | 'items' | 'pets' | 'buds';
   icon?: string;
+  subtitle?: string;
 };
 
 export type MarketRankingEntry = MarketRankingItem & {
@@ -108,13 +109,16 @@ export type MarketPriceMovement = MarketRankingItem & {
   endPrice: number;
   changePct: number;
 };
-export type MarketMovementGroup = { resources: MarketPriceMovement[]; nfts: MarketPriceMovement[] };
+export type MarketRankGroup = 'resources' | 'nfts' | 'pets' | 'buds';
+export type MarketMovementGroup = Record<MarketRankGroup, MarketPriceMovement[]>;
 
 export type MarketRanking = {
   startAt: string | null;
   endAt: string | null;
   resources: MarketRankingEntry[];
   nfts: MarketRankingEntry[];
+  pets: MarketRankingEntry[];
+  buds: MarketRankingEntry[];
   rising: MarketMovementGroup;
   falling: MarketMovementGroup;
 };
@@ -126,7 +130,7 @@ const wearableNames = new Map(Object.entries(FARM_WEARABLE_IDS).map(([name,id])=
 const nonnegative = (n: number | null): number | null => n!==null&&Number.isFinite(n)&&n>=0 ? n : null;
 
 export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), hours:MarketRankingHours=MARKET_RANKING_HOURS): MarketRanking {
-  const result:MarketRanking={startAt:null,endAt:null,resources:[],nfts:[],rising:{resources:[],nfts:[]},falling:{resources:[],nfts:[]}};
+  const result:MarketRanking={startAt:null,endAt:null,resources:[],nfts:[],pets:[],buds:[],rising:{resources:[],nfts:[],pets:[],buds:[]},falling:{resources:[],nfts:[],pets:[],buds:[]}};
   const first=rows[0];
   const start = first ? new Date(first.start_at).getTime() : NaN;
   const end = first ? new Date(first.end_at).getTime() : NaN;
@@ -158,7 +162,7 @@ export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), ho
       name=`Pet #${id}`; category='pets';
     }
     const item:MarketRankingItem={key,name,category};
-    const group=category==='resources'?'resources':'nfts';
+    const group:MarketRankGroup=category==='items'?'nfts':category;
     if(row.trades!==null&&Number.isSafeInteger(row.trades)&&row.trades>0){
       result[group].push({...item,trades:row.trades,quantity:nonnegative(row.quantity),volume:nonnegative(row.volume)});
     }
@@ -169,9 +173,8 @@ export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), ho
     }
   }
   const order=(a:MarketRankingEntry,b:MarketRankingEntry)=>b.trades-a.trades||(b.volume??0)-(a.volume??0)||a.key.localeCompare(b.key);
-  result.resources=result.resources.sort(order).slice(0,MARKET_RANKING_LIMIT);
-  result.nfts=result.nfts.sort(order).slice(0,MARKET_RANKING_LIMIT);
-  for(const group of ['resources','nfts'] as const){
+  for(const group of ['resources','nfts','pets','buds'] as const){
+    result[group]=result[group].sort(order).slice(0,MARKET_RANKING_LIMIT);
     result.rising[group]=result.rising[group].sort((a,b)=>b.changePct-a.changePct||a.key.localeCompare(b.key)).slice(0,MARKET_RANKING_LIMIT);
     result.falling[group]=result.falling[group].sort((a,b)=>a.changePct-b.changePct||a.key.localeCompare(b.key)).slice(0,MARKET_RANKING_LIMIT);
   }
