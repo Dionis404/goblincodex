@@ -183,3 +183,20 @@
   .gc-ref-price-workspace .rph-picker--mint .rph-card--nft { grid-template-columns:42px minmax(0,1fr); }
   .gc-ref-price-workspace .rph-picker--mint .rph-card--nft img { width:40px; height:40px; }
 }
+
+/* Search by the actual effects of marketplace items, not just their names. */
+.rph-bonus-filter { display:flex; flex-direction:column; gap:4px; }
+.rph-filter-label { font-size:11px; font-weight:700; color:var(--text-sec); }
+.rph-bonus-filter .rph-filter-row button { min-width:0; white-space:normal; line-height:1.2; min-height:32px; }
+.rph-bonus-filter .rph-filter-row button:disabled { opacity:.5; cursor:default; }
+.rph-bonus-note { color:var(--text-sec); font-size:11px; line-height:1.4; margin:0; }
+.gc-ref-price-workspace .rph-picker .rph-nft-result { min-height:48px; align-items:center; grid-template-columns:30px minmax(0,1fr) auto; gap:7px; }
+.rph-nft-result-info { min-width:0; display:grid; gap:3px; }
+.rph-nft-bonus { color:var(--text-sec); font-size:11px; font-weight:400; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.rph-nft-bonus.positive,.rph-selected-bonuses .positive { color:var(--green-dark); }
+.rph-nft-bonus.negative,.rph-selected-bonuses .negative { color:var(--red,#bd3535); }
+.rph-extra-effects { font:600 10px var(--font-body); color:var(--text-sec); border:1px solid var(--border); border-radius:5px; padding:2px 3px; }
+.rph-selected-bonuses { border:1px solid var(--border); background:var(--bg); border-radius:8px; margin:0 0 8px; padding:7px 9px; font-size:12px; }
+.rph-selected-bonuses summary { color:var(--text); font-weight:600; cursor:pointer; }
+.rph-selected-bonuses ul { margin:7px 0 0; padding-left:19px; line-height:1.5; }
+@media(max-width:640px){.rph-bonus-filter .rph-filter-row button { min-height:40px; }}

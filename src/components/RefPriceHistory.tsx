@@ -1,14 +1,13 @@
 import {sflItemIcon} from '../lib/item-icons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import RefPriceChart from './RefPriceChart';
 import {emptyMarketChart,type MarketChartData} from '../lib/market-chart';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
-import { isMarketResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
+import { isMarketResource, petTradeAt } from '../lib/tradeable';
 import { TRADE_RESOURCE_LIMITS } from '../lib/tradeableData.generated';
-import { WEARABLE_NAMES } from '../lib/wearableNames';
-import type { PriceResource } from '../lib/sflApi';
+import type {MarketNftItem,MarketNftPage,NftKind,NftBoostFilter} from '../lib/market-nft-search';
 import type { MarketRanking, MarketRankingItem, MarketRankingEntry, MarketPriceMovement, MarketRankingHours } from '../lib/market-ranking';
 import './PriceHistory.css';
 import './RefPriceHistory.css';
@@ -118,6 +117,7 @@ interface Selected {
   key: string;
   name: string;
   icon?: string;
+  nft?:Pick<MarketNftItem,'bonus'|'effects'>;
 }
 
 type SelectItem = (item: Selected, manual?: boolean) => void;
@@ -143,7 +143,7 @@ function useCatalogPage<T>(items:T[], selectedIndex:number, filterKey:string, re
   const start=current*CATALOG_PAGE_SIZE;
   return {page:current,pages,setPage,visible:items.slice(start,start+CATALOG_PAGE_SIZE),start,total:items.length};
 }
-function CatalogPager({page,pages,setPage,start,total}:ReturnType<typeof useCatalogPage>) {
+function CatalogPager({page,pages,setPage,start,total}:{page:number;pages:number;setPage:(n:number)=>void;start:number;total:number}) {
   if(!total)return null;
   return <div className="rph-pager">
     <span className="rph-page-count" aria-live="polite">{start+1}–{Math.min(start+CATALOG_PAGE_SIZE,total)} из {total.toLocaleString('ru-RU')}</span>
@@ -295,97 +295,75 @@ function ItemsBlock({ onSelect, selected, reveal }: {
   selected: Selected | null;
   reveal:number;
 }) {
-  const [listState, setListState] = useState<
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; resources: PriceResource[] }
-  >({ status: 'loading' });
-  const [search, setSearch] = useState('');
-  const [kind,setKind]=useState<'all'|'collectibles'|'wearables'>('all');
-  useEffect(()=>{setSearch('');setKind('all');},[reveal]);
+  type Request = {query:string;kind:NftKind;bonus:NftBoostFilter;page:number;revealKey:string};
+  const emptyRequest=(key=''):Request=>({query:'',kind:'all',bonus:'all',page:0,revealKey:key});
+  const [request,setRequest]=useState<Request>(()=>emptyRequest(selected?.key));
+  const [state,setState]=useState<{status:'loading'|'error'}|{status:'ready';data:MarketNftPage}>({status:'loading'});
+  const selectedRef=useRef(selected);selectedRef.current=selected;
+  useEffect(()=>{setRequest(emptyRequest(selectedRef.current?.key));},[reveal]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setState({status:'loading'});
+    // Only the eight displayed results are downloaded; the shared catalog
+    // provides the searchable Russian and English effect descriptions.
+    const timer=setTimeout(()=>{
+      const query=new URLSearchParams({q:request.query,kind:request.kind,bonus:request.bonus,page:String(request.page),reveal:request.revealKey});
+      fetch('/api/prices/items.json?'+query,{signal:controller.signal})
+        .then(res=>{if(!res.ok)throw Error('catalog unavailable');return res.json() as Promise<MarketNftPage>})
+        .then(data=>{if(!controller.signal.aborted)setState({status:'ready',data})})
+        .catch(()=>{if(!controller.signal.aborted)setState({status:'error'})});
+    },180);
+    return()=>{clearTimeout(timer);controller.abort();};
+  },[request]);
 
-  // Список строим из кода игры (tradeableData.generated.ts), а не из того,
-  // что видит price-service: предмет «торгуется, но мёртв на рынке» должен
-  // быть в списке. Ключи истории для коллекционок резолвим через lookup
-  // (там, где price-service предмет не знает, ключ будет пустым — график
-  // покажет «сделок не было»). Одежда ключ строит сама из WEARABLE_NAMES.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const wearables = Object.entries(WEARABLE_NAMES)
-        .map(([id, name]) => ({ item_key: `wearables-${id}`, item_name: name }))
-        .filter((r) => isWearableTradeable(r.item_name));
-
-      const collNames = tradeableCollectibleNames().filter(name=>!isMarketResource(name));
-      const keyByName = new Map<string, string>();
-      for (let i = 0; i < collNames.length; i += 200) {
-        const part = collNames.slice(i, i + 200);
-        const res = await fetch(`/api/prices/lookup.json?names=${part.map(encodeURIComponent).join(',')}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const { keys }: { keys: Record<string, string | null> } = await res.json();
-        for (const [name, key] of Object.entries(keys)) {
-          if (key) keyByName.set(name, key);
-        }
-      }
-
-      const collectibles = collNames.map((name) => ({
-        item_key: keyByName.get(name) ?? '',
-        item_name: name,
-      }));
-      const merged = [...collectibles, ...wearables].sort((a, b) => a.item_name.localeCompare(b.item_name, 'ru'));
-      if (!cancelled) setListState({ status: 'ready', resources: merged });
-    })().catch(() => {
-      if (!cancelled) setListState({ status: 'error' });
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  const visible = useMemo(() => {
-    if (listState.status !== 'ready') return [];
-    const q = search.toLowerCase().trim();
-    return listState.resources.filter(r=>(kind==='all'||(kind==='wearables')===r.item_key.startsWith('wearables-'))&&(!q||r.item_name.toLowerCase().includes(q)));
-  }, [listState, search, kind]);
-
-  const selectedName = selected?.name ?? null;
-  const selectedIndex=visible.findIndex(r=>r.item_name===selectedName&&r.item_key===selected?.key);
-  const pager=useCatalogPage(visible,selectedIndex,search.trim().toLowerCase()+':'+kind,reveal,!search.trim()&&kind==='all');
-  useEffect(() => {
-    if (listState.status !== 'ready') return;
-    if (selectedName) return;
-    if (visible[0]) { const item=visible[0]; onSelect({ key: item.item_key, name: item.item_name, icon:sflItemIcon(item.item_name,item.item_key.startsWith('wearables-')?'wearable':'inventory') }); }
-  }, [visible, selectedName, onSelect, listState]);
-
-  return (
-    <>
-      <div className="rph-filter-row" role="group" aria-label="Тип NFT">
-        {([['all','Все'],['collectibles','Предметы'],['wearables','Одежда']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={kind===id} className={kind===id?'active':''} onClick={()=>setKind(id)}>{label}</button>)}
+  const change=(patch:Partial<Request>)=>setRequest(r=>({...r,...patch,page:patch.page??0,revealKey:''}));
+  const icon=(r:MarketNftItem)=>sflItemIcon(r.name,r.kind==='wearables'?'wearable':'inventory');
+  const selection=(r:MarketNftItem):Selected=>({key:r.key,name:r.name,icon:icon(r),nft:{bonus:r.bonus,effects:r.effects}});
+  useEffect(()=>{
+    if(state.status!=='ready')return;
+    const current=selectedRef.current;
+    const item=current?state.data.items.find(r=>r.key===current.key):state.data.items[0];
+    if(item&&(!current||!current.nft))onSelect(selection(item));
+  },[state,onSelect]);
+  const data=state.status==='ready'?state.data:null;
+  return <>
+    <div className="rph-filter-row" role="group" aria-label="Тип NFT">
+      {([['all','Все'],['collectibles','Предметы'],['wearables','Одежда']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={request.kind===id} className={request.kind===id?'active':''} onClick={()=>change({kind:id})}>{label}</button>)}
+    </div>
+    <div className="rph-bonus-filter">
+      <span className="rph-filter-label">Бонусы</span>
+      <div className="rph-filter-row" role="group" aria-label="Наличие бонусов">
+        {([['all','Все'],['with','С бонусами'],['without','Без бонусов']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={request.bonus===id} className={request.bonus===id?'active':''} disabled={id!=='all'&&data?.catalogAvailable===false} onClick={()=>change({bonus:id})}>{label}</button>)}
       </div>
-      <div className="rph-toolbar">
-        <input type="search" aria-label="Поиск предмета" className="ph-search" placeholder="Найти предмет..."
-          value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" disabled={listState.status !== 'ready'} />
+    </div>
+    <div className="rph-toolbar">
+      <input type="search" aria-label="Поиск предмета или бонуса" className="ph-search" placeholder="Название или бонус..."
+        value={request.query} maxLength={100} onChange={e=>change({query:e.target.value})} autoComplete="off"/>
+    </div>
+    {state.status==='loading'&&<span className="ph-select-status" role="status">Ищем предметы…</span>}
+    {state.status==='error'&&<span className="ph-select-status ph-select-status--error" role="status">Не удалось загрузить список предметов</span>}
+    {data&&<>
+      {!data.catalogAvailable&&<p className="rph-bonus-note">Сведения о бонусах временно недоступны. Можно искать по названию.</p>}
+      {data.catalogAvailable&&request.bonus==='all'&&data.counts.unknown>0&&<p className="rph-bonus-note">{data.counts.unknown} без сведений о бонусах. Они не входят в «Без бонусов».</p>}
+      {!data.total&&<p className="ph-select-status" role="status">Ничего не найдено</p>}
+      <div className="rph-grid" role="group" aria-label="NFT предметы">
+        {data.items.map(r=>{
+          const art=icon(r),active=selected?.key===r.key,first=r.effects[0];
+          const summary=first?.text??(r.bonus==='without'?'Без бонусов':'Бонусы не описаны');
+          return <button key={r.key} type="button" aria-pressed={active} className={`rph-card rph-nft-result${active?' active':''}`}
+            title={r.effects.length?r.effects.map(b=>b.text).join(' · '):summary}
+            onClick={()=>onSelect(selection(r),true)}>
+            {art?<img className="rph-leader-icon" src={art} width="28" height="28" alt="" loading="lazy"/>:<span className="rph-card-emoji" aria-hidden="true">◈</span>}
+            <span className="rph-nft-result-info"><span className="rph-card-title">{r.name}</span>
+              <small className={`rph-nft-bonus${first?first.negative?' negative':' positive':''}`}>{summary}</small>
+            </span>
+            {r.effects.length>1&&<span className="rph-extra-effects" aria-label={`Ещё бонусов: ${r.effects.length-1}`}>+{r.effects.length-1}</span>}
+          </button>
+        })}
       </div>
-      {listState.status === 'loading' && <span className="ph-select-status" role="status">Загрузка списка…</span>}
-      {listState.status === 'error' && <span className="ph-select-status ph-select-status--error" role="status">Не удалось загрузить список предметов</span>}
-      {listState.status === 'ready' && (
-        <>
-          {visible.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
-          <div className="rph-grid" role="group" aria-label="NFT предметы">
-            {pager.visible.map(r => {
-              const icon=sflItemIcon(r.item_name,r.item_key.startsWith('wearables-')?'wearable':'inventory');
-              return <button key={r.item_name+':'+r.item_key} type="button" aria-pressed={selectedName === r.item_name&&selected?.key===r.item_key}
-              className={`rph-card${selectedName === r.item_name&&selected?.key===r.item_key ? ' active' : ''}`}
-              onClick={() => onSelect({ key: r.item_key, name: r.item_name,icon },true)}>
-              {icon?<img className="rph-leader-icon" src={icon} width="28" height="28" alt="" loading="lazy"/>:<span className="rph-card-emoji" aria-hidden="true">◈</span>}
-              <span className="rph-card-title">{r.item_name}</span>
-              <span className="rph-card-price">{!r.item_key && 'Нет сделок'}</span>
-            </button>})}
-          </div>
-          <CatalogPager {...pager}/>
-        </>
-      )}
-    </>
-  );
-
+      <CatalogPager page={data.page} pages={data.pages} start={data.start} total={data.total} setPage={page=>change({page})}/>
+    </>}
+  </>;
 }
 
 // ─── Питомцы / Buds: сетка минт-NFT с картинками из нашей БД ────────────────
@@ -730,6 +708,10 @@ export default function RefPriceHistory() {
                 : <span className="rph-title-emoji">{selected.icon}</span>)}
               <span>{selected.name}</span>
             </div>
+            {selected.nft&&selected.nft.effects.length>0&&<details className="rph-selected-bonuses">
+              <summary>Бонусы NFT ({selected.nft.effects.length})</summary>
+              <ul>{selected.nft.effects.map((b,i)=><li className={b.negative?'negative':'positive'} key={i}>{b.text}</li>)}</ul>
+            </details>}
             {state.status === 'loading' && <div className="ph-status">Загрузка истории...</div>}
             {state.status === 'error' && <div className="ph-status ph-status--error">Не удалось загрузить историю цены.</div>}
             {state.status === 'ready' && state.chart.points.length === 0 && (
