@@ -17,7 +17,7 @@ export const topicSprites: Record<string,string> = {
   animals: 'resources/animals/chicken.png', food: 'food/bumpkin_salad.png',
   compost: 'composters/composter_basic.webp', fermentation: 'buildings/aging_shed_1.webp',
   flowers: 'flowers/red_lotus.webp', npcgifts: 'icons/love_letter.png', obsidian: 'resources/obsidian.webp',
-  bait: 'tools/fishing_rod.png', crustaceans: 'tools/crab_pot.webp', marvels: 'icons/fish.png',
+  digging: 'tools/sand_shovel.png', bait: 'tools/fishing_rod.png', crustaceans: 'tools/crab_pot.webp', marvels: 'icons/fish.png',
   'fish-aging': 'food/fermented_fish.png',
 };
 
@@ -36,6 +36,7 @@ export const topics = [
   { id: 'greenhouse', group: 'resources', icon: '🌿', label: 'Теплица', hint: 'Оливки, рис, виноград, масло и постоянные ускорения.' },
   { id: 'mining', group: 'resources', icon: '⛏️', label: 'Добыча ресурсов', hint: 'Ранги навыков, тиры, урожайность, случайные эффекты и скорость.' },
   { id: 'salt', group: 'resources', icon: '🧂', label: 'Соляная ферма', hint: 'Число нод, заряды, добыча соли и стоимость улучшений.' },
+  { id: 'digging', group: 'resources', icon: '⛏️', label: 'Раскопки', hint: 'Карта раскопок 10 × 10, формации дня, оставшиеся попытки и подсказки по клеткам.' },
   { id: 'honey', group: 'resources', icon: '🍯', label: 'Мёд и пчёлы', hint: 'Скорость заполнения ульев, выход мёда и фактические данные фермы.' },
   { id: 'cropmachine', group: 'resources', icon: '⚙️', label: 'Crop Machine', hint: 'Время партии, требуемое топливо, очередь и ожидаемый урожай.' },
   { id: 'operations', group: 'routine', icon: '📋', label: 'Задания, доставки и запасы', hint: 'Остатки, ежедневные дела и заказы NPC по выбранной ферме.' },

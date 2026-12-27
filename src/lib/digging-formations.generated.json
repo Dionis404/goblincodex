@@ -1,0 +1,719 @@
+{
+  "MONDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 0,
+      "y": -1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": -1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "TUESDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "item": "Camel Bone"
+    }
+  ],
+  "WEDNESDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "THURSDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": -1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "FRIDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "SATURDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": -1,
+      "item": "Camel Bone"
+    }
+  ],
+  "SUNDAY_ARTEFACT_FORMATION": [
+    {
+      "x": 0,
+      "y": -2,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_ONE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_TWO": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_THREE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_FOUR": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_FIVE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_SIX": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -2,
+      "y": -1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_SEVEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_EIGHT": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_NINE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": -1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -1,
+      "y": -1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_TEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_ELEVEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_TWELVE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": -1,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_THIRTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_FOURTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_FIFTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_SIXTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_SEVENTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_EIGHTEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_NINETEEN": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_TWENTY": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_TWENTY_ONE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "ARTEFACT_TWENTY_TWO": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_TWENTY_THREE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "item": "Seasonal Artefact"
+    }
+  ],
+  "ARTEFACT_TWENTY_FOUR": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seasonal Artefact"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Camel Bone"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "item": "Camel Bone"
+    }
+  ],
+  "HIEROGLYPH": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Vase"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Vase"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Hieroglyph"
+    }
+  ],
+  "OLD_BOTTLE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Old Bottle"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Old Bottle"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Old Bottle"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Old Bottle"
+    }
+  ],
+  "COCKLE": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Cockle Shell"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "item": "Cockle Shell"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "item": "Cockle Shell"
+    }
+  ],
+  "WOODEN_COMPASS": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Wood"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Wooden Compass"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Wood"
+    }
+  ],
+  "SEA_CUCUMBERS": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Sea Cucumber"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Sea Cucumber"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Sea Cucumber"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "item": "Pipi"
+    }
+  ],
+  "SEAWEED": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Seaweed"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Seaweed"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "item": "Seaweed"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "item": "Starfish"
+    }
+  ],
+  "CLAM_SHELLS": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Clam Shell"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "item": "Clam Shell"
+    },
+    {
+      "x": 0,
+      "y": -1,
+      "item": "Clam Shell"
+    },
+    {
+      "x": 1,
+      "y": -1,
+      "item": "Clam Shell"
+    }
+  ],
+  "CORAL": [
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Stone"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Coral"
+    },
+    {
+      "x": 0,
+      "y": -1,
+      "item": "Stone"
+    }
+  ],
+  "PEARL": [
+    {
+      "x": 0,
+      "y": 1,
+      "item": "Stone"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Pearl"
+    },
+    {
+      "x": 0,
+      "y": -1,
+      "item": "Stone"
+    }
+  ],
+  "PIRATE_BOUNTY": [
+    {
+      "x": 0,
+      "y": 0,
+      "item": "Pirate Bounty"
+    }
+  ]
+}
