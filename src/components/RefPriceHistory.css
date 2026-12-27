@@ -135,3 +135,33 @@
 .rph-change { white-space:nowrap; }
 .rph-leader-name small .ref-flower-compact img { width:12px; height:12px; }
 @media(max-width:700px){.rph-ranking-modes{display:flex;width:100%}.rph-ranking-modes .ph-segment{flex:1;padding-inline:5px}}
+
+/* Search-first market catalog: equal categories and bounded result pages. */
+.rph-picker { display:flex; flex-direction:column; gap:9px; }
+.rph-picker-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 9px; justify-content:space-between; }
+.rph-picker-heading h3 { margin:0; font:700 15px var(--font-body); }
+.rph-picker-heading > span { font-size:11px; color:var(--text-sec); }
+.rph-categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.rph-category { display:flex; gap:6px; justify-content:center; align-items:center; min-height:36px; padding:5px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font:600 12px var(--font-body); cursor:pointer; }
+.rph-category img { width:20px; height:20px; object-fit:contain; image-rendering:pixelated; flex:none; }
+.rph-category.active,.rph-category:hover { background:var(--green-pale); border-color:var(--green-mid); color:var(--green-dark); }
+.rph-filter-row { display:flex; gap:5px; }
+.rph-filter-row button { flex:1; padding:5px 4px; min-height:30px; border:1px solid var(--border); border-radius:7px; color:var(--text-sec); background:transparent; font:600 12px var(--font-body); cursor:pointer; }
+.rph-filter-row button.active { background:var(--green-pale); color:var(--green-dark); border-color:var(--green-mid); }
+.gc-ref-price-workspace .rph-picker .rph-toolbar { margin:0; }
+.gc-ref-price-workspace .rph-picker .rph-card { background:var(--card-bg); min-height:39px; grid-template-columns:28px minmax(0,1fr) auto; }
+.gc-ref-price-workspace .rph-picker .rph-card.active { background:var(--green-pale); }
+.gc-ref-price-workspace .rph-picker .rph-card-icon { width:24px; height:24px; }
+.gc-ref-price-workspace .rph-picker .rph-card--nft { grid-template-columns:32px minmax(0,1fr); min-height:46px; }
+.gc-ref-price-workspace .rph-picker .rph-card--nft img { width:30px; height:30px; }
+.rph-pager { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 8px; border-top:1px solid var(--border); padding-top:8px; }
+.rph-page-count,.rph-page-controls span { font-size:11px; color:var(--text-sec); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rph-page-controls { display:flex; align-items:center; gap:6px; }
+.rph-page-controls button { border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:7px; padding:6px 9px; min-height:33px; font:600 12px var(--font-body); cursor:pointer; }
+.rph-page-controls button:hover:not(:disabled) { border-color:var(--green-mid); background:var(--green-pale); }
+.rph-page-controls button:disabled { opacity:.45; cursor:default; }
+.rph-picker :is(button,input):focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+@media(max-width:640px) {
+  .rph-category,.rph-page-controls button { min-height:42px; }
+  .gc-ref-price-workspace .rph-picker .rph-card { min-height:44px; }
+}

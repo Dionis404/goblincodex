@@ -95,11 +95,10 @@
 }
 .gc-ref-price-workspace { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.35fr); gap:10px; align-items:start; }
 .gc-ref-price-workspace > :is(.ph-card,.ph-panel) { min-width:0; margin:0; padding:12px; }
-.gc-ref-price-workspace .rph-grid { max-height:310px; overflow:auto; padding:2px 4px 2px 2px; scrollbar-width:thin; }
+.gc-ref-price-workspace .rph-grid { padding:0; }
 @media(max-width:900px) { .gc-ref-price-workspace { grid-template-columns:1fr; } }
 @media(max-width:640px) {
   .gc-ref-price-workspace > :is(.ph-card,.ph-panel) { padding:8px; }
-  .gc-ref-price-workspace .rph-grid { max-height:126px; }
   .gc-ref-price-workspace button.ph-segment { padding:4px 6px; font-size:12px; }
 }
 @media(max-width:640px) {
@@ -110,7 +109,7 @@
 /* A search result is a row, not a second gallery. */
 .gc-ref-price-workspace .rph-toolbar { margin-block:0 6px; gap:4px; }
 .gc-ref-price-workspace .rph-toolbar input { width:100%; max-width:none; min-height:42px; }
-.gc-ref-price-workspace .rph-grid { grid-template-columns:minmax(0,1fr); gap:3px; max-height:250px; }
+.gc-ref-price-workspace .rph-grid { grid-template-columns:minmax(0,1fr); gap:4px; max-height:none; overflow:visible; }
 .gc-ref-price-workspace .rph-card {
   width:100%; min-width:0; min-height:42px; padding:4px 8px; border-radius:7px;
   display:grid; grid-template-columns:22px minmax(0,1fr) auto; align-items:center; gap:6px; text-align:left;
@@ -124,7 +123,6 @@
 .gc-ref-price-workspace .rph-card--nft img { grid-row:span 2; }
 .gc-ref-price-workspace .rph-card--nft .rph-card-sub { grid-column:2; }
 @media(max-width:640px) {
-  .gc-ref-price-workspace .rph-grid { max-height:140px; }
   .gc-ref-price-workspace .rph-card { min-height:44px; }
 }
 

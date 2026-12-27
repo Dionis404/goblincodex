@@ -5,6 +5,7 @@ import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
 import { isMarketResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
+import { TRADE_RESOURCE_LIMITS } from '../lib/tradeableData.generated';
 import { WEARABLE_NAMES } from '../lib/wearableNames';
 import type { PriceResource } from '../lib/sflApi';
 import type { MarketRanking, MarketRankingItem, MarketRankingEntry, MarketPriceMovement, MarketRankingHours } from '../lib/market-ranking';
@@ -18,11 +19,11 @@ const LAST_PRICE_HOURS = 24 * 14;
 
 type Block = 'resources' | 'items' | 'pets' | 'buds';
 
-const BLOCKS: { id: Block; label: string }[] = [
-  { id: 'resources', label: '🪵 Ресурсы' },
-  { id: 'items', label: '💎 NFT предметы' },
-  { id: 'pets', label: '🐾 Питомцы' },
-  { id: 'buds', label: '🌱 Buds' },
+const BLOCKS: { id: Block; label: string; icon: string }[] = [
+  { id: 'resources', label: 'Ресурсы', icon: TOOL_RESOURCE_ICONS.Wood },
+  { id: 'items', label: 'NFT предметы', icon: '/sprites/icons/gem.webp' },
+  { id: 'pets', label: 'Питомцы', icon: sflItemIcon('Chewed Bone','inventory') ?? '/sprites/icons/bee.webp' },
+  { id: 'buds', label: 'Buds', icon: '/sprites/icons/bud_seedling.png' },
 ];
 
 const RANGE_OPTIONS = [
@@ -102,10 +103,41 @@ const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Moonfur', icon: CHUM_ICONS.Moonfur },
 ];
 
+// The catalog and the market leaderboards use the same resource list.
+for (const name of Object.keys(TRADE_RESOURCE_LIMITS)) {
+  if (!RESOURCES.some(r=>r.name===name)) RESOURCES.push({name,icon:sflItemIcon(name,'inventory') ?? '◈'});
+}
+
 interface Selected {
   key: string;
   name: string;
   icon?: string;
+}
+
+type SelectItem = (item: Selected, manual?: boolean) => void;
+
+const CATALOG_PAGE_SIZE = 8;
+function useCatalogPage<T>(items:T[], selectedIndex:number, filterKey:string, reveal:number) {
+  const [page,setPage]=useState(0);
+  const pages=Math.max(1,Math.ceil(items.length/CATALOG_PAGE_SIZE));
+  const current=Math.min(page,pages-1);
+  // Search and category changes start at the beginning. A leaderboard click
+  // reveals its selected item, even if it is on a distant page.
+  useEffect(()=>{setPage(0)},[filterKey]);
+  useEffect(()=>{if(selectedIndex>=0)setPage(Math.floor(selectedIndex/CATALOG_PAGE_SIZE));},[selectedIndex,reveal]);
+  const start=current*CATALOG_PAGE_SIZE;
+  return {page:current,pages,setPage,visible:items.slice(start,start+CATALOG_PAGE_SIZE),start,total:items.length};
+}
+function CatalogPager({page,pages,setPage,start,total}:ReturnType<typeof useCatalogPage>) {
+  if(!total)return null;
+  return <div className="rph-pager">
+    <span className="rph-page-count" aria-live="polite">{start+1}–{Math.min(start+CATALOG_PAGE_SIZE,total)} из {total.toLocaleString('ru-RU')}</span>
+    {pages>1&&<div className="rph-page-controls" role="group" aria-label="Страницы каталога">
+      <button type="button" disabled={page===0} onClick={()=>setPage(page-1)}>Назад</button>
+      <span aria-label={`Страница ${page+1} из ${pages}`}>{page+1} / {pages}</span>
+      <button type="button" disabled={page>=pages-1} onClick={()=>setPage(page+1)}>Далее</button>
+    </div>}
+  </div>;
 }
 
 interface ResourceEntry {
@@ -145,9 +177,10 @@ type FetchState =
 
 // ─── Ресурсы: сетка с иконками и текущей ценой ──────────────────────────────
 
-function ResourcesGrid({ onSelect, selectedName }: {
-  onSelect: (s: Selected) => void;
+function ResourcesGrid({ onSelect, selectedName, reveal }: {
+  onSelect: SelectItem;
   selectedName: string | null;
+  reveal:number;
 }) {
   const [state, setState] = useState<
     | { status: 'loading' }
@@ -157,6 +190,7 @@ function ResourcesGrid({ onSelect, selectedName }: {
   const [search, setSearch] = useState('');
   const selectedRef = useRef(selectedName);
   selectedRef.current = selectedName;
+  useEffect(()=>{setSearch('')},[reveal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -193,12 +227,13 @@ function ResourcesGrid({ onSelect, selectedName }: {
     return () => { cancelled = true; };
   }, [onSelect]);
 
+  const q = search.toLowerCase().trim();
+  const all=state.status==='ready'?state.entries:[];
+  const entries = q ? all.filter((e) => e.name.toLowerCase().includes(q)) : all;
+  const pager=useCatalogPage(entries,entries.findIndex(e=>e.name===selectedName),q,reveal);
   if (state.status === 'loading') return <div className="ph-status">Загрузка ресурсов...</div>;
   if (state.status === 'error') return <div className="ph-status ph-status--error">Не удалось загрузить цены ресурсов.</div>;
   if (state.entries.length === 0) return <div className="ph-status">Ни один из ресурсов сейчас не торгуется.</div>;
-
-  const q = search.toLowerCase().trim();
-  const entries = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
 
   return (
     <>
@@ -215,13 +250,13 @@ function ResourcesGrid({ onSelect, selectedName }: {
       </div>
       {entries.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
       <div className="rph-grid" role="group" aria-label="Ресурсы">
-        {entries.map((e) => (
+        {pager.visible.map((e) => (
           <button
             key={e.name}
             type="button"
             aria-pressed={selectedName === e.name}
             className={`rph-card${selectedName === e.name ? ' active' : ''}`}
-            onClick={() => onSelect({ key: e.key, name: e.name, icon: e.icon })}
+            onClick={() => onSelect({ key: e.key, name: e.name, icon: e.icon },true)}
           >
             {e.icon.startsWith('/')
               ? <img src={e.icon} alt="" className="rph-card-icon" loading="lazy" />
@@ -233,15 +268,17 @@ function ResourcesGrid({ onSelect, selectedName }: {
           </button>
         ))}
       </div>
+      <CatalogPager {...pager}/>
     </>
   );
 }
 
 // ─── NFT предметы: коллекционки + одежда, только торгующиеся ────────────────
 
-function ItemsBlock({ onSelect, selected }: {
-  onSelect: (s: Selected) => void;
+function ItemsBlock({ onSelect, selected, reveal }: {
+  onSelect: SelectItem;
   selected: Selected | null;
+  reveal:number;
 }) {
   const [listState, setListState] = useState<
     | { status: 'loading' }
@@ -249,6 +286,8 @@ function ItemsBlock({ onSelect, selected }: {
     | { status: 'ready'; resources: PriceResource[] }
   >({ status: 'loading' });
   const [search, setSearch] = useState('');
+  const [kind,setKind]=useState<'all'|'collectibles'|'wearables'>('all');
+  useEffect(()=>{setSearch('');setKind('all');},[reveal]);
 
   // Список строим из кода игры (tradeableData.generated.ts), а не из того,
   // что видит price-service: предмет «торгуется, но мёртв на рынке» должен
@@ -262,7 +301,7 @@ function ItemsBlock({ onSelect, selected }: {
         .map(([id, name]) => ({ item_key: `wearables-${id}`, item_name: name }))
         .filter((r) => isWearableTradeable(r.item_name));
 
-      const collNames = tradeableCollectibleNames();
+      const collNames = tradeableCollectibleNames().filter(name=>!isMarketResource(name));
       const keyByName = new Map<string, string>();
       for (let i = 0; i < collNames.length; i += 200) {
         const part = collNames.slice(i, i + 200);
@@ -289,11 +328,12 @@ function ItemsBlock({ onSelect, selected }: {
   const visible = useMemo(() => {
     if (listState.status !== 'ready') return [];
     const q = search.toLowerCase().trim();
-    if (!q) return listState.resources;
-    return listState.resources.filter((r) => r.item_name.toLowerCase().includes(q));
-  }, [listState, search]);
+    return listState.resources.filter(r=>(kind==='all'||(kind==='wearables')===r.item_key.startsWith('wearables-'))&&(!q||r.item_name.toLowerCase().includes(q)));
+  }, [listState, search, kind]);
 
   const selectedName = selected?.name ?? null;
+  const selectedIndex=visible.findIndex(r=>r.item_name===selectedName&&r.item_key===selected?.key);
+  const pager=useCatalogPage(visible,selectedIndex,search.trim().toLowerCase()+':'+kind,reveal);
   useEffect(() => {
     if (listState.status !== 'ready') return;
     if (selectedName) return;
@@ -302,6 +342,9 @@ function ItemsBlock({ onSelect, selected }: {
 
   return (
     <>
+      <div className="rph-filter-row" role="group" aria-label="Тип NFT">
+        {([['all','Все'],['collectibles','Предметы'],['wearables','Одежда']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={kind===id} className={kind===id?'active':''} onClick={()=>setKind(id)}>{label}</button>)}
+      </div>
       <div className="rph-toolbar">
         <input type="search" aria-label="Поиск предмета" className="ph-search" placeholder="Найти предмет..."
           value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" disabled={listState.status !== 'ready'} />
@@ -312,16 +355,17 @@ function ItemsBlock({ onSelect, selected }: {
         <>
           {visible.length === 0 && <p className="ph-select-status" role="status">Ничего не найдено</p>}
           <div className="rph-grid" role="group" aria-label="NFT предметы">
-            {visible.map(r => {
+            {pager.visible.map(r => {
               const icon=sflItemIcon(r.item_name,r.item_key.startsWith('wearables-')?'wearable':'inventory');
-              return <button key={r.item_name+':'+r.item_key} type="button" aria-pressed={selectedName === r.item_name}
-              className={`rph-card${selectedName === r.item_name ? ' active' : ''}`}
-              onClick={() => onSelect({ key: r.item_key, name: r.item_name,icon })}>
+              return <button key={r.item_name+':'+r.item_key} type="button" aria-pressed={selectedName === r.item_name&&selected?.key===r.item_key}
+              className={`rph-card${selectedName === r.item_name&&selected?.key===r.item_key ? ' active' : ''}`}
+              onClick={() => onSelect({ key: r.item_key, name: r.item_name,icon },true)}>
               {icon?<img className="rph-leader-icon" src={icon} width="28" height="28" alt="" loading="lazy"/>:<span className="rph-card-emoji" aria-hidden="true">◈</span>}
               <span className="rph-card-title">{r.item_name}</span>
               <span className="rph-card-price">{!r.item_key && 'Нет сделок'}</span>
             </button>})}
           </div>
+          <CatalogPager {...pager}/>
         </>
       )}
     </>
@@ -331,10 +375,11 @@ function ItemsBlock({ onSelect, selected }: {
 
 // ─── Питомцы / Buds: сетка минт-NFT с картинками из нашей БД ────────────────
 
-function NftGrid({ category, onSelect, selectedKey }: {
+function NftGrid({ category, onSelect, selectedKey, reveal }: {
   category: 'pets' | 'buds';
-  onSelect: (s: Selected) => void;
+  onSelect: SelectItem;
   selectedKey: string | null;
+  reveal:number;
 }) {
   const [state, setState] = useState<
     | { status: 'loading' }
@@ -342,6 +387,7 @@ function NftGrid({ category, onSelect, selectedKey }: {
     | { status: 'ready'; items: NftItem[]; total: number; checked: number; done: boolean; truncated: boolean }
   >({ status: 'loading' });
   const [filter, setFilter] = useState('');
+  useEffect(()=>{setFilter('')},[reveal]);
   const [idLookup, setIdLookup] = useState<
     | { status: 'idle' }
     | { status: 'loading' }
@@ -418,13 +464,14 @@ function NftGrid({ category, onSelect, selectedKey }: {
     return () => { cancelled = true; };
   }, [filter, category, state]);
 
+  const q = filter.toLowerCase().trim();
+  const all=state.status==='ready'?state.items:[];
+  const items = q
+    ? all.filter((i) => String(i.id).includes(q) || i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q))
+    : all;
+  const pager=useCatalogPage(items,items.findIndex(i=>selectedKey===`${category}-${i.id}`),q,reveal);
   if (state.status === 'loading') return <div className="ph-status">Загрузка...</div>;
   if (state.status === 'error') return <div className="ph-status ph-status--error">Не удалось загрузить данные.</div>;
-
-  const q = filter.toLowerCase().trim();
-  const items = q
-    ? state.items.filter((i) => String(i.id).includes(q) || i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q))
-    : state.items;
 
   return (
     <>
@@ -452,7 +499,7 @@ function NftGrid({ category, onSelect, selectedKey }: {
             type="button"
             aria-pressed={selectedKey === `${category}-${idLookup.item.id}`}
             className={`rph-card rph-card--nft${selectedKey === `${category}-${idLookup.item.id}` ? ' active' : ''}`}
-            onClick={() => onSelect({ key: `${category}-${idLookup.item.id}`, name: `${idLookup.item.title} · ${idLookup.item.subtitle}`, icon: idLookup.item.image_url })}
+            onClick={() => onSelect({ key: `${category}-${idLookup.item.id}`, name: `${idLookup.item.title} · ${idLookup.item.subtitle}`, icon: idLookup.item.image_url },true)}
           >
             <img src={idLookup.item.image_url} alt={idLookup.item.title} className="rph-nft-img" loading="lazy" />
             <span className="rph-card-title">{idLookup.item.title}</span>
@@ -474,13 +521,13 @@ function NftGrid({ category, onSelect, selectedKey }: {
         <div className="ph-status">Пока нет торгующихся — попробуйте позже.</div>
       ) : (
         <div className="rph-grid rph-grid--nft">
-          {items.map((i) => (
+          {pager.visible.map((i) => (
             <button
               key={i.id}
               type="button"
               aria-pressed={selectedKey === `${category}-${i.id}`}
               className={`rph-card rph-card--nft${selectedKey === `${category}-${i.id}` ? ' active' : ''}`}
-              onClick={() => onSelect({ key: `${category}-${i.id}`, name: `${i.title} · ${i.subtitle}`, icon: i.image_url })}
+              onClick={() => onSelect({ key: `${category}-${i.id}`, name: `${i.title} · ${i.subtitle}`, icon: i.image_url },true)}
             >
               <img src={i.image_url} alt={i.title} className="rph-nft-img" loading="lazy" />
               <span className="rph-card-title">{i.title}</span>
@@ -489,6 +536,7 @@ function NftGrid({ category, onSelect, selectedKey }: {
           ))}
         </div>
       )}
+      <CatalogPager {...pager}/>
     </>
   );
 }
@@ -582,17 +630,19 @@ function MarketLeaders({onSelect}:{onSelect:(entry:MarketRankingItem,hours:Marke
 
 export default function RefPriceHistory() {
   const [block, setBlock] = useState<Block>('resources');
+  const [reveal,setReveal]=useState(0);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [hours, setHours] = useState(RANGE_OPTIONS[2].hours);
   const [state, setState] = useState<FetchState>({ status: 'idle' });
   const requestId = useRef(0);
 
-  const handleSelect = useCallback((s: Selected) => {
+  const handleSelect = useCallback((s: Selected, manual=false) => {
     // Выбор должен переводиться в новое значение при КАЖДОМ клике/авто-селекте —
     // иначе после первой установки (авто-селект первого ресурса сетки) все
     // клики по карточкам игнорируются и график/цена «застревают» на старом
     // предмете: визуально — «цены не отображаются».
     setSelected(s);
+    if(manual&&window.matchMedia('(max-width:900px)').matches)requestAnimationFrame(()=>document.getElementById('gc-ref-price-chart')?.scrollIntoView({block:'start',behavior:'smooth'}));
   }, []);
 
   useEffect(() => {
@@ -622,6 +672,7 @@ export default function RefPriceHistory() {
 
   const selectLeader = (entry: MarketRankingItem,rankHours:MarketRankingHours) => {
     setBlock(entry.category);
+    setReveal(n=>n+1);
     setSelected({ key: entry.key, name: entry.name, icon: leaderIcon(entry) });
     setHours(rankHours);
     requestAnimationFrame(() => document.getElementById('gc-ref-price-chart')?.scrollIntoView({block:'nearest',behavior:'smooth'}));
@@ -631,28 +682,26 @@ export default function RefPriceHistory() {
     <section className="ref-section">
       <MarketLeaders onSelect={selectLeader}/>
       <div className="gc-ref-price-workspace">
-      <div className="ph-panel">
-        <div className="ph-toolbar">
-          <div className="ph-segmented" data-sfl-glide="" role="group" aria-label="Категория предметов">
+      <div className="ph-panel rph-picker">
+        <div className="rph-picker-heading"><h3>Выбрать предмет</h3><span>для графика цены</span></div>
+        <div className="rph-categories" role="group" aria-label="Категория предметов">
             {BLOCKS.map((b) => (
               <button
                 key={b.id}
                 aria-pressed={block === b.id}
                 type="button"
-                className={`ph-segment${block === b.id ? ' active' : ''}`}
+                className={`rph-category${block === b.id ? ' active' : ''}`}
                 onClick={() => { if(block!==b.id){setBlock(b.id);setSelected(null);} }}
               >
-                {b.label}
+                <img src={b.icon} alt="" />{b.label}
               </button>
             ))}
           </div>
 
-        </div>
-
-        {block === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} />}
-        {block === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} />}
-        {block === 'pets' && <NftGrid category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} />}
-        {block === 'buds' && <NftGrid category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} />}
+        {block === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} />}
+        {block === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} reveal={reveal} />}
+        {block === 'pets' && <NftGrid key="pets" category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
+        {block === 'buds' && <NftGrid key="buds" category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
       </div>
 
       <div className="ph-card" id="gc-ref-price-chart">
