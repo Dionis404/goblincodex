@@ -1,4 +1,4 @@
-import {DIG_FORMATIONS,type DigHole} from './sfl-digging';
+import {DIG_FORMATIONS,type DigHole,type DigCell} from './sfl-digging';
 import {TOOLS,toolUnitPrice,toolIngredients,NO_TOOL_BOOSTS,type ToolName} from './toolCosts';
 // Sunflower Land treasure.ts + treasureSold.ts, revision 32a0a47af83610f2fe7ff142948ac9ec006d7183.
 export const TREASURE_COINS:Readonly<Record<string,number>>={
@@ -56,4 +56,21 @@ export function digLootValue(items:DigLoot[],b:DigEconomicBoosts,p:DigPriceInput
 export function estimateDigNet(loot:ReturnType<typeof digLootValue>,shovels:number,drills:number,shovel:DigToolCost,drill:DigToolCost){
  const expense=shovels>0&&shovel.flower===null||drills>0&&drill.flower===null?null:shovels*(shovel.flower??0)+drills*(drill.flower??0);
  return {expense,net:expense!==null&&loot.flower!==null?loot.flower-expense:null};
+}
+
+// A guaranteed find is a recommendation only if its known base proceeds
+// exceed the full opportunity cost of a single shovel. Unpriced items and
+// unknown identities stay visible on the map, but are never called profitable.
+export function profitableDigTargets(cells:DigCell[],b:DigEconomicBoosts,p:DigPriceInputs,shovel:DigToolCost){
+ const guaranteed=cells.filter(c=>c.status==='sure'&&!c.item);
+ let unknown=0,unprofitable=0;
+ const profitable=guaranteed.flatMap(cell=>{
+  if(!cell.prediction||shovel.flower===null){unknown++;return [];}
+  const loot=digLootValue([{name:cell.prediction,amount:1}],b,p);
+  if(loot.flower===null){unknown++;return [];}
+  const net=loot.flower-shovel.flower;
+  if(net<=1e-10){unprofitable++;return [];}
+  return [{cell,net,coinEquivalent:p.rate&&p.rate>0?net*p.rate:null}];
+ }).sort((a,b)=>b.net-a.net);
+ return {profitable,unknown,unprofitable};
 }

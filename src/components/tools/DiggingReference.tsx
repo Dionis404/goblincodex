@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useFarmCalculator} from '../FarmCalculatorContext';
 import {digArtifact,DIG_FORMATIONS,DIG_ITEMS,DIG_BOOSTS,solveDigging,type DigHole,type DigStatus} from '../../lib/sfl-digging';
 import {sflItemIcon} from '../../lib/item-icons';
-import {treasureCoins,type DigEconomicBoosts} from '../../lib/digging-economics';
+import {treasureCoins,profitableDigTargets,type DigEconomicBoosts} from '../../lib/digging-economics';
 import {useDiggingEconomics,DigEconomyStrip,DigCellEconomics,DigFoundSummary,DiggingEconomics} from './DiggingEconomics';
 import './DiggingReference.css';
 
@@ -38,6 +38,7 @@ export default function DiggingReference(){
  const disabled=isFarm&&(!data||outdated||data.invalid);
  const cells=solution.cells;
  const sure=disabled?[]:cells.filter(c=>c.status==='sure');
+ const recommended=profitableDigTargets(sure,economy.boosts,economy.p,economy.shovel);
  const possible=disabled?[]:cells.filter(c=>c.status==='possible');
  const found=holes.filter(c=>c.item!=='Sand'&&c.item!=='Crab');
  const artefacts=artifact?found.filter(c=>c.item===artifact).length:null;
@@ -73,12 +74,13 @@ export default function DiggingReference(){
  return <button type="button" key={index} aria-label={coord(c.x,c.y)+' — '+(show?label(show)+' · ':'')+statusLabels[st]} aria-pressed={isSelected} title={coord(c.x,c.y)+' · '+statusLabels[st]+(show&&treasureCoins(show,economy.boosts)!==null?' · '+treasureCoins(show,economy.boosts)?.toLocaleString('ru-RU',{maximumFractionDigits:2})+' монет за 1 шт.':'')} onClick={()=>setSelected(index)} className={'gc-dig-cell '+st+(isSelected?' selected':'')+(filter&&st!=='sure'&&!c.item?' muted':'')+(!c.item&&show?' predicted':'')}>{show?<Sprite name={show}/>:st==='sure'?<span className="gc-dig-mark">✓</span>:st==='possible'?<span className="gc-dig-mark">?</span>:st==='empty'?<span className="gc-dig-mark">×</span>:null}</button>;
  })}</div>)}
  </div>
- <div className="gc-dig-controls"><label><input type="checkbox" checked={filter} onChange={e=>setFilter(e.target.checked)}/> Выделить точные клетки</label><span>{coord(target.x,target.y)}</span></div>
+ <div className="gc-dig-controls"><label className="gc-dig-switch"><input type="checkbox" checked={filter} onChange={e=>setFilter(e.target.checked)}/> Выделить точные клетки</label><span>{coord(target.x,target.y)}</span></div>
  {!isFarm&&<div className="gc-dig-edit"><select aria-label="Результат раскопки" value={manualItem} onChange={e=>setManualItem(e.target.value)}>{DIG_ITEMS.map(name=><option key={name} value={name}>{label(name)}</option>)}</select><button className="gc-btn-secondary" onClick={()=>record(manualItem)}>Отметить</button><button className="gc-btn-secondary" onClick={()=>record('')}>Убрать</button></div>}
  <DigFoundSummary economy={economy} holes={holes} data={data} label={label} compact outdated={outdated} unavailable={isFarm&&!data}/>
  </div>
  <aside className="gc-dig-side">
- <div className="gc-dig-card"><h3>Куда копать</h3>{disabled?<p>Нет свежих подсказок.</p>:sure.length?<div className="gc-dig-targets">{sure.slice().sort((a,b)=>(treasureCoins(b.prediction??'',economy.boosts)??0)-(treasureCoins(a.prediction??'',economy.boosts)??0)).map(c=><button key={c.y*10+c.x} onClick={()=>setSelected(c.y*10+c.x)}>{c.prediction?<Sprite name={c.prediction}/>:<span className="gc-dig-dot sure"/>}<strong>{coord(c.x,c.y)}</strong><small>{c.prediction?label(c.prediction):'Клад'}{c.prediction&&treasureCoins(c.prediction,economy.boosts)!==null?<><br/>{treasureCoins(c.prediction,economy.boosts)?.toLocaleString('ru-RU',{maximumFractionDigits:2})} монет</>:null}</small></button>)}</div>:<p>Пока нет гарантированных клеток. Откройте песок или краба, чтобы сузить область поиска.</p>}
+ <div className="gc-dig-card"><div className="gc-dig-card-head"><h3>Куда копать</h3>{!disabled&&<small>Выгодных: {recommended.profitable.length}</small>}</div>{disabled?<p>Нет свежих подсказок.</p>:recommended.profitable.length?<><p>Чистая оценка лопатой, с учётом стоимости материалов.</p><div className="gc-dig-targets">{recommended.profitable.map(({cell:c,net,coinEquivalent})=><button key={c.y*10+c.x} onClick={()=>setSelected(c.y*10+c.x)}>{c.prediction?<Sprite name={c.prediction}/>:<span className="gc-dig-dot sure"/>}<strong>{coord(c.x,c.y)}</strong><small>{label(c.prediction!)}<br/><b className="gc-dig-target-net">+{(coinEquivalent??net).toLocaleString('ru-RU',{maximumFractionDigits:coinEquivalent===null?4:2})} {coinEquivalent===null?'FLOWER':'монет'}</b></small></button>)}</div></>:sure.length?<p>{recommended.unknown?'Нет подтверждённых прибыльных клеток. Часть находок или инструментов не оценена.':'Среди гарантированных находок нет прибыльных для лопаты.'}</p>:<p>Пока нет гарантированных клеток. Откройте песок или краба, чтобы сузить область поиска.</p>}
+ {!disabled&&recommended.unprofitable>0&&<small>Убыточные и нулевые находки скрыты из рекомендаций: {recommended.unprofitable}. Все клетки остаются на карте.</small>}
  <div className="gc-dig-explain">{solution.analysis==='complete'&&!disabled?'Проверены все допустимые размещения формаций: '+solution.boards.toLocaleString('ru-RU')+'.':solution.analysis==='limited'&&!disabled?'Вариантов слишком много для полного перебора. Показаны только независимые точные выводы по подсказкам и отдельным формациям.':solution.analysis==='conflict'&&!disabled?'Формации или подсказки не согласуются. Точные выводы из формаций не используются.':'Подсказки строятся по открытым клеткам.'}</div></div>
  <details className="gc-dig-card gc-dig-selected-detail"><summary><strong>Выбранная клетка: {coord(target.x,target.y)} · {target.item?label(target.item):disabled?'Неизвестно':target.prediction?(target.status==='empty'?'Прогноз: ':'')+label(target.prediction):statusLabels[target.status]}</strong></summary>
  <p>{target.item?'Открыто на карте.':disabled?'Нет актуальных данных для подсказки.':target.reason??'Недостаточно подсказок в соседних клетках.'}</p>
