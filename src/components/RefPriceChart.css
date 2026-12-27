@@ -67,3 +67,10 @@
 .gc-market-asof { margin:3px 0 6px; }
 .gc-market-quote:focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
 @media(max-width:640px){.gc-market-quotes { gap:4px; }.gc-market-quote { padding:6px; }.gc-market-quote strong { font-size:14px; }.gc-market-quote span { font-size:10px; }.gc-market-quote small { font-size:9px; }}
+
+/* Dollar equivalents use the same current FX quote without changing the historical axes. */
+.gc-market-usd { display:block; font-size:12px; font-style:normal; color:var(--text-sec); font-weight:500; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.gc-market-usd.inline { display:inline; margin-inline-start:4px; white-space:nowrap; font-size:11px; }
+.gc-price-chart-average strong .gc-market-usd { display:block; white-space:normal; margin:2px 0 0; text-align:right; }
+.gc-market-current-fx { color:var(--text-sec); }
+@media(max-width:640px) { .gc-market-usd { font-size:11px; }.gc-market-usd.inline { font-size:10px; } }

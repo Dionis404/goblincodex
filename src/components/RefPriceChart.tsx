@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { MarketChartData, MarketQuoteKey, ActivityMetric } from '../lib/market-chart';
+import type {FarmFx} from '../lib/farm-fx';
+import {formatMarketUsd,formatMarketRate} from '../lib/market-fx';
 import './RefPriceChart.css';
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {day:'2-digit',month:'2-digit',timeZone:'UTC'});
@@ -29,7 +31,11 @@ function tickStep(span:number){
   return ([1,2,2.5,5,10].find(r=>r*power>=size)??10)*power;
 }
 
-function PricePlot({chart}:{chart:MarketChartData}){
+function UsdEquivalent({value,rate,inline=false}:{value:number|null|undefined;rate:FarmFx|null;inline?:boolean}){
+  const converted=formatMarketUsd(value,rate);
+  return converted?<em className={`gc-market-usd${inline?' inline':''}`} title="Эквивалент по текущему курсу FLOWER">≈ {converted}</em>:null;
+}
+function PricePlot({chart,rate}:{chart:MarketChartData;rate:FarmFx|null}){
   const {ref,width}=useWidth();
   const [visible,setVisible]=useState<Record<MarketQuoteKey,boolean>>({f:true,s:true,o:true});
   const [cursor,setCursor]=useState<number|null>(null);
@@ -68,14 +74,15 @@ function PricePlot({chart}:{chart:MarketChartData}){
         aria-pressed={visible[s.key]&&has(s.key)} disabled={!has(s.key)} title={`Показать или скрыть: ${s.long}`}
         onClick={()=>setVisible(v=>({...v,[s.key]:!v[s.key]}))}>
         <span><i/>{s.label}</span><strong>{fmt(chart.current[s.key])}{valid(chart.current[s.key])&&<small> FLOWER</small>}</strong>
+        <UsdEquivalent value={chart.current[s.key]} rate={rate}/>
         <small className={chart.change[s.key]===null?'':chart.change[s.key]!>=0?'gc-market-up':'gc-market-down'}>{chart.change[s.key]===null?'Нет сравнимых цен':pct(chart.change[s.key])+' за период'}</small>
       </button>)}
     </div>
-    {chart.averageFloor!==null&&<div className="gc-price-chart-average"><span>Средняя мин. цена</span><strong>{fmt(chart.averageFloor)} FLOWER</strong><small>Взвешено по времени{chart.averageCoverage<.999?` · покрытие ${Math.round(chart.averageCoverage*100)}%`:''}</small></div>}
+    {chart.averageFloor!==null&&<div className="gc-price-chart-average"><span>Средняя мин. цена</span><strong>{fmt(chart.averageFloor)} FLOWER <UsdEquivalent value={chart.averageFloor} rate={rate} inline/></strong><small>Взвешено по времени{chart.averageCoverage<.999?` · покрытие ${Math.round(chart.averageCoverage*100)}%`:''}</small></div>}
     {!active||!values.length?<p className="ph-chart-empty">{pts.length&&SERIES.some(s=>has(s.key))?'Включите хотя бы одну линию.':'Нет котировок за этот период.'}</p>:<>
       <div className="gc-market-readout">
         <time dateTime={new Date(active.t).toISOString()}>{fullTime.format(active.t)} UTC</time>
-        <div>{SERIES.map(s=><span key={s.key} className={`gc-market-${s.key}`}><i/>{s.label}: <b>{fmt(active[s.key])}</b></span>)}</div>
+        <div>{SERIES.map(s=><span key={s.key} className={`gc-market-${s.key}`}><i/>{s.label}: <b>{fmt(active[s.key])}</b><UsdEquivalent value={active[s.key]} rate={rate} inline/></span>)}</div>
       </div>
       <div className="gc-price-chart-track" role="slider" aria-label="Точки графика цены" aria-valuemin={1} aria-valuemax={pts.length} aria-valuenow={activeIdx+1}
         aria-valuetext={`${fullTime.format(active.t)} UTC, ${SERIES.map(s=>s.label+' '+fmt(active[s.key])).join(', ')} FLOWER`} tabIndex={0} onKeyDown={e=>keyboardPosition(e,activeIdx,pts.length,setCursor)}>
@@ -89,12 +96,12 @@ function PricePlot({chart}:{chart:MarketChartData}){
           {enabled.map(s=>valid(active[s.key])&&<circle key={s.key} cx={x(active.t)} cy={y(active[s.key]!)} r="4" className={`gc-market-dot gc-market-${s.key}`}/>)}
         </svg>
       </div>
-      <p className="gc-price-chart-note">Линии можно включать и выключать. Последняя продажа — последняя известная цена, не новая сделка в каждой точке. Время UTC.</p>
+      <p className="gc-price-chart-note">Линии можно включать и выключать. Последняя продажа — последняя известная цена, не новая сделка в каждой точке. Время UTC.{rate?' Долларовые суммы — пересчёт по текущему, а не историческому курсу.':''}</p>
     </>}
   </div>;
 }
 
-function TradingActivity({chart}:{chart:MarketChartData}){
+function TradingActivity({chart,rate}:{chart:MarketChartData;rate:FarmFx|null}){
   const {ref,width}=useWidth();const [metric,setMetric]=useState<ActivityMetric>('v');const [cursor,setCursor]=useState<number|null>(null);
   const bins=chart.buckets;
   const idx=Math.min(cursor??bins.length-1,bins.length-1),active=bins[idx],chosen=ACTIVITY.find(a=>a.key===metric)!;
@@ -110,11 +117,11 @@ function TradingActivity({chart}:{chart:MarketChartData}){
     <div className="gc-market-activity-heading"><h3>Торговая активность</h3><span>За доступный период</span></div>
     <div className="gc-market-quotes gc-market-metrics" role="group" aria-label="Показатель объёма торгов">
       {ACTIVITY.map(a=><button type="button" className={`gc-market-quote${metric===a.key?' active':''}`} key={a.key} aria-pressed={metric===a.key} onClick={()=>{setMetric(a.key);setCursor(null)}}>
-        <span>{a.label}</span><strong>{fmt(chart.activity[a.key])}{valid(chart.activity[a.key])&&<small> {a.unit}</small>}</strong>
+        <span>{a.label}</span><strong>{fmt(chart.activity[a.key])}{valid(chart.activity[a.key])&&<small> {a.unit}</small>}</strong>{a.key==='v'&&<UsdEquivalent value={chart.activity.v} rate={rate}/>}
       </button>)}
     </div>
     {!active||!values.length?<p className="ph-chart-empty">Нет надёжных данных об объёме за этот период.</p>:<>
-      <div className="gc-market-volume-readout"><span>{fullTime.format(active.t)} – {fullTime.format(active.end)} UTC</span><b>{fmt(active[metric])}{valid(active[metric])?' '+chosen.unit:' · нет данных'}</b></div>
+      <div className="gc-market-volume-readout"><span>{fullTime.format(active.t)} – {fullTime.format(active.end)} UTC</span><b>{fmt(active[metric])}{valid(active[metric])?' '+chosen.unit:' · нет данных'}{metric==='v'&&<UsdEquivalent value={active.v} rate={rate} inline/>}</b></div>
       <div className="gc-price-chart-track" role="slider" aria-label={`Торговая активность: ${chosen.label}`} aria-valuemin={1} aria-valuemax={bins.length} aria-valuenow={idx+1}
         aria-valuetext={`${fullTime.format(active.t)} UTC, ${fmt(active[metric])} ${chosen.unit}`} tabIndex={0} onKeyDown={e=>keyboardPosition(e,idx,bins.length,setCursor)}>
         <svg className="gc-price-chart-svg ph-chart-svg" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" onPointerMove={e=>{if(e.pointerType==='mouse')point(e)}} onPointerDown={point}>
@@ -131,12 +138,13 @@ function TradingActivity({chart}:{chart:MarketChartData}){
     </>}
   </section>;
 }
-export default function RefPriceChart({chart}:{chart:MarketChartData}){
+export default function RefPriceChart({chart,rate=null}:{chart:MarketChartData;rate?:FarmFx|null}){
   if(!chart.points.length)return <p className="ph-chart-empty">Нет сохранённых данных для этого предмета за выбранный период.</p>;
   const partial=chart.startAt!==null&&chart.requestedAt!==null&&chart.startAt-chart.requestedAt>60000;
   return <div className="gc-market-analytics">
     {partial&&<p className="gc-market-coverage">Неполная история: данные с {fullTime.format(chart.startAt!)} UTC. Итоги только за доступную часть периода.</p>}
     {chart.endAt!==null&&<p className="gc-market-asof">Последний успешный сбор: {fullTime.format(chart.endAt)} UTC</p>}
-    <PricePlot chart={chart}/><TradingActivity chart={chart}/>
+    {rate&&<p className="gc-market-asof gc-market-current-fx">1 FLOWER ≈ {formatMarketRate(rate)} · текущий курс ({fullTime.format(Date.parse(rate.capturedAt))} UTC)</p>}
+    <PricePlot chart={chart} rate={rate}/><TradingActivity chart={chart} rate={rate}/>
   </div>;
 }

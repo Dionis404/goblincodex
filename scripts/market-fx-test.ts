@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {currentMarketFx,formatMarketUsd,formatMarketRate} from '../src/lib/market-fx';
+const now=Date.now(),rate={usdPerFlower:.084822,capturedAt:new Date(now-300000).toISOString()};
+assert.deepEqual(currentMarketFx(rate,now),rate);
+assert.equal(formatMarketRate(rate),'$0,084822');
+assert.equal(formatMarketUsd(100,rate),'$8,48');
+assert.equal(formatMarketUsd(.012,rate),'$0,00102');
+assert.notEqual(formatMarketUsd(.00001,rate),'$0,00');
+assert.equal(formatMarketUsd(0,rate),'$0,00');
+assert.equal(formatMarketUsd(null,rate),null);
+assert.equal(formatMarketUsd(1,null),null);
+assert.equal(currentMarketFx({...rate,capturedAt:new Date(now-31*60000).toISOString()},now),null);
+assert.equal(currentMarketFx({...rate,usdPerFlower:0},now),null);
+assert.equal(currentMarketFx({...rate,capturedAt:new Date(now+6*60000).toISOString()},now),null);
+console.log('PASS: shared current rate, fractional cents, unavailable and stale quotes.');

@@ -200,3 +200,9 @@
 .rph-selected-bonuses summary { color:var(--text); font-weight:600; cursor:pointer; }
 .rph-selected-bonuses ul { margin:7px 0 0; padding-left:19px; line-height:1.5; }
 @media(max-width:640px){.rph-bonus-filter .rph-filter-row button { min-height:40px; }}
+
+.rph-market-fx { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:-5px 0 12px; font-size:12px; color:var(--text-sec); }
+.rph-market-fx strong { color:var(--text); font-weight:700; font-variant-numeric:tabular-nums; }
+.rph-usd { display:block; font-size:11px; line-height:1.3; color:var(--text-sec); font-variant-numeric:tabular-nums; }
+.rph-usd.inline { display:inline; margin-inline-start:4px; white-space:nowrap; }
+.gc-ref-price-workspace .rph-card-price { text-align:right; }

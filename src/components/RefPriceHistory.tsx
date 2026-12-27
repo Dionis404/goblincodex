@@ -2,6 +2,8 @@ import {sflItemIcon} from '../lib/item-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import RefPriceChart from './RefPriceChart';
 import {emptyMarketChart,type MarketChartData} from '../lib/market-chart';
+import type {FarmFx} from '../lib/farm-fx';
+import {currentMarketFx,formatMarketRate,formatMarketUsd} from '../lib/market-fx';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
@@ -192,10 +194,11 @@ type FetchState =
 
 // ─── Ресурсы: сетка с иконками и текущей ценой ──────────────────────────────
 
-function ResourcesGrid({ onSelect, selectedName, reveal }: {
+function ResourcesGrid({ onSelect, selectedName, reveal, rate }: {
   onSelect: SelectItem;
   selectedName: string | null;
   reveal:number;
+  rate:FarmFx|null;
 }) {
   const [state, setState] = useState<
     | { status: 'loading' }
@@ -278,7 +281,7 @@ function ResourcesGrid({ onSelect, selectedName, reveal }: {
               : <span className="rph-card-emoji">{e.icon}</span>}
             <span className="rph-card-title">{e.name}</span>
             <span className="rph-card-price">
-              {e.price != null ? <FlowerAmount compact value={e.price} /> : <span className="rph-progress">нет торгов</span>}
+              {e.price != null ? <><FlowerAmount compact value={e.price} /><MarketUsd value={e.price} rate={rate}/></> : <span className="rph-progress">нет торгов</span>}
             </span>
           </button>
         ))}
@@ -555,7 +558,7 @@ function leaderIcon(entry:MarketRankingItem):string|undefined{
   if(entry.category==='items')return sflItemIcon(entry.name,entry.key.startsWith('wearables-')?'wearable':'inventory');
 }
 
-function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:MarketRankingHours)=>void;tab:MarketTab}){
+function MarketLeaders({onSelect,tab,rate}:{onSelect:(entry:MarketRankingItem,hours:MarketRankingHours)=>void;tab:MarketTab;rate:FarmFx|null}){
   const [rankingMode,setRankingMode]=useState<'sales'|'rising'|'falling'>('sales');
   const [rankHours,setRankHours]=useState<MarketRankingHours>(24);
   const [state,setState]=useState<{status:'loading'|'error'}|{status:'ready';data:MarketRanking}>({status:'loading'});
@@ -585,8 +588,8 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
               <span className="rph-leader-position">{i+1}</span>
               {icon&&(icon.startsWith('/')||icon.startsWith('https://'))?<img className="rph-leader-icon" src={icon} alt="" loading="lazy"/>:<span className="rph-leader-fallback" aria-hidden="true">{icon??(entry.category==='pets'?'🐾':entry.category==='buds'?'🌱':'◈')}</span>}
               <span className="rph-leader-name">{entry.name}{entry.subtitle&&<span className="rph-mint-type"> · {entry.subtitle}</span>}{movement
-                ? <small><span>Было <FlowerAmount value={entry.startPrice} compact digits={4}/></span><span>Стало <FlowerAmount value={entry.endPrice} compact digits={4}/></span></small>
-                : <small>{entry.quantity==null?'':`${rankNumber(entry.quantity)} ед.`}{entry.volume!=null&&<span className="rph-leader-volume"><FlowerAmount value={entry.volume} compact digits={2}/></span>}</small>}</span>
+                ? <small><span>Было <FlowerAmount value={entry.startPrice} compact digits={4}/><MarketUsd value={entry.startPrice} rate={rate} inline/></span><span>Стало <FlowerAmount value={entry.endPrice} compact digits={4}/><MarketUsd value={entry.endPrice} rate={rate} inline/></span></small>
+                : <small>{entry.quantity==null?'':`${rankNumber(entry.quantity)} ед.`}{entry.volume!=null&&<span className="rph-leader-volume"><FlowerAmount value={entry.volume} compact digits={2}/><MarketUsd value={entry.volume} rate={rate} inline/></span>}</small>}</span>
               <span className={`rph-leader-trades${movement?' rph-change '+(entry.changePct>0?'rph-rise':'rph-fall'):''}`} aria-hidden="true">{movement?pct:rankNumber(entry.trades)}<small>{movement?'за период':'сделок'}</small></span>
             </button></li>;
           })}
@@ -610,10 +613,35 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
   </section>;
 }
 
+function MarketUsd({value,rate,inline=false}:{value:number|null|undefined;rate:FarmFx|null;inline?:boolean}){
+  const converted=formatMarketUsd(value,rate);
+  return converted?<span className={`rph-usd${inline?' inline':''}`} title="Эквивалент по текущему курсу FLOWER">≈ {converted}</span>:null;
+}
+function useCurrentMarketRate(){
+  const [rate,setRate]=useState<FarmFx|null>(null);
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    let controller:AbortController|null=null;
+    const refresh=()=>{
+      controller?.abort();const next=new AbortController();controller=next;
+      fetch('/api/prices/market-rate.json',{signal:next.signal})
+        .then(res=>{if(!res.ok)throw Error('rate unavailable');return res.json() as Promise<{rate:unknown}>})
+        .then(data=>{if(!next.signal.aborted){setRate(currentMarketFx(data.rate));setLoading(false);}})
+        .catch(()=>{if(!next.signal.aborted){setRate(null);setLoading(false);}});
+    };
+    const visible=()=>{if(document.visibilityState==='visible')refresh();};
+    refresh();const timer=window.setInterval(refresh,5*60_000);
+    document.addEventListener('visibilitychange',visible);
+    return()=>{controller?.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
+  },[]);
+  return {rate:currentMarketFx(rate),loading};
+}
+
 // ─── Секция ─────────────────────────────────────────────────────────────────
 
 export default function RefPriceHistory() {
   const [tab, setTab] = useState<MarketTab>('resources');
+  const {rate,loading:rateLoading}=useCurrentMarketRate();
   const changeTab=(next:MarketTab)=>{
     if(next===tab)return;
     setTab(next);
@@ -674,12 +702,13 @@ export default function RefPriceHistory() {
           <img src={t.icon} alt=""/><span>{t.label}</span>
         </button>)}
       </nav>
-      <MarketLeaders onSelect={selectLeader} tab={tab}/>
+      <div className="rph-market-fx" role="status">{rate?<><strong>1 FLOWER ≈ {formatMarketRate(rate)}</strong><span>Все суммы в $ по текущему курсу · {rankDate(rate.capturedAt)} UTC</span></>:<span>{rateLoading?'Загружаем курс FLOWER/USD…':'Текущий курс FLOWER/USD недоступен'}</span>}</div>
+      <MarketLeaders onSelect={selectLeader} tab={tab} rate={rate}/>
       <div className="gc-ref-price-workspace">
       <div className={`ph-panel rph-picker${tab==='pets'||tab==='buds'?' rph-picker--mint':''}`}>
         <div className="rph-picker-heading"><h3>{MARKET_LABELS[tab].picker}</h3><span>для графика цены</span></div>
 
-        {tab === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} />}
+        {tab === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} rate={rate} />}
         {tab === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} reveal={reveal} />}
         {tab === 'pets' && <NftGrid key="pets" category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
         {tab === 'buds' && <NftGrid key="buds" category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
@@ -722,7 +751,7 @@ export default function RefPriceHistory() {
               </div>
             )}
             {state.status === 'ready' && state.chart.points.length > 0 && (
-              <RefPriceChart key={`${selected.key}:${hours}`} chart={state.chart} />
+              <RefPriceChart key={`${selected.key}:${hours}`} chart={state.chart} rate={rate} />
             )}
           </>
         )}
