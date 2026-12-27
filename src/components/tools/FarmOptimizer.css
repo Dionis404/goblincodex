@@ -222,3 +222,152 @@
  .fo-prng-table td:nth-child(4)::before{content:'Прибыль'}
  .fo-prng-table td:nth-child(5)::before{content:'Первый сбор'}
 }
+
+/* Settings look like a small game panel, not a long configuration form. */
+.fo-dialog{
+ width:min(708px,calc(100vw - 24px));max-height:90dvh;overflow:hidden;
+ border-radius:17px;border-color:var(--border);background:var(--card-bg);
+ box-shadow:0 24px 70px #17130e55;
+}
+.fo-dialog-inner{padding:0;display:flex;flex-direction:column;max-height:calc(90dvh - 2px);min-height:0}
+.fo-dialog-inner>header{flex:none;padding:17px 19px 13px;margin:0;align-items:center;border-bottom:1px solid var(--border)}
+.fo-dialog-title{display:flex;align-items:center;gap:12px;min-width:0}
+.fo-dialog-emblem{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--green-pale);border:1px solid var(--border);border-radius:11px}
+.fo-dialog-emblem img{width:29px;height:29px;object-fit:contain;image-rendering:pixelated}
+.fo-dialog-inner h3{font-size:clamp(17px,2.4vw,23px);font-weight:750;line-height:1.2}
+.fo-dialog-inner header p{font-size:.77rem;line-height:1.35;margin-top:3px}
+.fo-dialog-close{width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:9px;color:var(--text);background:var(--bg);font:inherit;font-size:23px;line-height:1;cursor:pointer}
+.fo-dialog-close:hover{border-color:var(--green-mid)}
+.fo-dialog-body{padding:13px 19px;display:grid;align-content:start;gap:9px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.fo-setting-card,.fo-schedule-card{
+ background:color-mix(in srgb,var(--bg) 42%,var(--card-bg));border:1px solid var(--border);
+ border-radius:12px;padding:12px;min-width:0;display:grid;gap:10px;
+}
+.fo-setting-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.fo-setting-heading{display:flex;gap:8px;align-items:center;min-width:0}
+.fo-setting-heading img{width:23px;height:23px;flex:none;object-fit:contain;image-rendering:pixelated}
+.fo-setting-heading h4{font-size:.93rem;margin:0;font-weight:750;color:var(--text);line-height:1.2}
+.fo-setting-heading small{display:block;color:var(--text-sec);font-size:.71rem;margin-top:3px;line-height:1.35}
+.fo-mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.fo-mode-options button{display:grid;grid-template-columns:26px minmax(0,1fr) 15px;align-items:center;gap:8px;padding:9px;min-height:54px;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.fo-mode-options button[aria-pressed=true]{border-color:var(--green-mid);background:var(--green-pale);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green-mid) 15%,transparent)}
+.fo-mode-options button img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
+.fo-mode-options button b,.fo-mode-options button small{display:block;line-height:1.25}
+.fo-mode-options button b{font-size:.83rem;font-weight:740}
+.fo-mode-options button small{font-size:.68rem;color:var(--text-sec);margin-top:3px}
+.fo-mode-options button i{border:1px solid var(--border);width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:var(--card-bg)}
+.fo-mode-options button[aria-pressed=true] i{border-color:var(--green-mid)}
+.fo-mode-options button[aria-pressed=true] i::after{content:'';height:7px;width:7px;background:var(--green-mid);border-radius:50%}
+.fo-market-fields{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.9fr);gap:8px}
+.fo-market-fields>label,.fo-schedule-fields>label{display:grid;align-content:start;gap:5px;min-width:0}
+.fo-market-fields>label>span,.fo-schedule-fields>label>span{font-size:.73rem;font-weight:650;color:var(--text-sec);line-height:1.3}
+.fo-market-fields label small{font-size:.66rem;color:var(--text-sec);line-height:1.3}
+.fo-dialog .fo-market-fields input,.fo-dialog .fo-market-fields select,.fo-dialog .fo-schedule-fields input,.fo-dialog .gcm-field input:not([type=checkbox]),.fo-dialog .gcm-field select,.fo-dialog .fo-controls input,.fo-dialog .fo-controls select{
+ background:var(--card-bg);min-height:36px;padding:7px 8px;font-size:.81rem;border:1px solid var(--border);border-radius:7px;color:var(--text);min-width:0;
+}
+.fo-dialog :is(input,select,button,summary):focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
+.fo-input-unit{display:flex;align-items:center;position:relative;min-width:0}
+.fo-dialog .fo-input-unit input{padding-right:26px}
+.fo-input-unit>span{position:absolute;right:9px;pointer-events:none;color:var(--text-sec);font-size:.75rem}
+.fo-schedule-timezone{flex:none;font-size:.7rem;font-weight:650;color:var(--text-sec);border:1px solid var(--border);background:var(--card-bg);border-radius:6px;padding:4px 7px}
+.fo-schedule-visual{display:grid;gap:9px;background:var(--card-bg);border:1px solid var(--border);border-radius:9px;padding:10px}
+.fo-schedule-overview{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fo-schedule-overview>div:first-child{display:grid;gap:2px}
+.fo-schedule-overview small{color:var(--text-sec);font-size:.69rem}
+.fo-schedule-overview strong{font-variant-numeric:tabular-nums;font-size:1.02rem;line-height:1.2;color:var(--text)}
+.fo-schedule-badges{display:flex;gap:5px;flex-wrap:wrap}
+.fo-schedule-badges span{white-space:nowrap;display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:6px;font-size:.7rem;font-weight:650}
+.fo-hours-active{background:color-mix(in srgb,#70a95b 20%,var(--card-bg));color:var(--fo-profit-color)}
+.fo-hours-inactive{background:var(--bg);color:var(--text-sec);border:1px solid var(--border)}
+.fo-schedule-badges i{width:8px;height:8px;border-radius:50%;flex:none;background:currentColor}
+.fo-time-ruler{display:grid;gap:5px}
+.fo-time-track{height:14px;position:relative;overflow:hidden;border-radius:5px;background:color-mix(in srgb,var(--text-sec) 18%,var(--bg));border:1px solid var(--border)}
+.fo-time-active{position:absolute;top:0;bottom:0;background:#77a453;border-radius:2px}
+[data-theme="dark"] .fo-time-active{background:#75b17c}
+.fo-time-ticks{display:flex;justify-content:space-between;position:absolute;inset:0;pointer-events:none}
+.fo-time-ticks i{display:block;height:100%;width:1px;background:color-mix(in srgb,var(--card-bg) 80%,transparent)}
+.fo-time-labels{display:flex;justify-content:space-between;color:var(--text-sec);font-size:.64rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.fo-schedule-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.fo-schedule-fields label>span{min-height:1.3em}
+.fo-check-row{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;font-size:.77rem;cursor:pointer;min-width:0}
+.fo-dialog .fo-check-row input{width:16px;height:16px;flex:none;accent-color:var(--green-dark)}
+.fo-check-row span{min-width:0}
+.fo-check-row b{display:block;font-weight:650;line-height:1.3}
+.fo-check-row small{display:block;color:var(--text-sec);font-size:.68rem;line-height:1.3;margin-top:2px}
+.fo-schedule-note{margin:0;color:var(--text-sec);font-size:.69rem;line-height:1.4}
+.fo-dialog .fo-setting-expander{padding:0 10px;margin:0;background:color-mix(in srgb,var(--bg) 42%,var(--card-bg));border:1px solid var(--border);border-radius:10px}
+.fo-dialog .fo-setting-expander>summary{list-style:none;display:grid;grid-template-columns:26px minmax(0,1fr) 20px;align-items:center;gap:9px;min-height:50px;padding:8px 0;cursor:pointer}
+.fo-dialog .fo-setting-expander>summary::-webkit-details-marker{display:none}
+.fo-dialog .fo-setting-expander>summary::after{content:'+';font-size:19px;color:var(--text-sec);font-weight:500;justify-self:center}
+.fo-dialog .fo-setting-expander[open]>summary::after{content:'−'}
+.fo-dialog .fo-setting-expander>summary img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
+.fo-dialog .fo-setting-expander>summary b,.fo-dialog .fo-setting-expander>summary small{display:block;line-height:1.3}
+.fo-dialog .fo-setting-expander>summary b{font-size:.83rem;font-weight:750;color:var(--text)}
+.fo-dialog .fo-setting-expander>summary small{font-size:.71rem;color:var(--text-sec);font-weight:500;margin-top:2px}
+.fo-dialog .fo-setting-expander[open]{padding-bottom:10px}
+.fo-dialog .fo-setting-expander[open]>summary{margin-bottom:10px;border-bottom:1px solid var(--border)}
+.fo-dialog .fo-setting-expander .gcm-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fo-dialog .fo-setting-expander .gcm-field>span{color:var(--text-sec);font-size:.73rem;font-weight:650}
+.fo-dialog .fo-setting-expander .gcm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fo-dialog .fo-setting-expander .gcm-checkbox{padding:6px;background:var(--card-bg);border:1px solid var(--border);border-radius:7px;font-size:.73rem}
+.fo-dialog .fo-setting-expander .gcm-muted{font-size:.7rem;line-height:1.4;margin-top:8px}
+.fo-dialog .fo-help{padding:0 4px;margin:0}
+.fo-dialog .fo-help summary{padding:4px 0;font-size:.72rem}
+.fo-dialog-inner>footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 19px;margin:0;background:var(--card-bg);border-top:1px solid var(--border)}
+.fo-dialog-inner>footer>span{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--text-sec)}
+.fo-dialog-inner>footer>span i{height:7px;width:7px;flex:none;border-radius:50%;background:#79a656}
+.fo-dialog-done{min-height:38px;min-width:100px;border-radius:8px;border:1px solid var(--green-dark);background:var(--green-dark);color:#fff;font:inherit;font-size:.83rem;font-weight:700;cursor:pointer;padding:7px 16px}
+[data-theme="dark"] .fo-dialog-done{color:#211b30}
+.fo-dialog-done:hover{filter:brightness(1.08)}
+@media(max-width:600px){
+ .fo-dialog{width:calc(100vw - 16px);max-height:94dvh;border-radius:13px}
+ .fo-dialog-inner{max-height:calc(94dvh - 2px)}
+ .fo-dialog-inner>header{padding:12px 11px 10px}
+ .fo-dialog-body{padding:10px;gap:7px}
+ .fo-dialog-title{gap:8px}
+ .fo-dialog-emblem{width:36px;height:36px}
+ .fo-dialog-emblem img{width:25px;height:25px}
+ .fo-dialog-close{width:32px;height:32px}
+ .fo-setting-card,.fo-schedule-card{padding:9px;gap:8px}
+ .fo-mode-options{gap:5px}
+ .fo-mode-options button{grid-template-columns:20px minmax(0,1fr);gap:5px;padding:7px;min-height:54px;position:relative}
+ .fo-mode-options button img{width:18px;height:18px}
+ .fo-mode-options button i{width:10px;height:10px;position:absolute;right:4px;top:4px}
+ .fo-mode-options button i::after{width:5px!important;height:5px!important}
+ .fo-mode-options button b{font-size:.76rem}
+ .fo-mode-options button small{font-size:.64rem}
+ .fo-market-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .fo-market-price{grid-column:1/-1}
+ .fo-schedule-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fo-schedule-visual{padding:8px;gap:7px}
+ .fo-schedule-overview{gap:5px}
+ .fo-schedule-badges span{font-size:.64rem;padding:4px 5px}
+ .fo-dialog-inner>footer{padding:9px 11px}
+ .fo-dialog-inner>footer>span{font-size:.67rem}
+}
+/* Keep both collapsed extensions visible inside a normal-size desktop dialog. */
+.fo-dialog{max-height:94dvh}
+.fo-dialog-inner{max-height:calc(94dvh - 2px)}
+.fo-dialog-inner>header{padding:12px 16px 10px}
+.fo-dialog-emblem{width:39px;height:39px}
+.fo-dialog-body{padding:10px 16px;gap:7px}
+.fo-setting-card,.fo-schedule-card{padding:10px;gap:7px}
+.fo-mode-options button{min-height:46px;padding:7px}
+.fo-dialog .fo-market-fields input,.fo-dialog .fo-market-fields select,.fo-dialog .fo-schedule-fields input{min-height:34px;padding-block:6px}
+.fo-schedule-visual{padding:8px;gap:6px}
+.fo-check-row{padding:6px 7px}
+.fo-schedule-note{font-size:.67rem}
+.fo-setting-accordions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.fo-setting-accordions:has(>details[open]){grid-template-columns:1fr}
+.fo-dialog .fo-setting-expander>summary{min-height:45px;padding:6px 0}
+.fo-dialog .fo-setting-expander>summary b{font-size:.79rem}
+.fo-dialog .fo-setting-expander>summary small{font-size:.65rem}
+.fo-dialog-inner>footer{padding:8px 16px}
+@media(max-width:600px){
+ .fo-dialog-inner>header{padding:10px}
+ .fo-dialog-emblem{width:35px;height:35px}
+ .fo-dialog-body{padding:8px;gap:6px}
+ .fo-setting-card,.fo-schedule-card{padding:8px;gap:7px}
+ .fo-setting-accordions{grid-template-columns:1fr}
+ .fo-dialog-inner>footer{padding:8px 10px}
+}
