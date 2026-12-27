@@ -1,5 +1,5 @@
 import {lavaPitModel} from './sfl-lava-pit';
-import {DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
+import {READY_VISITS,DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
 import {PRODUCE,PRODUCE_BY_NAME,type ProduceFamily} from './sfl-produce-data';
 import {EMPTY_SCENARIO,growModel,growPlan,mechanicRank,mechanicSkill,type MechanicSetup} from './sfl-growing';
 import {saltModel,honeyModel,machineModel,MACHINE_CROPS,SALT_FARM_COSTS,SALT_SCULPTURE_COSTS,SALT_NODES} from './sfl-production';
@@ -24,7 +24,7 @@ export const OPT_GROUPS=['crop','fruit','greenhouse','mining','salt','honey','ma
 export type OptGroup=typeof OPT_GROUPS[number];
 export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:Pick<MiningTier,'tier'|'multiplier'|'count'|'areaBonus'>[];budOverride?:number|null;batchSize?:number};
 export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;animalFeedMode?:'favorite'|'best';volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number};
-export const DEFAULT_OPTIONS:OptimizerOptions={visits:4,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
+export const DEFAULT_OPTIONS:OptimizerOptions={visits:READY_VISITS,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'sale',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0};
 export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки',lava:'Обсидиан'};
 export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number};
 export type OptResult={rows:OptRow[];knownNet:number;missing:number;total:number|null;oilCost:number|null;oilDemand:number};
@@ -44,7 +44,7 @@ export function cyclesPerDay(hours:number,visits:number):number{
  if(!positive(hours))return 0;if(visits<=0)return 24/hours;
  const gap=24/visits;return 24/(Math.max(1,Math.ceil(hours/gap-1e-10))*gap);
 }
-export function plannedCycles(hours:number,o:OptimizerOptions,instantPct=0){return o.schedule?scheduledCyclesPerDay(hours,o.visits,o.schedule,instantPct):cyclesPerDay(hours,o.visits)/(1-instantPct/100);}
+export function plannedCycles(hours:number,o:OptimizerOptions,instantPct=0){return o.schedule||o.visits===READY_VISITS?scheduledCyclesPerDay(hours,o.visits,o.schedule??DEFAULT_SCHEDULE,instantPct):cyclesPerDay(hours,o.visits)/(1-instantPct/100);}
 function row(entry:PlanEntry,hours:number,normal:number|null,mean:number|null,output:Record<string,number>,costValue:number|null,m:OptimizerMarket,o:OptimizerOptions,note:string,unitLabel='шт.',oil=0):OptRow{
  const perDay=Object.hasOwn(output,entry.name)?output[entry.name]:Object.keys(output).length===1?Object.values(output)[0]:null,gross=sum(Object.entries(output).map(([n,q])=>cost(q,optimizerSalePrice(m,n,o.saleMode))));
  const revenue=gross!==null&&o.fee!==null?gross*(1-o.fee):null,net=revenue!==null&&costValue!==null?revenue-costValue:null;
@@ -81,7 +81,7 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
   let total=0,normal=0,mean=0,toolCount=0,bonusCoins=0;
   // Instant refresh is an independent geometric retry within a visit, then the
   // ordinary cooldown governs the next visit. This avoids applying boost twice.
-  const streak=n==='Crimstone'&&o.schedule?scheduledCrimstoneRate(b.normalHours,o.visits,o.schedule,b.instantChance):null;
+  const streak=n==='Crimstone'&&(o.schedule||o.visits===READY_VISITS)?scheduledCrimstoneRate(b.normalHours,o.visits,o.schedule??DEFAULT_SCHEDULE,b.instantChance):null;
   const cycles=streak?.cycles??plannedCycles(b.normalHours,o,b.instantChance);
   for(const g of tiers){const t=miningTier(b,n,g.tier,g.multiplier,g.areaBonus);const expected=streak&&t.fifth!==null?t.normal+(t.fifth-t.normal)*streak.fifthFraction:t.expected;normal+=t.normal*g.count;mean+=expected*g.count;total+=expected*g.count*cycles;
    const uses=miningToolsPerHarvest(s,n,g.multiplier);toolCount+=uses*g.count*cycles;
@@ -90,7 +90,7 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
   const tc=optimizerToolCost(MINING_TOOLS[n],s,m,o),res=row(e,b.normalHours,normal/count,mean/count,{[n]:total},toolCount===0?0:tc===null?null:toolCount*tc,m,o,e.tiers&&tiers===e.tiers?'Уровни нод и зоны действия':'Ноды 1-го уровня; инструменты учтены'),cv=coins(bonusCoins,o.coinRate);return {...res,gross:sum([res.gross,cv]),revenue:sum([res.revenue,cv]),net:sum([res.net,cv]),bonusCoins,toolsUsed:toolCount,toolName:MINING_TOOLS[n],toolUnitCost:tc,cycles};
  }
  if(e.group==='salt'){
-  const sm=saltModel(s,o.saltLevel),cycles=o.schedule?scheduledSaltCharges(sm.hours,sm.maxCharges,o.visits,o.schedule):Math.min(24/sm.hours,o.visits<=0?Infinity:o.visits*sm.maxCharges),rakes=cycles*count,tc=optimizerToolCost('Salt Rake',s,m,o);
+  const sm=saltModel(s,o.saltLevel),cycles=o.schedule||o.visits===READY_VISITS?scheduledSaltCharges(sm.hours,sm.maxCharges,o.visits,o.schedule??DEFAULT_SCHEDULE):Math.min(24/sm.hours,o.visits<=0?Infinity:o.visits*sm.maxCharges),rakes=cycles*count,tc=optimizerToolCost('Salt Rake',s,m,o);
   return {...row(e,sm.hours,sm.perRake,sm.perRake,{Salt:rakes*sm.perRake},rakes===0?0:tc===null?null:rakes*tc,m,o,'Заряды, грабли; Sea Blessed не включён в среднее'),toolsUsed:rakes,toolName:'Salt Rake',toolUnitCost:tc,cycles};
  }
  if(e.group==='honey'){
@@ -99,13 +99,13 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
  }
  if(e.group==='machine'){
   const d=PRODUCE_BY_NAME.get(e.name);if(!d)return null;const md=machineModel(s,d,e.batchSize??100);if(!md.allowed||!positive(md.hours))return null;
-  const runtime=o.schedule?scheduledMachineRuntime(md.tankHours,o.visits,o.schedule):o.visits>0?Math.min(24,o.visits*md.tankHours):24,cycles=runtime/md.hours*count;
+  const runtime=o.schedule||o.visits===READY_VISITS?scheduledMachineRuntime(md.tankHours,o.visits,o.schedule??DEFAULT_SCHEDULE):o.visits>0?Math.min(24,o.visits*md.tankHours):24,cycles=runtime/md.hours*count;
   const oilUsed=cycles*md.totalOil;
   const g=growModel(d,s);return {...row(e,md.hours,g.normal,g.expected,{[d.name]:cycles*md.output},sum([coins(cycles*md.seedCoins,o.coinRate),oilUsed===0?0:oil===null?null:oilUsed*oil]),m,o,'Партия '+(e.batchSize??100)+' семян, достаточная очередь и заправка','шт./семя',oilUsed),cycles,batchCost:sum([coins(md.seedCoins,o.coinRate),md.totalOil===0?0:oil===null?null:md.totalOil*oil]),batchOutput:md.output};
  }
  if(e.group==='animal'){
   if(!['Chicken','Sheep','Cow','Pig'].includes(e.name))return null;
-  const a=e.name as 'Chicken'|'Sheep'|'Cow'|'Pig',boosts=animalBoosts(s,o),prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n)])),loves=o.schedule?scheduledAnimalLoves(sleepHours(a,boosts),o.visits,o.schedule,o.animalLoves):o.animalLoves,p=o.animalFeedMode==='best'?cheapestAnimalCycle(a,15,boosts,prices,loves):cycleRow(a,15,boosts,prices,null,undefined,loves);
+  const a=e.name as 'Chicken'|'Sheep'|'Cow'|'Pig',boosts=animalBoosts(s,o),prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n)])),loves=o.schedule||o.visits===READY_VISITS?scheduledAnimalLoves(sleepHours(a,boosts),o.visits,o.schedule??DEFAULT_SCHEDULE,o.animalLoves):o.animalLoves,p=o.animalFeedMode==='best'?cheapestAnimalCycle(a,15,boosts,prices,loves):cycleRow(a,15,boosts,prices,null,undefined,loves);
   const cycles=plannedCycles(p.sleepHours,o)*count,output=Object.fromEntries(p.produce.map(x=>[x.name,x.amount*cycles]));
   return row(e,p.sleepHours,p.produce.length===1?p.produce[0].amount:null,p.produce.length===1?p.produce[0].amount:null,output,p.feedCost===null?null:p.feedCost*cycles,m,o,(a==='Pig'?'Трюфели, щетина отдельно':'Уровень 15')+' · '+p.food+' · поглаживаний '+loves.toFixed(2)+' / цикл'+(o.animalFeedMode==='best'?' · самый дешёвый корм с ценой':''));
  }

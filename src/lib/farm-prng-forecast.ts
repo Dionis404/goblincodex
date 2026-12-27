@@ -5,7 +5,7 @@ import {growModel,EMPTY_SCENARIO,mechanicSkill,type GrowScenario,type MechanicSe
 import {miningScenario,MINING_TOOLS,miningToolsPerHarvest} from './mechanic-relevance';
 import {miningTier,type MiningName} from './farm-mining-boosts';
 import {saltModel,machineModel} from './sfl-production';
-import {normalizeSchedule,scheduledVisits,nextVisitAt,scheduledMachineRuntime,DEFAULT_SCHEDULE} from './farm-schedule';
+import {READY_VISITS,nextReadyCollection,normalizeSchedule,scheduledVisits,nextVisitAt,scheduledMachineRuntime,DEFAULT_SCHEDULE} from './farm-schedule';
 import {optimizerSalePrice,optimizerToolCost,optimizerOilCost,type PlanEntry,type OptimizerOptions} from './farm-optimizer';
 import type {OptimizerMarket} from './farm-optimizer-market';
 import type {FarmCalculatorSnapshot} from './farm-calculator-data';
@@ -22,8 +22,8 @@ const cost=(q:number,p:number|null)=>q===0?0:p===null?null:q*p;
 function getPrice(m:OptimizerMarket,n:string,o:OptimizerOptions){return optimizerSalePrice(m,n,o.saleMode);}
 export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,o:OptimizerOptions,snapshot:FarmCalculatorSnapshot|null,period:number,now=Date.now(),scenario:GrowScenario=EMPTY_SCENARIO):PrngForecast|null{
  if(!snapshot?.prngCounters||!Number.isSafeInteger(Number(snapshot.id))||e.count<=0||period<=0||!['crop','fruit','greenhouse','mining','salt','machine'].includes(e.group))return null;
- const farmId=Number(snapshot.id),counters={...snapshot.prngCounters},start=now,end=start+period*H,sc=normalizeSchedule(o.schedule??DEFAULT_SCHEDULE),visits=o.visits>0?scheduledVisits(start,end-1,o.visits,sc).filter(t=>t<end):[],delay=o.visits>0?sc.delayMinutes*60000:0;
- const schedule=(t:number)=>o.visits<=0?Math.max(start,t):visits[nextVisitAt(Math.max(start,t),visits)]??Infinity;
+ const farmId=Number(snapshot.id),counters={...snapshot.prngCounters},start=now,end=start+period*H,sc=normalizeSchedule(o.schedule??DEFAULT_SCHEDULE),visits=o.visits>0?scheduledVisits(start,end-1,o.visits,sc).filter(t=>t<end):[],delay=o.visits!==0?sc.delayMinutes*60000:0,readyMode=o.visits===READY_VISITS;
+ const schedule=(t:number)=>readyMode?nextReadyCollection(Math.max(start,t),sc,0):o.visits===0?Math.max(start,t):visits[nextVisitAt(Math.max(start,t),visits)]??Infinity;
  const unknown=new Set<string>(),streams=new Set<string>(),notes:string[]=[];
  const tot:Totals={actions:0,amount:0,returnedSeeds:0,bonusGold:0,bonusCoins:0,tools:0,oil:0,seedCostCoins:0,first:[],truncated:false,nextAt:null};
  function keyCounter(key:string){streams.add(key);const n=counters[key];if(!Number.isSafeInteger(n)||n<0){unknown.add(key);return null;}return n;}
@@ -43,7 +43,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   if(!actual)notes.push('Плановые ноды: стартуем с полным запасом зарядов.');
   const nodes=Array.from({length:e.count},(_,i)=>({stored:actual?Math.min(sm.maxCharges,source[i].stored!):sm.maxCharges,next:actual?source[i].nextAt!:start+sm.hours*H}));
   const interval=sm.hours*H;function sync(n:typeof nodes[number],t:number){if(n.stored<sm.maxCharges&&t>=n.next){const k=1+Math.floor((t-n.next)/interval);n.stored=Math.min(sm.maxCharges,n.stored+k);n.next+=k*interval;}}
-  let t=start;const times=visits.length?visits:[];let cursor=0;
+  let t=readyMode?(nodes.some(n=>n.stored>0)?nextReadyCollection(start,sc,0):schedule(Math.min(...nodes.map(n=>n.next))+delay)):start;const times=visits.length?visits:[];let cursor=0;
   while(t<end){if(o.visits>0){t=times[cursor++]??Infinity;if(t>=end)break;}else {for(const n of nodes)sync(n,t);}
    for(const n of nodes)sync(n,t);
    // Stable snapshot order; repeated charge collection follows game action.
@@ -53,7 +53,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
      const hits:string[]=[];if(proc){let restored=0;for(const candidate of nodes.filter(v=>v.stored<sm.maxCharges).slice(0,4)){candidate.stored++;restored++;if(candidate.stored===sm.maxCharges)candidate.next=t+interval;}hits.push('Sea Blessed: +'+restored+' зар.');}
      counters[counterKey]=c+1;tot.tools++;record({at:t,amount:sm.perRake,stream:counterKey,counter:c,hits,seeds:0,gold:0,coins:0,instant:false,stored:false});
    }}
-   if(tot.truncated)break;if(o.visits<=0){const next=Math.min(...nodes.map(n=>n.next));t=next>t?next:t+interval;}else if(cursor>=times.length)break;
+   if(tot.truncated)break;if(readyMode){const next=Math.min(...nodes.map(n=>n.next));t=nextReadyCollection(Math.max(t+1,next),sc);}else if(o.visits===0){const next=Math.min(...nodes.map(n=>n.next));t=next>t?next:t+interval;}else if(cursor>=times.length)break;
   }
   tot.nextAt=tot.first[0]?.at??null;notes.push('Sea Blessed рассчитан по порядку нод снимка; иной порядок сбора изменит распределение зарядов.');
   return finalize(actual);
@@ -63,7 +63,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   const model=machineModel(s,d,seedCount);if(!model.allowed)return null;
   // The actual queued completion requires live oil windows; model the selected
   // production run under enough fuel, with integer full batches.
-  const runtime=o.visits<=0?period:scheduledMachineRuntime(model.tankHours,o.visits,sc)*period/24;
+  const runtime=o.visits===0?period:scheduledMachineRuntime(model.tankHours,o.visits,sc)*period/24;
   const batches=Math.floor(runtime/model.hours)*e.count,key=e.name+' Harvested';
   const n=Math.min(MAX_ACTIONS,batches*seedCount);tot.truncated=batches*seedCount>MAX_ACTIONS;
   for(let i=0;i<n;i++){const c=keyCounter(key);if(c===null)return finalize(false);const hits:string[]=[];
@@ -118,14 +118,15 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   counters[key]=c+1;record({at:t,amount,stream:key,counter:c,hits:stored?['Сохранённый выход',...hits.filter(h=>['Tree Turnaround','Pickaxe Shark','Crimstone Clam','Money Tree'].includes(h))]:hits,seeds,gold,coins,instant,stored});
   n.first=false;n.next=t+nextDuration;
   // An immediate repeat is possible only when the user explicitly enables it.
-  if(instant&&!sc.repeatInstant&&o.visits>0)n.next=t+Math.max(delay,1000);
+  if(instant&&!sc.repeatInstant&&readyMode)n.next=t+Math.max(0,60000-delay);
+  else if(instant&&!sc.repeatInstant&&o.visits>0)n.next=t+Math.max(delay,1000);
   else if(instant&&sc.repeatInstant)n.next=t-delay;
   return true;
  }
  if(o.visits>0){
   for(const t of visits){if(checkCap())break;for(const n of nodes){while(n.next+delay<=t+1){if(checkCap()||!harvest(n,t))break;if(n.next>t-delay||!sc.repeatInstant)break;}if(tot.truncated||unknown.size)break;}if(unknown.size)break;}
  }else{
-  while(!checkCap()){let next=Infinity,index=-1;for(let i=0;i<nodes.length;i++)if(nodes[i].next<next){index=i;next=nodes[i].next;}
+  while(!checkCap()){let next=Infinity,index=-1;for(let i=0;i<nodes.length;i++){const at=readyMode?schedule(nodes[i].next+delay):nodes[i].next;if(at<next){index=i;next=at;}}
    const t=Math.max(start,next);if(index<0||t>=end)break;if(!harvest(nodes[index],t))break;
   }
  }
@@ -133,6 +134,7 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
  if(grow&&d?.family==='fruit')notes.push('Длина будущей серии плодов случайна отдельно; после пересадки используем среднее число сборов. Цена семян распределена на среднюю серию, а не только на момент пересадки.');
  if(actual&&source.some(n=>!!n.fertiliser||n.beeSwarm>0))notes.push('Учтены известное удобрение и прибавка роя у первой посадки; фруктовое удобрение сохраняется до пересадки. Окончание временных эффектов и локальные зоны могут менять результат.');
  if(e.group==='mining'&&e.name==='Crimstone')notes.push('Серия кримстоуна сбрасывается, если после восстановления прошло ещё 24 часа.');
+ if(readyMode)notes.push('Сбор по готовности ресурса, после задержки и только во время бодрствования. При одинаковом времени применяется порядок нод снимка.');
  notes.push('Снимок фиксирует счётчики; новые действия в игре, порядок сбора и временные эффекты могут изменить прогноз.');
  const earliest=Math.min(...nodes.map(n=>n.next+delay));const nextAt=schedule(earliest);tot.nextAt=tot.first[0]?.at??(Number.isFinite(nextAt)?nextAt:null);
  return finalize(actual);

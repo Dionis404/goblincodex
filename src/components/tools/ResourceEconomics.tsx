@@ -1,5 +1,5 @@
 import FarmScheduleFields from './FarmScheduleFields';
-import {localSchedule} from '../../lib/farm-schedule';
+import {COLLECTION_MODES,localSchedule} from '../../lib/farm-schedule';
 import {useMemo,useState} from 'react';
 import {useFarmCalculator,useFarmSetting} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
@@ -28,7 +28,7 @@ export type ResourceEconomicsState=ReturnType<typeof useResourceEconomics>;
 export function EconomicsFields({state,includePeriod=true}:{state:ResourceEconomicsState;includePeriod?:boolean}){
  return <><div className="gcm-controls gcm-income-fields">
  {includePeriod&&<label className="gcm-field"><span>Период расчёта</span><select value={state.period} onChange={e=>state.setPeriod(Number(e.target.value))}>{PERIODS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
- <label className="gcm-field"><span>Заходов в сутки</span><select value={state.options.visits} onChange={e=>state.update('visits',Number(e.target.value))}>{[[1,'1 раз'],[2,'2 раза'],[3,'3 раза'],[4,'4 раза'],[6,'6 раз'],[12,'12 раз'],[24,'24 раза'],[0,'Без простоев']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+ <label className="gcm-field"><span>Режим сбора</span><select value={state.options.visits} onChange={e=>state.update('visits',Number(e.target.value))}>{COLLECTION_MODES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
  <label className="gcm-field"><span>Комиссия рынка (%)</span><input type="number" min={0} max={100} step={.5} value={state.options.fee===null?'':state.options.fee*100} placeholder="Неизвестна" onChange={e=>state.update('fee',e.target.value===''?null:Math.min(100,Math.max(0,Number(e.target.value)))/100)}/></label>
  </div><FarmScheduleFields options={state.options} update={state.update}/></>;
@@ -51,7 +51,7 @@ export function DailyEconomics({state,row,resource,label,extra,note}:{state:Reso
  <div><span>Себестоимость добычи / производства</span><b>{money(cost)}</b></div>
  <div><span>Чистая прибыль с 1 {row.group==='mining'||row.group==='salt'?'ноды':row.group==='honey'?'улья':row.group==='machine'?'машины':'объекта'}</span><b>{money(net!==null&&row.count>0?net/row.count:null)}</b></div>
  {extra}</div></div>
- <p className="gcm-muted">{note??'Среднее при равномерных заходах, цены покупки ресурсов — текущий floor. Отсутствие цены обозначено «—», а не нулём. Не учитываются торговые лимиты и временные эффекты.'}</p>
+ <p className="gcm-muted">{note??'Среднее по выбранному графику, цены покупки ресурсов — текущий floor. Отсутствие цены обозначено «—», а не нулём. Не учитываются торговые лимиты и временные эффекты.'}</p>
  </>}
  </section>;
 }
