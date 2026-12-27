@@ -373,3 +373,7 @@
 }
 
 .fo-internal-coverage{background:color-mix(in srgb,var(--green-mid) 7%,var(--card-bg));border-color:color-mix(in srgb,var(--green-mid) 36%,var(--border));margin-top:0}.fo-internal-coverage .fo-coverage-dot{background:var(--green-mid)}.fo-internal-label{color:var(--text-sec);font-weight:650}
+
+/* Keep the scenario toolbar stable when the chosen label changes. */
+.fo-scenario-select select{width:181px;max-width:100%}
+@media(max-width:680px){.fo-scenario-select select{width:145px;max-width:calc(100% - 58px);min-width:0}}
