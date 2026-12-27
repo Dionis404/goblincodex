@@ -31,9 +31,9 @@ export function EconomicsFields({state,includePeriod=true}:{state:ResourceEconom
  return <><div className="gcm-controls gcm-income-fields">
  {includePeriod&&<label className="gcm-field"><span>Период расчёта</span><select value={state.period} onChange={e=>state.setPeriod(Number(e.target.value))}>{PERIODS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
  <label className="gcm-field"><span>Режим сбора</span><select value={state.options.visits} onChange={e=>state.update('visits',Number(e.target.value))}>{COLLECTION_MODES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
- <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="average">Типичная цена за 7 дней</option><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
+ <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="average">Медиана за 7 дней (без пиков)</option><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
  <label className="gcm-field"><span>Комиссия рынка (%)</span><input type="number" min={0} max={100} step={.5} value={state.options.fee===null?'':state.options.fee*100} placeholder="Неизвестна" onChange={e=>state.update('fee',e.target.value===''?null:Math.min(100,Math.max(0,Number(e.target.value)))/100)}/></label>
- </div><FarmScheduleFields options={state.options} update={state.update}/><RestockFields options={state.options} update={state.update} snapshot={state.snapshot}/></>;
+ </div>{state.options.saleMode==='average'&&<p className="gcm-muted">Медиана взвешена по времени за 7 дней; стоимость сырья — историческая медиана floor. При недостатке истории цена неизвестна.</p>}<FarmScheduleFields options={state.options} update={state.update}/><RestockFields options={state.options} update={state.update} snapshot={state.snapshot}/></>;
 }
 export function DailyEconomics({state,row,resource,label,extra,note}:{state:ResourceEconomicsState;row:OptRow|undefined;resource:string;label?:string;extra?:ReactNode;note?:string}){
  const factor=state.period/24,scaled=(v:number|null|undefined)=>v==null?null:v*factor;
@@ -45,7 +45,7 @@ export function DailyEconomics({state,row,resource,label,extra,note}:{state:Reso
  {!row?<p className="gcm-muted">Нет активных объектов или выбранная партия недоступна.</p>:<>
  <div className="gcm-profit-layout"><div className={'gcm-profit-main '+(net!==null&&net<0?'gcm-profit-negative':'')}><small>Чистая прибыль</small><strong>{money(net)}</strong><span>{net===null?'Не хватает цены или курса монет':'После комиссии и всех учтённых затрат'}</span>{state.fx&&net!==null&&<span>≈ ${fmt(net*state.fx.usdPerFlower,2)}</span>}</div><div className="gcm-profit-lines">
  <div><span>Средняя добыча за период</span><b>{fmt(scaled(row.perDay))} шт.</b></div>
- <div><span>Цена одной единицы</span><b>{money(price)}</b></div>
+ <div><span>{state.options.saleMode==='average'?'Медиана продажи за 7 дней':'Цена одной единицы'}</span><b>{money(price)}</b></div>{state.options.saleMode==='average'&&<div><span>Последняя продажа сейчас (для сравнения)</span><b>{money(optimizerSalePrice(state.market,resource,'sale'))}</b></div>}
  {!!row.bonusCoins&&<div><span>Средняя награда Money Tree</span><b>{fmt(scaled(row.bonusCoins),3)} монет</b></div>}{row.toolsUsed!==undefined&&<div><span>Расход инструментов</span><b>{fmt(scaled(row.toolsUsed),3)} шт.</b></div>}
  {row.oil>0&&<div><span>Расход нефти</span><b>{fmt(scaled(row.oil),3)} ед.</b></div>}
  <div><span>Выручка до комиссии</span><b>{money(gross)}</b></div>

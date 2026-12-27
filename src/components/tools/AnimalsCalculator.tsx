@@ -564,8 +564,7 @@ export default function AnimalsCalculator() {
             {' '}1 Gem ≈ <FlowerAmount compact value={gemFlower} /> (пак {packLabel(pack.gems, pack.usd)}
             {payFlower || pack.flowerOnly ? `, оплата Flower −${FLOWER_PAYMENT_DISCOUNT * 100}%` : ''}).
           </>
-        )} «Итог» = продукция по
-        floor − корм{boosts.feedBuff !== 'none' ? ' − лакомство' : ''}.
+        )} «Итог» = выручка по выбранной цене после комиссии − корм{boosts.feedBuff !== 'none' ? ' − лакомство' : ''}.
       </p>
     </div>
   );
