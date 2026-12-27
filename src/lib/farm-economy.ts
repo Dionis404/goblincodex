@@ -7,7 +7,7 @@ import { TOOLS, NO_TOOL_BOOSTS, toolUnitPrice, toolIngredients, type ToolName, t
 import { coinRateRows, coinRateSummary } from './coinRate';
 import { createValuer } from './rewardValue';
 import { FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS } from './farm-market-ids.generated';
-import { isCollectibleTradeable, isTradeResource, isWearableTradeable, isPetTradeable } from './tradeable';
+import { isCollectibleTradeable, isMarketResource, isWearableTradeable, isPetTradeable } from './tradeable';
 import { RESOURCE_FILTERS, matchesResourceBoost } from './catalog-resource-filters';
 import { buildReadiness, type FarmReadiness } from './farm-readiness';
 import { ANIMAL_LEVELS } from './animalData.generated';
@@ -180,7 +180,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
 }
 function otherInventory(f:Obj,now:number):FarmOtherItem[]{
   const items:FarmOtherItem[]=[];
-  for(const [name,v] of Object.entries(obj(f.inventory))){const q=n(v);if(q&& !isTradeResource(name)&&!isCollectibleTradeable(name,now))items.push({name,quantity:q,group:'Инвентарь'});}
+  for(const [name,v] of Object.entries(obj(f.inventory))){const q=n(v);if(q&& !isMarketResource(name)&&!isCollectibleTradeable(name,now))items.push({name,quantity:q,group:'Инвентарь'});}
   for(const [name,v] of Object.entries(obj(f.wardrobe))){const q=n(v);if(q&&!isWearableTradeable(name,now))items.push({name,quantity:q,group:'Одежда'});}
   for(const id of Object.keys(obj(obj(f.pets).nfts)))if(/^\d+$/.test(id)&&!isPetTradeable(Number(id),now))items.push({name:'Pet #'+id,quantity:1,group:'Питомцы'});
   return items.sort((a,b)=>a.name.localeCompare(b.name)||a.group.localeCompare(b.group));
@@ -200,7 +200,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const bonusCounts=Object.fromEntries(BONUS_KINDS.map(k=>[k,bonuses.filter(b=>b.kind===k).length])) as FarmAnalysis['bonusCounts'];
   const quoteMap=new Map(quotes.map(q=>[q.item_key,q]));
   const quoteByName=(name:string)=>quoteMap.get('collectibles-'+FARM_COLLECTIBLE_IDS[name]);
-  const floor=(name:string)=>isTradeResource(name)||isCollectibleTradeable(name,now)?quoteValue(quoteByName(name),'floor'):null;
+  const floor=(name:string)=>isMarketResource(name)||isCollectibleTradeable(name,now)?quoteValue(quoteByName(name),'floor'):null;
   const sale=(name:string)=>quoteValue(quoteByName(name),'latest_sale');
   const floorByName:Record<string,number|null>={};
   for(const name of Object.keys(FARM_COLLECTIBLE_IDS))floorByName[name]=floor(name);

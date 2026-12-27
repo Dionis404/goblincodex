@@ -45,3 +45,7 @@ assert.equal(farmUsdValue(null,fx),null);assert.equal(farmUsdValue(0,fx),0);
 assert.equal(farmUsdValue(10,null),null);
 assert.equal(latestFarmFx([{captured_at:new Date(now-86400001).toISOString(),usd:0.1}],now),null);
 console.log('farm USD: same current quote for all valuations, rejects missing/stale/invalid quotes');
+
+const limited=buildFarmProfile({id:'1',farm:{...farm,inventory:{Obsidian:'6'},wardrobe:{},buds:{}},capturedAt:at,quotes:[quote('collectibles-663','Obsidian',15,14,13)],marketAvailable:true,now});
+const ob=limited.assets.find(a=>a.name==='Obsidian')!;
+assert.equal(ob.weeklySaleLimit,1);assert.equal(ob.quantity,6);assert.equal(ob.fee,.1);assert.equal(limited.totals.floor.gross,90);assert.equal(limited.totals.floor.net,81);

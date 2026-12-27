@@ -4,7 +4,7 @@
  *
  *  - TRADE_LIMITS (actions/tradeLimits.ts) — ресурсы, открытые для торговли
  *    (имя → лимит листинга). Важно: ресурсы вроде Obsidian/Oil/Sunstone там
- *    ИСКЛЮЧЕНЫ — они не торгуются, даже если когда-то торговались.
+ *    ИСКЛЮЧЕНЫ из обычной торговли. Obsidian имеет отдельный недельный лимит.
  *  - INVENTORY_RELEASES / WEARABLE_RELEASES (types/withdrawables.ts) —
  *    коллекционки и одежда с датой открытия торговли (tradeAt в будущем =
  *    ещё не торгуется; записи CAN_WITHDRAW_AND_TRADE = торгуются с 2023).

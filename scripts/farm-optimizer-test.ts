@@ -91,16 +91,25 @@ assert.equal(optimizerBuyPrice({Wheat:{...spike,averageFloor:null}},'Wheat','ave
 
 // Internal production is not an unpriced market position and stale quotes
 // cannot turn non-tradeable materials into revenue.
-const internalPlan:PlanEntry[]=[
- {id:'c',group:'compost',name:'Compost Bin',count:1},
- {id:'l',group:'lava',name:'Obsidian',count:1},
-];
+const internalPlan:PlanEntry[]=[{id:'c',group:'compost',name:'Compost Bin',count:1}];
 const internalMarket={...processingMarket,'Sprout Mix':q(99),Earthworm:q(99),Obsidian:q(99),'Merino Wool':q(1),Onion:q(1),Turnip:q(1),Crimstone:q(1)};
 const internalOnly=evaluatePortfolio(internalPlan,EMPTY_SETUP,internalMarket,opts);
-assert.equal(internalOnly.internal,2);assert.equal(internalOnly.missing,0);assert.equal(internalOnly.total,null);
+assert.equal(internalOnly.internal,1);assert.equal(internalOnly.missing,0);assert.equal(internalOnly.total,null);
 assert.ok(internalOnly.rows.every(r=>r.net===null&&r.cost!==null));
 const mixed=evaluatePortfolio([...entries,...internalPlan],EMPTY_SETUP,internalMarket,opts);
-assert.equal(mixed.internal,2);assert.equal(mixed.missing,0);near(mixed.total,base.total!);
+assert.equal(mixed.internal,1);assert.equal(mixed.missing,0);near(mixed.total,base.total!);
 near(comparableProfitDelta(base,mixed),0);
 const missingSale=evaluatePortfolio([...entries,...internalPlan],EMPTY_SETUP,{...internalMarket,Wheat:{...q(1),average:null}},opts);
-assert.equal(missingSale.internal,2);assert.equal(missingSale.missing,1);assert.equal(missingSale.total,null);
+assert.equal(missingSale.internal,1);assert.equal(missingSale.missing,1);assert.equal(missingSale.total,null);
+
+// Limited market sale allowance is shared across the whole farm, not each pit.
+const obsidianEntries:PlanEntry[]=[{id:'l1',group:'lava',name:'Obsidian',count:1},{id:'l2',group:'lava',name:'Obsidian',count:2}];
+const weekly=evaluatePortfolio(obsidianEntries,EMPTY_SETUP,internalMarket,opts);
+near(weekly.rows.reduce((a,r)=>a+(r.sellablePerDay??0),0),1/7);
+near(weekly.rows.reduce((a,r)=>a+(r.gross??0),0),99/7);
+near(weekly.rows.reduce((a,r)=>a+(r.revenue??0),0),99*.9/7);
+assert.equal(weekly.internal,0);assert.equal(weekly.missing,0);
+assert.ok(weekly.rows.reduce((a,r)=>a+(r.output.Obsidian??0),0)>1/7);
+const noObsidianQuote=evaluatePortfolio(obsidianEntries,EMPTY_SETUP,{...internalMarket,Obsidian:{...q(99),average:null}},opts);
+assert.equal(noObsidianQuote.missing,2);
+assert.equal(noObsidianQuote.internal,0);

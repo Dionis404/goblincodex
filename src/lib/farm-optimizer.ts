@@ -1,4 +1,4 @@
-import {isTradeResource} from './tradeable';
+import {isMarketResource,limitedSaleAmount,LIMITED_MARKETPLACE_FEE} from './tradeable';
 import {applyRestocks,dailyShopStock,DEFAULT_RESTOCK,type RestockOptions,type RestockReport} from './farm-restock';
 import {lavaPitModel} from './sfl-lava-pit';
 import {READY_VISITS,DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
@@ -28,11 +28,11 @@ export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:
 export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;animalFeedMode?:'favorite'|'best';volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number;restock?:RestockOptions};
 export const DEFAULT_OPTIONS:OptimizerOptions={visits:READY_VISITS,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'average',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0,restock:DEFAULT_RESTOCK};
 export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки',lava:'Обсидиан'};
-export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number;shopDemand?:Record<string,number>;restockCost?:number|null};
+export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number;shopDemand?:Record<string,number>;restockCost?:number|null;sellablePerDay?:number};
 export type OptResult={rows:OptRow[];knownNet:number;missing:number;internal:number;total:number|null;oilCost:number|null;oilDemand:number;restock?:RestockReport};
-// Compost and lava production create game materials, not market revenue.
+// Compost creates internal game materials, not market revenue.
 export function isInternalProduction(r:Pick<OptRow,'group'|'output'>):boolean{
- return (r.group==='compost'||r.group==='lava')&&Object.keys(r.output).every(n=>!isTradeResource(n));
+ return r.group==='compost'&&Object.keys(r.output).every(n=>!isMarketResource(n));
 }
 const finite=(n:number|null|undefined):n is number=>typeof n==='number'&&Number.isFinite(n);
 const positive=(n:number|null|undefined):n is number=>finite(n)&&n>0;
@@ -136,7 +136,7 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
   const model=lavaPitModel(o.season,s.items);if(!model.recipe)return null;
   const cycles=plannedCycles(model.hours,o,model.instantPct)*count,oilUsed=(model.ingredients.Oil??0)*cycles,inputs={...model.ingredients};delete inputs.Oil;
   const materials=basket(inputs,m,o.saleMode),perCycle=sum([materials,model.ingredients.Oil?oil===null?null:oil*model.ingredients.Oil:0]);
-  return {...row(e,model.hours,model.output,model.output,{Obsidian:model.output*cycles},perCycle===null?null:perCycle*cycles,m,o,'Обсидиан не торгуется; текущий сезон и себестоимость сырья','шт.',oilUsed),cycles};
+  return {...row(e,model.hours,model.output,model.output,{Obsidian:model.output*cycles},perCycle===null?null:perCycle*cycles,m,o,'Ограниченная торговля: 1 обсидиан в неделю на ферму, комиссия 10%; остаток для развития','шт.',oilUsed),cycles};
  }
  if(e.group==='compost'){
   if(!COMPOSTER_NAMES.includes(e.name as ComposterName))return null;
@@ -169,7 +169,15 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
 export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions):OptResult{
  const unit=optimizerOilCost(s,m,o),oil=optimizerOilUnit(s);
  const raw=entries.flatMap(e=>{const r=evaluateEntry(e,s,m,o,unit);if(!r)return [];if(r.oil>0&&!oil.free&&oil.perDrill>0){r.shopDemand={...r.shopDemand,'Oil Drill':r.oil/oil.perDrill};}return [r];});
- const capped=o.restock?applyRestocks(raw,s,o.restock):null,rows=capped?.rows??raw;
+ const capped=o.restock?applyRestocks(raw,s,o.restock):null,actual=capped?.rows??raw;
+ // Share one weekly sale allowance across all Lava Pits, after stock caps.
+ const obsidian=actual.filter(r=>r.group==='lava').reduce((a,r)=>a+(r.output.Obsidian??0),0),sellable=limitedSaleAmount('Obsidian',obsidian,24);
+ const rows=actual.map(r=>{
+  if(r.group!=='lava')return r;
+  const sold=obsidian>0?sellable*(r.output.Obsidian??0)/obsidian:0;
+  const gross=cost(sold,optimizerSalePrice(m,'Obsidian',o.saleMode)),revenue=gross!==null?gross*(1-LIMITED_MARKETPLACE_FEE):null;
+  return {...r,sellablePerDay:sold,gross,revenue,net:revenue!==null&&r.cost!==null?revenue-r.cost:null};
+ });
  const saleRows=rows.filter(r=>!isInternalProduction(r)),knownNet=saleRows.reduce((a,r)=>a+(r.net??0),0),missing=saleRows.filter(r=>r.net===null).length,internal=rows.length-saleRows.length;
  return {rows,knownNet,missing,internal,total:missing||!saleRows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0),restock:capped?.report};
 }

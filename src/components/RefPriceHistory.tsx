@@ -3,7 +3,7 @@ import RefPriceChart from './RefPriceChart';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
-import { isTradeResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
+import { isMarketResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
 import { WEARABLE_NAMES } from '../lib/wearableNames';
 import type { PriceResource } from '../lib/sflApi';
 import './PriceHistory.css';
@@ -11,7 +11,7 @@ import './RefPriceHistory.css';
 
 // Окно поиска последней цены для сетки ресурсов: две недели без сделок —
 // карточку не показываем (торговля ресурсом при этом определяется кодом игры,
-// см. isTradeResource ниже).
+// см. isMarketResource ниже).
 const LAST_PRICE_HOURS = 24 * 14;
 
 type Block = 'resources' | 'items' | 'pets' | 'buds';
@@ -33,8 +33,8 @@ const RANGE_OPTIONS = [
 // Торгующиеся ресурсы маркетплейса — весь список из TRADE_LIMITS игры:
 // базовые ресурсы, урожай (культуры, фрукты, теплица), продукты животных
 // и лесные находки. Иконки — спрайты проекта; где чистой иконки нет
-// (молоко, яйцо, часть фруктов) — эмодзи-фолбэк. Obsidian в TRADE_LIMITS
-// исключён, но оставлен по запросу.
+// (молоко, яйцо, часть фруктов) — эмодзи-фолбэк. Obsidian — ограниченная
+// по неделям торговля, а не обычный ресурс из TRADE_LIMITS.
 const RESOURCES: { name: string; icon: string }[] = [
   { name: 'Wood', icon: TOOL_RESOURCE_ICONS.Wood },
   { name: 'Stone', icon: TOOL_RESOURCE_ICONS.Stone },
@@ -165,13 +165,13 @@ function ResourcesGrid({ onSelect, selectedName }: {
 
       // Одним запросом на ресурс: последняя известная цена (компактный
       // chart.json — большие ответы истории обрываются на пути к клиенту).
-      // Торговля ресурсом определяется кодом игры (TRADE_LIMITS); цены на
+      // Торговля ресурсом определяется кодом игры (обычные и недельные лимиты); цены на
       // маркетплейсе при этом может не быть — карточка показывается с пометкой
       // «нет торгов».
       const entries = (await Promise.all(
         RESOURCES.map(async (r) => {
-          // Obsidian в TRADE_LIMITS исключён, но оставлен по запросу (цена есть).
-          if (!isTradeResource(r.name) && r.name !== 'Obsidian') return null;
+          // Obsidian торгуется в отдельной недельной категории (цена есть).
+          if (!isMarketResource(r.name)) return null;
           const key = keys[r.name];
           if (!key) return { key: '', name: r.name, icon: r.icon, price: null as number | null };
           const res = await fetch(`/api/prices/${encodeURIComponent(key)}/chart.json?hours=${LAST_PRICE_HOURS}`);

@@ -509,9 +509,9 @@ function ObsidianSection() {
     <section className="ref-section ref-obsidian">
       <div className="gc-ref-stat-grid" aria-live="polite">
         <div className="gc-ref-stat gc-ref-stat--primary"><span>Выход за цикл</span><strong>{obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}</strong><small>Obsidian за {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч · Volcano</small></div>
-        <div className="gc-ref-stat"><span>Obsidian</span><strong>Не торгуется</strong><small>Стоимость определяется затратами на производство</small></div>
+        <div className="gc-ref-stat"><span>Obsidian</span><strong>1 шт. в неделю</strong><small>Продажа на всю ферму · комиссия 10%</small></div>
       </div>
-      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон выбран выше или из общего калькулятора, если показаны все рецепты. Firefly Aura учитывает средний шанс мгновенной плавки; обсидиан не торгуется."/>
+      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон выбран выше или из общего калькулятора, если показаны все рецепты. Firefly Aura учитывает средний шанс мгновенной плавки. Доход ограничен 1 Obsidian в неделю на ферму, комиссия 10%; показано среднее за выбранный период."/>
       <p className="ref-section-desc ref-section-desc--spaced">
         Рецепт зависит от игрового сезона на момент запуска плавки.
       </p>

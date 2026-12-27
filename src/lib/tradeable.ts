@@ -24,10 +24,27 @@ export function isWearableTradeable(name: string, now: number = Date.now()): boo
   return tradeAt != null && Date.parse(tradeAt) <= now;
 }
 
-/** Ресурс входит в TRADE_LIMITS игры (торгуется на маркетплейсе). Obsidian/Oil
- *  туда НЕ входят — они исключены из торговли явно. */
+/** Обычный ресурс из TRADE_LIMITS игры: лимит количества на один лот.
+ * Не путать с ограниченной недельной торговлей обсидианом. */
 export function isTradeResource(name: string): boolean {
   return Object.prototype.hasOwnProperty.call(TRADE_RESOURCE_LIMITS, name);
+}
+
+/** Limited marketplace: Tradeable.tsx MAX_LIMITED_SALES=1, Obsidian is
+ * a single-item listing (not a bulk resource from TRADE_LIMITS). */
+export const WEEKLY_RESOURCE_SALE_LIMITS:Readonly<Record<string,number>>={Obsidian:1};
+// TradeableList.tsx uses the fixed MARKETPLACE_TAX for non-bulk listings.
+export const LIMITED_MARKETPLACE_FEE=0.1;
+export function isLimitedTradeResource(name:string):boolean{
+ return Object.hasOwn(WEEKLY_RESOURCE_SALE_LIMITS,name);
+}
+export function isMarketResource(name:string):boolean{
+ return isTradeResource(name)||isLimitedTradeResource(name);
+}
+/** Long-run mean; does not promise a sale on a specific calendar day. */
+export function limitedSaleAmount(name:string,amount:number,hours:number):number{
+ const cap=isLimitedTradeResource(name)?WEEKLY_RESOURCE_SALE_LIMITS[name]:undefined;
+ return cap===undefined?amount:Math.min(amount,Math.max(0,hours)*cap/(7*24));
 }
 
 /** Дата открытия торговли питомца по id (PET_NFT_REVEAL_CONFIG игры); null — не торгуется. */
