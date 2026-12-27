@@ -9,17 +9,18 @@ export const GET:APIRoute=async({url})=>{
   const param=Number(url.searchParams.get("hours")??24);
   const hours=MARKET_RANKING_PERIODS.find(n=>n===param)??24;
   try{
-    const {data:rows}=await withTtlCache('market-ranking-v1:'+hours,hours===24?10*60_000:30*60_000,()=>getMarketRankingRows(hours),{swr:true});
+    const {data:rows}=await withTtlCache('market-ranking-v2:'+hours,hours===24?10*60_000:30*60_000,()=>getMarketRankingRows(hours),{swr:true});
     const result=makeMarketRanking(rows,Date.now(),hours);
     if(result.endAt){
       // Unique NFTs have mint-specific real artwork. Missing optional artwork
       // does not invalidate the measured trades.
-      const ids=(category:'pets'|'buds')=>result.nfts.filter(r=>r.category===category).map(r=>Number(r.key.split('-')[1]));
+      const nfts=[...result.nfts,...result.rising.nfts,...result.falling.nfts];
+      const ids=(category:'pets'|'buds')=>[...new Set(nfts.filter(r=>r.category===category).map(r=>Number(r.key.split('-')[1])))];
       const [buds,pets]=await Promise.all([
         getBudInstancesByIds(ids('buds')).catch(()=>[]),
         getPetNftInstancesByIds(ids('pets')).catch(()=>[]),
       ]);
-      for(const row of result.nfts){
+      for(const row of nfts){
         if(row.category==='buds'){const bud=buds.find(x=>'buds-'+x.budId===row.key);if(bud)row.icon=bud.imageUrl;}
         if(row.category==='pets'){const pet=pets.find(x=>'pets-'+x.petId===row.key);if(pet)row.icon=pet.imageUrl;}
       }

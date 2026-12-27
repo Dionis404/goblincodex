@@ -128,3 +128,10 @@
 .rph-leaders-note { margin:6px 0 0; }
 .rph-source-note { margin:10px 0 0; }
 @media(max-width:700px){.rph-leaders-grid{grid-template-columns:1fr}.rph-leaders-header h2{font-size:17px}.rph-leaders-card{padding:8px}}
+
+.rph-ranking-modes { margin: 0 0 10px; align-self: flex-start; }
+.rph-rise { color:var(--green-dark); }
+.rph-fall { color:var(--red, #bd3535); }
+.rph-change { white-space:nowrap; }
+.rph-leader-name small .ref-flower-compact img { width:12px; height:12px; }
+@media(max-width:700px){.rph-ranking-modes{display:flex;width:100%}.rph-ranking-modes .ph-segment{flex:1;padding-inline:5px}}

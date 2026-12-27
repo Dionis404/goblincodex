@@ -30,7 +30,7 @@ WITH clock AS (
 ), covered AS (
   SELECT * FROM bounds WHERE start_at IS NOT NULL
 ), changes AS MATERIALIZED (
-  SELECT p.item_key,p.item_name,p.captured_at,p.trades,p.quantity,p.volume
+  SELECT p.item_key,p.item_name,p.captured_at,p.trades,p.quantity,p.volume,p.floor,p.listing_count
   FROM covered b JOIN sfl_resource_prices p ON p.captured_at>b.start_at AND p.captured_at<=b.end_at
   WHERE p.snapshot_date>=(b.start_at AT TIME ZONE 'UTC')::date
     AND p.snapshot_date<=(b.end_at AT TIME ZONE 'UTC')::date
@@ -38,10 +38,10 @@ WITH clock AS (
 ), keys AS (
   SELECT DISTINCT item_key FROM changes
 ), anchors AS (
-  SELECT p.item_key,p.item_name,p.captured_at,p.trades,p.quantity,p.volume
+  SELECT p.item_key,p.item_name,p.captured_at,p.trades,p.quantity,p.volume,p.floor,p.listing_count
   FROM keys k CROSS JOIN covered b
   CROSS JOIN LATERAL (
-    SELECT item_key,item_name,captured_at,trades,quantity,volume FROM sfl_resource_prices
+    SELECT item_key,item_name,captured_at,trades,quantity,volume,floor,listing_count FROM sfl_resource_prices
     WHERE item_key=k.item_key AND captured_at<=b.start_at ORDER BY captured_at DESC LIMIT 1
   ) p
 ), states AS (
@@ -49,7 +49,7 @@ WITH clock AS (
   UNION ALL
   SELECT c.* FROM changes c JOIN anchors a USING(item_key)
 ), deltas AS (
-  SELECT item_key,item_name,captured_at,trades,quantity,volume,
+  SELECT item_key,item_name,captured_at,trades,quantity,volume,floor,listing_count,
     trades-lag(trades) OVER w AS trade_delta,
     quantity-lag(quantity) OVER w AS quantity_delta,
     volume-lag(volume) OVER w AS volume_delta
@@ -65,11 +65,17 @@ WITH clock AS (
   FROM deltas GROUP BY item_key
   HAVING count(trades)=count(*) AND min(trades)>=0 AND min(trade_delta)>=0 AND sum(trade_delta)>0
 ), names AS (
-  SELECT DISTINCT ON(item_key) item_key,item_name
+  SELECT DISTINCT ON(item_key) item_key,item_name,floor,listing_count
   FROM deltas ORDER BY item_key,captured_at DESC
 )
-SELECT b.start_at,b.end_at,t.item_key,n.item_name,t.trades,t.quantity,t.volume
-FROM covered b LEFT JOIN totals t ON true LEFT JOIN names n ON n.item_key=t.item_key
+SELECT b.start_at,b.end_at,n.item_key,n.item_name,t.trades,t.quantity,t.volume,
+  CASE WHEN a.listing_count IS DISTINCT FROM 0 AND a.floor>0 AND a.floor::text NOT IN ('NaN','Infinity','-Infinity')
+    THEN a.floor::double precision END AS start_price,
+  CASE WHEN n.listing_count IS DISTINCT FROM 0 AND n.floor>0 AND n.floor::text NOT IN ('NaN','Infinity','-Infinity')
+    THEN n.floor::double precision END AS end_price
+FROM covered b LEFT JOIN names n ON true
+LEFT JOIN anchors a ON a.item_key=n.item_key
+LEFT JOIN totals t ON t.item_key=n.item_key
 `;
 
 export type MarketRankingRow = {
@@ -80,23 +86,37 @@ export type MarketRankingRow = {
   trades: number | null;
   quantity: number | null;
   volume: number | null;
+  start_price?: number | null;
+  end_price?: number | null;
 };
 
-export type MarketRankingEntry = {
+export type MarketRankingItem = {
   key: string;
   name: string;
   category: 'resources' | 'items' | 'pets' | 'buds';
   icon?: string;
+};
+
+export type MarketRankingEntry = MarketRankingItem & {
   trades: number;
   quantity: number | null;
   volume: number | null;
 };
+
+export type MarketPriceMovement = MarketRankingItem & {
+  startPrice: number;
+  endPrice: number;
+  changePct: number;
+};
+export type MarketMovementGroup = { resources: MarketPriceMovement[]; nfts: MarketPriceMovement[] };
 
 export type MarketRanking = {
   startAt: string | null;
   endAt: string | null;
   resources: MarketRankingEntry[];
   nfts: MarketRankingEntry[];
+  rising: MarketMovementGroup;
+  falling: MarketMovementGroup;
 };
 
 // Exclude these special collectibles from rankings only; keep price history intact.
@@ -106,7 +126,7 @@ const wearableNames = new Map(Object.entries(FARM_WEARABLE_IDS).map(([name,id])=
 const nonnegative = (n: number | null): number | null => n!==null&&Number.isFinite(n)&&n>=0 ? n : null;
 
 export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), hours:MarketRankingHours=MARKET_RANKING_HOURS): MarketRanking {
-  const result:MarketRanking={startAt:null,endAt:null,resources:[],nfts:[]};
+  const result:MarketRanking={startAt:null,endAt:null,resources:[],nfts:[],rising:{resources:[],nfts:[]},falling:{resources:[],nfts:[]}};
   const first=rows[0];
   const start = first ? new Date(first.start_at).getTime() : NaN;
   const end = first ? new Date(first.end_at).getTime() : NaN;
@@ -115,11 +135,11 @@ export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), ho
   result.startAt=new Date(start).toISOString();
   result.endAt=new Date(end).toISOString();
   for(const row of rows){
-    if(row.trades===null||!Number.isSafeInteger(row.trades)||row.trades<=0||!row.item_key) continue;
+    if(!row.item_key) continue;
     const match=/^(collectibles|wearables|buds|pets)-(\d+)$/.exec(row.item_key);
     if(!match) continue;
     const key=row.item_key, id=Number(match[2]);
-    let category:MarketRankingEntry['category'];
+    let category:MarketRankingItem['category'];
     let name:string|undefined;
     if(match[1]==='collectibles'){
       name=collectibleNames.get(id)??row.item_name??undefined;
@@ -137,11 +157,23 @@ export function makeMarketRanking(rows: MarketRankingRow[], now = Date.now(), ho
       if(!isPetTradeable(id,now))continue;
       name=`Pet #${id}`; category='pets';
     }
-    const entry:MarketRankingEntry={key,name,category,trades:row.trades,quantity:nonnegative(row.quantity),volume:nonnegative(row.volume)};
-    (category==='resources'?result.resources:result.nfts).push(entry);
+    const item:MarketRankingItem={key,name,category};
+    const group=category==='resources'?'resources':'nfts';
+    if(row.trades!==null&&Number.isSafeInteger(row.trades)&&row.trades>0){
+      result[group].push({...item,trades:row.trades,quantity:nonnegative(row.quantity),volume:nonnegative(row.volume)});
+    }
+    const startPrice=row.start_price, endPrice=row.end_price;
+    if(startPrice!=null&&endPrice!=null&&Number.isFinite(startPrice)&&Number.isFinite(endPrice)&&startPrice>0&&endPrice>0&&startPrice!==endPrice){
+      const changePct=(endPrice-startPrice)/startPrice*100;
+      if(Number.isFinite(changePct))result[changePct>0?'rising':'falling'][group].push({...item,startPrice,endPrice,changePct});
+    }
   }
   const order=(a:MarketRankingEntry,b:MarketRankingEntry)=>b.trades-a.trades||(b.volume??0)-(a.volume??0)||a.key.localeCompare(b.key);
   result.resources=result.resources.sort(order).slice(0,MARKET_RANKING_LIMIT);
   result.nfts=result.nfts.sort(order).slice(0,MARKET_RANKING_LIMIT);
+  for(const group of ['resources','nfts'] as const){
+    result.rising[group]=result.rising[group].sort((a,b)=>b.changePct-a.changePct||a.key.localeCompare(b.key)).slice(0,MARKET_RANKING_LIMIT);
+    result.falling[group]=result.falling[group].sort((a,b)=>a.changePct-b.changePct||a.key.localeCompare(b.key)).slice(0,MARKET_RANKING_LIMIT);
+  }
   return result;
 }

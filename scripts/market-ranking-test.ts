@@ -24,7 +24,24 @@ assert(data.nfts.find(r=>r.key==='buds-1'));
 assert(!data.nfts.find(r=>r.key==='economies-1'));
 assert.equal(data.startAt,start);
 assert.equal(data.endAt,end);
-assert.deepEqual(makeMarketRanking([]),{startAt:null,endAt:null,nfts:[],resources:[]});
+assert.deepEqual(makeMarketRanking([]),{startAt:null,endAt:null,nfts:[],resources:[],rising:{resources:[],nfts:[]},falling:{resources:[],nfts:[]}});
 assert.equal(makeMarketRanking([row('collectibles-601','Wood',5)],now+7200000).endAt,null);
 assert.equal(makeMarketRanking([row('collectibles-601','Wood',5),row('collectibles-602','Stone',1,null,null)]).resources[1].quantity,null);
-console.log('rank classification, count, sorting, missing data and freshness checks passed');
+const price=(name:string,start_price:number|null,end_price:number|null,trades:number|null=null):MarketRankingRow=>({
+  ...row('collectibles-'+FARM_COLLECTIBLE_IDS[name],name,trades??0),trades,start_price,end_price
+});
+const moves=makeMarketRanking([
+  price('Wood',0.01,0.02),price('Iron',0.1,0.15),price('Stone',0.03,0.015),
+  price('Gold',0.4,0.3),price('Crimstone',0,1),price('Obsidian',1,null),price('Salt',1,1),
+  price('Stone Beetle',0.001,100,9999),price('CluckCoin',100,0.001,9999),
+  price('Salt Crystal Flower',5,15),{...row('buds-1','unknown',1),start_price:99,end_price:33},
+]);
+assert.deepEqual(moves.rising.resources.map(r=>r.name),['Wood','Iron']);
+assert.equal(moves.rising.resources[0].changePct,100);
+assert.deepEqual(moves.falling.resources.map(r=>r.name),['Stone','Gold']);
+assert.equal(moves.falling.resources[0].changePct,-50);
+assert(!moves.resources.length); // floor movements are not sales
+assert.equal(moves.rising.nfts[0]?.name,'Salt Crystal Flower');
+assert.equal(moves.falling.nfts[0]?.key,'buds-1');
+assert(![...moves.rising.nfts,...moves.falling.nfts,...moves.nfts].some(r=>['Stone Beetle','CluckCoin'].includes(r.name)));
+console.log('rank classification, count, sorting, price movements, exclusions, missing data and freshness checks passed');

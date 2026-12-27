@@ -7,7 +7,7 @@ import { CHUM_ICONS } from '../lib/crustaceans';
 import { isMarketResource, isWearableTradeable, petTradeAt, tradeableCollectibleNames } from '../lib/tradeable';
 import { WEARABLE_NAMES } from '../lib/wearableNames';
 import type { PriceResource } from '../lib/sflApi';
-import type { MarketRanking, MarketRankingEntry,MarketRankingHours } from '../lib/market-ranking';
+import type { MarketRanking, MarketRankingItem, MarketRankingEntry, MarketPriceMovement, MarketRankingHours } from '../lib/market-ranking';
 import './PriceHistory.css';
 import './RefPriceHistory.css';
 
@@ -520,13 +520,14 @@ const rankDate = (date:string) => new Date(date).toLocaleString('ru-RU',{
   timeZone:'UTC',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',
 });
 
-function leaderIcon(entry:MarketRankingEntry):string|undefined{
+function leaderIcon(entry:MarketRankingItem):string|undefined{
   if(entry.icon)return entry.icon;
   if(entry.category==='resources')return RESOURCES.find(row=>row.name===entry.name)?.icon??sflItemIcon(entry.name,'inventory');
   if(entry.category==='items')return sflItemIcon(entry.name,entry.key.startsWith('wearables-')?'wearable':'inventory');
 }
 
-function MarketLeaders({onSelect}:{onSelect:(entry:MarketRankingEntry,hours:MarketRankingHours)=>void}){
+function MarketLeaders({onSelect}:{onSelect:(entry:MarketRankingItem,hours:MarketRankingHours)=>void}){
+  const [rankingMode,setRankingMode]=useState<'sales'|'rising'|'falling'>('sales');
   const [rankHours,setRankHours]=useState<MarketRankingHours>(24);
   const [state,setState]=useState<{status:'loading'|'error'}|{status:'ready';data:MarketRanking}>({status:'loading'});
   useEffect(()=>{
@@ -539,36 +540,41 @@ function MarketLeaders({onSelect}:{onSelect:(entry:MarketRankingEntry,hours:Mark
     return ()=>controller.abort();
   },[rankHours]);
   const complete=state.status==='ready'&&state.data.startAt&&state.data.endAt;
-  const cards=(label:string,entries:MarketRankingEntry[])=>(
+  const cards=(label:string,entries:(MarketRankingEntry|MarketPriceMovement)[])=>(
     <div className="rph-leaders-card">
       <h3>{label}</h3>
       {entries.length===0
-        ? <p className="rph-rank-empty">Нет подтверждённых продаж за этот период.</p>
+        ? <p className="rph-rank-empty">{rankingMode==='sales'?'Нет подтверждённых продаж за этот период.':'Нет подтверждённых изменений цены в этом направлении.'}</p>
         : <ol className="rph-leaders-list">
           {entries.map((entry,i)=>{
             const icon=leaderIcon(entry);
+            const movement='changePct' in entry;
+            const pct=movement?(entry.changePct>0?'+':'')+entry.changePct.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%':null;
             return <li key={entry.key}><button type="button" className="rph-leader-row"
-              onClick={()=>onSelect(entry,rankHours)} aria-label={`История цен: ${entry.name}, ${rankNumber(entry.trades)} сделок`}>
+              onClick={()=>onSelect(entry,rankHours)} aria-label={`История цен: ${entry.name}, ${movement?pct:rankNumber(entry.trades)+' сделок'}`}>
               <span className="rph-leader-position">{i+1}</span>
               {icon&&(icon.startsWith('/')||icon.startsWith('https://'))?<img className="rph-leader-icon" src={icon} alt="" loading="lazy"/>:<span className="rph-leader-fallback" aria-hidden="true">{icon??(entry.category==='pets'?'🐾':entry.category==='buds'?'🌱':'◈')}</span>}
-              <span className="rph-leader-name">{entry.name}<small>{entry.quantity==null?'':`${rankNumber(entry.quantity)} ед.`}{entry.volume!=null&&<span className="rph-leader-volume"><FlowerAmount value={entry.volume} compact digits={2}/></span>}</small></span>
-              <span className="rph-leader-trades" aria-hidden="true">{rankNumber(entry.trades)}<small>сделок</small></span>
+              <span className="rph-leader-name">{entry.name}{movement
+                ? <small><span>Было <FlowerAmount value={entry.startPrice} compact digits={4}/></span><span>Стало <FlowerAmount value={entry.endPrice} compact digits={4}/></span></small>
+                : <small>{entry.quantity==null?'':`${rankNumber(entry.quantity)} ед.`}{entry.volume!=null&&<span className="rph-leader-volume"><FlowerAmount value={entry.volume} compact digits={2}/></span>}</small>}</span>
+              <span className={`rph-leader-trades${movement?' rph-change '+(entry.changePct>0?'rph-rise':'rph-fall'):''}`} aria-hidden="true">{movement?pct:rankNumber(entry.trades)}<small>{movement?'за период':'сделок'}</small></span>
             </button></li>;
           })}
         </ol>}
     </div>
   );
-  return <section className="rph-leaders" aria-label="Рейтинг продаж">
+  return <section className="rph-leaders" aria-label="Рейтинги рынка">
     <div className="rph-leaders-header">
-      <div><h2>Лидеры продаж</h2><p>По числу совершённых сделок</p></div>
+      <div><h2>Лидеры рынка</h2><p>{rankingMode==='sales'?'По числу совершённых сделок':'По изменению минимальной цены лота (floor)'}</p></div>
       <div className="ph-segmented" role="group" aria-label="Период рейтинга">{RANGE_OPTIONS.map(opt=><button type="button" className={`ph-segment${rankHours===opt.hours?" active":""}`} key={opt.hours} aria-pressed={rankHours===opt.hours} onClick={()=>setRankHours(opt.hours as MarketRankingHours)}>{opt.label}</button>)}</div>
       {complete&&state.status==='ready'&&<span className="rph-leaders-period">{rankDate(state.data.startAt!)} – {rankDate(state.data.endAt!)} UTC</span>}
     </div>
-    {state.status==='loading'?<p className="rph-rank-empty" role="status">Загружаем рейтинг продаж…</p>
+    <div className="ph-segmented rph-ranking-modes" role="group" aria-label="Вид рейтинга">{([['sales','Продажи'],['rising','Рост цены'],['falling','Падение цены']] as const).map(([mode,label])=><button type="button" className={`ph-segment${rankingMode===mode?' active':''}`} key={mode} aria-pressed={rankingMode===mode} onClick={()=>setRankingMode(mode)}>{label}</button>)}</div>
+    {state.status==='loading'?<p className="rph-rank-empty"  role="status">Загружаем рейтинг…</p>
       :state.status==='error'?<p className="rph-rank-empty" role="status">Рейтинг временно недоступен. История цен доступна ниже.</p>
       :!complete?<p className="rph-rank-empty" role="status">Недостаточно свежих данных для рейтинга за выбранный период.</p>
-      :<div className="rph-leaders-grid">{cards('Топ ресурсов',state.data.resources)}{cards('Топ NFT',state.data.nfts)}</div>}
-    <p className="rph-leaders-note">Считаем прирост счётчиков завершённых сделок, количества проданных единиц и оборота FLOWER. Предметы с неполной историей не включены. Нажмите на предмет, чтобы открыть его график.</p>
+      :<div className="rph-leaders-grid">{cards('Топ ресурсов',rankingMode==='sales'?state.data.resources:state.data[rankingMode]?.resources??[])}{cards('Топ NFT',rankingMode==='sales'?state.data.nfts:state.data[rankingMode]?.nfts??[])}</div>}
+    <p className="rph-leaders-note">{rankingMode==='sales'?'Считаем прирост счётчиков завершённых сделок, количества проданных единиц и оборота FLOWER.':'Сравниваем минимальные цены активных лотов на начало и конец периода. Это цены предложений, а не обязательно совершённых сделок.'} Предметы с неполной историей не включены. Нажмите на предмет, чтобы открыть его график.</p>
   </section>;
 }
 
@@ -614,7 +620,7 @@ export default function RefPriceHistory() {
       });
   }, [selected, hours]);
 
-  const selectLeader = (entry: MarketRankingEntry,rankHours:MarketRankingHours) => {
+  const selectLeader = (entry: MarketRankingItem,rankHours:MarketRankingHours) => {
     setBlock(entry.category);
     setSelected({ key: entry.key, name: entry.name, icon: leaderIcon(entry) });
     setHours(rankHours);
