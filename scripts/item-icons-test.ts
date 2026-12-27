@@ -9,8 +9,12 @@ import {FISH_RECORDS,CRUSTACEAN_LOOKUP} from '../src/lib/fishData.generated';
 import {FLOWER_RECIPES,FLOWER_SEEDS} from '../src/lib/flowerData.generated';
 import {ANIMAL_TYPES} from '../src/lib/animalData.generated';
 import {SKILL_ICONS} from '../src/lib/skills';
+import {RESOURCE_ORDER} from '../src/lib/expansions';
+import {TOOL_RESOURCE_ICONS} from '../src/lib/toolCosts';
+import {MACHINE_CROPS} from '../src/lib/sfl-production';
 const check=(src:string|undefined,name:string)=>assert.ok(src&&existsSync('public'+src),`Missing sprite: ${name} = ${src}`);
 for(const [kind,entries] of Object.entries({inventory:registry.inventory,clothing:registry.clothing}))for(const [name,path] of Object.entries(entries))check('/sprites/'+path,`${kind}:${name}`);
+for(const n of ['Coins',...RESOURCE_ORDER,...Object.keys(TOOL_RESOURCE_ICONS),...MACHINE_CROPS.map(c=>c.seed)])check(sflItemIcon(n,'inventory'),n);
 for(const x of SELLABLES){assert.equal(sflItemIcon(x.name,'inventory'),x.icon);check(x.icon,x.name);}
 for(const n of [...COMPOSTER_NAMES,...Object.keys(COMPOST_ICONS),...Object.keys(WORM_ICONS),...Object.keys(FLOWER_RECIPES),...Object.keys(FLOWER_SEEDS),...FISH_RECORDS.map(x=>x.name),...ANIMAL_TYPES,'Obsidian','Pig Bristles','Salt','Honey','Oil','Gem','Geniseed','Salt Rock','Crystal Leaf','Sunflower Seed','Crystal Leaf Seed'])check(sflProductionIcon(n),n);
 for(const r of [...FERMENTATION_RECIPES,...SPICE_RACK_RECIPES]){for(const n of [...Object.keys(r.ingredients),...Object.keys(r.outputs)])check(sflItemIcon(n,'inventory'),n);if(r.seconds>0)check(sflProductionIcon(r.name),r.name);}
