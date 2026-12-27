@@ -1,6 +1,7 @@
 import {sflItemIcon} from '../lib/item-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import RefPriceChart from './RefPriceChart';
+import {emptyMarketChart,type MarketChartData} from '../lib/market-chart';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
@@ -186,7 +187,7 @@ type FetchState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; chart: ChartResponse };
+  | { status: 'ready'; chart: MarketChartData };
 
 // ─── Ресурсы: сетка с иконками и текущей ценой ──────────────────────────────
 
@@ -563,27 +564,6 @@ function NftGrid({ category, onSelect, selectedKey, reveal }: {
   );
 }
 
-/** Динамика цены за выбранный период — из серверной сводки (по полным
- *  точкам до прореживания, чтобы семплинг не портил цифры). */
-function PriceChange({ summary }: { summary: NonNullable<ChartResponse['summary']> }) {
-  const { last, change, changePct } = summary;
-  if (last == null || change == null) return null;
-
-  const up = change > 0;
-  const flat = change === 0;
-
-  return (
-    <div className={`rph-change${flat ? ' rph-change--flat' : up ? ' rph-change--up' : ' rph-change--down'}`}>
-      <span className="rph-change-price"><FlowerAmount compact value={last} /></span>
-      <span className="rph-change-badge">
-        {flat ? '—' : up ? '▲' : '▼'} {change > 0 ? '+' : ''}{change.toLocaleString('ru-RU', { maximumFractionDigits: 4 })}
-        {changePct != null && ` (${changePct > 0 ? '+' : ''}${changePct.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%)`}
-      </span>
-      <span className="rph-progress">за период</span>
-    </div>
-  );
-}
-
 // ─── Реальные сделки по собранным накопительным счётчикам ─────────────────
 const rankNumber = (n: number) => n.toLocaleString('ru-RU', {maximumFractionDigits:2});
 const rankDate = (date:string) => new Date(date).toLocaleString('ru-RU',{
@@ -686,14 +666,14 @@ export default function RefPriceHistory() {
     // Ключ пустой = предмет торгуется по коду игры, но price-service его не
     // знает (сделок не было) — сразу показываем «мёртв на рынке», без запроса.
     if (!selected.key) {
-      setState({ status: 'ready', chart: { points: [], summary: null, totalPoints: 0 } });
+      setState({ status: 'ready', chart: emptyMarketChart() });
       return;
     }
     setState({ status: 'loading' });
-    fetch(`/api/prices/${encodeURIComponent(selected.key)}/chart.json?hours=${hours}`)
+    fetch(`/api/prices/${encodeURIComponent(selected.key)}/market.json?hours=${hours}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ChartResponse>;
+        return res.json() as Promise<MarketChartData>;
       })
       .then((chart) => {
         if (requestId.current !== id) return;
@@ -767,7 +747,6 @@ export default function RefPriceHistory() {
                 ? <img src={selected.icon} alt="" className="rph-title-icon" />
                 : <span className="rph-title-emoji">{selected.icon}</span>)}
               <span>{selected.name}</span>
-              {state.status === 'ready' && state.chart.summary && <PriceChange summary={state.chart.summary} />}
             </div>
             {state.status === 'loading' && <div className="ph-status">Загрузка истории...</div>}
             {state.status === 'error' && <div className="ph-status ph-status--error">Не удалось загрузить историю цены.</div>}
@@ -779,7 +758,7 @@ export default function RefPriceHistory() {
               </div>
             )}
             {state.status === 'ready' && state.chart.points.length > 0 && (
-              <RefPriceChart key={`${selected.key}:${hours}`} points={state.chart.points} average={state.chart.summary?.average} />
+              <RefPriceChart key={`${selected.key}:${hours}`} chart={state.chart} />
             )}
           </>
         )}

@@ -889,3 +889,37 @@ export async function getMarketRankingRows(hours:import('./market-ranking').Mark
   const { rows } = await getPool().query<import('./market-ranking').MarketRankingRow>(MARKET_RANKING_SQL, [hours]);
   return rows;
 }
+
+/** One indexed item history plus the latest prior state. The collector's
+ * successful poll heartbeat establishes the available observation window. */
+export async function getMarketChartRows(itemKey:string,hours:number) {
+  const { rows }=await getPool().query<import('./market-chart').MarketChartRow>(`
+    WITH clock AS (
+      SELECT max(captured_at) AS end_at FROM flower_price_history
+    ), bounds AS (
+      SELECT end_at,end_at-make_interval(hours=>$2::int) AS requested_at FROM clock
+      WHERE end_at IS NOT NULL AND end_at<=now()+interval '5 minutes'
+    ), covered AS (
+      SELECT *,
+        CASE WHEN EXISTS (SELECT 1 FROM flower_price_history h
+          WHERE h.captured_at<=b.requested_at AND h.captured_at>=b.requested_at-interval '15 minutes')
+        THEN requested_at ELSE (SELECT min(captured_at) FROM flower_price_history h
+          WHERE h.captured_at>=b.requested_at AND h.captured_at<=b.end_at) END AS start_at
+      FROM bounds b
+    )
+    SELECT b.requested_at,b.start_at,b.end_at,p.captured_at,
+      p.floor::double precision,p.latest_sale::double precision,p.best_offer::double precision,
+      p.listing_count::double precision,p.offer_count::double precision,
+      p.trades::double precision,p.quantity::double precision,p.volume::double precision
+    FROM covered b LEFT JOIN LATERAL (
+      (SELECT captured_at,floor,latest_sale,best_offer,listing_count,offer_count,trades,quantity,volume
+       FROM sfl_resource_prices WHERE item_key=$1 AND captured_at<=b.start_at
+       ORDER BY captured_at DESC LIMIT 1)
+      UNION ALL
+      SELECT captured_at,floor,latest_sale,best_offer,listing_count,offer_count,trades,quantity,volume
+      FROM sfl_resource_prices WHERE item_key=$1 AND captured_at>b.start_at AND captured_at<=b.end_at
+    ) p ON true
+    ORDER BY p.captured_at
+  `,[itemKey,hours]);
+  return rows;
+}
