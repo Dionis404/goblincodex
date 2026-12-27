@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {growProfitability,profitabilityScore} from '../src/lib/grow-comparison';
+assert.deepEqual(growProfitability(3,5),{cost:2,percent:150,free:false});
+assert.deepEqual(growProfitability(-1,4),{cost:5,percent:-20,free:false});
+assert.deepEqual(growProfitability(2,2),{cost:0,percent:null,free:true});
+assert.deepEqual(growProfitability(0,0),{cost:0,percent:null,free:false});
+assert.equal(growProfitability(null,4).percent,null);
+assert.equal(growProfitability(2,null).percent,null);
+assert.equal(profitabilityScore(growProfitability(2,2)),Infinity);
+assert.equal(profitabilityScore(growProfitability(null,2)),-Infinity);
+console.log('Crop profitability: exact costs, gains/losses, free and missing quotes passed');
