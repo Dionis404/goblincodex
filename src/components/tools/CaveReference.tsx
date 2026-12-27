@@ -3,6 +3,7 @@ import {useFarmCalculator} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
 import {sflItemIcon} from '../../lib/item-icons';
 import {useItemPrices} from '../../lib/useItemPrices';
+import {useMarketFx} from '../../lib/useMarketFx';
 import {useCoinRate} from '../../lib/useCoinRate';
 import {isMarketResource,isCollectibleTradeable,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
 import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
@@ -150,7 +151,8 @@ export default function CaveReference(){
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[]);
  const skills=farm?.skills??{};
  const fee=farm?.resourceFee??null;
- const usd=farm?.flowerRate&&now-Date.parse(farm.flowerRate.capturedAt)<=30*60000?farm.flowerRate.usdPerFlower:null;
+ const {rate:fx}=useMarketFx(farm?.flowerRate);
+ const usd=fx?.usdPerFlower??null;
  return <section className="gc-cave"><nav className="gc-cave-tabs" aria-label="Пещера">
  {([{id:'patches',label:'Участки',icon:'Cave'},{id:'trader',label:'Торговец',icon:'Green Beetle'},{id:'recipes',label:'Рецепты и развитие',icon:'Mud'}] as const).map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}><Sprite name={t.icon}/>{t.label}</button>)}
  </nav>

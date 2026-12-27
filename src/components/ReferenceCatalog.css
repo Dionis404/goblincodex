@@ -1029,6 +1029,34 @@
 .ref-coin-table tr.ref-coin-row--best td {
   background: var(--green-pale);
 }
+.ref-coin-list {
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+  background:var(--card-bg);
+}
+.ref-coin-list-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
+  margin-bottom:8px;
+}
+.ref-coin-list-heading h3 { margin:0; font-size:15px; color:var(--text); }
+.ref-coin-list-heading > span { flex:none; color:var(--text-sec); font-size:12px; }
+.ref-coin-filters { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px; margin-bottom:10px; }
+.ref-coin-filters label { display:grid; gap:4px; min-width:0; color:var(--text-sec); font-size:12px; font-weight:600; }
+.ref-coin-filters :is(input, select) { width:100%; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+.ref-coin-list .ref-table-wrap { margin:0; }
+@container coins (max-width: 520px) {
+  .ref-coin-list { padding:8px; }
+  .ref-coin-filters { grid-template-columns:1fr; }
+  .ref-coin-filters :is(input, select) { font-size:14px; }
+  .ref-coin-table tr { min-width:0; }
+  .ref-coin-table .ref-table-name { min-width:0; }
+  .ref-coin-table .ref-tool-name { white-space:normal; overflow-wrap:anywhere; }
+  .ref-coin-table .ref-coin-cell--rate { white-space:normal; text-align:right; }
+}
 
 /* Узкий блок: строка → карточка (название + курс сверху, цены ниже). */
 @container coins (max-width: 520px) {

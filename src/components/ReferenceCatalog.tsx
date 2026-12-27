@@ -1,8 +1,7 @@
 import CalculationConditions from './tools/CalculationConditions';
-import ProductionPeriodSummary from './tools/ProductionPeriodSummary';
-import {useResourceEconomics} from './tools/ResourceEconomics';
-import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,lavaPitModel,type LavaPitRecipe} from '../lib/sfl-lava-pit';
-import {optimizerBuyPrice,optimizerOilCost} from '../lib/farm-optimizer';
+import {DailyEconomics,ResourceMoney,useResourceEconomics} from './tools/ResourceEconomics';
+import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,obsidianOwnUse,type LavaPitRecipe} from '../lib/sfl-lava-pit';
+import {evaluatePortfolio,optimizerBuyPrice,optimizerOilCost} from '../lib/farm-optimizer';
 import {EMPTY_SETUP,setupFromFarm} from '../lib/sfl-growing';
 import FarmOptimizer from './tools/FarmOptimizer';
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
@@ -506,15 +505,34 @@ function ObsidianSection() {
   const obsidianPerCycle = 1 + active.reduce((s, b) => s + b.yield, 0);
   const cycleHours = 72 * timeMult;
   const [season, setSeason] = useFarmSetting<LavaPitRecipe['id']|'all'>('lava-season','all',s=>(LAVA_PIT_RECIPES.find(r=>r.id===s.season.toLowerCase())?.id??'all'));
-  const model=lavaPitModel(econ.options.season,active.map(b=>b.label));
-  const inputs=Object.entries(model.ingredients);const cost=inputs.length&&inputs.every(([n])=>prices?.[n]!=null)?inputs.reduce((a,[n,q])=>a+prices![n]!*q,0):null;
+  const [pitCount,setPitCount]=useFarmSetting<number>('lava-count',1,s=>s.mechanics.lavaPitCount??0);
+  const count=Math.max(0,Math.floor(pitCount||0));
+  const setup={...farmSetup,items:[...farmSetup.items.filter(n=>!LAVA_PIT_BOOSTS.some(b=>b.label===n)),...active.map(b=>b.label)]};
+  const row=evaluatePortfolio([{id:'obsidian',group:'lava',name:'Obsidian',count}],setup,econ.market,econ.options).rows[0];
+  const factor=econ.period/24,output=(row?.output.Obsidian??0)*factor,totalCost=count===0?0:row?.cost==null?null:row.cost*factor;
+  const buyPrice=optimizerBuyPrice(econ.market,'Obsidian',econ.options.saleMode);
+  const ownUse=obsidianOwnUse(output,totalCost,buyPrice);
   return (
     <section className="ref-section ref-obsidian">
       <div className="gc-ref-stat-grid" aria-live="polite">
         <div className="gc-ref-stat gc-ref-stat--primary"><span>Выход за цикл</span><strong>{obsidianPerCycle.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}</strong><small>Obsidian за {cycleHours.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ч · Volcano</small></div>
         <div className="gc-ref-stat"><span>Obsidian</span><strong>1 шт. в неделю</strong><small>Продажа на всю ферму · комиссия 10%</small></div>
       </div>
-      <ProductionPeriodSummary state={econ} runs={[{name:'Lava Pit',hours:model.hours,instantPct:model.instantPct,outputs:{Obsidian:model.output},cost}]} note="Одна лавовая яма, сезон из общих условий расчёта. Firefly Aura учитывает средний шанс мгновенной плавки. Доход ограничен 1 Obsidian в неделю на ферму, комиссия 10%; показано среднее за выбранный период."/>
+      <section className="gcm-panel gcm-production-period">
+        <div className="gcm-head"><h3>Добыча для себя за {econ.period} ч</h3><label>Лавовые ямы <input type="number" min={0} step={1} value={count} onChange={e=>setPitCount(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label></div>
+        <div className="gcm-profit-layout">
+          <div className={'gcm-profit-main '+(ownUse.savings!==null&&ownUse.savings<0?'gcm-profit-negative':'')}><small>{ownUse.savings!==null&&ownUse.savings<0?'Дороже покупки':'Экономия на покупке'}</small><strong><ResourceMoney value={ownUse.savings===null?null:Math.abs(ownUse.savings)}/></strong>{econ.fx&&ownUse.savings!==null&&<span>≈ ${(Math.abs(ownUse.savings)*econ.fx.usdPerFlower).toLocaleString('ru-RU',{maximumFractionDigits:2})}</span>}<span>{ownUse.savings===null?'Нужны полные цены рынка и сырья':ownUse.savings>0?'Выгоднее добывать для себя':ownUse.savings<0?'Выгоднее купить на рынке':'Одинаковая стоимость'}</span></div>
+          <div className="gcm-profit-lines">
+            <div><span>Вся добыча</span><b><ResourceIcon resource="Obsidian"/> {output.toLocaleString('ru-RU',{maximumFractionDigits:3})} шт.</b></div>
+            <div><span>Себестоимость всей добычи</span><b><ResourceMoney value={totalCost}/></b></div>
+            <div><span>Себестоимость 1 Obsidian</span><b><ResourceMoney value={ownUse.unitCost}/></b></div>
+            <div><span>Цена покупки 1 Obsidian</span><b><ResourceMoney value={ownUse.buyPrice}/></b></div>
+            <div><span>Цена покупки такого же объёма</span><b><ResourceMoney value={buyPrice===null?null:output*buyPrice}/></b></div>
+          </div>
+        </div>
+        <p className="gcm-muted">Если оставить весь обсидиан для развития фермы, недельный лимит продажи не ограничивает экономию. Это альтернативная оценка, её нельзя складывать с денежным результатом продажи ниже.</p>
+      </section>
+      <DailyEconomics state={econ} row={row} resource="Obsidian" label="Денежный результат продажи" extra={<div><span>Можно продать за период (среднее)</span><b>{((row?.sellablePerDay??0)*factor).toLocaleString('ru-RU',{maximumFractionDigits:4})} шт.</b></div>} note="Продажа ограничена 1 Obsidian в неделю на всю ферму, комиссия 10%. Расходы включают всю добычу, в том числе не проданную. Нефть, магазин и график учтены как в калькуляторе; в отдельном расчёте используются только потребности Lava Pit, без других механик."/>
       <p className="ref-section-desc ref-section-desc--spaced">
         Рецепт зависит от игрового сезона на момент запуска плавки.
       </p>

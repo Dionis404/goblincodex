@@ -377,3 +377,6 @@
 /* Keep the scenario toolbar stable when the chosen label changes. */
 .fo-scenario-select select{width:181px;max-width:100%}
 @media(max-width:680px){.fo-scenario-select select{width:145px;max-width:calc(100% - 58px);min-width:0}}
+/* Self-use savings are an alternative to selling, not extra sales profit. */
+.fo-own-use{display:grid;gap:3px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border)}
+.fo-coverage>span>small{display:block;color:var(--text-sec);font-size:.67rem;line-height:1.35;margin-top:2px}

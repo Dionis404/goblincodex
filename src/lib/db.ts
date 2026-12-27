@@ -809,7 +809,7 @@ export async function recordSearchFeedback(
 
 /** Collector stores a change log rather than equally spaced price snapshots.
  * Carry forward each state only until its next observed change. Return median
- * weighted by time instead of letting busy periods dominate the calculation. */
+ * weighted by observed time; gaps in successful polls contribute no weight. */
 export async function getFarmPriceHistoryRows(keys: string[]) {
   if (!keys.length) return [];
   const { rows } = await getPool().query<{
@@ -827,11 +827,17 @@ export async function getFarmPriceHistoryRows(keys: string[]) {
         b.start_at,b.end_at
       FROM flower_price_history h CROSS JOIN bounds b
       WHERE h.captured_at>=b.start_at-interval '15 minutes' AND h.captured_at<=b.end_at
-    ), heartbeat AS (
-      SELECT coalesce(sum(greatest(0,extract(epoch FROM
-        least(coalesce(next_at,end_at),captured_at+interval '15 minutes',end_at)
-        - greatest(captured_at,start_at)))),0)::double precision AS seconds
+    ), heartbeat_windows AS (
+      SELECT greatest(captured_at,start_at) AS lo,
+        least(coalesce(next_at,end_at),captured_at+interval '15 minutes',end_at) AS hi
       FROM heartbeat_intervals
+    ), heartbeat_breaks AS (
+      SELECT *, CASE WHEN lo>lag(hi) OVER(ORDER BY lo) THEN 1 ELSE 0 END AS gap
+      FROM heartbeat_windows WHERE hi>lo
+    ), heartbeat_ranges AS (
+      SELECT min(lo) AS lo,max(hi) AS hi
+      FROM (SELECT *,sum(gap) OVER(ORDER BY lo ROWS UNBOUNDED PRECEDING) AS grp FROM heartbeat_breaks) g
+      GROUP BY grp
     ), requested AS (
       SELECT DISTINCT unnest($1::text[]) AS item_key
     ), anchor AS (
@@ -854,7 +860,11 @@ export async function getFarmPriceHistoryRows(keys: string[]) {
         least(coalesce(lead(captured_at) OVER(PARTITION BY item_key ORDER BY captured_at),end_at),end_at) AS hi
       FROM points
     ), segments AS (
-      SELECT *, extract(epoch FROM hi-lo)::double precision AS seconds FROM intervals WHERE hi>lo
+      SELECT i.*, h.seconds FROM intervals i
+      CROSS JOIN LATERAL (
+        SELECT coalesce(sum(extract(epoch FROM least(i.hi,b.hi)-greatest(i.lo,b.lo))),0)::double precision AS seconds
+        FROM heartbeat_ranges b WHERE b.lo<i.hi AND b.hi>i.lo
+      ) h WHERE i.hi>i.lo AND h.seconds>0
     ), prices AS (
       SELECT item_key,'sale'::text AS kind,latest_sale::double precision AS price,seconds FROM segments
       WHERE latest_sale>0 AND latest_sale::text NOT IN ('NaN','Infinity','-Infinity')
@@ -876,9 +886,9 @@ export async function getFarmPriceHistoryRows(keys: string[]) {
       HAVING NOT bool_or(trades<prev_trades)
     )
     SELECT m.item_key,m.kind,m.price,
-      greatest(0,m.seconds+h.seconds-604800) AS seconds,m.samples,
+      m.seconds,m.samples,
       coalesce(t.trade_days,0) AS trade_days,b.end_at
-    FROM medians m CROSS JOIN bounds b CROSS JOIN heartbeat h LEFT JOIN trade_days t USING(item_key)
+    FROM medians m CROSS JOIN bounds b LEFT JOIN trade_days t USING(item_key)
   `, [keys]);
   return rows;
 }

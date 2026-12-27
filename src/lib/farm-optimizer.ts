@@ -1,6 +1,6 @@
 import {isMarketResource,limitedSaleAmount,LIMITED_MARKETPLACE_FEE} from './tradeable';
 import {applyRestocks,dailyShopStock,DEFAULT_RESTOCK,type RestockOptions,type RestockReport} from './farm-restock';
-import {lavaPitModel} from './sfl-lava-pit';
+import {lavaPitModel,obsidianOwnUse} from './sfl-lava-pit';
 import {READY_VISITS,DEFAULT_SCHEDULE,scheduledCyclesPerDay,scheduledSaltCharges,scheduledMachineRuntime,scheduledCrimstoneRate,scheduledAnimalLoves,type FarmSchedule} from './farm-schedule';
 import {PRODUCE,PRODUCE_BY_NAME,type ProduceFamily,type ProduceDef} from './sfl-produce-data';
 import {EMPTY_SCENARIO,growModel,growPlan,mechanicRank,mechanicSkill,type MechanicSetup,type GrowModel} from './sfl-growing';
@@ -12,7 +12,7 @@ import {cycleRow,cheapestAnimalCycle,sleepHours,NO_ANIMAL_BOOSTS,ITEM_BOOSTS,BUD
 import {COMPOSTER_NAMES,compostAmount,composterHours,wormStats,runCost,type ComposterName} from './composter';
 import {COMPOSTERS} from './composterData.generated';
 import {recipeRows,type Rack} from './fermentation';
-import {expectedFishPerCast,NO_FISHING_BOOSTS,type FishTier} from './fishYield';
+import {expectedFishPerCast,expectedRandomFishPerCast,fishingDailyLimit,NO_FISHING_BOOSTS,type FishTier} from './fishYield';
 import {CRUSTACEAN_LOOKUP,WATER_TRAPS} from './fishData.generated';
 import {readyHours as trapHours,expectedYield as trapYield,type PotName} from './crustaceans';
 import type {SeasonName} from './baitCosts';
@@ -28,11 +28,12 @@ export type PlanEntry={id:string;group:OptGroup;name:string;count:number;tiers?:
 export type OptimizerOptions={visits:number;schedule?:FarmSchedule;fee:number|null;coinRate:number|null;saleMode:OptimizerSaleMode;honeyDuty:number;honeyCost:number;animalLoves:number;animalFeedMode?:'favorite'|'best';volcano:boolean;level:number|null;ascended:boolean;season:string;saltLevel:number;restock?:RestockOptions};
 export const DEFAULT_OPTIONS:OptimizerOptions={visits:READY_VISITS,schedule:DEFAULT_SCHEDULE,fee:.15,coinRate:null,saleMode:'average',honeyDuty:1,honeyCost:0,animalLoves:2,animalFeedMode:'favorite',volcano:false,level:null,ascended:false,season:'winter',saltLevel:0,restock:DEFAULT_RESTOCK};
 export const OPT_GROUP_LABELS:Record<OptGroup,string>={crop:'Грядки',fruit:'Фрукты',greenhouse:'Теплица',mining:'Добыча',salt:'Соль',honey:'Мёд',machine:'Crop Machine',animal:'Животные',compost:'Компостеры',fermentation:'Ферментация',spice:'Специи',fishing:'Рыбалка',traps:'Раколовки',lava:'Обсидиан'};
-export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number;shopDemand?:Record<string,number>;restockCost?:number|null;sellablePerDay?:number};
+export type OptRow=PlanEntry&{hours:number;perUnit:number|null;expectedPerUnit:number|null;perDay:number|null;unitLabel:string;gross:number|null;revenue:number|null;cost:number|null;net:number|null;note:string;output:Record<string,number>;oil:number;toolsUsed?:number;toolName?:ToolName;toolUnitCost?:number|null;cycles?:number;batchCost?:number|null;batchOutput?:number;bonusCoins?:number;shopDemand?:Record<string,number>;restockCost?:number|null;sellablePerDay?:number;ownUse?:ReturnType<typeof obsidianOwnUse>;requestedCasts?:number};
 export type OptResult={rows:OptRow[];knownNet:number;missing:number;internal:number;total:number|null;oilCost:number|null;oilDemand:number;restock?:RestockReport};
-// Compost creates internal game materials, not market revenue.
+// Internal production has no market sale. Do not treat it as an unpriced
+// market position or use stale/fictional market quotes for it.
 export function isInternalProduction(r:Pick<OptRow,'group'|'output'>):boolean{
- return r.group==='compost'&&Object.keys(r.output).every(n=>!isMarketResource(n));
+ return ['compost','fishing','traps','fermentation','spice'].includes(r.group)&&Object.keys(r.output).every(n=>!isMarketResource(n));
 }
 const finite=(n:number|null|undefined):n is number=>typeof n==='number'&&Number.isFinite(n);
 const positive=(n:number|null|undefined):n is number=>finite(n)&&n>0;
@@ -86,7 +87,7 @@ function animalBoosts(s:MechanicSetup,o:OptimizerOptions):AnimalBoosts{
  const items=Object.fromEntries(ITEM_BOOSTS.filter(b=>!b.temporary&&b.name!=='Bale'&&(has(s,b.name)||s.badges.includes(b.name))).map(b=>[b.name,true]));
  const skills=Object.fromEntries(Object.keys(ANIMAL_SKILL_EFFECTS).map(n=>[n,rank(s,n)])) as Partial<Record<SkillName,SkillRank>>;
  const budYield=(egg:boolean)=>Math.max(0,...s.buds.map(b=>(BUD_AURA[b.aura as BudAura]??1)*((b.type==='Retreat'?.2:0)+(egg&&b.stem==='Egg Head'?.2:0))));
- return {...NO_ANIMAL_BOOSTS,items,skills,loves:Math.max(0,Math.min(2,Math.floor(o.animalLoves))) as 0|1|2,baleEconomy:s.badges.includes('Bale Economy')||rank(s,'Bale Economy')>0,importedBudYields:{egg:budYield(true),other:budYield(false)}};
+ return {...NO_ANIMAL_BOOSTS,items,skills,loves:Math.max(0,Math.min(2,Math.floor(o.animalLoves))) as 0|1|2,baleEconomy:rank(s,'Bale Economy')>0,importedBudYields:{egg:budYield(true),other:budYield(false)}};
 }
 const composterBoosts=(s:MechanicSetup)=>({turdTopper:has(s,'Turd Topper'),bucketOWorms:has(s,"Bucket O' Worms"),sawFish:has(s,'Saw Fish'),deepSeaSlug:has(s,'Deep Sea Slug'),soilKrabby:has(s,'Soil Krabby'),strawHouse:has(s,'Straw House'),efficientBin:rank(s,'Efficient Bin'),turboCharged:rank(s,'Turbo Charged'),premiumWorms:rank(s,'Premium Worms'),compostingRevamp:rank(s,'Composting Revamp'),wormyTreat:rank(s,'Wormy Treat'),compostingOverhaul:rank(s,'Composting Overhaul'),swiftDecomposer:rank(s,'Swift Decomposer'),featheryBusiness:rank(s,'Feathery Business'),compostingBonanza:rank(s,'Composting Bonanza')});
 function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,oil:number|null):OptRow|null{
@@ -148,12 +149,12 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
   const tier=e.name as FishTier;if(!['basic','advanced','expert'].includes(tier))return null;
   const b={...NO_FISHING_BOOSTS,ancientRod:has(s,'Ancient Rod'),artist:s.badges.includes('Artist'),reelDeal:rank(s,'Reel Deal'),walrus:has(s,'Walrus'),alba:has(s,'Alba'),sunflowerRod:has(s,'Sunflower Rod'),trident:has(s,'Trident'),otty:has(s,'Otty the Otter'),fishyChance:rank(s,'Fishy Chance'),fishyRoll:rank(s,'Fishy Roll'),fishyGamble:rank(s,'Fishy Gamble'),pinkDolphin:has(s,'Pink Dolphin'),jellyfish:has(s,'Jellyfish'),poseidon:has(s,'Poseidon'),superStar:has(s,'Super Star')};
   const cb=composterBoosts(s),cn=COMPOSTER_NAMES[{basic:0,advanced:1,expert:2}[tier]],prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n,o.saleMode)])),p=runCost(cn,o.season as SeasonName,prices,cb),fish=expectedFishPerCast(tier,o.season as SeasonName,b),rod=b.ancientRod?0:optimizerToolCost('Rod',s,m,o);
-  const c=sum([rod,p.perWorm]);
-  return {...row(e,0,1,fish,{['Рыба ('+({basic:'обычная',advanced:'продвинутая',expert:'экспертная'}[tier])+')']:count*fish},c===null?null:count*c,m,o,'Забросов в сутки вручную; черви оценены по полной себестоимости компостера, прикормка не включена','шт./заброс'),cycles:count,shopDemand:{Rod:b.ancientRod?0:count}};
+  const c=sum([rod,p.perWorm]),random=expectedRandomFishPerCast(b);
+  return {...row(e,0,1,fish,{['Рыба ('+({basic:'обычная',advanced:'продвинутая',expert:'экспертная'}[tier])+')']:count*fish,...(random>0?{'Случайная рыба':count*random}:{})},c===null?null:count*c,m,o,'Внутреннее производство: общий бесплатный лимит забросов за сутки; черви по себестоимости компостера, прикормка и платные попытки не включены','шт./заброс'),perDay:count*fish,cycles:count,shopDemand:{Rod:b.ancientRod?0:count}};
  }
  if(e.group==='traps'){
   const [pot,chum]=e.name.split(' | ') as [PotName,string],out=CRUSTACEAN_LOOKUP[pot]?.[chum];if(!out)return null;
-  const b={royalCrabPot:has(s,'Royal Crab Pot'),artist:s.badges.includes('Artist'),speedTrap:has(s,'Speed Trap'),crystalAltar:has(s,'Crystal Altar'),crabHouse:has(s,'Crab House'),pistolShrimp:has(s,'Pistol Shrimp')};
+  const b={royalCrabPot:has(s,'Royal Crab Pot'),artist:s.badges.includes('Artist'),speedTrap:has(s,'Speed Trap'),crystalAltar:false /* temporary monument activation is not in the snapshot */,crabHouse:has(s,'Crab House'),pistolShrimp:has(s,'Pistol Shrimp')};
   const hours=trapHours(pot,b),q=trapYield(b),cycles=plannedCycles(hours,o)*count,tc=b.royalCrabPot?0:optimizerToolCost(pot,s,m,o),chumCost=chum==='none'?0:cost(WATER_TRAPS[pot].chums[chum],buy(m,chum,o.saleMode)),c=sum([tc,chumCost]);
   return {...row(e,hours,1+(b.crabHouse?2:0),q,{[out]:cycles*q},c===null?null:c*cycles,m,o,'Ловушка и приманка; без цены вида улова не заявляем прибыль'),cycles,shopDemand:{[pot]:b.royalCrabPot?0:cycles}};
  }
@@ -168,7 +169,9 @@ function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:Optimizer
 }
 export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions):OptResult{
  const unit=optimizerOilCost(s,m,o),oil=optimizerOilUnit(s);
- const raw=entries.flatMap(e=>{const r=evaluateEntry(e,s,m,o,unit);if(!r)return [];if(r.oil>0&&!oil.free&&oil.perDrill>0){r.shopDemand={...r.shopDemand,'Oil Drill':r.oil/oil.perDrill};}return [r];});
+ const fishingDemand=entries.filter(e=>e.group==='fishing'&&positive(e.count)).reduce((a,e)=>a+e.count,0),freeCasts=fishingDailyLimit(s).expectedCasts;
+ const fishingFactor=fishingDemand>0?Math.min(1,freeCasts/fishingDemand):1;
+ const raw=entries.flatMap(e=>{const requested=e.group==='fishing'?e.count:null;const r=evaluateEntry(requested!==null?{...e,count:e.count*fishingFactor}:e,s,m,o,unit);if(!r)return [];if(requested!==null){r.requestedCasts=requested;if(fishingFactor<1)r.note+=' · общий лимит '+freeCasts+' (среднее) вместо '+fishingDemand+' запрошенных.';}if(r.oil>0&&!oil.free&&oil.perDrill>0){r.shopDemand={...r.shopDemand,'Oil Drill':r.oil/oil.perDrill};}return [r];});
  const capped=o.restock?applyRestocks(raw,s,o.restock):null,actual=capped?.rows??raw;
  // Share one weekly sale allowance across all Lava Pits, after stock caps.
  const obsidian=actual.filter(r=>r.group==='lava').reduce((a,r)=>a+(r.output.Obsidian??0),0),sellable=limitedSaleAmount('Obsidian',obsidian,24);
@@ -176,7 +179,7 @@ export function evaluatePortfolio(entries:PlanEntry[],s:MechanicSetup,m:Optimize
   if(r.group!=='lava')return r;
   const sold=obsidian>0?sellable*(r.output.Obsidian??0)/obsidian:0;
   const gross=cost(sold,optimizerSalePrice(m,'Obsidian',o.saleMode)),revenue=gross!==null?gross*(1-LIMITED_MARKETPLACE_FEE):null;
-  return {...r,sellablePerDay:sold,gross,revenue,net:revenue!==null&&r.cost!==null?revenue-r.cost:null};
+  return {...r,sellablePerDay:sold,gross,revenue,net:revenue!==null&&r.cost!==null?revenue-r.cost:null,ownUse:obsidianOwnUse(r.output.Obsidian??0,r.cost,optimizerBuyPrice(m,'Obsidian',o.saleMode))};
  });
  const saleRows=rows.filter(r=>!isInternalProduction(r)),knownNet=saleRows.reduce((a,r)=>a+(r.net??0),0),missing=saleRows.filter(r=>r.net===null).length,internal=rows.length-saleRows.length;
  return {rows,knownNet,missing,internal,total:missing||!saleRows.length?null:knownNet,oilCost:unit,oilDemand:rows.reduce((a,r)=>a+r.oil,0),restock:capped?.report};
@@ -230,21 +233,51 @@ export function optimizedPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapsho
  * repeatable activities with a verified negative margin. Keep unknown prices
  * and internal production visible, instead of treating them as zero revenue. */
 export function profitOnlyPlan(entries:PlanEntry[],snapshot:FarmCalculatorSnapshot|null,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions){
- const options={...o,animalFeedMode:'best' as const},best=optimizedPlan(entries,snapshot,s,m,options),rows=evaluatePortfolio(best,s,m,options).rows;
- const excluded=rows.filter(r=>r.net!==null&&r.net<0);
- const ids=new Set(excluded.map(r=>r.id));
- return {entries:best.filter(e=>!ids.has(e.id)),excluded};
+ const options={...o,animalFeedMode:'best' as const};
+ let best=optimizedPlan(entries,snapshot,s,m,options),result=evaluatePortfolio(best,s,m,options);
+ const original=evaluatePortfolio(entries,s,m,options);
+ // The greedy crop search shares finite seeds and tools. Never replace the
+ // original allocation with a lower-scoring comparable sale plan.
+ const originalDelta=comparableProfitDelta(original,result);
+ if(originalDelta!==null&&originalDelta<0){best=[...entries];result=original;}
+ const excluded:OptRow[]=[];
+ // A row's allocated overhead and limited-market revenue depend on the other
+ // rows. Remove one negative row at a time, recomputing the whole portfolio.
+ // Removing all negative rows simultaneously can discard a profitable pit
+ // once the shared weekly sale allowance is no longer split.
+ while(best.length){
+  let candidate:{row:OptRow;entries:PlanEntry[];result:OptResult;gain:number}|null=null;
+  for(const row of result.rows){
+   if(isInternalProduction(row)||row.net===null||row.net>=0||(row.ownUse?.savings??0)>0)continue;
+   // A group of identical pits shares a single cap as well. Test reducing
+   // the group to the smallest count that can cover that cap, not just 0.
+   const productionPerPit=row.group==='lava'?(row.output.Obsidian??0)/row.count:0;
+   const retained=productionPerPit>0?Math.ceil((1/7)/productionPerPit-1e-10):0;
+   const counts=[0,...(retained>0&&retained<row.count?[retained]:[])];
+   for(const count of counts){
+    const next=best.flatMap(e=>e.id!==row.id?[e]:count>0?[{...e,count}]:[]),after=evaluatePortfolio(next,s,m,options);
+    const gain=comparableProfitDelta(result,after);
+    if(gain!==null&&gain>1e-10&&(!candidate||gain>candidate.gain))candidate={row:{...row,count:row.count-count},entries:next,result:after,gain};
+   }
+  }
+  if(!candidate)break;
+  excluded.push(candidate.row);best=candidate.entries;result=candidate.result;
+ }
+ return {entries:best,excluded};
 }
 export function comparableProfitDelta(before:OptResult,after:OptResult):number|null{
  const missing=(r:OptResult)=>r.rows.filter(x=>x.net===null&&!isInternalProduction(x)).map(x=>x.id).sort().join('|');
- return missing(before)===missing(after)&&before.rows.some(r=>r.net!==null)&&after.rows.some(r=>r.net!==null)?after.knownNet-before.knownNet:null;
+ const observed=(r:OptResult)=>r.rows.some(x=>x.net!==null&&!isInternalProduction(x));
+ // A plan with no sale rows has zero sale profit, not an unknown quote.
+ const comparable=(r:OptResult)=>observed(r)||r.rows.every(isInternalProduction);
+ return missing(before)===missing(after)&&comparable(before)&&comparable(after)&&(observed(before)||observed(after))?after.knownNet-before.knownNet:null;
 }
 export type UpgradeNext={setup:MechanicSetup;entries:PlanEntry[];saltLevel:number;equipment?:Record<string,string>[]};
 export type UpgradeSuggestion={next:UpgradeNext;impacts:{name:string;before:number|null;after:number|null}[];name:string;kind:'buy'|'activate'|'skill'|'infrastructure'|'unknown';cost:number|null;delta:number;payback:number|null;affected:string[];removed:string|null;partial:boolean;note:string;rank?:number};
-const diff=(a:OptResult,b:OptResult)=>{
+export function portfolioUpgradeDelta(a:OptResult,b:OptResult){
  const byId=new Map(a.rows.map(r=>[r.id,r]));let delta=0,partial=false;const affected:string[]=[];
  for(const r of b.rows){const prev=byId.get(r.id);if(!prev)continue;
-  const changed=JSON.stringify(prev.output)!==JSON.stringify(r.output)||prev.cost!==r.cost||prev.oil!==r.oil||prev.hours!==r.hours;
+  const changed=JSON.stringify(prev.output)!==JSON.stringify(r.output)||prev.cost!==r.cost||prev.oil!==r.oil||prev.hours!==r.hours||prev.revenue!==r.revenue||prev.net!==r.net||prev.sellablePerDay!==r.sellablePerDay;
   if(!changed)continue;affected.push(r.name);if(prev.net===null||r.net===null){partial=true;continue;}delta+=r.net-prev.net;
  }
  return {delta,partial,affected:[...new Set(affected)]};
@@ -261,7 +294,7 @@ function equipmentVariants(entry:MechanicBoostEntry,s:MechanicSetup,equipped:Rec
 export function suggestUpgrades(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,owned:string[]|undefined,equipment:Record<string,string>[]|undefined,budget:number|null,now=Date.now()):UpgradeSuggestion[]{
  const baseline=evaluatePortfolio(entries,s,m,o),out:UpgradeSuggestion[]=[];
  const push=(name:string,kind:UpgradeSuggestion['kind'],price:number|null,after:OptResult,removed:string|null,note:string,next:UpgradeNext,rank?:number)=>{
-  const d=diff(baseline,after);if(d.delta<=.000001)return;if(budget!==null&&price!==null&&price>budget)return;
+  const d=portfolioUpgradeDelta(baseline,after);if(d.delta<=.000001)return;if(budget!==null&&price!==null&&price>budget)return;
   const impacts=after.rows.filter(r=>d.affected.includes(r.name)).map(r=>({name:r.name,before:baseline.rows.find(b=>b.id===r.id)?.net??null,after:r.net}));
   out.push({next,impacts,name,kind,cost:price,delta:d.delta,payback:price!==null&&!d.partial?price/d.delta:null,affected:d.affected,removed,partial:d.partial,note,rank});
  };
@@ -272,7 +305,7 @@ export function suggestUpgrades(entries:PlanEntry[],s:MechanicSetup,m:OptimizerM
   if(!already&&!quote?.tradeable)continue;
   const variants=equipmentVariants(item,s,equipment);
   let best:{after:OptResult;removed:string|null;delta:number;next:UpgradeNext}|null=null;
-  for(const v of variants){const after=evaluatePortfolio(entries,v.setup,m,o),d=diff(baseline,after);if(!best||d.delta>best.delta)best={after,removed:v.removed,delta:d.delta,next:{setup:v.setup,entries,saltLevel:o.saltLevel,equipment:v.equipment}};}
+  for(const v of variants){const after=evaluatePortfolio(entries,v.setup,m,o),d=portfolioUpgradeDelta(baseline,after);if(!best||d.delta>best.delta)best={after,removed:v.removed,delta:d.delta,next:{setup:v.setup,entries,saltLevel:o.saltLevel,equipment:v.equipment}};}
   if(best)push(item.name,kind,price,best.after,best.removed,already?'Есть на ферме, но бонус не активирован':price===null?'Нет актуального лота по floor':'Цена покупки по floor; нужна возможность разместить/экипировать',best.next);
  }
  for(const skill of SKILLS){const r=mechanicRank(s,skill.name),max=skill.upgrade?.maxLevel??1;if(r>=max)continue;

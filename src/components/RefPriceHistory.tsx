@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import RefPriceChart from './RefPriceChart';
 import {emptyMarketChart,type MarketChartData} from '../lib/market-chart';
 import type {FarmFx} from '../lib/farm-fx';
-import {currentMarketFx,formatMarketRate,formatMarketUsd} from '../lib/market-fx';
+import {formatMarketRate,formatMarketUsd} from '../lib/market-fx';
+import {useMarketFx} from '../lib/useMarketFx';
 import { FlowerAmount } from './ResourceIcon';
 import { TOOL_RESOURCE_ICONS } from '../lib/toolCosts';
 import { CHUM_ICONS } from '../lib/crustaceans';
@@ -569,31 +570,11 @@ function MarketUsd({value,rate,inline=false}:{value:number|null|undefined;rate:F
   const converted=formatMarketUsd(value,rate);
   return converted?<span className={`rph-usd${inline?' inline':''}`} title="Эквивалент по текущему курсу FLOWER">≈ {converted}</span>:null;
 }
-function useCurrentMarketRate(){
-  const [rate,setRate]=useState<FarmFx|null>(null);
-  const [loading,setLoading]=useState(true);
-  useEffect(()=>{
-    let controller:AbortController|null=null;
-    const refresh=()=>{
-      controller?.abort();const next=new AbortController();controller=next;
-      fetch('/api/prices/market-rate.json',{signal:next.signal})
-        .then(res=>{if(!res.ok)throw Error('rate unavailable');return res.json() as Promise<{rate:unknown}>})
-        .then(data=>{if(!next.signal.aborted){setRate(currentMarketFx(data.rate));setLoading(false);}})
-        .catch(()=>{if(!next.signal.aborted){setRate(null);setLoading(false);}});
-    };
-    const visible=()=>{if(document.visibilityState==='visible')refresh();};
-    refresh();const timer=window.setInterval(refresh,5*60_000);
-    document.addEventListener('visibilitychange',visible);
-    return()=>{controller?.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
-  },[]);
-  return {rate:currentMarketFx(rate),loading};
-}
-
 // ─── Секция ─────────────────────────────────────────────────────────────────
 
 export default function RefPriceHistory() {
   const [tab, setTab] = useState<MarketTab>('resources');
-  const {rate,loading:rateLoading}=useCurrentMarketRate();
+  const {rate,loading:rateLoading}=useMarketFx();
   const changeTab=(next:MarketTab)=>{
     if(next===tab)return;
     setTab(next);

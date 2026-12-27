@@ -37,7 +37,7 @@ const BOOST_OPTIONS: { key: keyof CrustaceanBoosts; label: string; icon: string 
   { key: 'crabHouse', label: 'Crab House — +2 за сбор', icon: '/sprites/sfts/crab_house.webp' },
   { key: 'pistolShrimp', label: 'Pistol Shrimp — 20% шанс +1', icon: '/sprites/wearables/555.webp' },
   { key: 'speedTrap', label: 'Speed Trap — время ×0.8', icon: '/sprites/sfts/speed_trap.webp' },
-  { key: 'crystalAltar', label: 'Crystal Altar — время ×0.95', icon: '/sprites/monuments/crystal_altar_3.webp' },
+  { key: 'crystalAltar', label: 'Crystal Altar (активный монумент) — время ×0.95', icon: '/sprites/monuments/crystal_altar_3.webp' },
 ];
 
 function formatHours(h: number): string {

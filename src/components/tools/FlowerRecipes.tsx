@@ -238,8 +238,9 @@ export default function FlowerRecipes() {
   const [sort, setSort] = useState<FlowerSort>('fast');
   // Долгие рецепты (цветок-ингредиент растёт дольше LONG_WAIT_DAYS) по умолчанию скрыты.
   const [showLong, setShowLong] = useState(false);
-  // Свёрнутые карточки семян (по умолчанию все раскрыты).
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  // Длинный каталог не должен заслонять помощник: раскрываем нужное семя
+  // вручную или при переходе к конкретному цветку.
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(SEED_ORDER));
   const costs = useMemo(() => (prices ? flowerCosts(prices, rate, boosts) : null), [prices, rate, boosts]);
 
   // Переход к рецепту цветка: раскрываем карточку его семени, прокручиваем и подсвечиваем строку.
@@ -328,7 +329,7 @@ export default function FlowerRecipes() {
                 <div>
                   <strong className="ref-comp-name">{seed}</strong>
                   <span className="ref-tool-sub">
-                    уровень {info.level} · растёт {formatDays(growDays(seed, boosts))} ·{' '}
+                    {info.flowers.length} видов · уровень {info.level} · растёт {formatDays(growDays(seed, boosts))} ·{' '}
                     семя {seedCoins(seed, boosts).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} <CoinsIcon />
                     {seedPrice != null && <> (≈ <FlowerAmount compact value={seedPrice} />)</>}
                     {season && <> · семя продаётся только в сезон: {season.emoji} {season.label}</>}

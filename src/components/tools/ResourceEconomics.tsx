@@ -13,9 +13,10 @@ const money=(n:number|null|undefined)=>n==null?<>—</>:<FlowerAmount value={n} 
 export function useResourceEconomics(){
  const conditions=useCalculationConditions(),s=conditions.snapshot,opts=conditions.options;
  const {market,error,reload}=useOptimizerMarket();
+ const fx=conditions.fx;
  const rate=useMemo(()=>market?coinRateSummary(coinRateRows(Object.fromEntries(Object.keys(market).map(n=>[n,optimizerBuyPrice(market,n,opts.saleMode)])),s?coinsFromFarm(s):NO_COIN_SELL_BOOSTS)).rate:null,[market,s,opts.saleMode]);
  const options=useMemo(()=>({...opts,coinRate:opts.coinRate??rate}),[opts,rate]);
- return {market:market??{},loading:market===null&&!error,error,reload,options,update:conditions.update,period:conditions.period,setPeriod:conditions.setPeriod,faction:conditions.faction,fx:s?.flowerRate??null,snapshot:s};
+ return {market:market??{},loading:market===null&&!error,error,reload,options,update:conditions.update,period:conditions.period,setPeriod:conditions.setPeriod,faction:conditions.faction,fx,snapshot:s};
 }
 export type ResourceEconomicsState=ReturnType<typeof useResourceEconomics>;
 export function DailyEconomics({state,row,resource,label,extra,note}:{state:ResourceEconomicsState;row:OptRow|undefined;resource:string;label?:string;extra?:ReactNode;note?:string}){

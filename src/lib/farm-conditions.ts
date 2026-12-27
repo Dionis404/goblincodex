@@ -1,7 +1,8 @@
 import {DEFAULT_OPTIONS,type OptimizerOptions} from './farm-optimizer';
 import {localSchedule,normalizeSchedule,type FarmSchedule} from './farm-schedule';
-import {GEM_PACKS} from './gemPacks';
-import {restockDefaults,type RestockOptions} from './farm-restock';
+import {GEM_PACKS,DEFAULT_GEM_PACK,gemUsd} from './gemPacks';
+import type {FarmFx} from './farm-fx';
+import {restockDefaults,RESTOCK_GEMS,type RestockOptions} from './farm-restock';
 import type {FarmCalculatorSnapshot} from './farm-calculator-data';
 
 export const CONDITIONS_KEY='gc.farm-conditions.v1';
@@ -42,6 +43,8 @@ export function parseConditionStore(raw:string|null):ConditionStore{
    const r=object(o.restock),restock:Partial<RestockOptions>={};
    if(finite(r.extra,-1,1000)&&Number.isInteger(r.extra))restock.extra=r.extra;
    if(r.priceFlower===null||finite(r.priceFlower,0,1e9))restock.priceFlower=r.priceFlower;
+   if(r.priceMode==='auto'||r.priceMode==='manual')restock.priceMode=r.priceMode;
+   else if(Object.hasOwn(restock,'priceFlower'))restock.priceMode='manual';
    if(typeof r.warehouse==='boolean')restock.warehouse=r.warehouse;
    if(typeof r.toolshed==='boolean')restock.toolshed=r.toolshed;
    if(GEM_PACKS.some(p=>p.gems===r.gemPack))restock.gemPack=r.gemPack as number;
@@ -52,22 +55,30 @@ export function parseConditionStore(raw:string|null):ConditionStore{
   return {shared,scopes};
  }catch{return EMPTY_CONDITIONS;}
 }
-export function resolveConditions(store:ConditionStore,farm:FarmCalculatorSnapshot|null):Conditions{
+export function resolveConditions(store:ConditionStore,farm:FarmCalculatorSnapshot|null,liveFx?:FarmFx|null):Conditions{
  const base=defaultConditions(farm),{period,...common}=store.shared,{faction,restock,...scope}=store.scopes[conditionScope(farm)]??{};
- return {period:period??base.period,faction:faction??base.faction,options:{...base.options,...common,...scope,restock:{...base.options.restock!,...restock}}};
+ const resolvedRestock={...base.options.restock!,...restock};
+ if(resolvedRestock.priceMode!=='manual'){
+  const fx=liveFx===undefined?farm?.flowerRate:liveFx;
+  resolvedRestock.priceFlower=fx&&fx.usdPerFlower>0?RESTOCK_GEMS*gemUsd(resolvedRestock.gemPack??DEFAULT_GEM_PACK,resolvedRestock.payFlower??true)/fx.usdPerFlower:null;
+ }
+ return {period:period??base.period,faction:faction??base.faction,options:{...base.options,...common,...scope,restock:resolvedRestock}};
 }
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 /** Store only edited values, never freeze auto-imported season, level, buildings,
  * commission or inferred restock price when the snapshot changes. */
-export function saveConditions(store:ConditionStore,farm:FarmCalculatorSnapshot|null,next:Conditions):ConditionStore{
- const prev=resolveConditions(store,farm),base=defaultConditions(farm),key=conditionScope(farm);
+export function saveConditions(store:ConditionStore,farm:FarmCalculatorSnapshot|null,next:Conditions,liveFx?:FarmFx|null):ConditionStore{
+ const prev=resolveConditions(store,farm,liveFx),base=defaultConditions(farm),key=conditionScope(farm);
  const shared={...store.shared},scope={...store.scopes[key]},restock={...scope.restock};
  const set=(target:Record<string,unknown>,k:string,v:unknown,old:unknown,def:unknown)=>{if(!same(v,old)){if(same(v,def))delete target[k];else target[k]=v;}};
  for(const k of ['visits','schedule','saleMode'] as const)set(shared,k,next.options[k],prev.options[k],base.options[k]);
  set(shared,'period',next.period,prev.period,base.period);
  for(const k of ['fee','coinRate','honeyDuty','honeyCost','animalLoves','animalFeedMode','volcano','level','season'] as const)set(scope,k,next.options[k],prev.options[k],base.options[k]);
  set(scope,'faction',next.faction,prev.faction,base.faction);
- for(const k of ['extra','priceFlower','warehouse','toolshed','gemPack','payFlower'] as const)set(restock,k,next.options.restock?.[k],prev.options.restock?.[k],base.options.restock?.[k]);
+ for(const k of ['extra','warehouse','toolshed','gemPack','payFlower'] as const)set(restock,k,next.options.restock?.[k],prev.options.restock?.[k],base.options.restock?.[k]);
+ if(next.options.restock?.priceMode==='manual'){
+  restock.priceMode='manual';restock.priceFlower=next.options.restock.priceFlower;
+ }else{delete restock.priceMode;delete restock.priceFlower;}
  scope.restock=restock;
  return parseConditionStore(JSON.stringify({shared,scopes:{...store.scopes,[key]:scope}}));
 }

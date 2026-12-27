@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { CompactPager, useCompactPage } from './CompactPager';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
 import '../BoostPanel.css';
@@ -49,6 +50,11 @@ export default function FlowerHelper({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [mode, setMode] = useState<PlanMode>('balanced');
+  const [query, setQuery] = useState('');
+  const [seedFilter, setSeedFilter] = useState('all');
+  const matchingFlowers = SEED_ORDER.flatMap(seed => FLOWER_SEEDS[seed].flowers.map(flower => ({ seed, flower })))
+    .filter(({ seed, flower }) => (seedFilter === 'all' || seedFilter === seed) && flower.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const pager = useCompactPage(matchingFlowers, 12, 8);
   const plans = useMemo(() => (prices ? flowerPlans(prices, coinRate, boosts) : null), [prices, coinRate, boosts]);
 
   const options = target && plans ? plans[target] : [];
@@ -71,14 +77,20 @@ export default function FlowerHelper({
       <details className="ref-boost-disclosure" open>
         <summary className="ref-boost-disclosure-summary">Помощник: подобрать рецепт</summary>
         <div className="ref-flower-picker">
-          {SEED_ORDER.map((seed) => (
+          <div className="ref-flower-picker-filters gc-ref-fields">
+            <label>Найти цветок<input type="search" value={query} placeholder="Например, Red Pansy" onChange={event => { setQuery(event.target.value); pager.setPage(0); }} /></label>
+            <label>Семя<select value={seedFilter} onChange={event => { setSeedFilter(event.target.value); pager.setPage(0); }}><option value="all">Все семена</option>{SEED_ORDER.map(seed => <option key={seed} value={seed}>{seed}</option>)}</select></label>
+            <small aria-live="polite">Найдено: {matchingFlowers.length}</small>
+          </div>
+          {!matchingFlowers.length && <p className="ref-section-desc">Цветы не найдены.</p>}
+          {SEED_ORDER.filter(seed => pager.items.some(entry => entry.seed === seed)).map((seed) => (
             <section className="ref-flower-picker-group" key={seed}>
               <h3 className="ref-flower-picker-seed">
                 <img src={seedIcon(seed)} alt="" width="20" height="20" />
                 {seed}
               </h3>
               <div className="ref-flower-picker-items">
-                {FLOWER_SEEDS[seed].flowers.map((flower) => (
+                {pager.items.filter(entry => entry.seed === seed).map(({ flower }) => (
                   <button
                     key={flower}
                     type="button"
@@ -96,6 +108,7 @@ export default function FlowerHelper({
               </div>
             </section>
           ))}
+          <CompactPager {...pager} />
         </div>
       </details>
 

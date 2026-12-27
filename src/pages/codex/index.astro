@@ -473,7 +473,7 @@ const farmParam = refParams.get('farm');
   adjustRefMenu();
   refMobile.addEventListener('change', adjustRefMenu);
   function openRefItem(item: HTMLAnchorElement, userAction = false) {
-
+      const changedTopic = selectedRef?.dataset.refId !== item.dataset.refId;
       selectedRef = item;
       if (refSearch) refSearch.value = '';
       filterRefTopics();
@@ -510,6 +510,7 @@ const farmParam = refParams.get('farm');
         url.searchParams.set('tab', 'mechanics');
         url.searchParams.set('ref', id ?? '');
         url.searchParams.delete('mech');
+        if (userAction && changedTopic) url.hash = '';
         if (url.href !== location.href) history[userAction ? 'pushState' : 'replaceState'](null, '', url);
       } else {
         if (refTablesWrap) refTablesWrap.style.display = 'none';
@@ -521,12 +522,17 @@ const farmParam = refParams.get('farm');
         url.searchParams.set('tab', 'mechanics');
         url.searchParams.set('mech', id ?? '');
         url.searchParams.delete('ref');
+        if (userAction && changedTopic) url.hash = '';
         if (url.href !== location.href) history[userAction ? 'pushState' : 'replaceState'](null, '', url);
       }
       if (userAction) {
         const heading = document.querySelector<HTMLElement>('#gc-ref-heading');
         heading?.focus({ preventScroll: true });
-        heading?.scrollIntoView({ block: 'nearest' });
+        // The fixed header and collapsed mobile menu must not cover the
+        // beginning of the newly selected section, including the optimizer
+        // whose heading is visually hidden on small screens.
+        if (refMobile.matches) refShell?.scrollIntoView({ block: 'start' });
+        else heading?.scrollIntoView({ block: 'nearest' });
       }
   }
   refNavItems.forEach(item => item.addEventListener('click', e => {

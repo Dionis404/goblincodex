@@ -19,6 +19,7 @@ export const topicSprites: Record<string,string> = {
   flowers: 'flowers/red_lotus.webp', npcgifts: 'icons/love_letter.png', obsidian: 'resources/obsidian.webp',
   digging: 'tools/sand_shovel.png', cave: 'buildings/cave_entrance.webp', bait: 'tools/fishing_rod.png', crustaceans: 'tools/crab_pot.webp', marvels: 'icons/fish.png',
   'fish-aging': 'food/fermented_fish.png',
+  'festive-tree': 'sfts/festive_tree.png',
 };
 
 export const topics = [

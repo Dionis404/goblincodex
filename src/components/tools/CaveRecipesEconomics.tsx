@@ -1,10 +1,9 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
 import {useFarmSetting} from '../FarmCalculatorContext';
 import {useResourceEconomics} from './ResourceEconomics';
 import {openCalculationConditions} from './useCalculationConditions';
 import {optimizerBuyPrice,optimizerSalePrice,optimizerOilCost,plannedCycles} from '../../lib/farm-optimizer';
 import {EMPTY_SETUP,setupFromFarm} from '../../lib/sfl-growing';
-import {currentMarketFx} from '../../lib/market-fx';
 import type {FarmFx} from '../../lib/farm-fx';
 import {CAVE_RECIPES,CAVE_MUD_CROPS,CAVE_BEETLES,type CaveRecipe} from '../../lib/sfl-cave';
 import {CAVE_SKILLS,NO_CAVE_BOOSTS,caveBoostsFromFarm,caveRecipeEconomy,vipCaveWindow,type CaveBoosts,type CaveEconomicSkill,type CaveCollect,type CaveToolMode,type CaveEconomyPrices} from '../../lib/cave-economics';
@@ -61,9 +60,7 @@ export default function CaveRecipesEconomics({now}:{now:number}){
  const [boosts,setBoosts]=useFarmSetting<CaveBoosts>('cave-economics-boosts',NO_CAVE_BOOSTS,caveBoostsFromFarm);
  const [bins,setBins]=useFarmSetting<number>('cave-economics-bins',1,f=>f.cave?.tier??1);
  const [crop,setCrop]=useState('Carrot'),[mode,setMode]=useState<CaveToolMode>('cheapest'),[collect,setCollect]=useState<CaveCollect>('all');
- const [externalFx,setExternalFx]=useState<FarmFx|null>(null);
- useEffect(()=>{const c=new AbortController();const load=()=>fetch('/api/prices/market-rate.json',{signal:c.signal}).then(r=>r.ok?r.json():null).then(d=>setExternalFx(currentMarketFx(d?.rate))).catch(()=>{});if(!currentMarketFx(s?.flowerRate)){void load();const i=setInterval(load,5*60_000);return()=>{c.abort();clearInterval(i)}}return()=>c.abort();},[s?.flowerRate?.capturedAt]);
- const fx=currentMarketFx(s?.flowerRate,now)??currentMarketFx(externalFx,now);
+ const fx=e.fx;
  const prices=useMemo<CaveEconomyPrices>(()=>{
   const base=s?setupFromFarm(s):EMPTY_SETUP;
   const setup={...base,badges:[...base.badges.filter(n=>n!=='Artist'),...(boosts.artist?['Artist']:[])]};

@@ -272,24 +272,24 @@ export default function FermentationRecipes() {
 
       {count === 0 && <p className="ref-section-desc">Подходящих рецептов нет.</p>}
       {rack === 'fermentation' && groups.filter((g) => g.rows.length > 0).map((g) => (
-        <section key={g.title}>
-          <h3>{g.title}</h3>
+        <details key={g.title} className="gc-ref-explainer ref-ferm-group" open={Boolean(query)}>
+          <summary><span>{g.title}</span><small>{g.rows.length}</small></summary>
           <ul className="ref-ferm-list">
             {g.rows.map((r) => (
               <RecipeCard key={r.recipe.name} row={r} />
             ))}
           </ul>
-        </section>
+        </details>
       ))}
 
-      {rack === 'fermentation' && baits.length > 0 && <section>
-        <h3>Наживки из выдержанной рыбы</h3>
+      {rack === 'fermentation' && baits.length > 0 && <details className="gc-ref-explainer ref-ferm-group" open={Boolean(query)}>
+        <summary><span>Наживки из выдержанной рыбы</span><small>{baits.length}</small></summary>
         <ul className="ref-ferm-list">
           {baits.map((r) => (
             <BaitCard key={`${r.bait}-${r.pickle}`} row={r} />
           ))}
         </ul>
-      </section>}
+      </details>}
 
       {rack === 'spice' && spice.length > 0 && <section>
         <h3>Стойка специй</h3>

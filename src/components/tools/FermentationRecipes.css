@@ -12,6 +12,10 @@
   display: grid;
   gap: 8px;
 }
+.ref-ferm-group > summary { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:9px; }
+.ref-ferm-group > summary > small { color:var(--text-sec); font-weight:500; }
+.ref-ferm-group > summary::after { width:13px; text-align:center; }
+.ref-ferm-group[open] .ref-ferm-list { margin-top:4px; }
 .ref-ferm-row {
   display: grid;
   grid-template-columns: minmax(150px, 1.1fr) minmax(0, 2fr) auto;

@@ -6,6 +6,7 @@ import { useItemPrices } from '../../lib/useItemPrices';
 import { SKILL_ICONS } from '../../lib/skills';
 import type { SkillRank } from '../../lib/toolCosts';
 import BoostPanel from '../BoostPanel';
+import { CompactPager, useCompactPage } from './CompactPager';
 import {
   NO_COIN_SELL_BOOSTS,
   OFFICIAL_COIN_PACKAGES,
@@ -15,6 +16,7 @@ import {
   coinRateSummary,
   coinSwindlerRanks,
   type CoinSellBoosts,
+  type SellableGroup,
 } from '../../lib/coinRate';
 
 function formatCoins(n: number): string {
@@ -29,6 +31,8 @@ function formatFloor(n: number): string {
 export default function CoinRateTable() {
   const prices = useItemPrices(SELLABLE_PRICE_NAMES);
   const [boosts, setBoosts] = useFarmSetting('coin-rate',NO_COIN_SELL_BOOSTS,coinsFromFarm);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<'all' | SellableGroup>('all');
 
   const rows = prices ? coinRateRows(prices, boosts) : null;
   const summary = rows ? coinRateSummary(rows) : null;
@@ -36,6 +40,10 @@ export default function CoinRateTable() {
   const sorted = rows
     ? [...rows].sort((a, b) => (b.coinsPerFlower ?? -1) - (a.coinsPerFlower ?? -1))
     : null;
+  const normalizedQuery = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+  const filtered = (sorted ?? []).filter(({ item }) => (group === 'all' || group === item.group)
+    && [item.name, item.labelRu].some(label => label.toLocaleLowerCase('ru').replace(/ё/g, 'е').includes(normalizedQuery)));
+  const pager = useCompactPage(filtered, 8, 5);
 
   const swindlerRanks = coinSwindlerRanks();
   const bestOfficialRate = Math.max(...OFFICIAL_COIN_PACKAGES.map((p) => p.coins / p.flower));
@@ -97,6 +105,12 @@ export default function CoinRateTable() {
         </div>
       </BoostPanel>
 
+      <section className="ref-coin-list" aria-label="Сравнение всех предметов">
+      <div className="ref-coin-list-heading"><h3>Сравнение всех предметов</h3><span aria-live="polite">{sorted ? `${filtered.length} из ${sorted.length}` : 'Загружаем цены'}</span></div>
+      <div className="ref-coin-filters">
+        <label><span>Поиск предмета</span><input type="search" value={query} placeholder="Например, морковь или carrot" onChange={event => { setQuery(event.target.value); pager.setPage(0); }} /></label>
+        <label><span>Категория</span><select value={group} onChange={event => { setGroup(event.target.value as 'all' | SellableGroup); pager.setPage(0); }}><option value="all">Все предметы</option>{Object.entries(SELLABLE_GROUP_LABELS).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      </div>
       <div className="ref-table-wrap">
         <table className="ref-table ref-coin-table">
           <thead>
@@ -112,8 +126,10 @@ export default function CoinRateTable() {
               <tr>
                 <td colSpan={4}>…</td>
               </tr>
+            ) : !filtered.length ? (
+              <tr><td colSpan={4}>Ничего не найдено</td></tr>
             ) : (
-              sorted.map((r) => {
+              pager.items.map((r) => {
                 // Подсвечиваем предметы, из которых посчитан курс.
                 const inRate = summary?.top.includes(r) ?? false;
                 return (
@@ -153,6 +169,8 @@ export default function CoinRateTable() {
           </tbody>
         </table>
       </div>
+      <CompactPager {...pager} />
+      </section>
     </div>
   );
 }

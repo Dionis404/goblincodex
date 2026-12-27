@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
+import {useMarketFx} from '../lib/useMarketFx';
 import { readFarmSelection,saveFarmSelection,farmRefLink } from '../lib/farm-calculator-data';
 import { groups, topics, topicSprites } from '../lib/sfl-reference-topics';
 import { FarmDashboard } from './FarmDashboard';
@@ -85,6 +86,7 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
     const url=new URL(window.location.href);url.searchParams.set('id',clean);window.history.replaceState(null,'',url);
   };
   const summary=data?.summary;
+  const {rate:fx}=useMarketFx(summary?.flowerRate);
   const refreshSnapshot=async()=>{
     if(!summary||refreshing)return;const controller=new AbortController();refreshAbort.current=controller;
     setRefreshing(true);setRefreshInfo('');
@@ -134,19 +136,19 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
       {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} farmId={summary.id} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
       {insightTab==='dashboard'&&<section className="farm-panel farm-ref-links"><div className="farm-section-head"><div><p className="farm-kicker">Калькуляторы и справочник</p><h2>Расчёты для этой фермы</h2></div><span className="farm-caption">Настройки подставятся автоматически</span></div><div className="farm-ref-link-grid">{['optimizer','crops','mining','animals','operations','skills'].map(ref=>{const t=topics.find(t=>t.id===ref)!;return <a key={ref} className="farm-ref-card" href={farmRefLink(summary.id,ref)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}><img src={'/sprites/'+topicSprites[ref]} alt=""/><span>{t.label}</span></a>})}</div><details className="farm-ref-more"><summary>Все разделы справочника</summary>{groups.map(g=><div key={g.id}><h3>{g.label}</h3><div className="farm-ref-link-grid">{topics.filter(t=>t.group===g.id&&!('article' in t)).map(t=><a key={t.id} className="farm-ref-card" href={farmRefLink(summary.id,t.id)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}><img src={'/sprites/'+topicSprites[t.id]} alt=""/><span>{t.label}</span></a>)}</div></div>)}</details></section>}
       {(insightTab==='dashboard'||insightTab==='assets')&&<>
-      <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{summary.flowerRate?<span><b>1 FLOWER = {format(summary.flowerRate.usdPerFlower,6)} $</b> · {timestamp(summary.flowerRate.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
+      <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{fx?<span><b>1 FLOWER = {format(fx.usdPerFlower,6)} $</b> · {timestamp(fx.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}
       <div className="farm-valuations">{MODES.map(m=>{
         const t=summary.totals[m.id], has=t.priced>0||Object.values(summary.counts).every(n=>n===0);
         return <button key={m.id} type="button" className={'farm-panel farm-valuation'+(sort===m.id?' is-selected':'')} onClick={()=>{setSort(m.id);setPage(1);setInsightTab('assets')}} aria-pressed={sort===m.id}>
-          <div className="farm-valuation-label"><span>{m.label}</span><span className="farm-dot"/></div><strong><Value value={has?t.gross:null} rate={summary.flowerRate}/></strong>
-          <div className="farm-net">После игровой комиссии <b><Value value={has?t.net:null} rate={summary.flowerRate}/></b></div>
+          <div className="farm-valuation-label"><span>{m.label}</span><span className="farm-dot"/></div><strong><Value value={has?t.gross:null} rate={fx}/></strong>
+          <div className="farm-net">После игровой комиссии <b><Value value={has?t.net:null} rate={fx}/></b></div>
           <p>{m.desc}</p><div className="farm-coverage"><span>{t.priced} оценено · {t.missing} без цены</span><div className="farm-progress"><i style={{width:`${(t.priced/(t.priced+t.missing||1))*100}%`}}/></div></div>
         </button>
       })}</div>
       <p className="farm-note">Это оценки предметов доступного инвентаря, а не цена продажи аккаунта. Баланс FLOWER не включён в итог. Глубина рынка, количество в оферах, индивидуальные ограничения и время исполнения сделки не учитываются. Обсидиан оценивается по всему запасу, но продать можно только 1 шт. в неделю. Комиссии ресурсов рассчитаны по острову, VIP и Trading Shrine на момент просмотра; для обсидиана и других предметов — 10%. Не учтены активы вне фермы, отдельные экономики и вещи в торговом эскроу.</p>
       <div className="farm-stats">
-        <div className="farm-panel"><span>Баланс в игре</span><strong><Value value={summary.balance} rate={summary.flowerRate}/></strong></div>
+        <div className="farm-panel"><span>Баланс в игре</span><strong><Value value={summary.balance} rate={fx}/></strong></div>
         <div className="farm-panel"><span>Монеты</span><strong>{format(summary.coins,0)}</strong></div>
         <div className="farm-panel"><span>Опыт Bumpkin</span><strong>{format(summary.xp,0)}</strong></div>
         <div className="farm-panel"><span>{summary.ticketName??'Билеты главы'}</span><strong>{format(summary.tickets,0)}</strong></div>
@@ -154,17 +156,17 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
       </>}
       {insightTab==='bonuses'&&summary.economy&&<section className="farm-panel"><div className="farm-section-head"><div><p className="farm-kicker">Числовые эффекты</p><h2>Расчёты добычи перенесены в справочник</h2><p>Средний сбор, постоянные бонусы, тиры и скорость по этой ферме.</p></div><a className="farm-secondary" href={farmRefLink(summary.id,'mining')}>Открыть расчёт добычи</a></div></section>}
       {insightTab==='bonuses'&&summary.bonusCounts&&<FarmBonusPanel key={summary.id} id={summary.id} counts={summary.bonusCounts} catalogAvailable={summary.catalogAvailable}/>}
-      {insightTab==='economy'&&summary.economy&&<FarmEconomyPanel economy={summary.economy} rate={summary.flowerRate}/>}
+      {insightTab==='economy'&&summary.economy&&<FarmEconomyPanel economy={summary.economy} rate={fx}/>}
       {insightTab==='world'&&<FarmWorldPanel key={summary.id} id={summary.id}/>}
       {insightTab==='assets'&&<section className="farm-panel farm-inventory" ref={tableRef}>
         <div className="farm-table-head"><div><h2>Продаваемые предметы</h2><p>{Object.values(summary.counts).reduce((a,b)=>a+b,0)} позиций · {summary.excluded} неторгуемых или нераспознанных позиций исключено</p></div>
           <div className="farm-table-search"><input type="search" aria-label="Поиск предмета" placeholder="Поиск по названию" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         </div>
         <div className="farm-filter-bar">{GROUPS.map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>{setGroup(g.id);setPage(1)}} className={group===g.id?'is-active':''}>{g.label}{g.id!=='all'&&<small>{summary.counts[g.id]}</small>}</button>)}</div>
-        {group!=='all'&&<div className="farm-subtotals">{MODES.map(m=><div key={m.id}><small>{m.label} · {summary.groups[group][m.id].priced} позиций</small><b><Value value={summary.groups[group][m.id].priced?summary.groups[group][m.id].gross:null} rate={summary.flowerRate}/></b></div>)}</div>}
+        {group!=='all'&&<div className="farm-subtotals">{MODES.map(m=><div key={m.id}><small>{m.label} · {summary.groups[group][m.id].priced} позиций</small><b><Value value={summary.groups[group][m.id].priced?summary.groups[group][m.id].gross:null} rate={fx}/></b></div>)}</div>}
         <div className="farm-table-options"><label><input type="checkbox" checked={missing} onChange={e=>{setMissing(e.target.checked);setPage(1)}}/> Без цены в выбранном сценарии</label><label><input type="checkbox" checked={unit} onChange={e=>setUnit(e.target.checked)}/> Цена за 1 шт.</label><span>{busy?'Загрузка…':`Показано ${data?.matched??0}`}</span></div>
         <div className="farm-table-scroll" aria-busy={busy}><table className="farm-table"><thead><tr><th>Предмет</th><th>Количество</th>{MODES.map(m=><th key={m.id}><button className={sort===m.id?'is-sort':''} onClick={()=>{setSort(m.id);setPage(1)}}>{m.label}</button></th>)}</tr></thead><tbody>
-          {data?.rows.map(a=><tr key={a.group+':'+a.name}><td><div className="farm-item">{(a.sprite||ICONS[a.name])?<img src={a.sprite||ICONS[a.name]} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="farm-item-icon" aria-hidden="true">{a.group==='buds'?'B':a.group==='pets'?'P':'•'}</span>}<div><strong>{a.name}</strong><small>{GROUPS.find(g=>g.id===a.group)?.label} · {a.capturedAt?timestamp(a.capturedAt):'Нет данных рынка'}</small>{a.weeklySaleLimit&&<small>Ограниченная продажа: {a.weeklySaleLimit} шт./нед.</small>}</div></div></td><td>{format(a.quantity,4)}</td>{MODES.map(m=><td key={m.id} className={sort===m.id?'farm-focus-price':''}><Value value={a.prices[m.id]==null?null:a.prices[m.id]!*(unit?1:a.quantity)} digits={4} rate={summary.flowerRate}/></td>)}</tr>)}
+          {data?.rows.map(a=><tr key={a.group+':'+a.name}><td><div className="farm-item">{(a.sprite||ICONS[a.name])?<img src={a.sprite||ICONS[a.name]} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}}/>:<span className="farm-item-icon" aria-hidden="true">{a.group==='buds'?'B':a.group==='pets'?'P':'•'}</span>}<div><strong>{a.name}</strong><small>{GROUPS.find(g=>g.id===a.group)?.label} · {a.capturedAt?timestamp(a.capturedAt):'Нет данных рынка'}</small>{a.weeklySaleLimit&&<small>Ограниченная продажа: {a.weeklySaleLimit} шт./нед.</small>}</div></div></td><td>{format(a.quantity,4)}</td>{MODES.map(m=><td key={m.id} className={sort===m.id?'farm-focus-price':''}><Value value={a.prices[m.id]==null?null:a.prices[m.id]!*(unit?1:a.quantity)} digits={4} rate={fx}/></td>)}</tr>)}
           {!data?.rows.length&&<tr><td colSpan={5} className="farm-table-empty">{busy?'Загружаем…':'Нет предметов по фильтру'}</td></tr>}
         </tbody></table></div>
         <div className="farm-pagination"><button className="farm-secondary" disabled={busy||!data||data.page<=1} onClick={()=>setPage(p=>p-1)}>Назад</button><span>Страница {data?.page??1} из {data?.pages??1}</span><button className="farm-secondary" disabled={busy||!data||data.page>=data.pages} onClick={()=>setPage(p=>p+1)}>Далее</button></div>

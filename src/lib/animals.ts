@@ -283,7 +283,8 @@ export function averageLoveXp(a: AnimalType, level: number, b: AnimalBoosts): { 
     if (boost.kind === 'love' && boost.animals.includes(a) && has(b, boost.name)) add += boost.value;
   }
   const mult = 1 + skillValue('Heartwarming Instruments', rank(b, 'Heartwarming Instruments'));
-  const xp = chances.reduce((s, [item, p]) => s + p * (itemXp[item] + add) * mult, 0);
+  // loveAnimal.ts: Heartwarming Instruments scales the tool XP only.
+  const xp = chances.reduce((s, [item, p]) => s + p * (itemXp[item] * mult + add), 0);
   return { xp, chances };
 }
 
@@ -312,7 +313,13 @@ export function sleepHours(a: AnimalType, b: AnimalBoosts): number {
 
 /** Сколько ресурса даёт сбор (getResourceDropAmount; Buckaroo — в среднем по шансу). */
 export function boostedDrop(a: AnimalType, resource: string, base: number, b: AnimalBoosts): number {
-  let amount = base;
+  // getResourceDropAmount: every multiplier scales BASE, then flat bonuses
+  // are added. Buckaroo's random multiplier is resolved before rounding.
+  let multipliedBase = base;
+  if (a === 'Pig' && resource === 'Truffle') multipliedBase *= 1 + skillValue('Truffle Yield', rank(b, 'Truffle Yield'));
+  if (a === 'Pig' && resource === 'Pig Bristles') multipliedBase *= 1 + skillValue('Bristle Payout', rank(b, 'Bristle Payout'));
+  if (b.feedBuff === 'Salt Lick') multipliedBase *= 1.05;
+  let amount = 0;
   for (const boost of ITEM_BOOSTS) {
     if (boost.kind !== 'produce' || boost.name === 'Bale' || !boost.animals.includes(a) || !has(b, boost.name)) continue;
     if (boost.resource === resource) amount += boost.value;
@@ -339,13 +346,12 @@ export function boostedDrop(a: AnimalType, resource: string, base: number, b: An
     }
   }
   for (const name of ['Cattlegrim', 'Barn Manager']) if (has(b, name)) amount += ITEM_BOOSTS.find((x) => x.name === name)!.value;
-  if (a === 'Pig' && resource === 'Truffle') amount *= 1 + skillValue('Truffle Yield', rank(b, 'Truffle Yield'));
-  if (a === 'Pig' && resource === 'Pig Bristles') amount *= 1 + skillValue('Bristle Payout', rank(b, 'Bristle Payout'));
-  // Бад — после множителей свиньи, затем Buckaroo (в среднем) и Salt Lick.
   amount += budBoost(resource, b);
-  if (b.buckarooChance > 0) amount *= 1 + Math.min(b.buckarooChance, 100) / 100;
-  if (b.feedBuff === 'Salt Lick') amount *= 1.05;
-  return Math.round(amount * 100) / 100;
+  const rounded = (multiplier: number) => Math.round((multipliedBase * multiplier + amount + 1e-10) * 100) / 100;
+  const chance = Math.min(100, Math.max(0, b.buckarooChance)) / 100;
+  // Actual claims are individually rounded to 2 decimals; the mean of two
+  // outcomes is not rounded until display.
+  return Number(((1 - chance) * rounded(1) + chance * rounded(2)).toFixed(6));
 }
 
 /** Сколько сборов держится лакомство (getAnimalHarvests) или грязь (getMudHarvests); Vibraphone ×2. */

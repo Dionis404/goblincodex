@@ -7,8 +7,8 @@ import type {OptRow} from './farm-optimizer';
 /** INITIAL_STOCK / INVENTORY_LIMIT: game/lib/constants.ts, paid restock:
  * events/landExpansion/restock.ts (20 Gems, moon berries excluded). */
 export const RESTOCK_GEMS=20;
-export type RestockOptions={extra:number;priceFlower:number|null;warehouse:boolean;toolshed:boolean;tutorial?:boolean;gemPack?:number;payFlower?:boolean};
-export const DEFAULT_RESTOCK:RestockOptions={extra:0,priceFlower:null,warehouse:false,toolshed:false,gemPack:DEFAULT_GEM_PACK,payFlower:true};
+export type RestockOptions={extra:number;priceFlower:number|null;priceMode?:'auto'|'manual';warehouse:boolean;toolshed:boolean;tutorial?:boolean;gemPack?:number;payFlower?:boolean};
+export const DEFAULT_RESTOCK:RestockOptions={extra:0,priceFlower:null,priceMode:'auto',warehouse:false,toolshed:false,gemPack:DEFAULT_GEM_PACK,payFlower:true};
 export function restockDefaults(s?:FarmCalculatorSnapshot|null):RestockOptions{
  return {...DEFAULT_RESTOCK,warehouse:!!s?.buildingCounts?.Warehouse,toolshed:!!s?.buildingCounts?.Toolshed,tutorial:s?.island==='basic'&&(s.land??3)<=6,priceFlower:s?.flowerRate?.usdPerFlower?RESTOCK_GEMS*gemUsd(DEFAULT_GEM_PACK,true)/s.flowerRate.usdPerFlower:null};
 }

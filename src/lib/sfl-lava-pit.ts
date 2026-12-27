@@ -71,3 +71,15 @@ export function lavaPitModel(season:string,items:string[]){
  const costMult=active.reduce((a,b)=>a*b.cost,1),hours=72*active.reduce((a,b)=>a*b.time,1),output=1+active.reduce((a,b)=>a+b.yield,0);
  return {active,recipe,costMult,hours,output,instantPct:items.includes('Firefly Aura')?5:0,ingredients:Object.fromEntries((recipe?.items??[]).map(i=>[i.name,i.amount*costMult]))};
 }
+
+/** Alternative own-use valuation: the same period's entire output replaces market purchases. */
+export function obsidianOwnUse(output:number,cost:number|null,buyPrice:number|null){
+ const validOutput=Number.isFinite(output)&&output>=0;
+ const validCost=cost!==null&&Number.isFinite(cost)&&cost>=0;
+ const validPrice=buyPrice!==null&&Number.isFinite(buyPrice)&&buyPrice>=0;
+ return {
+   unitCost:validOutput&&output>0&&validCost?cost/output:null,
+   buyPrice:validPrice?buyPrice:null,
+   savings:validOutput&&output===0&&cost===0?0:validOutput&&validCost&&validPrice?output*buyPrice-cost:null,
+ };
+}

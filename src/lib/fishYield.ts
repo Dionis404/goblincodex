@@ -90,9 +90,8 @@ export function expectedFishPerCast(tier: FishTier, season: SeasonName, b: Fishi
   if (b.alba && tier === 'basic') fish += 0.5;
   if (b.sunflowerRod) fish += 0.1;
   if (b.trident) fish += 0.2;
-  // Otty даёт случайную рыбу любого ранга — в пересчёте себестоимости конкретного
-  // ранга это ≈+1/15 рыбы к улову каждого ранга.
-  if (b.otty) fish += 1 / 15;
+  // Otty awards a random fish, not necessarily this rank. Its exact
+  // distribution is server-side; count it separately in a total-catch plan.
   if (b[SEASONAL_MARVEL[season]]) fish += 1;
   fish += skillChance(tier === 'basic' ? 'Fishy Chance' : tier === 'advanced' ? 'Fishy Roll' : 'Fishy Gamble', {
     basic: b.fishyChance,
@@ -126,3 +125,29 @@ export function fishUnitCost(
 ): number|null {
   const cost=castCost(prices,coinRate,b);return cost===null?null:cost/expectedFishPerCast(tier, season, b);
 }
+
+/** Actual ordinary daily attempts (fishing.ts), separate from paid reel packs.
+ * Harpoon has a 20% chance to save one attempt, not a discount on the rod.
+ * expectedCasts is a long-run mean for single casts until exhaustion, not a
+ * guaranteed quota; the game checks available attempts BEFORE casting. */
+export const FISH_LIMIT_ITEMS={"Angler Waders":10,"Reelmaster's Chair":5,Nautilus:5,"Deep Sea Slug":5,"Otty the Otter":5,"Saw Fish":5} as const;
+export const FISH_LIMIT_SKILLS=["Fisherman's 5 Fold","Fisherman's 10 Fold","More With Less"] as const;
+export type FishingLimitSetup={items:string[];skills:Record<string,number>;vip:boolean};
+export const NO_FISHING_LIMIT_BOOSTS:FishingLimitSetup={items:[],skills:{},vip:false};
+export function fishingDailyLimit(b:FishingLimitSetup,now=Date.now()){
+ let attempts=20;
+ const effects:{name:string;value:number}[]=[];
+ for(const [name,value] of Object.entries(FISH_LIMIT_ITEMS))if(b.items.includes(name)){attempts+=value;effects.push({name,value});}
+ for(const name of FISH_LIMIT_SKILLS){
+  const rank=Math.min(3,Math.max(0,Math.floor(b.skills[name]??0)));
+  const value=rank?(skillRankValues(name)[rank-1]??0):0;
+  if(value){attempts+=value;effects.push({name,value});}
+ }
+ // Crabs and Traps was the chapter with the temporary +5 VIP reel benefit.
+ if(b.vip&&now>=Date.parse('2026-02-02T00:00:00Z')&&now<Date.parse('2026-05-04T00:00:00Z')){
+  attempts+=5;effects.push({name:'VIP Access',value:5});
+ }
+ const harpoon=b.items.includes('Harpoon'),expectedCasts=attempts/(harpoon?.8:1);
+ return {attempts,expectedCasts,harpoon,effects};
+}
+export function expectedRandomFishPerCast(b:FishingBoosts){return b.otty?1/15:0;}

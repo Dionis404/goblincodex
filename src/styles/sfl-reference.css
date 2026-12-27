@@ -285,6 +285,17 @@
 @media(max-width:900px){
  #mechanicsPanel .gc-ref-menu > summary { position:sticky; top:0; z-index:3; background:var(--card-bg); }
  #mechanicsPanel .gc-ref-nav-tools { top:var(--ref-mobile-caption-height,58px); }
+ #mechanicsPanel .gc-ref-content-wrap { scroll-margin-top:calc(var(--ref-sticky-top) + var(--ref-mobile-caption-height,54px) + 10px); }
+}
+
+/* Keep the search, site navigation and actual section title on small screens,
+   without the duplicated introductory heading occupying the first viewport. */
+@media(max-width:680px){
+ #gc-codex-main[data-codex-view="mechanics"] .gc-sfl-intro { margin:8px 0; gap:0; grid-template-columns:minmax(0,1fr); }
+ #gc-codex-main[data-codex-view="mechanics"] .gc-sfl-intro > div:first-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ #gc-codex-main[data-codex-view="mechanics"] .gc-codex-nav-block { margin-bottom:10px; }
+ #mechanicsPanel .gc-ref-content-wrap:not([data-ref-topic="optimizer"]) .gc-ref-page-head { padding:9px 10px; margin-bottom:8px; }
+ #mechanicsPanel .gc-ref-content-wrap:not([data-ref-topic="optimizer"]) .gc-ref-page-head > p:first-child { font-size:9px; margin-bottom:4px; }
 }
 
 /* The global body overflow-x:hidden creates a non-scrolling ancestor and

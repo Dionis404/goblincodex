@@ -21,3 +21,20 @@ assert.notEqual(afterRefresh.options.restock?.priceFlower,initial.options.restoc
 const reset=resolveConditions(resetConditions(restored,farm),farm);assert.equal(reset.options.fee,.075);assert.equal(reset.options.saleMode,'average');assert.equal(reset.period,24);
 const bad=parseConditionStore('{"shared":{"period":100,"visits":99},"scopes":{"manual":{"fee":2,"coinRate":-5}}}');assert.equal(resolveConditions(bad,null).options.fee,.15);assert.equal(resolveConditions(bad,null).period,24);
 console.log('Shared collection preferences, saved farm-specific overrides, snapshot refresh, validation and reset: OK');
+
+// Automatic Gem pack estimates follow the live rate, in manual mode too.
+// A user-entered price (including 0 or unknown) remains explicit across refreshes.
+const fx1={usdPerFlower:.08,capturedAt:'2026-12-27T00:00:00Z'},fx2={...fx1,usdPerFlower:.16};
+const manualAuto=resolveConditions(EMPTY_CONDITIONS,null,fx1);
+assert.ok(manualAuto.options.restock!.priceFlower!>0);
+const savedPack=saveConditions(EMPTY_CONDITIONS,null,{...manualAuto,options:{...manualAuto.options,restock:{...manualAuto.options.restock!,extra:1,gemPack:650,payFlower:false}}},fx1);
+const a=resolveConditions(savedPack,null,fx1).options.restock!,b=resolveConditions(savedPack,null,fx2).options.restock!;
+assert.equal(b.priceFlower,a.priceFlower!/2);
+assert.equal(resolveConditions(savedPack,null,null).options.restock?.priceFlower,null);
+const explicitlyPriced=saveConditions(savedPack,null,{...manualAuto,options:{...manualAuto.options,restock:{...a,priceMode:'manual',priceFlower:0}}},fx1);
+assert.equal(resolveConditions(explicitlyPriced,null,fx2).options.restock?.priceFlower,0);
+const backToAuto=saveConditions(explicitlyPriced,null,{...manualAuto,options:{...manualAuto.options,restock:{...a,priceMode:'auto'}}},fx1);
+assert.equal(resolveConditions(backToAuto,null,fx2).options.restock?.priceFlower,b.priceFlower);
+const legacy=parseConditionStore('{"scopes":{"manual":{"restock":{"priceFlower":2}}}}');
+assert.equal(resolveConditions(legacy,null,fx2).options.restock?.priceFlower,2);
+console.log('Live Gem pack estimates and legacy/manual price persistence passed');

@@ -2,13 +2,16 @@ import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import FishingBoostsWidget from './FishingBoostsWidget';
 import {useResourceEconomics} from './ResourceEconomics';
-import {castCost,expectedFishPerCast,type FishTier} from '../../lib/fishYield';
+import {castCost,expectedFishPerCast,expectedRandomFishPerCast,fishingDailyLimit,FISH_LIMIT_ITEMS,FISH_LIMIT_SKILLS,NO_FISHING_LIMIT_BOOSTS,skillRankValues,type FishingLimitSetup,type FishTier} from '../../lib/fishYield';
+import {sflItemIcon} from '../../lib/item-icons';
+import {SKILL_ICONS} from '../../lib/skills';
 import {COMPOSTER_NAMES,NO_COMPOSTER_BOOSTS,runCost} from '../../lib/composter';
 import {compostFromFarm} from '../../lib/farm-presets';
 import type {SeasonName} from '../../lib/baitCosts';
 import { useFarmSetting } from '../FarmCalculatorContext';
 import { fishingFromFarm } from '../../lib/farm-presets';
 import { useMemo, useState } from 'react';
+import { CompactPager, useCompactPage } from './CompactPager';
 import { NO_FISHING_BOOSTS, type FishingBoosts } from '../../lib/fishYield';
 import './FishCatalog.css';
 import BaitRecipes from './BaitRecipes';
@@ -94,6 +97,8 @@ function FishTable() {
       (!query.trim() || f.name.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const filtered = tier !== ALL || season !== ALL || bait !== ALL || query.trim() !== '';
+  const pager = useCompactPage(rows, 10, 6);
+  const resetPage = () => { pager.setPage(0); setExpanded(null); };
 
   return (
     <div className="ref-fish-wrap">
@@ -104,12 +109,12 @@ function FishTable() {
           placeholder="Найти рыбу…"
           value={query}
           maxLength={40}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); resetPage(); }}
           aria-label="Поиск рыбы"
         />
         <label className="ref-fish-filter">
           <span>Ранг</span>
-          <select aria-label="Ранг" value={tier} onChange={(e) => setTier(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Ранг" value={tier} onChange={(e) => { setTier(e.target.value); resetPage(); }} className="ref-food-rank-select">
             <option value={ALL}>все</option>
             {TIER_ORDER.map((t) => (
               <option key={t} value={t}>{TIER_LABELS[t]}</option>
@@ -118,7 +123,7 @@ function FishTable() {
         </label>
         <label className="ref-fish-filter">
           <span>Сезон</span>
-          <select aria-label="Сезон" value={season} onChange={(e) => setSeason(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Сезон" value={season} onChange={(e) => { setSeason(e.target.value); resetPage(); }} className="ref-food-rank-select">
             <option value={ALL}>все</option>
             {SEASONS.map((s) => (
               <option key={s} value={s}>{SEASON_INFO[s].emoji} {SEASON_INFO[s].label}</option>
@@ -127,7 +132,7 @@ function FishTable() {
         </label>
         <label className="ref-fish-filter">
           <span>Наживка</span>
-          <select aria-label="Наживка" value={bait} onChange={(e) => setBait(e.target.value)} className="ref-food-rank-select">
+          <select aria-label="Наживка" value={bait} onChange={(e) => { setBait(e.target.value); resetPage(); }} className="ref-food-rank-select">
             <option value={ALL}>любая</option>
             {BAIT_ORDER.map((b) => (
               <option key={b} value={b}>{b} · {BAIT_INFO[b].label}</option>
@@ -138,7 +143,7 @@ function FishTable() {
           <button
             type="button"
             className="gc-btn-secondary ref-fish-reset"
-            onClick={() => { setQuery(''); setTier(ALL); setSeason(ALL); setBait(ALL); }}
+            onClick={() => { setQuery(''); setTier(ALL); setSeason(ALL); setBait(ALL); resetPage(); }}
           >
             Сбросить
           </button>
@@ -163,7 +168,7 @@ function FishTable() {
                 <td colSpan={5}>Ничего не найдено — попробуйте сбросить фильтры.</td>
               </tr>
             )}
-            {rows.map((f) => {
+            {pager.items.map((f) => {
               const guaranteed = guaranteedBaitsFor(f.name);
               return (
                 <tr key={f.name} data-expanded={expanded === f.name}>
@@ -223,6 +228,7 @@ function FishTable() {
           </tbody>
         </table>
       </div>
+      <CompactPager {...pager} setPage={page => { pager.setPage(page); setExpanded(null); }} />
     </div>
   );
 }
@@ -233,6 +239,13 @@ export default function FishCatalog() {
   const econ=useResourceEconomics();
   const [compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const [casts,setCasts]=useState(10),[castTier,setCastTier]=useState<FishTier>('basic');
+  const [limitSetup,setLimitSetup]=useFarmSetting<FishingLimitSetup>('fishing-limit',NO_FISHING_LIMIT_BOOSTS,s=>({items:[...s.placed,...s.equipped],skills:s.skills,vip:s.vip}));
+  const limit=fishingDailyLimit({...limitSetup,items:[...limitSetup.items.filter(n=>n!=='Otty the Otter'),...(fishing.otty?['Otty the Otter']:[])]});
+  const freeCasts=Math.floor(limit.expectedCasts),dailyCasts=Math.min(casts,freeCasts);
+  const selectedFish=expectedFishPerCast(castTier,econ.options.season as SeasonName,fishing);
+  const randomFish=expectedRandomFishPerCast(fishing);
+  const fishingOutputs:Record<string,number>={['Рыба: '+TIER_LABELS[castTier]]:selectedFish,...(randomFish?{'Случайная рыба (Otty)':randomFish}:{})};
+  const toggleLimitItem=(name:string,checked:boolean)=>setLimitSetup({...limitSetup,items:checked?[...new Set([...limitSetup.items,name])]:limitSetup.items.filter(n=>n!==name)});
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const season=econ.options.season as SeasonName,rod=castCost(prices??{},econ.options.coinRate,fishing),worm=runCost(COMPOSTER_NAMES[{basic:0,advanced:1,expert:2}[castTier]],season,prices??{},compost).perWorm;
   const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
@@ -244,8 +257,10 @@ export default function FishCatalog() {
         <button type="button" aria-pressed={view === 'guaranteed'} onClick={() => setView('guaranteed')}>Гарантированный улов</button>
       </div>
       <div hidden={view !== 'catalog'}>{view==='catalog'&&<>
-      <ProductionPeriodSummary state={econ} runs={[{name:'Обычные забросы',hours:0,manualCycles:casts,outputs:{['Рыба: '+TIER_LABELS[castTier]]:expectedFishPerCast(castTier,season,fishing)},cost:rod===null||worm===null?null:rod+worm}]} note="Число забросов за сутки задаётся вручную; возможные игровые лимиты проверяй в игре. Наживка — полная себестоимость запуска компостера на среднее число червей (консервативная оценка); дополнительная прикормка не включена. Рыба не торгуется на рынке.">
-      <div className="gcm-controls"><label className="gcm-field"><span>Забросов за сутки</span><input type="number" min={0} max={1000} value={casts} onChange={e=>setCasts(Math.max(0,Math.min(1000,Math.floor(Number(e.target.value)))))}/></label><label className="gcm-field"><span>Ранг рыбы</span><select value={castTier} onChange={e=>setCastTier(e.target.value as FishTier)}>{(['basic','advanced','expert'] as const).map(t=><option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select></label></div></ProductionPeriodSummary>
+      <ProductionPeriodSummary state={econ} runs={[{name:'Обычные забросы',hours:0,manualCycles:dailyCasts,outputs:fishingOutputs,cost:rod===null||worm===null?null:rod+worm}]} note="Без покупок дополнительных попыток: лимит общий для всех рангов. Harpoon даёт 20% шанс сохранить попытку (не удочку), поэтому прогноз забросов средний, а не гарантированный. Наживка — полная себестоимость компостера на среднее число червей; прикормка не включена. Рыба не торгуется на рынке, случайный бонус Otty показан отдельно.">
+      <div className="gcm-metrics"><div className="gcm-metric"><small>Бесплатных попыток в сутки</small><strong>{limit.attempts}</strong></div><div className="gcm-metric"><small>Забросов без платных пакетов{limit.harpoon?' (среднее)':''}</small><strong>{limit.harpoon?'≈ ':''}{limit.expectedCasts.toLocaleString('ru-RU',{maximumFractionDigits:2})}</strong></div></div>
+      <div className="gcm-controls"><label className="gcm-field"><span>Забросов за сутки (до {freeCasts})</span><input type="number" min={0} max={freeCasts} value={dailyCasts} onChange={e=>setCasts(Math.max(0,Math.min(freeCasts,Math.floor(Number(e.target.value)||0))))}/></label><label className="gcm-field"><span>Ранг рыбы</span><select value={castTier} onChange={e=>setCastTier(e.target.value as FishTier)}>{(['basic','advanced','expert'] as const).map(t=><option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select></label><button className="gc-btn-secondary" type="button" onClick={()=>setCasts(freeCasts)}>Использовать лимит</button></div>
+      <details className="gcm-adjust"><summary>Бонусы к дневному лимиту · {limit.effects.length} активных</summary><div className="gcm-checks">{[...Object.entries(FISH_LIMIT_ITEMS).filter(([n])=>n!=='Otty the Otter'),['Harpoon','20% шанс сохранения попытки']].map(([n,v])=><label key={n}><input type="checkbox" checked={limitSetup.items.includes(String(n))} onChange={e=>toggleLimitItem(String(n),e.target.checked)}/>{sflItemIcon(String(n))&&<img className="gcm-mini-icon" src={sflItemIcon(String(n))} alt=""/>}{n} · {typeof v==='number'?'+'+v:v}</label>)}</div><div className="gcm-skill-grid">{FISH_LIMIT_SKILLS.map(n=><label key={n}><span>{SKILL_ICONS[n]&&<img className="gcm-mini-icon" src={SKILL_ICONS[n]} alt=""/>} {n}</span><select value={limitSetup.skills[n]??0} onChange={e=>setLimitSetup({...limitSetup,skills:{...limitSetup.skills,[n]:Number(e.target.value)}})}><option value={0}>Выкл.</option>{skillRankValues(n).map((v,i)=><option key={i} value={i+1}>Ранг {i+1} · +{v}</option>)}</select></label>)}</div><p className="gcm-muted">+5 попыток Otty the Otter включаются в общих бонусах рыбалки.</p></details></ProductionPeriodSummary>
       <FishingBoostsWidget boosts={fishing} onChange={setFishing} prices={prices} coinRate={econ.options.coinRate}/><FishTable/></>}</div>
       <div hidden={view !== 'guaranteed'}>
         {view === 'guaranteed' && <>

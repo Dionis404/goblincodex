@@ -1,6 +1,7 @@
 import {useSyncExternalStore, useMemo} from 'react';
 import {useFarmCalculator} from '../FarmCalculatorContext';
-import {CONDITIONS_KEY,EMPTY_CONDITIONS,parseConditionStore,resolveConditions,saveConditions,resetConditions,defaultConditions,type Conditions,type ConditionStore} from '../../lib/farm-conditions';
+import {useMarketFx} from '../../lib/useMarketFx';
+import {CONDITIONS_KEY,EMPTY_CONDITIONS,parseConditionStore,resolveConditions,saveConditions,resetConditions,type Conditions,type ConditionStore} from '../../lib/farm-conditions';
 import type {OptimizerOptions} from '../../lib/farm-optimizer';
 
 let cached:ConditionStore=EMPTY_CONDITIONS;
@@ -22,13 +23,14 @@ function write(value:ConditionStore){
 export function useCalculationConditions(){
  const ctx=useFarmCalculator(),snapshot=ctx?.selection.mode==='farm'?ctx.snapshot:null;
  const store=useSyncExternalStore(subscribe,read,()=>EMPTY_CONDITIONS);
- const current=useMemo(()=>resolveConditions(store,snapshot),[store,snapshot]);
- const save=(value:Conditions,resetFirst=false)=>write(saveConditions(resetFirst?resetConditions(read(),snapshot):read(),snapshot,value));
+ const {rate:fx}=useMarketFx(snapshot?.flowerRate);
+ const current=useMemo(()=>resolveConditions(store,snapshot,fx),[store,snapshot,fx]);
+ const save=(value:Conditions,resetFirst=false)=>write(saveConditions(resetFirst?resetConditions(read(),snapshot):read(),snapshot,value,fx));
  const update=<K extends keyof OptimizerOptions>(key:K,value:OptimizerOptions[K])=>{
-  const before=resolveConditions(read(),snapshot);save({...before,options:{...before.options,[key]:value}});
+  const before=resolveConditions(read(),snapshot,fx);save({...before,options:{...before.options,[key]:value}});
  };
- const setPeriod=(period:number)=>{const before=resolveConditions(read(),snapshot);save({...before,period});};
+ const setPeriod=(period:number)=>{const before=resolveConditions(read(),snapshot,fx);save({...before,period});};
  const reset=()=>write(resetConditions(read(),snapshot));
- return {...current,snapshot,save,update,setPeriod,reset,defaults:()=>defaultConditions(snapshot),loadingFarm:ctx?.selection.mode==='farm'&&!ctx.snapshot};
+ return {...current,snapshot,fx,save,update,setPeriod,reset,defaults:()=>resolveConditions(EMPTY_CONDITIONS,snapshot,fx),loadingFarm:ctx?.selection.mode==='farm'&&!ctx.snapshot};
 }
 export function openCalculationConditions(){window.dispatchEvent(new Event('gc:calculation-conditions'));}

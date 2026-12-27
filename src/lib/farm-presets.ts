@@ -33,13 +33,13 @@ export function oilFromFarm(s:FarmCalculatorSnapshot):OilBoosts{
 }
 export function coinsFromFarm(s:FarmCalculatorSnapshot):CoinSellBoosts{return {...NO_COIN_SELL_BOOSTS,coinSwindler:farmRank(s,'Coin Swindler'),greenThumbLegacy:badge(s,'Green Thumb')};}
 export function animalsFromFarm(s:FarmCalculatorSnapshot):AnimalBoosts{
- const items=Object.fromEntries(ITEM_BOOSTS.filter(b=>!b.temporary&&active(s,b.name)).map(b=>[b.name,true]));
+ const items=Object.fromEntries(ITEM_BOOSTS.filter(b=>!b.temporary&&(['Barn Manager','Wrangler'].includes(b.name)?badge(s,b.name):active(s,b.name))).map(b=>[b.name,true]));
  const skills=Object.fromEntries(Object.keys(ANIMAL_SKILL_EFFECTS).filter(n=>farmRank(s,n)>0).map(n=>[n,farmRank(s,n)])) as Partial<Record<SkillName,SkillRank>>;
  const budCandidates=s.buds.map(b=>({retreat:b.type==='Retreat',eggHead:b.stem==='Egg Head',aura:(Object.hasOwn(BUD_AURA,b.aura)?b.aura:'none') as BudAura}));
  const yieldFor=(b:typeof budCandidates[number],egg:boolean)=>BUD_AURA[b.aura]*((b.retreat?.2:0)+(egg&&b.eggHead?.2:0));
  const best=budCandidates.slice().sort((a,b)=>yieldFor(b,true)-yieldFor(a,true))[0];
  const importedBudYields={egg:Math.max(0,...budCandidates.map(b=>yieldFor(b,true))),other:Math.max(0,...budCandidates.map(b=>yieldFor(b,false)))};
- return {...NO_ANIMAL_BOOSTS,items,skills,baleEconomy:badge(s,'Bale Economy')||farmRank(s,'Bale Economy')>0,bud:best??NO_ANIMAL_BOOSTS.bud,importedBudYields:best?importedBudYields:undefined};
+ return {...NO_ANIMAL_BOOSTS,items,skills,baleEconomy:farmRank(s,'Bale Economy')>0,bud:best??NO_ANIMAL_BOOSTS.bud,importedBudYields:best?importedBudYields:undefined};
 }
 export function compostFromFarm(s:FarmCalculatorSnapshot):ComposterBoosts{
  const a=has(s),r=rank(s);

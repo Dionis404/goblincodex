@@ -32,13 +32,13 @@ const processingMarket={...market,Potato:q(.1),Cabbage:q(.2),Radish:q(.5),'Pickl
 const compost=evaluatePortfolio([{id:'c',group:'compost',name:'Compost Bin',count:1}],EMPTY_SETUP,processingMarket,opts);
 assert.ok(compost.rows[0].cost!>0);assert.equal(compost.total,null);assert.ok(Object.keys(compost.rows[0].output).length===2);
 const fermentation=evaluatePortfolio([{id:'f',group:'fermentation',name:'Pickled Radish',count:1}],EMPTY_SETUP,processingMarket,opts);
-near(fermentation.rows[0].perDay,24);near(fermentation.rows[0].cost,132);near(fermentation.total,108);
+near(fermentation.rows[0].perDay,24);near(fermentation.rows[0].cost,132);assert.equal(fermentation.total,null);assert.equal(fermentation.internal,1);assert.equal(fermentation.missing,0);
 const nonexistent=evaluatePortfolio([{id:'f',group:'fermentation',name:'Pickled Radish',count:1}],EMPTY_SETUP,{...processingMarket,'Pickled Radish':{...q(10),tradeable:false}},opts);assert.equal(nonexistent.total,null);
 const pig=evaluatePortfolio([{id:'p',group:'animal',name:'Pig',count:1}],EMPTY_SETUP,processingMarket,opts);assert.ok(pig.rows[0].output.Truffle>0);assert.equal(pig.rows[0].output['Pig Bristles'],undefined);
 const fish=evaluatePortfolio([{id:'fish',group:'fishing',name:'basic',count:10}],EMPTY_SETUP,processingMarket,opts);
-near(fish.rows[0].expectedPerUnit,1);near(Object.values(fish.rows[0].output)[0],10);assert.equal(fish.total,null);assert.ok(fish.rows[0].cost!>0);
+near(fish.rows[0].expectedPerUnit,1);near(Object.values(fish.rows[0].output)[0],10);assert.equal(fish.total,null);assert.ok(fish.rows[0].cost!>0);assert.equal(fish.internal,1);assert.equal(fish.missing,0);
 const freeTrap=evaluatePortfolio([{id:'trap',group:'traps',name:'Crab Pot | none',count:1}],{...EMPTY_SETUP,items:['Royal Crab Pot','Crab House']},processingMarket,opts);
-near(freeTrap.rows[0].expectedPerUnit,3);near(freeTrap.rows[0].cost,0);assert.equal(freeTrap.total,null);
+near(freeTrap.rows[0].expectedPerUnit,3);near(freeTrap.rows[0].cost,0);assert.equal(freeTrap.total,null);assert.equal(freeTrap.internal,1);
 import {cheapestAnimalCycle,cycleRow,NO_ANIMAL_BOOSTS} from '../src/lib/animals';
 const feeds={Corn:1,Wheat:1,Barley:1};
 const favorite=cycleRow('Cow',15,NO_ANIMAL_BOOSTS,feeds);
@@ -113,3 +113,48 @@ assert.ok(weekly.rows.reduce((a,r)=>a+(r.output.Obsidian??0),0)>1/7);
 const noObsidianQuote=evaluatePortfolio(obsidianEntries,EMPTY_SETUP,{...internalMarket,Obsidian:{...q(99),average:null}},opts);
 assert.equal(noObsidianQuote.missing,2);
 assert.equal(noObsidianQuote.internal,0);
+
+// Shared weekly Obsidian allowance: after removing one loss-making pit,
+// the remaining pit can be genuinely profitable. Do not remove both.
+const sharedLavaMarket={...internalMarket,Obsidian:q(100,3000)};
+const twoPits:PlanEntry[]=[{id:'p1',group:'lava',name:'Obsidian',count:1},{id:'p2',group:'lava',name:'Obsidian',count:1}];
+const twoBefore=evaluatePortfolio(twoPits,EMPTY_SETUP,sharedLavaMarket,opts);
+assert.ok(twoBefore.rows.every(r=>r.net!==null&&r.net<0));
+const optimizedLava=profitOnlyPlan(twoPits,null,EMPTY_SETUP,sharedLavaMarket,opts);
+assert.equal(optimizedLava.entries.length,1);
+assert.equal(optimizedLava.excluded.length,1);
+assert.ok(evaluatePortfolio(optimizedLava.entries,EMPTY_SETUP,sharedLavaMarket,opts).knownNet>0);
+const onlyLoss=profitOnlyPlan([twoPits[0]],null,EMPTY_SETUP,internalMarket,opts);
+assert.equal(onlyLoss.entries.length,0);
+assert.ok(comparableProfitDelta(evaluatePortfolio([twoPits[0]],EMPTY_SETUP,internalMarket,opts),evaluatePortfolio([],EMPTY_SETUP,internalMarket,opts))!>0);
+// Revenue allocation can change on an unchanged row when another row grows.
+import {portfolioUpgradeDelta} from '../src/lib/farm-optimizer';
+const grown=evaluatePortfolio([{...twoPits[0],count:2},twoPits[1]],EMPTY_SETUP,sharedLavaMarket,opts);
+assert.equal(grown.rows[1].cost,twoBefore.rows[1].cost);
+assert.deepEqual(grown.rows[1].output,twoBefore.rows[1].output);
+assert.ok(grown.rows[1].net!<twoBefore.rows[1].net!);
+near(portfolioUpgradeDelta(twoBefore,grown).delta,grown.knownNet-twoBefore.knownNet);
+console.log('Shared allowance / marginal removal / whole-portfolio ROI regressions passed');
+
+const groupedPits:PlanEntry[]=[{id:'p',group:'lava',name:'Obsidian',count:2}];
+const groupedOptimized=profitOnlyPlan(groupedPits,null,EMPTY_SETUP,sharedLavaMarket,opts);
+assert.equal(groupedOptimized.entries.length,1);
+assert.equal(groupedOptimized.entries[0].count,1);
+assert.equal(groupedOptimized.excluded[0].count,1);
+
+// Self-use and cash scenarios must not be added together: produce when
+// replacement cost is higher even if the weekly sale cap means cash loss.
+const ownLavaMarket={...internalMarket,Obsidian:q(3000)};
+const ownLava=evaluatePortfolio(groupedPits,EMPTY_SETUP,ownLavaMarket,opts);
+assert.ok(ownLava.rows[0].net!<0);near(ownLava.rows[0].ownUse!.unitCost,755);near(ownLava.rows[0].ownUse!.savings,(3000-755)*2/3);
+assert.equal(profitOnlyPlan(groupedPits,null,EMPTY_SETUP,ownLavaMarket,opts).entries[0].count,2);
+const multipleFish:PlanEntry[]=[{id:'fish1',group:'fishing',name:'basic',count:20},{id:'fish2',group:'fishing',name:'advanced',count:20}];
+const cappedFish=evaluatePortfolio(multipleFish,EMPTY_SETUP,processingMarket,opts);
+near(cappedFish.rows.reduce((a,r)=>a+(r.cycles??0),0),20);assert.equal(cappedFish.internal,2);assert.equal(cappedFish.missing,0);
+const harpoonFish=evaluatePortfolio(multipleFish,{...EMPTY_SETUP,items:['Harpoon','Otty the Otter']},processingMarket,opts);
+near(harpoonFish.rows.reduce((a,r)=>a+(r.cycles??0),0),31.25);
+near(harpoonFish.rows.reduce((a,r)=>a+(r.output['Случайная рыба']??0),0),31.25/15);
+console.log('Own-use Obsidian alternative and shared fishing allowance regressions passed');
+
+const trapPlan:PlanEntry[]=[{id:'trap',group:'traps',name:'Crab Pot | none',count:1}];
+near(evaluatePortfolio(trapPlan,{...EMPTY_SETUP,items:['Crystal Altar']},processingMarket,opts).rows[0].hours,evaluatePortfolio(trapPlan,EMPTY_SETUP,processingMarket,opts).rows[0].hours);
