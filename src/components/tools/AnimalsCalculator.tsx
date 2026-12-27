@@ -1,3 +1,4 @@
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import {EconomicsFields,useResourceEconomics} from './ResourceEconomics';
 import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
 import {scheduledAnimalLoves} from '../../lib/farm-schedule';
@@ -208,7 +209,7 @@ export default function AnimalsCalculator() {
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
   const [boosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
   const econ=useResourceEconomics();
-  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
   const flowerUsd = useFlowerUsd();
   const [gemPack, setGemPack] = useState(DEFAULT_GEM_PACK);

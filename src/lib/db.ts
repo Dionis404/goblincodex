@@ -806,3 +806,77 @@ export async function recordSearchFeedback(
     [query, collection, entryId, rating],
   );
 }
+
+/** Collector stores a change log rather than equally spaced price snapshots.
+ * Carry forward each state only until its next observed change. Return median
+ * weighted by time instead of letting busy periods dominate the calculation. */
+export async function getFarmPriceHistoryRows(keys: string[]) {
+  if (!keys.length) return [];
+  const { rows } = await getPool().query<{
+    item_key: string; kind: 'sale' | 'floor'; price: number;
+    seconds: number; samples: number; trade_days: number; end_at: Date;
+  }>(`
+    WITH clock AS (
+      SELECT max(captured_at) AS end_at FROM flower_price_history
+    ), bounds AS (
+      SELECT end_at, end_at - interval '7 days' AS start_at
+      FROM clock WHERE end_at >= now()-interval '24 hours' AND end_at <= now()+interval '5 minutes'
+    ), heartbeat_intervals AS (
+      SELECT h.captured_at,
+        lead(h.captured_at) OVER(ORDER BY h.captured_at) AS next_at,
+        b.start_at,b.end_at
+      FROM flower_price_history h CROSS JOIN bounds b
+      WHERE h.captured_at>=b.start_at-interval '15 minutes' AND h.captured_at<=b.end_at
+    ), heartbeat AS (
+      SELECT coalesce(sum(greatest(0,extract(epoch FROM
+        least(coalesce(next_at,end_at),captured_at+interval '15 minutes',end_at)
+        - greatest(captured_at,start_at)))),0)::double precision AS seconds
+      FROM heartbeat_intervals
+    ), requested AS (
+      SELECT DISTINCT unnest($1::text[]) AS item_key
+    ), anchor AS (
+      SELECT p.item_key,p.captured_at,p.snapshot_date,p.floor,p.latest_sale,p.listing_count,p.trades,b.start_at,b.end_at
+      FROM requested r CROSS JOIN bounds b
+      CROSS JOIN LATERAL (
+        SELECT item_key,captured_at,snapshot_date,floor,latest_sale,listing_count,trades
+        FROM sfl_resource_prices WHERE item_key=r.item_key AND captured_at<b.start_at
+        ORDER BY captured_at DESC LIMIT 1
+      ) p
+    ), changes AS (
+      SELECT p.item_key,p.captured_at,p.snapshot_date,p.floor,p.latest_sale,p.listing_count,p.trades,b.start_at,b.end_at
+      FROM requested r JOIN sfl_resource_prices p ON p.item_key=r.item_key CROSS JOIN bounds b
+      WHERE p.captured_at>=b.start_at AND p.captured_at<=b.end_at
+    ), points AS (
+      SELECT * FROM anchor UNION ALL SELECT * FROM changes
+    ), intervals AS (
+      SELECT *, greatest(captured_at,start_at) AS lo,
+        least(coalesce(lead(captured_at) OVER(PARTITION BY item_key ORDER BY captured_at),end_at),end_at) AS hi
+      FROM points
+    ), segments AS (
+      SELECT *, extract(epoch FROM hi-lo)::double precision AS seconds FROM intervals WHERE hi>lo
+    ), prices AS (
+      SELECT item_key,'sale'::text AS kind,latest_sale::double precision AS price,seconds FROM segments
+      WHERE latest_sale>0 AND latest_sale::text NOT IN ('NaN','Infinity','-Infinity')
+      UNION ALL
+      SELECT item_key,'floor',floor::double precision,seconds FROM segments
+      WHERE floor>0 AND listing_count IS DISTINCT FROM 0 AND floor::text NOT IN ('NaN','Infinity','-Infinity')
+    ), weighted AS (
+      SELECT item_key,kind,price,
+        sum(seconds) OVER(PARTITION BY item_key,kind) AS seconds,
+        sum(seconds) OVER(PARTITION BY item_key,kind ORDER BY price ROWS UNBOUNDED PRECEDING) AS cumulative,
+        count(*) OVER(PARTITION BY item_key,kind)::integer AS samples
+      FROM prices
+    ), medians AS (
+      SELECT DISTINCT ON(item_key,kind) item_key,kind,price,seconds,samples
+      FROM weighted WHERE cumulative>=seconds/2 ORDER BY item_key,kind,price
+    ), trade_days AS (
+      SELECT item_key,count(DISTINCT snapshot_date) FILTER(WHERE trades>0 AND latest_sale>0)::integer AS trade_days
+      FROM changes GROUP BY item_key
+    )
+    SELECT m.item_key,m.kind,m.price,
+      greatest(0,m.seconds+h.seconds-604800) AS seconds,m.samples,
+      coalesce(t.trade_days,0) AS trade_days,b.end_at
+    FROM medians m CROSS JOIN bounds b CROSS JOIN heartbeat h LEFT JOIN trade_days t USING(item_key)
+  `, [keys]);
+  return rows;
+}

@@ -1,3 +1,4 @@
+import {forecastRestockBudget,type ForecastRestock} from './farm-restock';
 import {prngChance} from './prng';
 import {GROW_PRNG_IDS,nodeStream, type PrngNode} from './farm-prng-data';
 import {PRODUCE_BY_NAME} from './sfl-produce-data';
@@ -6,12 +7,12 @@ import {miningScenario,MINING_TOOLS,miningToolsPerHarvest} from './mechanic-rele
 import {miningTier,type MiningName} from './farm-mining-boosts';
 import {saltModel,machineModel} from './sfl-production';
 import {READY_VISITS,nextReadyCollection,normalizeSchedule,scheduledVisits,nextVisitAt,scheduledMachineRuntime,DEFAULT_SCHEDULE} from './farm-schedule';
-import {optimizerSalePrice,optimizerToolCost,optimizerOilCost,type PlanEntry,type OptimizerOptions} from './farm-optimizer';
+import {optimizerSalePrice,optimizerToolCost,optimizerOilCost,optimizerOilUnit,type PlanEntry,type OptimizerOptions} from './farm-optimizer';
 import type {OptimizerMarket} from './farm-optimizer-market';
 import type {FarmCalculatorSnapshot} from './farm-calculator-data';
 const H=3600000,MAX_ACTIONS=20000;
 export type ForecastAction={at:number;amount:number;stream:string;counter:number;hits:string[];seeds:number;gold:number;coins:number;instant:boolean;stored:boolean};
-export type PrngForecast={actions:number;amount:number;average:number;first:ForecastAction[];returnedSeeds:number;bonusGold:number;bonusCoins:number;tools:number;oil:number;seedCostCoins:number;net:number|null;actualNodes:boolean;truncated:boolean;unknownCounters:string[];notes:string[];nextAt:number|null;streamKeys:string[]};
+export type PrngForecast={actions:number;amount:number;average:number;first:ForecastAction[];returnedSeeds:number;bonusGold:number;bonusCoins:number;tools:number;oil:number;seedCostCoins:number;net:number|null;actualNodes:boolean;truncated:boolean;unknownCounters:string[];notes:string[];nextAt:number|null;streamKeys:string[];restock?:ForecastRestock|null};
 type RuntimeNode=PrngNode&{first:boolean;next:number;synthetic:boolean};
 type Totals={actions:number;amount:number;returnedSeeds:number;bonusGold:number;bonusCoins:number;tools:number;oil:number;seedCostCoins:number;first:ForecastAction[];truncated:boolean;nextAt:number|null};
 function emptyNode(e:PlanEntry,tier=1,multiplier=1,areaBonus=0):PrngNode{
@@ -35,8 +36,17 @@ export function prngForecast(e:PlanEntry,s:MechanicSetup,market:OptimizerMarket,
   const gross=sum([primary,gold]),revenue=gross!==null&&o.fee!==null?gross*(1-o.fee):null;
   const coinCost=tot.seedCostCoins===0?0:o.coinRate&&o.coinRate>0?tot.seedCostCoins/o.coinRate:null;
   const tool=e.group==='mining'?optimizerToolCost(MINING_TOOLS[e.name as MiningName],s,market,o):e.group==='salt'?optimizerToolCost('Salt Rake',s,market,o):0;
-  const oil=optimizerOilCost(s,market,o),expenses=sum([coinCost,cost(tot.tools,tool),cost(tot.oil,oil),scenario.extraCostFlower*tot.actions/(e.group==='fruit'?4:1)]);
-  return {...tot,average:tot.actions?tot.amount/tot.actions:0,net:tot.truncated||unknown.size?null:tot.actions===0?0:revenue===null||money===null||expenses===null?null:revenue+money-expenses,actualNodes,unknownCounters:[...unknown],notes,streamKeys:[...streams]};
+  const oil=optimizerOilCost(s,market,o),demand:Record<string,number>={};
+  if(e.group==='mining')demand[MINING_TOOLS[e.name as MiningName]]=tot.tools;
+  else if(e.group==='salt')demand['Salt Rake']=tot.tools;
+  else {const d=PRODUCE_BY_NAME.get(e.name);if(d){const model=growModel(d,s,scenario);
+   demand[d.seed]=e.group==='machine'?tot.actions:Math.max(0,tot.actions*model.seedsPerPlant/model.harvestMean-(e.group==='crop'?tot.returnedSeeds:0));
+  }}
+  const unit=optimizerOilUnit(s);if(tot.oil>0&&!unit.free&&unit.perDrill>0)demand['Oil Drill']=Math.ceil(Math.max(0,tot.oil-(snapshot?.stocks?.Oil??0))/unit.perDrill);
+  const restock=o.restock?forecastRestockBudget(demand,s,o.restock,snapshot!,start,end):null;
+  if(restock){notes.push('Проверка запаса по снимку и дневным пополнениям относится к этой строке отдельно; общий лимит всех механик в плане.');if(restock.short.length||restock.unknown.length)notes.push('Условная последовательность: не хватает или неизвестен запас '+[...restock.short,...restock.unknown].join(', ')+'. Денежный результат не подтверждён.');}
+  const expenses=sum([coinCost,cost(tot.tools,tool),cost(tot.oil,oil),scenario.extraCostFlower*tot.actions/(e.group==='fruit'?4:1),restock?restock.cost:0]);
+  return {...tot,average:tot.actions?tot.amount/tot.actions:0,net:tot.truncated||unknown.size||restock?.short.length||restock?.unknown.length?null:tot.actions===0?0:revenue===null||money===null||expenses===null?null:revenue+money-expenses,actualNodes,unknownCounters:[...unknown],notes,streamKeys:[...streams],restock};
  }
  if(e.group==='salt'){
   const counterKey='Salt Harvested',sm=saltModel(s,o.saltLevel),source=snapshot.mechanics.salts,actual=source.length===e.count&&source.every(x=>x.stored!==null&&x.nextAt!==null);

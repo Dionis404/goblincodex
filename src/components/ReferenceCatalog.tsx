@@ -1,7 +1,7 @@
 import ProductionPeriodSummary from './tools/ProductionPeriodSummary';
 import {useResourceEconomics} from './tools/ResourceEconomics';
 import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,lavaPitModel,type LavaPitRecipe} from '../lib/sfl-lava-pit';
-import {optimizerOilCost} from '../lib/farm-optimizer';
+import {optimizerBuyPrice,optimizerOilCost} from '../lib/farm-optimizer';
 import {EMPTY_SETUP,setupFromFarm} from '../lib/sfl-growing';
 import FarmOptimizer from './tools/FarmOptimizer';
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
@@ -494,7 +494,7 @@ function ObsidianSection() {
   const econ=useResourceEconomics();
   const [farmSetup]=useFarmSetting('lava-setup',EMPTY_SETUP,setupFromFarm);
   const oilPrice=optimizerOilCost(farmSetup,econ.market,econ.options);
-  const prices:Record<string,number|null>|null=Object.keys(econ.market).length?{...Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])),Oil:oilPrice}:null;
+  const prices:Record<string,number|null>|null=Object.keys(econ.market).length?{...Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])),Oil:oilPrice}:null;
   const [boostsOn,setBoostsOn]=useFarmSetting<Record<string,boolean>>('lava-boosts',{},s=>Object.fromEntries(LAVA_PIT_BOOSTS.map(b=>[b.id,[...s.placed,...s.equipped].includes(b.label)])));
 
   const active = LAVA_PIT_BOOSTS.filter((b) => boostsOn[b.id]);

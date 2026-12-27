@@ -163,7 +163,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
 
   const badges=['Artist','Green Thumb','Bale Economy','Buckaroo','Coder','Seed Specialist','Discord Mod','Lumberjack','Prospector','Gold Rush','Logger','Barn Manager','Wrangler'].filter(name=>(n(inv[name])??0)>0);
   const buds=Object.values(obj(f.buds)).flatMap(raw=>{const b=obj(raw);return b.coordinates?[{type:str(b.type),stem:str(b.stem),aura:str(b.aura)}]:[];}).slice(0,100);
-  const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,'Gem','Salt','Honey',...PRODUCE.flatMap(x=>[x.name,x.seed])])];
+  const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,...TOOLS.map(t=>t.name),'Gem','Salt','Honey',...PRODUCE.flatMap(x=>[x.name,x.seed])])];
   const stocks=Object.fromEntries(stockNames.map(name=>[name,n(inv[name])??(f.inventory?0:null)]));
   const animalLevels:Record<string,Record<string,number>>={};
   for(const building of ['barn','henHouse','pigpen'])for(const raw of Object.values(obj(obj(f[building]).animals))){

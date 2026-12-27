@@ -1,3 +1,5 @@
+import {RestockFields} from './RestockFields';
+import {restockDefaults} from '../../lib/farm-restock';
 import FarmScheduleFields from './FarmScheduleFields';
 import {COLLECTION_MODES,localSchedule} from '../../lib/farm-schedule';
 import {useMemo,useState} from 'react';
@@ -6,7 +8,7 @@ import {FlowerAmount} from '../ResourceIcon';
 import {useOptimizerMarket} from '../../lib/useOptimizerMarket';
 import {coinRateRows,coinRateSummary,NO_COIN_SELL_BOOSTS} from '../../lib/coinRate';
 import {coinsFromFarm} from '../../lib/farm-presets';
-import {DEFAULT_OPTIONS,optimizerSalePrice,type OptimizerOptions,type OptRow} from '../../lib/farm-optimizer';
+import {DEFAULT_OPTIONS,optimizerBuyPrice,optimizerSalePrice,type OptimizerOptions,type OptRow} from '../../lib/farm-optimizer';
 import type {OptimizerMarket,OptimizerSaleMode} from '../../lib/farm-optimizer-market';
 import type {ReactNode} from 'react';
 import './FarmMechanicSections.css';
@@ -16,22 +18,22 @@ export const PERIODS=[[1,'1 час'],[8,'8 часов'],[12,'12 часов'],[24
 export function useResourceEconomics(){
  const ctx=useFarmCalculator(),s=ctx?.selection.mode==='farm'?ctx.snapshot:null;
  // Same market and conditions as the optimizer. Changes do not modify game data.
- const [opts,setOpts]=useFarmSetting('optimizer-conditions',{...DEFAULT_OPTIONS,schedule:localSchedule()},s=>({...DEFAULT_OPTIONS,schedule:localSchedule(),fee:s.resourceFee??null,volcano:['volcano','swamp','spooky','crystal','galaxy','marble'].includes(s.island),level:s.level,ascended:s.ascension>0,season:s.season.toLowerCase(),saltLevel:s.mechanics.saltLevel}));
+ const [opts,setOpts]=useFarmSetting('optimizer-conditions',{...DEFAULT_OPTIONS,schedule:localSchedule()},s=>({...DEFAULT_OPTIONS,schedule:localSchedule(),fee:s.resourceFee??null,volcano:['volcano','swamp','spooky','crystal','galaxy','marble'].includes(s.island),level:s.level,ascended:s.ascension>0,season:s.season.toLowerCase(),saltLevel:s.mechanics.saltLevel,restock:restockDefaults(s)}));
  const {market,error,reload}=useOptimizerMarket();
- const rate=useMemo(()=>market?coinRateSummary(coinRateRows(Object.fromEntries(Object.entries(market).map(([n,q])=>[n,q.floor])),s?coinsFromFarm(s):NO_COIN_SELL_BOOSTS)).rate:null,[market,s]);
+ const rate=useMemo(()=>market?coinRateSummary(coinRateRows(Object.fromEntries(Object.entries(market).map(([n,q])=>[n,optimizerBuyPrice(market,n,opts.saleMode)])),s?coinsFromFarm(s):NO_COIN_SELL_BOOSTS)).rate:null,[market,s,opts.saleMode]);
  const options={...opts,coinRate:opts.coinRate??rate};
  const [period,setPeriod]=useState(24);
  const update=<K extends keyof OptimizerOptions>(k:K,v:OptimizerOptions[K])=>setOpts(o=>({...o,[k]:v}));
- return {market:market??{},loading:market===null&&!error,error,reload,options,update,period,setPeriod,fx:s?.flowerRate??null};
+ return {market:market??{},loading:market===null&&!error,error,reload,options,update,period,setPeriod,fx:s?.flowerRate??null,snapshot:s};
 }
 export type ResourceEconomicsState=ReturnType<typeof useResourceEconomics>;
 export function EconomicsFields({state,includePeriod=true}:{state:ResourceEconomicsState;includePeriod?:boolean}){
  return <><div className="gcm-controls gcm-income-fields">
  {includePeriod&&<label className="gcm-field"><span>Период расчёта</span><select value={state.period} onChange={e=>state.setPeriod(Number(e.target.value))}>{PERIODS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
  <label className="gcm-field"><span>Режим сбора</span><select value={state.options.visits} onChange={e=>state.update('visits',Number(e.target.value))}>{COLLECTION_MODES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
- <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
+ <label className="gcm-field"><span>Цена продажи</span><select value={state.options.saleMode} onChange={e=>state.update('saleMode',e.target.value as OptimizerSaleMode)}><option value="average">Типичная цена за 7 дней</option><option value="sale">Последняя продажа</option><option value="floor">Цена предложения</option><option value="offer">Лучший офер</option></select></label>
  <label className="gcm-field"><span>Комиссия рынка (%)</span><input type="number" min={0} max={100} step={.5} value={state.options.fee===null?'':state.options.fee*100} placeholder="Неизвестна" onChange={e=>state.update('fee',e.target.value===''?null:Math.min(100,Math.max(0,Number(e.target.value)))/100)}/></label>
- </div><FarmScheduleFields options={state.options} update={state.update}/></>;
+ </div><FarmScheduleFields options={state.options} update={state.update}/><RestockFields options={state.options} update={state.update} snapshot={state.snapshot}/></>;
 }
 export function DailyEconomics({state,row,resource,label,extra,note}:{state:ResourceEconomicsState;row:OptRow|undefined;resource:string;label?:string;extra?:ReactNode;note?:string}){
  const factor=state.period/24,scaled=(v:number|null|undefined)=>v==null?null:v*factor;
@@ -48,10 +50,10 @@ export function DailyEconomics({state,row,resource,label,extra,note}:{state:Reso
  {row.oil>0&&<div><span>Расход нефти</span><b>{fmt(scaled(row.oil),3)} ед.</b></div>}
  <div><span>Выручка до комиссии</span><b>{money(gross)}</b></div>
  <div><span>Выручка после комиссии</span><b>{money(revenue)}</b></div>
- <div><span>Себестоимость добычи / производства</span><b>{money(cost)}</b></div>
+ <div><span>Себестоимость добычи / производства</span><b>{money(cost)}</b></div>{row.restockCost!==undefined&&<div><span>В том числе рестоки</span><b>{money(scaled(row.restockCost))}</b></div>}
  <div><span>Чистая прибыль с 1 {row.group==='mining'||row.group==='salt'?'ноды':row.group==='honey'?'улья':row.group==='machine'?'машины':'объекта'}</span><b>{money(net!==null&&row.count>0?net/row.count:null)}</b></div>
  {extra}</div></div>
- <p className="gcm-muted">{note??'Среднее по выбранному графику, цены покупки ресурсов — текущий floor. Отсутствие цены обозначено «—», а не нулём. Не учитываются торговые лимиты и временные эффекты.'}</p>
+ <p className="gcm-muted">{row.note}. {note??'Среднее по выбранному графику, стоимость ресурсов соответствует выбранному режиму исторической или текущей цены. Отсутствие цены обозначено «—», а не нулём. Не учитываются торговые лимиты и временные эффекты.'}</p>
  </>}
  </section>;
 }

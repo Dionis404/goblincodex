@@ -1,3 +1,4 @@
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
@@ -122,7 +123,7 @@ function PotCard({
 
 export default function CrustaceanCosts() {
   const econ=useResourceEconomics();
-  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const coinRate=econ.options.coinRate;
   const [scenarioChum,setScenarioChum]=useState<Record<string,string>>({});
   const [scope,setScope]=useState<BoostScope>('relevant');

@@ -1,3 +1,4 @@
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
@@ -178,7 +179,7 @@ export default function FermentationRecipes() {
   const [rack, setRack] = useState<'fermentation' | 'spice'>('fermentation');
   const [queries, setQueries] = useState({ fermentation: '', spice: '' });
   const econ=useResourceEconomics();
-  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
   const [scenario,setScenario]=useState<Record<string,string>>({});
   const [boosts, setBoosts] = useFarmSetting('aging',NO_AGING_BOOSTS,agingFromFarm);

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {normalizePriceHistory,type HistoryRow} from '../src/lib/farm-market-history';
+const now=Date.now();
+const row=(fields:Partial<HistoryRow>={}):HistoryRow=>({item_key:'collectibles-1',kind:'sale',price:1.75,seconds:7*86400,samples:23,trade_days:6,end_at:new Date(now),...fields});
+const results=normalizePriceHistory([row(),row({kind:'floor',price:2})],now).get('collectibles-1')!;
+assert.equal(results.average,1.75);
+assert.equal(results.averageFloor,2);
+assert.equal(results.averageDays,7);
+assert.equal(results.averageSalesDays,6);
+assert.equal(normalizePriceHistory([row({trade_days:1}),row({kind:'floor'})],now).get('collectibles-1')?.average,null);
+assert.equal(normalizePriceHistory([row({seconds:4*86400}),row({kind:'floor',seconds:3*86400})],now).get('collectibles-1')?.averageFloor,null);
+assert.equal(normalizePriceHistory([row({price:Infinity})],now).get('collectibles-1')?.average,null);
+assert.equal(normalizePriceHistory([row({end_at:new Date(now-25*3600000)})],now).size,0);
+assert.equal(normalizePriceHistory([],now).size,0);
+console.log('Market price history: sale/floor, coverage, trade days, invalid & stale price tests passed');

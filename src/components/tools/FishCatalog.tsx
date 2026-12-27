@@ -1,3 +1,4 @@
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import FishingBoostsWidget from './FishingBoostsWidget';
 import {useResourceEconomics} from './ResourceEconomics';
@@ -232,7 +233,7 @@ export default function FishCatalog() {
   const econ=useResourceEconomics();
   const [compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const [casts,setCasts]=useState(10),[castTier,setCastTier]=useState<FishTier>('basic');
-  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const season=econ.options.season as SeasonName,rod=castCost(prices??{},econ.options.coinRate,fishing),worm=runCost(COMPOSTER_NAMES[{basic:0,advanced:1,expert:2}[castTier]],season,prices??{},compost).perWorm;
   const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
   const [guaranteedBait, setGuaranteedBait] = useState<BaitName>(BAITS[0]);

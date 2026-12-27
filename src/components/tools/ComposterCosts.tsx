@@ -1,3 +1,4 @@
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
@@ -190,7 +191,7 @@ export default function ComposterCosts() {
   const [composter,setComposter]=useState<ComposterName|'all'>('all');
   const [season, setSeason] = useFarmSetting<(typeof SEASON_NAMES)[number] | 'all'>('compost-season','all',s=>seasonFromFarm(s)??'all');
   const econ=useResourceEconomics();
-  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n,q])=>[n,q.floor])):null,[econ.market]);
+  const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const [boosts, setBoosts] = useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const set = <K extends keyof ComposterBoosts>(key: K, value: ComposterBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_COMPOSTER_BOOSTS);

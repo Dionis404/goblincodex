@@ -4,7 +4,7 @@ import {evaluatePortfolio,DEFAULT_OPTIONS,cyclesPerDay,type PlanEntry,optimizerT
 import {PRODUCE_BY_NAME} from '../src/lib/sfl-produce-data';
 import {miningToolsPerHarvest,relevantMining} from '../src/lib/mechanic-relevance';
 import type {OptimizerMarket} from '../src/lib/farm-optimizer-market';
-const q=(p:number)=>({floor:p,sale:p,offer:p,capturedAt:new Date().toISOString(),tradeable:true});
+const q=(p:number)=>({floor:p,sale:p,offer:p,average:p,averageFloor:p,capturedAt:new Date().toISOString(),tradeable:true});
 const m:OptimizerMarket={Wood:q(1),Stone:q(.1),Iron:q(.5),Gold:q(1),Leather:q(.1),Salt:q(1),Honey:q(2),Potato:q(.5)};
 const o={...DEFAULT_OPTIONS,schedule:undefined,coinRate:100,fee:.15,visits:4,saltLevel:4};
 const close=(v:number|null|undefined,n:number)=>assert.ok(v!=null&&Math.abs(v-n)<1e-8,`${v} != ${n}`);
