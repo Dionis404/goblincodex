@@ -18,18 +18,19 @@ import './RefPriceHistory.css';
 // см. isMarketResource ниже).
 const LAST_PRICE_HOURS = 24 * 14;
 
-type Block = 'resources' | 'items' | 'pets' | 'buds';
-type MarketTab = 'market' | 'pets' | 'buds';
+type MarketTab = 'resources' | 'items' | 'pets' | 'buds';
 const MARKET_TABS: {id:MarketTab;label:string;icon:string}[]=[
-  {id:'market',label:'Ресурсы и NFT',icon:'/sprites/icons/flower_token.webp'},
+  {id:'resources',label:'Ресурсы',icon:TOOL_RESOURCE_ICONS.Wood},
+  {id:'items',label:'NFT предметы',icon:'/sprites/icons/gem.webp'},
   {id:'pets',label:'Питомцы',icon:sflItemIcon('Chewed Bone','inventory')??'/sprites/icons/bee.webp'},
   {id:'buds',label:'Buds',icon:'/sprites/icons/bud_seedling.png'},
 ];
-
-const BLOCKS: { id: Block; label: string; icon: string }[] = [
-  { id: 'resources', label: 'Ресурсы', icon: TOOL_RESOURCE_ICONS.Wood },
-  { id: 'items', label: 'NFT предметы', icon: '/sprites/icons/gem.webp' },
-];
+const MARKET_LABELS: Record<MarketTab,{heading:string;top:string;picker:string}>={
+  resources:{heading:'Лидеры рынка ресурсов',top:'Топ ресурсов',picker:'Выбрать ресурс'},
+  items:{heading:'Лидеры рынка NFT',top:'Топ NFT',picker:'Выбрать NFT'},
+  pets:{heading:'Лидеры рынка питомцев',top:'Топ питомцев',picker:'Выбрать питомца'},
+  buds:{heading:'Лидеры рынка Buds',top:'Топ Buds',picker:'Выбрать Bud'},
+};
 
 const RANGE_OPTIONS = [
   { hours: 24, label: '24 часа' },
@@ -590,6 +591,7 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
     return ()=>controller.abort();
   },[rankHours]);
   const complete=state.status==='ready'&&state.data.startAt&&state.data.endAt;
+  const group=tab==='items'?'nfts':tab;
   const cards=(label:string,entries:(MarketRankingEntry|MarketPriceMovement)[])=>(
     <div className="rph-leaders-card">
       <h3>{label}</h3>
@@ -615,7 +617,7 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
   );
   return <section className="rph-leaders" aria-label="Рейтинги рынка">
     <div className="rph-leaders-header">
-      <div><h2>{tab==='pets'?'Лидеры рынка питомцев':tab==='buds'?'Лидеры рынка Buds':'Лидеры рынка'}</h2><p>{rankingMode==='sales'?'По числу совершённых сделок':'По изменению минимальной цены лота (floor)'}</p></div>
+      <div><h2>{MARKET_LABELS[tab].heading}</h2><p>{rankingMode==='sales'?'По числу совершённых сделок':'По изменению минимальной цены лота (floor)'}</p></div>
       <div className="ph-segmented" role="group" aria-label="Период рейтинга">{RANGE_OPTIONS.map(opt=><button type="button" className={`ph-segment${rankHours===opt.hours?" active":""}`} key={opt.hours} aria-pressed={rankHours===opt.hours} onClick={()=>setRankHours(opt.hours as MarketRankingHours)}>{opt.label}</button>)}</div>
       {complete&&state.status==='ready'&&<span className="rph-leaders-period">{rankDate(state.data.startAt!)} – {rankDate(state.data.endAt!)} UTC</span>}
     </div>
@@ -623,11 +625,8 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
     {state.status==='loading'?<p className="rph-rank-empty"  role="status">Загружаем рейтинг…</p>
       :state.status==='error'?<p className="rph-rank-empty" role="status">Рейтинг временно недоступен. История цен доступна ниже.</p>
       :!complete?<p className="rph-rank-empty" role="status">Недостаточно свежих данных для рейтинга за выбранный период.</p>
-      :<div className={`rph-leaders-grid${tab==='market'?'':' rph-leaders-grid--mint'}`}>
-        {tab==='market'?<>
-          {cards('Топ ресурсов',rankingMode==='sales'?state.data.resources:state.data[rankingMode]?.resources??[])}
-          {cards('Топ NFT',rankingMode==='sales'?state.data.nfts:state.data[rankingMode]?.nfts??[])}
-        </>:cards(tab==='pets'?'Топ питомцев':'Топ Buds',rankingMode==='sales'?state.data[tab]??[]:state.data[rankingMode]?.[tab]??[])}
+      :<div className={`rph-leaders-grid rph-leaders-grid--single${tab==='pets'||tab==='buds'?' rph-leaders-grid--mint':''}`}>
+        {cards(MARKET_LABELS[tab].top,rankingMode==='sales'?state.data[group]??[]:state.data[rankingMode]?.[group]??[])}
       </div>}
     <p className="rph-leaders-note">{rankingMode==='sales'?'Считаем прирост счётчиков завершённых сделок, количества проданных единиц и оборота FLOWER.':'Сравниваем минимальные цены активных лотов на начало и конец периода. Это цены предложений, а не обязательно совершённых сделок.'} Предметы с неполной историей не включены. Нажмите на предмет, чтобы открыть его график.</p>
   </section>;
@@ -636,13 +635,10 @@ function MarketLeaders({onSelect,tab}:{onSelect:(entry:MarketRankingItem,hours:M
 // ─── Секция ─────────────────────────────────────────────────────────────────
 
 export default function RefPriceHistory() {
-  const [block, setBlock] = useState<Block>('resources');
-  const tab:MarketTab=block==='pets'||block==='buds'?block:'market';
-  const lastMarketBlock=useRef<Block>('resources');
-  const changeBlock=(next:Block)=>{
-    if(next===block)return;
-    if(next==='resources'||next==='items')lastMarketBlock.current=next;
-    setBlock(next);
+  const [tab, setTab] = useState<MarketTab>('resources');
+  const changeTab=(next:MarketTab)=>{
+    if(next===tab)return;
+    setTab(next);
     setSelected(null);
   };
   const [reveal,setReveal]=useState(0);
@@ -686,8 +682,7 @@ export default function RefPriceHistory() {
   }, [selected, hours]);
 
   const selectLeader = (entry: MarketRankingItem,rankHours:MarketRankingHours) => {
-    if(entry.category==='resources'||entry.category==='items')lastMarketBlock.current=entry.category;
-    setBlock(entry.category);
+    setTab(entry.category);
     setReveal(n=>n+1);
     setSelected({ key: entry.key, name: entry.subtitle?`${entry.name} · ${entry.subtitle}`:entry.name, icon: leaderIcon(entry) });
     setHours(rankHours);
@@ -697,32 +692,19 @@ export default function RefPriceHistory() {
   return (
     <section className="ref-section">
       <nav className="rph-market-tabs" aria-label="Разделы истории цен">
-        {MARKET_TABS.map(t=><button type="button" className={`rph-market-tab${tab===t.id?' active':''}`} key={t.id} aria-pressed={tab===t.id} onClick={()=>changeBlock(t.id==='market'?lastMarketBlock.current:t.id)}>
+        {MARKET_TABS.map(t=><button type="button" className={`rph-market-tab${tab===t.id?' active':''}`} key={t.id} aria-pressed={tab===t.id} onClick={()=>changeTab(t.id)}>
           <img src={t.icon} alt=""/><span>{t.label}</span>
         </button>)}
       </nav>
       <MarketLeaders onSelect={selectLeader} tab={tab}/>
       <div className="gc-ref-price-workspace">
-      <div className={`ph-panel rph-picker${tab!=='market'?' rph-picker--mint':''}`}>
-        <div className="rph-picker-heading"><h3>{tab==='pets'?'Выбрать питомца':tab==='buds'?'Выбрать Bud':'Выбрать предмет'}</h3><span>для графика цены</span></div>
-        {tab==='market'&&<div className="rph-categories" role="group" aria-label="Категория предметов">
-            {BLOCKS.map((b) => (
-              <button
-                key={b.id}
-                aria-pressed={block === b.id}
-                type="button"
-                className={`rph-category${block === b.id ? ' active' : ''}`}
-                onClick={()=>changeBlock(b.id)}
-              >
-                <img src={b.icon} alt="" />{b.label}
-              </button>
-            ))}
-          </div>}
+      <div className={`ph-panel rph-picker${tab==='pets'||tab==='buds'?' rph-picker--mint':''}`}>
+        <div className="rph-picker-heading"><h3>{MARKET_LABELS[tab].picker}</h3><span>для графика цены</span></div>
 
-        {block === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} />}
-        {block === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} reveal={reveal} />}
-        {block === 'pets' && <NftGrid key="pets" category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
-        {block === 'buds' && <NftGrid key="buds" category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
+        {tab === 'resources' && <ResourcesGrid onSelect={handleSelect} selectedName={selected?.name ?? null} reveal={reveal} />}
+        {tab === 'items' && <ItemsBlock onSelect={handleSelect} selected={selected} reveal={reveal} />}
+        {tab === 'pets' && <NftGrid key="pets" category="pets" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
+        {tab === 'buds' && <NftGrid key="buds" category="buds" onSelect={handleSelect} selectedKey={selected?.key ?? null} reveal={reveal} />}
       </div>
 
       <div className="ph-card" id="gc-ref-price-chart">
