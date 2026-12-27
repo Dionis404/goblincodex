@@ -266,3 +266,28 @@
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0;
  }
 }
+
+/* Search stays available while a long reference menu scrolls. */
+#mechanicsPanel .gc-ref-nav-tools { position:sticky; top:0; z-index:2; padding:2px 0 6px; background:var(--card-bg); }
+.gc-ref-nav-tools .gc-ref-nav-title { margin:2px 4px 8px; }
+.gc-ref-search-field { position:relative; }
+.gc-ref-search-field input { padding-right:34px; }
+.gc-ref-search-field input::-webkit-search-cancel-button { display:none; }
+.gc-ref-search-field button {
+  position:absolute; inset-inline-end:5px; top:50%; transform:translateY(-50%);
+  width:29px; height:29px; display:grid; place-items:center; padding:0;
+  background:var(--card-bg); border:1px solid var(--border); border-radius:6px; color:var(--text); font:700 17px var(--font-body); cursor:pointer;
+}
+.gc-ref-search-field button[hidden],.gc-ref-collapse[hidden] { display:none!important; }
+.gc-ref-collapse { margin:0 2px 3px; border:0; background:transparent; color:var(--text-sec); padding:3px 4px; font:650 11px var(--font-body); cursor:pointer; }
+.gc-ref-collapse:hover { color:var(--green-dark); }
+.gc-ref-nav-tools button:focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+@media(max-width:900px){
+ #mechanicsPanel .gc-ref-menu > summary { position:sticky; top:0; z-index:3; background:var(--card-bg); }
+ #mechanicsPanel .gc-ref-nav-tools { top:var(--ref-mobile-caption-height,58px); }
+}
+
+/* The global body overflow-x:hidden creates a non-scrolling ancestor and
+   prevents position:sticky from tracking document scroll. Clip horizontal
+   spill without introducing a scroll container, just for the reference. */
+body:has(#gc-codex-main[data-codex-view="mechanics"]) { overflow-x:clip; overflow-y:visible; }

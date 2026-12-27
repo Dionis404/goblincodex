@@ -2,7 +2,7 @@ import {useCalculationConditions} from './useCalculationConditions';
 import {sflItemIcon} from '../../lib/item-icons';
 import {scheduledCrimstoneRate} from '../../lib/farm-schedule';
 import PrngForecastPanel from './PrngForecastPanel';
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFarmCalculator,useFarmSetting} from '../FarmCalculatorContext';
 import SetupEditor,{AppliedMechanicEffects} from './MechanicBoostEditor';
 import FarmNeedsSummary from '../FarmNeedsSummary';
@@ -58,7 +58,19 @@ export function GrowReference({family}:{family:ProduceFamily}){
  const [count,setCount]=useFarmSetting('grow-count-'+family+'-'+def.name,1,d=>{const m=d.mechanics,groups=family==='crop'?m.crops:family==='fruit'?m.fruits:m.greenhouse;return groups.find(g=>g.name===def.name)?.count??(family==='crop'?m.plotCount:family==='fruit'?m.fruitCount:m.potCount);});
  const period=econ.period,[scenario,setScenario]=useFarmSetting('grow-scenario-'+family,EMPTY_SCENARIO,()=>EMPTY_SCENARIO);
  const tax=econ.options.fee;
- const [tab,setTab]=useState<'calc'|'catalog'>('calc'),[query,setQuery]=useState(''),[onlySeason,setOnlySeason]=useState(false),[sortBy,setSortBy]=useState<'default'|'profit'|'time'>('default');
+ type GrowTab='calc'|'harvest'|'profit'|'prng'|'catalog';
+ const [tab,setTab]=useState<GrowTab>('calc'),[query,setQuery]=useState(''),[onlySeason,setOnlySeason]=useState(false),[sortBy,setSortBy]=useState<'default'|'profit'|'time'>('default');
+ const navAnchor=useRef<HTMLDivElement>(null);
+ function changeView(next:GrowTab){
+  if(next===tab)return;
+  setTab(next);
+  requestAnimationFrame(()=>{
+    const anchor=navAnchor.current;
+    if(!anchor)return;
+    const offset=parseFloat(getComputedStyle(anchor).scrollMarginTop)||0;
+    if(anchor.getBoundingClientRect().top<offset)anchor.scrollIntoView({block:'start',behavior:'smooth'});
+  });
+ }
  const prices=Object.fromEntries(defs.map(d=>[d.name,optimizerSalePrice(econ.market,d.name,econ.options.saleMode)]));
  const model=growModel(def,setup,scenario),plan=budgetedGrowPlan(def,model,count,period,setup,econ.market,econ.options,scenario.extraCostFlower);
  const base=growModel(def,EMPTY_SETUP);
@@ -69,32 +81,47 @@ export function GrowReference({family}:{family:ProduceFamily}){
  if(sortBy==='profit')rows.sort((a,b)=>(b.profit??-Infinity)-(a.profit??-Infinity));else if(sortBy==='time')rows.sort((a,b)=>a.m.hours-b.m.hours);
  const condition=def.limited==='chapter'?'Семена доступны только во время события главы.':def.limited==='moon'?'Семена доступны во время полнолуния.':!isAvailable(def,setup.season)&&family!=='greenhouse'?'В выбранный сезон семена нельзя купить обычным способом.':'';
  function setScenarioField<K extends keyof GrowScenario>(key:K,value:GrowScenario[K]){setScenario(v=>({...v,[key]:value}));}
- const choose=(n:string)=>{if(defs.some(d=>d.name===n)){setChosen(n);setTab('calc');}};
+ const choose=(n:string)=>{if(defs.some(d=>d.name===n)){setChosen(n);changeView('calc');}};
  const units=family==='greenhouse'?'горшков':'участков';
  const title=family==='crop'?'Урожай':family==='fruit'?'Фрукты':'Теплица';
- return <div className="gcm-root">
-  <CurrentGroups family={family} choose={choose}/>
-  <div className="gcm-tabs" role="group" aria-label="Вид справочника"><button type="button" aria-pressed={tab==='calc'} onClick={()=>setTab('calc')}>Калькулятор</button><button type="button" aria-pressed={tab==='catalog'} onClick={()=>setTab('catalog')}>Все культуры ({defs.length})</button></div>
-  {tab==='calc'?<>
-  <section className="gcm-panel gcm-grow-main">
+ const tabs:{id:GrowTab;label:string;short:string}[]=[
+  {id:'calc',label:'Калькулятор',short:'Расчёт'},
+  {id:'harvest',label:'Один сбор',short:'Сбор'},
+  {id:'profit',label:'Доходность',short:'Доход'},
+  {id:'prng',label:'Прогноз PRNG',short:'PRNG'},
+  {id:'catalog',label:`Все культуры (${defs.length})`,short:'Культуры'},
+ ];
+ return <div className="gcm-root gcm-grow-workspace">
+  <div ref={navAnchor} className="gcm-grow-nav-anchor" aria-hidden="true"/>
+  <nav className="gcm-grow-nav" aria-label="Навигация калькулятора культуры">
+    {tabs.map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>changeView(t.id)} aria-label={t.label}><span className="gcm-tab-wide">{t.label}</span><span className="gcm-tab-narrow">{t.short}</span></button>)}
+  </nav>
+  <div className="gcm-grow-overview">
+    <div className="gcm-overview-culture">{icon(def.name)&&<img src={icon(def.name)} alt=""/>}<span><b>{name(def.name)}</b><small>{count} {units} · {period} ч</small></span></div>
+    <button type="button" className="gcm-overview-metric" onClick={()=>changeView('harvest')}><small>Время роста</small><strong>{hours(model.hours)}</strong></button>
+    <button type="button" className="gcm-overview-metric" onClick={()=>changeView('harvest')}><small>С 1 {family==='crop'?'грядки':family==='fruit'?'участка':'горшка'} за сбор</small><strong>{num(model.normal,4)} шт.</strong><small>Среднее с шансами: {num(model.expected,4)}</small></button>
+    <button type="button" className={'gcm-overview-metric gcm-overview-income'+(plan.margin!==null&&plan.margin<0?' negative':'')} onClick={()=>changeView('profit')}><small>Прибыль за {period} ч</small><strong><Flower value={plan.margin}/></strong></button>
+  </div>
+  {tab==='calc'&&<CurrentGroups family={family} choose={choose}/>}
+  {tab==='calc'&&<section className="gcm-panel gcm-grow-main">
    <div className="gcm-head"><div><p className="farm-kicker">01 · Выбор культуры</p><h3>{title}</h3></div><span>Один урожай и доход за период</span></div>
    <div className="gcm-grow-select"><div className="gcm-grow-culture">{icon(def.name)&&<img src={icon(def.name)} alt=""/>}<label className="gcm-field"><span>Что выращиваем?</span><select value={def.name} onChange={e=>choose(e.target.value)}>{defs.map(d=><option value={d.name} key={d.name}>{name(d.name)}</option>)}</select></label></div><Field label={'Количество '+units} value={count} set={v=>setCount(Math.floor(v))} min={1} max={family==='greenhouse'?4:500}/></div>
    <div className="gcm-culture-meta"><span>Уровень {def.level}</span><span>{seasonText(def)}</span><span>Базовое время: {hours(def.hours)}</span><span>Базовая цена: {num(def.seedPrice)} монет</span></div>
    {condition&&<p className="gcm-warning">{condition}</p>}{econ.options.level!=null&&econ.options.level<def.level&&!econ.options.ascended&&<p className="gcm-warning">Требуется уровень {def.level}; выбранный уровень {econ.options.level}.</p>}
    <div className="gcm-grow-settings"><SetupEditor setup={setup} set={setSetup} items={sourceItems} skills={sourceSkills} badges={badgeNames} relevant={relevant} subject={name(def.name)}/><label className="gcm-field"><span>Удобрение</span><select value={scenario.fertiliser} onChange={e=>setScenarioField('fertiliser',e.target.value)}>{FERTILISERS[family].map(v=><option key={v} value={v}>{v==='none'?'Без удобрения':v}</option>)}</select></label></div>
    <details className="gcm-adjust"><summary>Дополнительные условия расчёта</summary><div className="gcm-controls"><Field label="Доп. затраты на посадку FLOWER" value={scenario.extraCostFlower} set={v=>setScenarioField('extraCostFlower',v)} max={1000} step={.01}/><Field label="Доп. урожай с участка (+ед.)" value={scenario.localYield} set={v=>setScenarioField('localYield',v)} min={-10} max={100} step={.1}/><Field label="Множитель времени" value={scenario.localTimeFactor} set={v=>setScenarioField('localTimeFactor',v)} min={.01} max={3} step={.05}/><label className="gcm-field"><span>Bud — прибавка вручную</span><input type="number" min={0} step={.05} placeholder="Автоматически" value={scenario.manualBudYield??''} onChange={e=>setScenarioField('manualBudYield',e.target.value===''?null:clamp(Number(e.target.value),0,100))}/></label><label className="gcm-field"><span>Bud — множитель времени</span><input type="number" min={.1} max={1} step={.05} placeholder="Автоматически" value={scenario.manualBudSpeed??''} onChange={e=>setScenarioField('manualBudSpeed',e.target.value===''?null:clamp(Number(e.target.value),.1,1))}/></label></div><p className="gcm-muted">Локальные бонусы, рой, погода и временные эффекты вводятся вручную. Эти значения не изменяют ферму в игре.</p></details>
-  </section>
-  <section className="gcm-panel gcm-grow-results"><div className="gcm-head"><div><p className="farm-kicker">02 · Один сбор</p><h3>Что получится с бонусами</h3></div><span>Постоянные бонусы</span></div>
+  </section>}
+  {tab==='harvest'&&<section className="gcm-panel gcm-grow-results"><div className="gcm-head"><div><p className="farm-kicker">02 · Один сбор</p><h3>Что получится с бонусами</h3></div><span>Постоянные бонусы</span></div>
    <div className="gcm-harvest-grid"><Metric label="Время роста" value={hours(model.hours)} detail={'Без бонусов: '+hours(base.hours)}/><Metric label={family==='crop'?'С 1 грядки за сбор':family==='fruit'?'С 1 плодового участка':'С 1 горшка'} value={num(model.normal,4)+' шт.'} detail={'Среднее с шансами: '+num(model.expected,4)}/><Metric label={'Со всех '+count+' '+units} value={num(model.normal*count,4)+' шт.'} detail={'Среднее с шансами: '+num(model.expected*count,4)}/></div>
    <div className="gcm-harvest-detail"><span>Семена на одну посадку: <b>{num(model.seedPrice*model.seedsPerPlant,4)} монет</b></span>{family==='fruit'&&<span>Сборов с растения: <b>{model.harvestMin}–{model.harvestMax}</b></span>}{family==='greenhouse'&&<span>Нефть на посадку: <b>{num(model.oil)} ед.</b></span>}<span>{econ.options.saleMode==='average'?'Медиана за 7 дней: ':'Рыночная цена: '}<b><Flower value={prices?.[def.name]}/></b></span>{econ.options.saleMode==='average'&&<span>Последняя продажа сейчас: <b><Flower value={optimizerSalePrice(econ.market,def.name,'sale')}/></b></span>}</div>
    <div className="gcm-active-effects"><h4>Учитываемые бонусы ({model.effects.length})</h4><AppliedMechanicEffects effects={model.effects} preview={4}/></div>
-  </section>
-  <section className="gcm-panel gcm-grow-profit"><div className="gcm-head"><div><p className="farm-kicker">03 · Доход и расходы</p><h3>Прогноз за {period} ч</h3></div><span>Среднее по графику и запасу магазина</span></div>
+  </section>}
+  {tab==='profit'&&<section className="gcm-panel gcm-grow-profit"><div className="gcm-head"><div><p className="farm-kicker">03 · Доход и расходы</p><h3>Прогноз за {period} ч</h3></div><span>Среднее по графику и запасу магазина</span></div>
    <div className="gcm-profit-layout"><div className={'gcm-profit-main '+(plan.margin!==null&&plan.margin<0?'gcm-profit-negative':'')}><small>Ориентировочная прибыль</small><strong><Flower value={plan.margin}/></strong><span>{plan.margin===null?'Нужны цены, комиссия или курс монет':'После комиссии и затрат'}</span>{plan.margin!==null&&count>0&&<span>С 1 {family==='crop'?'грядки':family==='fruit'?'растения':'горшка'}: <Flower value={plan.margin/count}/></span>}</div><div className="gcm-profit-lines"><div><span>Средний урожай</span><b>{num(plan.output)} шт.</b></div><div><span>Покупка семян / расходы</span><b>{num(plan.seedCount)} шт. · {num(plan.coins)} монет{plan.oil?' · '+num(plan.oil)+' нефти':''}</b></div>{plan.bonusGold>0&&<div><span>Средняя награда золотом</span><b>{num(plan.bonusGold,4)} шт.</b></div>}{plan.seedRefund>0&&<div><span>Средний возврат семян (PRNG)</span><b>{num(plan.seedRefund)} шт.</b></div>}{(plan.restockCost===null||plan.restockCost>0)&&<div><span>Платные рестоки</span><b><Flower value={plan.restockCost}/></b></div>}<div><span>Выручка до комиссии</span><b><Flower value={plan.gross}/></b></div><div><span>Выручка после комиссии ({tax!==null?num(tax*100)+'%':'неизвестна'})</span><b><Flower value={plan.afterFee}/></b></div></div></div>
    {plan.stockFactor<.99999&&<p className="gcm-warning">Запас магазина ограничивает производство: {num(plan.stockFactor*100)}% от полного графика.</p>}{plan.stockSpecial&&<p className="gcm-muted">Особые семена не пополняются обычным рестоком: результат зависит от текущего запаса.</p>}<p className="gcm-muted">Дробные сборы — долгосрочное среднее при выбранном графике; точное число сборов для периода смотри в PRNG. Для фруктов цена семян распределена по средней серии сборов; нефть оценена по персональной себестоимости. Прибыль не гарантирована.</p>
-  </section>
-  <PrngForecastPanel entry={{id:family+':'+def.name,group:family,name:def.name,count}} setup={setup} market={econ.market} options={econ.options} snapshot={s} period={period} scenario={scenario}/>
-  </>:<section className="gcm-panel"><div className="gcm-head"><h3>Сравнение культур</h3><span>На одном участке за сутки</span></div><div className="gcm-catalog-tools"><input className="gcm-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти культуру"/><label className="gcm-checkbox"><input type="checkbox" checked={onlySeason} onChange={e=>setOnlySeason(e.target.checked)}/> Только {seasonLabels[setup.season]??'сезон'}</label><label className="gcm-field"><span>Сортировка</span><select value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}><option value="default">По культуре</option><option value="profit">По прибыли</option><option value="time">По времени</option></select></label></div><p className="gcm-muted">Выбери культуру, чтобы открыть калькулятор. Время и урожай учитывают текущие настройки; цена реализации, график и рестоки общие с калькулятором фермы. Прибыль рассчитана за 24 ч с одного участка.</p><div className="farm-table-scroll"><table className="farm-table gcm-table gcm-culture-table"><thead><tr><th>Культура / сезон</th><th>Семена</th><th>Время роста</th><th>{family==='crop'?'С 1 грядки / сбор':family==='fruit'?'С 1 растения / сбор':'С 1 горшка / сбор'}</th><th>Среднее с шансами</th><th>Цена</th><th>Прибыль/сутки</th></tr></thead><tbody>{rows.map(({d,m,price,profit})=><tr key={d.name} className={def.name===d.name?'gcm-selected':''}><td><button className="gcm-crop-select" type="button" onClick={()=>choose(d.name)}>{icon(d.name)&&<img src={icon(d.name)} alt=""/>}<span>{name(d.name)}<small>{seasonText(d)} · ур. {d.level}</small></span></button></td><td>{num(m.seedPrice*m.seedsPerPlant,4)} монет</td><td><b>{hours(m.hours)}</b>{d.hours!==m.hours&&<small>База: {hours(d.hours)}</small>}</td><td><strong>{num(m.normal,4)} шт.</strong></td><td>{num(m.expected,4)} шт.</td><td><Flower value={price}/>{econ.options.saleMode==='average'&&<small>Сейчас: <Flower value={optimizerSalePrice(econ.market,d.name,'sale')}/></small>}</td><td><Flower value={profit}/></td></tr>)}</tbody></table>{!rows.length&&<p className="gcm-muted">Культуры не найдены.</p>}</div></section>}
+  </section>}
+  <div className="gcm-grow-prng-view" hidden={tab!=='prng'}><PrngForecastPanel entry={{id:family+':'+def.name,group:family,name:def.name,count}} setup={setup} market={econ.market} options={econ.options} snapshot={s} period={period} scenario={scenario}/></div>
+  {tab==='catalog'&&<section className="gcm-panel"><div className="gcm-head"><h3>Сравнение культур</h3><span>На одном участке за сутки</span></div><div className="gcm-catalog-tools"><input className="gcm-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти культуру"/><label className="gcm-checkbox"><input type="checkbox" checked={onlySeason} onChange={e=>setOnlySeason(e.target.checked)}/> Только {seasonLabels[setup.season]??'сезон'}</label><label className="gcm-field"><span>Сортировка</span><select value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}><option value="default">По культуре</option><option value="profit">По прибыли</option><option value="time">По времени</option></select></label></div><p className="gcm-muted">Выбери культуру, чтобы открыть калькулятор. Время и урожай учитывают текущие настройки; цена реализации, график и рестоки общие с калькулятором фермы. Прибыль рассчитана за 24 ч с одного участка.</p><div className="farm-table-scroll"><table className="farm-table gcm-table gcm-culture-table"><thead><tr><th>Культура / сезон</th><th>Семена</th><th>Время роста</th><th>{family==='crop'?'С 1 грядки / сбор':family==='fruit'?'С 1 растения / сбор':'С 1 горшка / сбор'}</th><th>Среднее с шансами</th><th>Цена</th><th>Прибыль/сутки</th></tr></thead><tbody>{rows.map(({d,m,price,profit})=><tr key={d.name} className={def.name===d.name?'gcm-selected':''}><td><button className="gcm-crop-select" type="button" onClick={()=>choose(d.name)}>{icon(d.name)&&<img src={icon(d.name)} alt=""/>}<span>{name(d.name)}<small>{seasonText(d)} · ур. {d.level}</small></span></button></td><td>{num(m.seedPrice*m.seedsPerPlant,4)} монет</td><td><b>{hours(m.hours)}</b>{d.hours!==m.hours&&<small>База: {hours(d.hours)}</small>}</td><td><strong>{num(m.normal,4)} шт.</strong></td><td>{num(m.expected,4)} шт.</td><td><Flower value={price}/>{econ.options.saleMode==='average'&&<small>Сейчас: <Flower value={optimizerSalePrice(econ.market,d.name,'sale')}/></small>}</td><td><Flower value={profit}/></td></tr>)}</tbody></table>{!rows.length&&<p className="gcm-muted">Культуры не найдены.</p>}</div></section>}
  </div>;
 }
 export const CropsReference=()=> <GrowReference family="crop"/>;

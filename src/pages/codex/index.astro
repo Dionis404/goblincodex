@@ -233,11 +233,14 @@ const farmParam = refParams.get('farm');
       <details class="gc-ref-menu" id="gc-ref-menu" open>
         <summary><span class="gc-ref-mobile-caption">Раздел справочника</span><strong id="gc-ref-mobile-title">{refInitial.label}</strong></summary>
         <nav class="gc-ref-sidebar" aria-label="Темы справочника">
-          <div class="gc-ref-nav-title">Справочник <small>{refItems.length} разделов</small></div>
-          <div class="gc-ref-nav-search">
-            <label for="gc-ref-search" class="gc-ref-sr-only">Поиск раздела</label>
-            <input id="gc-ref-search" type="search" placeholder="Найти раздел…" autocomplete="off" />
-            <p id="gc-ref-search-empty" hidden role="status">Ничего не найдено</p>
+          <div class="gc-ref-nav-tools">
+            <div class="gc-ref-nav-title">Справочник <small id="gc-ref-search-count" aria-live="polite">{refItems.length} разделов</small></div>
+            <div class="gc-ref-nav-search">
+              <label for="gc-ref-search" class="gc-ref-sr-only">Поиск раздела</label>
+              <div class="gc-ref-search-field"><input id="gc-ref-search" type="search" placeholder="Найти раздел…" autocomplete="off" /><button id="gc-ref-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
+              <p id="gc-ref-search-empty" hidden role="status">Ничего не найдено</p>
+            </div>
+            <button type="button" class="gc-ref-collapse" id="gc-ref-collapse" title="Оставить открытым только текущий раздел">Свернуть группы</button>
           </div>
           {groups.map(g => (
             <details class="gc-ref-nav-group" open={g.id === refInitial.group} data-ref-group={g.id}>
@@ -394,8 +397,17 @@ const farmParam = refParams.get('farm');
   const refSearch = document.querySelector<HTMLInputElement>('#gc-ref-search');
   const refGroups = [...document.querySelectorAll<HTMLDetailsElement>('.gc-ref-nav-group')];
   let selectedRef = document.querySelector<HTMLAnchorElement>('.gc-ref-nav-item.active');
+  let groupsBeforeSearch: Map<HTMLDetailsElement,boolean>|null = null;
+  const clearRefSearch=document.querySelector<HTMLButtonElement>('#gc-ref-search-clear');
+  const searchCount=document.getElementById('gc-ref-search-count');
+  const collapseRefGroups=document.querySelector<HTMLButtonElement>('#gc-ref-collapse');
   function filterRefTopics() {
     const query = refSearch?.value.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е') ?? '';
+    if(query&&!groupsBeforeSearch)groupsBeforeSearch=new Map(refGroups.map(g=>[g,g.open]));
+    if(!query&&groupsBeforeSearch){
+      for(const group of refGroups)group.open=groupsBeforeSearch.get(group)??false;
+      groupsBeforeSearch=null;
+    }
     let count = 0;
     for (const group of refGroups) {
       let visible = 0;
@@ -405,22 +417,44 @@ const farmParam = refParams.get('farm');
         if (!item.hidden) visible++;
       }
       group.hidden = visible === 0;
+      const groupCount=group.querySelector('summary small');
+      if(groupCount)groupCount.textContent=String(visible);
       if (query) group.open = visible > 0;
       count += visible;
     }
     const empty = document.getElementById('gc-ref-search-empty');
     if (empty) empty.hidden = count > 0;
-    if (!query && selectedRef) {
-      for (const group of refGroups) group.open = group.contains(selectedRef);
+    if(searchCount)searchCount.textContent=query?`Найдено: ${count}`:`${refNavItems.length} разделов`;
+    if(clearRefSearch)clearRefSearch.hidden=!query;
+    if(collapseRefGroups)collapseRefGroups.hidden=!!query;
+    if(!query&&selectedRef){
+      const group=selectedRef.closest<HTMLDetailsElement>('.gc-ref-nav-group');
+      if(group)group.open=true;
     }
   }
+  function resetRefSearch(){
+    if(refSearch)refSearch.value='';
+    filterRefTopics();refSearch?.focus();
+  }
   refSearch?.addEventListener('input', filterRefTopics);
+  clearRefSearch?.addEventListener('click',resetRefSearch);
+  collapseRefGroups?.addEventListener('click',()=>{
+    for(const group of refGroups)group.open=!!selectedRef&&group.contains(selectedRef);
+  });
   refSearch?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
+    if(event.key==='Escape'){event.preventDefault();resetRefSearch();return;}
+    if (event.key === 'Enter'&&refSearch.value.trim()) {
       const first = [...refNavItems].find(item => !item.hidden && !item.closest('details')?.hidden);
       if (first) { event.preventDefault(); openRefItem(first,true); }
     }
   });
+  const caption=refMenu?.querySelector('summary');
+  if(caption&&mechanicsPanel){
+    const resizeCaption=new ResizeObserver(()=>{
+      if(refMobile.matches&&caption.getBoundingClientRect().height>0)mechanicsPanel.style.setProperty('--ref-mobile-caption-height',caption.getBoundingClientRect().height+'px');
+    });
+    resizeCaption.observe(caption);
+  }
   function syncFarmLinks() {
     const id = new URLSearchParams(location.search).get('farm');
     const saved = readFarmSelection();
