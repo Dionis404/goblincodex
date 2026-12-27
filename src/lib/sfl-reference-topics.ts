@@ -8,7 +8,7 @@ export const groups = [
 ] as const;
 
 export const topicSprites: Record<string,string> = {
-  optimizer: 'icons/money_bag.png', coins: 'icons/block_buck.png', prices: 'icons/flower_token.webp',
+  optimizer: 'icons/money_bag.png', coins: 'ui/coins.png', prices: 'icons/flower_token.webp',
   tools: 'tools/axe.png', skills: 'icons/xp.png', chests: 'icons/chest.png',
   expansions: 'buildings/house.png', levels: 'icons/bumpkin_emblem.webp', upgrades: 'tools/pickaxe.png',
   crops: 'crops/sunflower/crop.png', fruits: 'resources/blueberry.png', greenhouse: 'buildings/greenhouse.webp',

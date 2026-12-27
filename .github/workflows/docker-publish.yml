@@ -7,217 +7,262 @@ on:
 
 env:
   IMAGE: ghcr.io/dionis404/goblincodex
-  # Публичный адрес блога: по нему проверяем, что деплой реально поднялся,
-  # прежде чем идти с постами в Telegram.
   SITE_BASE_URL: https://blog.goblincodex.fun
-
-# CMS коммитит картинку и статью отдельными коммитами (media_folder и
-# folder — два разных коммита Sveltia), из-за чего на один пуш приходилось
-# по две сборки. Обе пушат :latest и обе дёргают один и тот же стек через
-# Komodo: побеждала более старая сборка, прод оставался на предыдущем
-# коммите, а пересоздание контейнера приходилось ровно на тот момент, когда
-# другой ран слал пост в Telegram (sendPhoto не мог скачать картинку → 400).
-# Оставляем одну сборку на ветку — из устаревшего рана деплой не пойдёт,
-# это дополнительно проверяет шаг «Проверка свежести сборки».
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  DEV_BASE_URL: https://dev.goblincodex.fun
 
 jobs:
-  build:
+  classify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      content_only: ${{ steps.paths.outputs.content_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classify news-only push
+        id: paths
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo "content_only=false" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$BEFORE" =~ ^[0-9a-f]{40}$ || "$BEFORE" =~ ^0+$ ]]; then
+            exit 0
+          fi
+          git cat-file -e "$BEFORE^{commit}" || exit 0
+          git diff --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"
+          # Only news articles and their images may be published without a tag.
+          if [[ -s "$RUNNER_TEMP/changed.txt" ]] && ! grep -qvE '^(src/content/news/|public/blog-images/)' "$RUNNER_TEMP/changed.txt"; then
+            echo "content_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  dev:
+    needs: classify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: goblincodex-dev
+      cancel-in-progress: true
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Login to GHCR
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set tag
-        id: meta
+      - name: Repair legacy latest alias without deploying
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "tags=${IMAGE}:${GITHUB_REF_NAME},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
-          else
-            # :latest = голова main — нужен для контентного автодеплоя на прод
-            # (статьи идут на прод без тега, прод-стек смотрит на :latest).
-            # Важно: main держим релизабельным — код, не готовый к продy, в main не льём.
-            echo "tags=${IMAGE}:dev,${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+          # Migration only: restore the verified running v1.61.2 image if
+          # latest still points to the exact accidentally published dev digest.
+          # Never replace any other latest value, and never deploy here.
+          current="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/^Digest:/ {print $2; exit}')"
+          if [[ "$current" == "sha256:5a3e2589f50cb1eb910a9c941660eeb9da0826c754ebf60f549acdf0a6b6f817" ]]; then
+            stable="$(docker buildx imagetools inspect "$IMAGE:v1.61.2" | awk '/^Digest:/ {print $2; exit}')"
+            [[ "$stable" == "sha256:79a913bf9cd1d93719ae86a480438af514246da93f5f8a73226b61d2f30bc35f" ]]
+            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$stable"
+            restored="$(docker buildx imagetools inspect "$IMAGE:latest" | awk '/^Digest:/ {print $2; exit}')"
+            [[ "$restored" == "$stable" ]]
           fi
-
-      - name: Build & push
+      - name: Build & push dev only
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ env.IMAGE }}:dev
+          labels: io.goblincodex.code-commit=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    outputs:
-      deployed: ${{ steps.guard.outputs.deploy }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2  # нужен предыдущий коммит, чтобы понять, что изменилось
-      - name: Проверка свежести сборки
-        id: guard
+      - name: Deploy dev only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
+          KOMODO_API_SECRET: ${{ secrets.KOMODO_API_SECRET }}
         run: |
-          # Собирались минуту: если в main уже прилетел следующий коммит, его
-          # ран задеплоит актуальный образ, а этот деплой лишь откатил бы прод
-          # на предыдущий коммит (так статья и пропала с прода).
-          # Не смогли узнать свежий main — деплоим как раньше, сети доверяем
-          # меньше, чем риску вообще перестать обновлять прод.
-          LATEST_MAIN="$(curl -fsS --max-time 15 \
-            -H "Authorization: Bearer ${{ github.token }}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/commits/main" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])' 2>/dev/null || true)"
-
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "тег — деплоим всегда"; echo "deploy=true" >> "$GITHUB_OUTPUT"
-          elif [[ -z "$LATEST_MAIN" ]]; then
-            echo "свежий main не узнали — деплоим как раньше"; echo "deploy=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$LATEST_MAIN" == "${GITHUB_SHA}" ]]; then
-            echo "main на ${GITHUB_SHA} — деплоим"; echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "main уже на ${LATEST_MAIN}, а этот ран собрал ${GITHUB_SHA} — деплой пропускаем"
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          LATEST_MAIN="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$LATEST_MAIN" != "$GITHUB_SHA" ]]; then
+            echo "main moved; skip obsolete dev deploy"
+            exit 0
           fi
-
-      - name: Deploy via Komodo
-        id: komodo
-        if: steps.guard.outputs.deploy == 'true'
-        run: |
-          # Теги -> прод, main -> dev. Но контентные коммиты из CMS
-          # (статьи/картинки) сразу идут и на прод — тег для них не нужен.
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            STACKS="goblincodex"
-          else
-            STACKS="goblincodexdev"
-            BEFORE="${{ github.event.before }}"
-            if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
-              echo "Нет предыдущего коммита для сравнения — прод не трогаем"
-            else
-              git diff --name-only "$BEFORE" HEAD > /tmp/changed.txt
-              echo "Изменённые файлы:"; cat /tmp/changed.txt
-              if grep -qvE '^(src/content/|public/blog-images/)' /tmp/changed.txt; then
-                echo "Есть кодовые изменения — прод не трогаем"
-              else
-                echo "Только контент (статьи/картинки) — деплоим и прод"
-                STACKS="$STACKS goblincodex"
-              fi
-            fi
-          fi
-          if [[ " $STACKS " == *" goblincodex "* ]]; then
-            echo "production=true" >> "$GITHUB_OUTPUT"
-          fi
-          for STACK in $STACKS; do
-            curl -sf -X POST https://panel.belitser.ru/execute \
-              -H "X-Api-Key: ${{ secrets.KOMODO_API_KEY }}" \
-              -H "X-Api-Secret: ${{ secrets.KOMODO_API_SECRET }}" \
-              -H "Content-Type: application/json" \
-              -d "{\"type\":\"DeployStack\",\"params\":{\"stack\":\"$STACK\"}}"
-            echo "deployed: $STACK"
-          done
-
-      - name: Wait for site readiness
-        if: steps.guard.outputs.deploy == 'true'
-        run: |
-          # Komodo только принимает задачу, контейнер поднимается позже.
-          # Без этой проверки следующий шаг (пост в Telegram) мог отправить
-          # картинку в момент, когда сайт был недоступен, — Telegram в ответ
-          # отдавал 400, потому что не мог скачать фото по URL.
-          URL="${SITE_BASE_URL}/news"
-          echo "ждём ${URL}"
+          curl -sf -X POST https://panel.belitser.ru/execute \
+            -H "X-Api-Key: $KOMODO_API_KEY" \
+            -H "X-Api-Secret: $KOMODO_API_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"type":"DeployStack","params":{"stack":"goblincodexdev"}}'
+          echo "deployed: goblincodexdev"
           for i in $(seq 1 30); do
-            if curl -fsS --max-time 10 -A "GoblinCodex-CI/1.0" -o /dev/null "$URL"; then
-              echo "сайт отвечает (попытка $i)"
-              exit 0
-            fi
+            if curl -fsS --max-time 10 -o /dev/null "$DEV_BASE_URL/codex"; then exit 0; fi
             sleep 5
           done
-          echo "сайт не поднялся за 150 с — пост в Telegram не отправляем" >&2
           exit 1
 
-      - name: Notify IndexNow about changed public pages
-        if: steps.komodo.outputs.production == 'true'
-        continue-on-error: true
-        run: |
-          BEFORE="${{ github.event.before }}"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            # Compare with previous production release, not with every main
-            # commit (main-only code updates go to dev).
-            PREV="$(git ls-remote --refs --tags origin 'refs/tags/v*' | cut -f2 | sed 's@refs/tags/@@' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -Vr | awk -v current="$GITHUB_REF_NAME" 'found {print; exit} $0==current {found=1}')"
-            if [[ -z "$PREV" ]]; then echo "No previous production release; skip"; exit 0; fi
-            git fetch --depth=1 origin "refs/tags/$PREV:refs/tags/$PREV"
-            BEFORE="$PREV"
-          fi
-          if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
-            echo "No verified baseline; skip IndexNow"; exit 0
-          fi
-          node scripts/seo-indexnow.mjs "--from=$BEFORE" --submit
-
-  tg-notify:
-    # Автопостинг новых статей в ТГ-группу (ботом Гоблина).
-    # Срабатывает на пуши в main, где появились новые .md в src/content/news/.
-    needs: deploy
-    # deployed == 'true' отсекает случай, когда деплой сознательно пропущен
-    # (main уже ушёл вперёд): тогда статьи на проде нет и постить нечего.
-    if: >-
-      github.ref == 'refs/heads/main'
-      && needs.deploy.result == 'success'
-      && needs.deploy.outputs.deployed == 'true'
+  production:
+    needs: classify
+    if: startsWith(github.ref, 'refs/tags/v') || needs.classify.outputs.content_only == 'true'
     runs-on: ubuntu-latest
+    # Serialize the complete production build, deploy and notification path.
+    concurrency:
+      group: goblincodex-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+      - name: Prepare isolated production source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            release="$GITHUB_REF_NAME"
+            [[ "$release" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            code="$(git rev-parse HEAD)"
+            content="$code"
+            context="$GITHUB_WORKSPACE"
+            tags="$IMAGE:$release,$IMAGE:latest"
+            # Previous approved version, if present, for IndexNow and news.
+            previous="$(git tag --merged "$code" --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -Fxv "$release" | head -n1 || true)"
+          else
+            # Re-evaluate the release after acquiring the production lock.
+            git fetch --tags origin refs/heads/main:refs/remotes/origin/main
+            content="$(git rev-parse origin/main)"
+            release="$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)"
+            [[ -n "$release" ]]
+            code="$(git rev-parse "$release^{commit}")"
+            git merge-base --is-ancestor "$code" "$content"
+            # Fail closed if the latest release has not successfully deployed.
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow docker-publish.yml --branch "$release" --event push --status success --limit 20 --json headSha --jq '.[].headSha' | grep -Fx "$code" >/dev/null
+            context="$(mktemp -d "$RUNNER_TEMP/gc-production.XXXXXX")"
+            git worktree add --detach "$context" "$code"
+            # Only these paths come from main. All code, configuration,
+            # dependencies and scripts come from the approved release.
+            git -C "$context" restore --source="$content" --staged --worktree -- src/content/news public/blog-images
+            [[ "$(git -C "$context" rev-parse HEAD)" == "$code" ]]
+            if git -C "$context" diff --cached --name-only | grep -qvE '^(src/content/news/|public/blog-images/)'; then
+              echo "Non-news changes in isolated production tree" >&2
+              exit 1
+            fi
+            if ! git -C "$context" diff --quiet; then
+              echo "Unexpected unstaged changes in isolated production tree" >&2
+              exit 1
+            fi
+            tags="$IMAGE:latest"
+            previous="$code"
+          fi
+          printf 'Release=%s\nCode=%s\nContent=%s\n' "$release" "$code" "$content"
+          {
+            echo "release=$release"
+            echo "code=$code"
+            echo "content=$content"
+            echo "context=$context"
+            echo "tags=$tags"
+            echo "previous=$previous"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Find unpublished news before deploying
+        id: news
+        working-directory: ${{ steps.source.outputs.context }}
+        env:
+          BASE: ${{ steps.source.outputs.previous }}
+        run: |
+          # Do not send duplicate Telegram notifications when the release
+          # includes articles already published by a prior content-only build.
+          files=()
+          ids=()
+          if [[ -n "$BASE" ]]; then
+            while IFS= read -r -d '' f; do
+              [[ -f "$f" ]] || continue
+              if grep -qE '^draft:[[:space:]]*true[[:space:]]*$' "$f"; then continue; fi
+              id="$(sed -n 's/^shortId:[[:space:]]*\([0-9]\+\).*/\1/p' "$f" | head -n1)"
+              [[ "$id" =~ ^[0-9]+$ ]] || continue
+              status="$(curl -sS --max-time 10 -A 'GoblinCodex-CI/1.0' -o /dev/null -w '%{http_code}' "$SITE_BASE_URL/news/$id" || true)"
+              if [[ "$status" == 404 ]]; then
+                files+=("$f")
+                ids+=("$id")
+              else
+                echo "Do not announce $f: prior public status $status"
+              fi
+            done < <(git diff --name-only -z --diff-filter=AM "$BASE" -- 'src/content/news/*.md')
+          fi
+          {
+            echo "files<<NEWS_FILES_END"
+            printf '%s\n' "${files[@]}"
+            echo NEWS_FILES_END
+            echo "ids=${ids[*]}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build & push approved production source
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.source.outputs.context }}
+          push: true
+          tags: ${{ steps.source.outputs.tags }}
+          labels: |
+            io.goblincodex.code-commit=${{ steps.source.outputs.code }}
+            io.goblincodex.content-commit=${{ steps.source.outputs.content }}
+            io.goblincodex.release-tag=${{ steps.source.outputs.release }}
+          cache-from: type=gha,scope=production
+          cache-to: type=gha,scope=production,mode=max
+
+      - name: Deploy production
+        env:
+          KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
+          KOMODO_API_SECRET: ${{ secrets.KOMODO_API_SECRET }}
+        run: |
+          curl -sf -X POST https://panel.belitser.ru/execute \
+            -H "X-Api-Key: $KOMODO_API_KEY" \
+            -H "X-Api-Secret: $KOMODO_API_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"type":"DeployStack","params":{"stack":"goblincodex"}}'
+          echo "deployed: goblincodex"
+
+      - name: Wait for production readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 -A "GoblinCodex-CI/1.0" -o /dev/null "$SITE_BASE_URL/news"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Notify IndexNow about public pages
+        if: steps.source.outputs.previous != ''
+        continue-on-error: true
+        working-directory: ${{ steps.source.outputs.context }}
+        env:
+          BASE: ${{ steps.source.outputs.previous }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            node scripts/seo-indexnow.mjs "--from=$BASE" --submit
+          else
+            node scripts/seo-indexnow.mjs "--from=$BASE" --working-tree --submit
+          fi
+
       - name: Проверки скриптов CI
-        # Скрипт постинга и конфиг админки — без сети и токенов, зато ловят
-        # поломку до того, как она проявится в проде.
+        if: steps.news.outputs.ids != ''
+        working-directory: ${{ steps.source.outputs.context }}
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/check_cms_config.py
-      - name: Find new news articles
-        id: news
-        run: |
-          BEFORE="${{ github.event.before }}"
-          if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
-            echo "files=" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          FILES=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- 'src/content/news/*.md' | tr '\n' ' ')
-          echo "new articles: $FILES"
-          echo "files=$FILES" >> "$GITHUB_OUTPUT"
-          SHORT_IDS=""
-          for f in $FILES; do
-            # Черновик на прод не попадает — ждать его появления на сайте
-            # бессмысленно (раньше такие статьи просто пропускались при постинге).
-            if grep -qE '^draft:[[:space:]]*true[[:space:]]*$' "$f"; then
-              echo "черновик, не ждём публикации: $f"
-              continue
-            fi
-            id=$(sed -n 's/^shortId:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' "$f" | head -n1)
-            [ -n "$id" ] && SHORT_IDS="$SHORT_IDS $id"
-          done
-          echo "short_ids=$SHORT_IDS" >> "$GITHUB_OUTPUT"
+
       - name: Ждём публикацию статей на сайте
-        if: steps.news.outputs.files != ''
+        if: steps.news.outputs.ids != ''
+        env:
+          NEWS_IDS: ${{ steps.news.outputs.ids }}
         run: |
-          # Пост уходит только когда статья реально отдаётся с прода: иначе в
-          # Telegram летит ссылка в 404 (в паре с картинкой, которую Telegram
-          # не смог скачать, это и дало 400 на sendPhoto).
-          for id in ${{ steps.news.outputs.short_ids }}; do
-            URL="${SITE_BASE_URL}/news/${id}"
+          for id in $NEWS_IDS; do
+            URL="$SITE_BASE_URL/news/$id"
             ok=""
             for i in $(seq 1 30); do
               if curl -fsS --max-time 10 -A "TelegramBot (like TwitterBot)" -o /dev/null "$URL"; then
@@ -225,16 +270,18 @@ jobs:
               fi
               sleep 5
             done
-            if [ -z "$ok" ]; then echo "статья не появилась на сайте: $URL" >&2; exit 1; fi
-            echo "статья доступна: $URL"
+            [[ -n "$ok" ]] || { echo "статья не появилась на сайте: $URL" >&2; exit 1; }
           done
+
       - name: Post to Telegram
-        if: steps.news.outputs.files != ''
+        if: steps.news.outputs.ids != ''
+        working-directory: ${{ steps.source.outputs.context }}
         env:
-          # Имена секретов не трогаем: переименование в workflow их значение
-          # не подтянет, а уронит шаг на пустом токене.
+          NEWS_FILES: ${{ steps.news.outputs.files }}
           TG_BOT_TOKEN: ${{ secrets.TG_NEWS_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_NEWS_CHAT_ID }}
           LLM_API_KEY: ${{ secrets.TG_NEWS_LLM_KEY }}
           LLM_MODEL: anthropic/claude-haiku-5.5
-        run: python3 scripts/tg_news_post.py ${{ steps.news.outputs.files }}
+        run: |
+          mapfile -t FILES <<< "$NEWS_FILES"
+          python3 scripts/tg_news_post.py "${FILES[@]}"
