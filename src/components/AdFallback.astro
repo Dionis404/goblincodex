@@ -1,164 +1,46 @@
 ---
-// Fallback для посетителей с блокировщиком рекламы — модальное окно.
-// Код вызова РСЯ не трогаем (это запрещено правилами РСЯ) — просто проверяем,
-// догрузился ли context.js, и если нет, показываем собственный попап с
-// просьбой отключить AdBlock или поддержать проект донатом.
-// Проверка двойная: bait-элемент с «рекламными» классами (его режут
-// CSS-правила блокировщиков) + факт отсутствия window.Ya после load.
-// Закрытие запоминаем в localStorage на 24 часа, чтобы не донимать.
+import { resolveNavHref } from '../lib/subdomains';
+
+const href = resolveNavHref(Astro.request.headers.get('host'), {
+  slug: 'donate',
+  path: '/donate',
+  targetSection: null,
+  label: 'Поддержать проект',
+});
 ---
-<div id="gc-ad-fallback" class="gc-ad-overlay" hidden>
-  <div class="gc-ad-modal" role="dialog" aria-modal="true" aria-labelledby="gc-ad-fallback-title">
-    <button type="button" class="gc-ad-close" aria-label="Закрыть">&times;</button>
-    <!-- 🥺 — временно, позже заменить на картинку грустного гоблина -->
-    <span class="gc-ad-emoji" aria-hidden="true">🥺</span>
-    <p class="gc-ad-text" id="gc-ad-fallback-title">
-      <strong>Гоблину нужна копеечка</strong> — на семена подсолнухов и оплату сервера.
-      Отключите AdBlock для нашего сайта или поддержите Гоблина донатом —
-      каждая копеечка уйдёт в грядки. 🌻
-    </p>
-    <div class="gc-ad-actions">
-      <a href="/donate" class="gc-ad-btn">Поддержать проект</a>
-      <button type="button" class="gc-ad-later">Позже</button>
-    </div>
-  </div>
-</div>
+
+<!-- Поддержка проекта без проверки блокировщика рекламы и без всплывающих окон. -->
+<aside class="gc-support-note" aria-label="Поддержка проекта">
+  <span>GoblinCodex — независимый проект. Поддержка помогает оплачивать сервер и сохранять справочники бесплатными.</span>
+  <a href={href}>Поддержать проект</a>
+</aside>
 
 <style>
-  .gc-ad-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
+  .gc-support-note {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(20, 14, 4, 0.55);
-    backdrop-filter: blur(2px);
-  }
-  .gc-ad-overlay[hidden] { display: none; }
-  .gc-ad-modal {
-    position: relative;
-    max-width: 440px;
-    width: 100%;
-    padding: 28px 26px 24px;
-    background: var(--amber-pale);
-    border: 1px solid var(--amber);
-    border-radius: 14px;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-    text-align: center;
-    animation: gc-ad-pop 0.18s ease-out;
-  }
-  @keyframes gc-ad-pop {
-    from { transform: scale(0.94); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-  }
-  .gc-ad-emoji {
-    display: block;
-    font-size: 44px;
-    line-height: 1;
-    margin-bottom: 12px;
-  }
-  .gc-ad-text {
-    margin: 0 0 20px;
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--text);
-  }
-  .gc-ad-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-  }
-  .gc-ad-btn {
-    display: inline-block;
-    width: 100%;
+    gap: 8px 18px;
     box-sizing: border-box;
-    font-size: 14px;
-    font-weight: 700;
-    color: #2B1D0A;
-    background: var(--amber);
-    border: 1px solid var(--amber);
-    padding: 12px 20px;
-    border-radius: 9px;
-    text-decoration: none;
-    transition: filter 0.15s;
-  }
-  .gc-ad-btn:hover { filter: brightness(1.06); }
-  .gc-ad-later {
-    background: none;
-    border: none;
-    padding: 4px 8px;
+    width: calc(100% - 32px);
+    max-width: 760px;
+    margin: 0 auto 24px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    color: var(--text-sec);
     font-size: 13px;
-    color: var(--text-muted, #7a6a52);
-    cursor: pointer;
+    line-height: 1.5;
+  }
+  .gc-support-note span { flex: 1 1 340px; }
+  .gc-support-note a {
+    flex: none;
+    color: var(--text);
+    font-weight: 600;
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .gc-ad-later:hover { color: var(--text); }
-  .gc-ad-close {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    background: none;
-    border: none;
-    font-size: 26px;
-    line-height: 1;
-    color: var(--text-muted, #7a6a52);
-    cursor: pointer;
-    padding: 4px 8px;
-  }
-  .gc-ad-close:hover { color: var(--text); }
+  .gc-support-note a:hover { color: var(--amber); }
 </style>
-
-<script is:inline>
-  (function () {
-    var DISMISS_KEY = 'gc-ad-fallback-dismissed';
-    var DISMISS_TTL = 24 * 60 * 60 * 1000; // 24 часа
-
-    // Bait-элемент: блокировщики прячут элементы с такими классами через
-    // CSS (display:none / height:0) — по нему определяем AdBlock надёжнее,
-    // чем по одному скрипту.
-    var bait = document.createElement('div');
-    bait.className = 'adsbox ads adsbygoogle text-ad banner-ad ad-banner';
-    bait.setAttribute('style', 'position:absolute;left:-9999px;top:0;width:10px;height:10px;pointer-events:none;');
-    document.body.appendChild(bait);
-
-    function dismissedRecently() {
-      try {
-        var ts = Number(localStorage.getItem(DISMISS_KEY) || 0);
-        return ts && Date.now() - ts < DISMISS_TTL;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function dismiss() {
-      try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
-      var el = document.getElementById('gc-ad-fallback');
-      if (el) el.hidden = true;
-    }
-
-    window.addEventListener('load', function () {
-      // На странице доната попап не показываем — там и так про поддержку.
-      if (location.pathname.indexOf('/donate') === 0) { bait.remove(); return; }
-      // Даём context.js время догрузиться/отвалиться, затем проверяем.
-      setTimeout(function () {
-        var baitBlocked = bait.offsetHeight === 0 || bait.offsetParent === null;
-        var rsyaBlocked = typeof window.Ya === 'undefined' || !window.Ya.Context;
-        bait.remove();
-        if ((!baitBlocked && !rsyaBlocked) || dismissedRecently()) return;
-
-        var el = document.getElementById('gc-ad-fallback');
-        if (!el) return;
-        el.hidden = false;
-
-        el.querySelector('.gc-ad-close').addEventListener('click', dismiss);
-        el.querySelector('.gc-ad-later').addEventListener('click', dismiss);
-        el.addEventListener('click', function (ev) {
-          if (ev.target === el) dismiss(); // клик по затемнению
-        });
-      }, 1500);
-    });
-  })();
-</script>

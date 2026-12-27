@@ -24,7 +24,7 @@ import {
 import { fetchSflJsonCached } from '../../lib/sflApi';
 import '../../styles/sfl-glide.css';
 import '../../styles/sfl-reference.css';
-import { groups, topics } from '../../lib/sfl-reference-topics';
+import { groups, topics, topicSprites } from '../../lib/sfl-reference-topics';
 import { getCurrentChapter } from '../../lib/chapters';
 
 let budTraits: Awaited<ReturnType<typeof getBudTraits>> = [];
@@ -152,9 +152,10 @@ const mechanicsRendered = await Promise.all(
 const sections = [
   { id: 'chapter', label: 'Главы', icon: 'chapter_icon_3.webp' },
   { id: 'mechanics', label: 'Справочник', icon: 'codex.webp' },
+  { id: 'farms', label: 'Фермы', icon: 'player.png' },
   { id: 'guides', label: 'Гайды', icon: 'scroll.webp' },
   { id: 'nft', label: 'NFT', icon: 'gem.webp' },
-  { id: 'community', label: 'Сообщество', icon: 'player.png' },
+  { id: 'community', label: 'Сообщество', icon: 'community_coin.png' },
 ];
 const refParams = Astro.url.searchParams;
 const isReference = ['mechanics', 'reference'].includes(refParams.get('tab') ?? '');
@@ -165,12 +166,14 @@ const refItems = [
     id: m.entry.id, group: 'farm', label: m.entry.data.title, icon: m.entry.data.icon, hint: '', article: true,
   })),
 ].filter(t => !('article' in t) || mechanicsRendered.some(m => m.entry.id === t.id));
-const refInitial = refItems.find(t => t.id === requestedRef) ?? refItems.find(t => t.id === 'skills')!;
+const refInitial = refItems.find(t => t.id === requestedRef) ?? refItems.find(t => t.id === 'optimizer')!;
 const refInitialGroup = groups.find(g => g.id === refInitial.group)!;
 const currentChapter = getCurrentChapter();
 const initialGuides = refParams.get('tab') === 'guides' || (!currentChapter && !refParams.get('tab'));
 
 const initialCommunity = refParams.get('tab') === 'community';
+const initialSection = isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : refParams.get('tab') === 'nft' ? 'nft' : 'chapter';
+const farmParam = refParams.get('farm');
 
 ---
 
@@ -180,12 +183,12 @@ const initialCommunity = refParams.get('tab') === 'community';
   title="Гайды по Sunflower Land — GoblinCodex"
   description="Актуальные гайды для новичков и продвинутых игроков: механики, ресурсы, животные, рыбалка."
 >
-  <div class="gc-content gc-page-enter" data-nft-view="items" id="gc-codex-main" data-codex-view={isReference ? 'mechanics' : initialGuides ? 'guides' : initialCommunity ? 'community' : undefined}>
+  <div class="gc-content gc-page-enter" data-nft-view="items" id="gc-codex-main" data-codex-view={initialSection}>
 
     <div class="gc-sfl-intro">
       <div>
         <h1 class="gc-page-title">Кодекс фермера</h1>
-        <p class="gc-codex-nav-tagline">Главы, гайды и предметы Sunflower Land</p>
+        <p class="gc-codex-nav-tagline">Справочник, калькуляторы и обзор ферм Sunflower Land</p>
       </div>
       <SearchWidget client:load />
     </div>
@@ -204,10 +207,11 @@ const initialCommunity = refParams.get('tab') === 'community';
     <div class="gc-codex-nav-block">
       <nav class="gc-section-tabs" id="sectionTabs" data-sfl-glide aria-label="Разделы Кодекса">
         {sections.map(sec => (
-          <a href={`/codex?tab=${sec.id}`}
-            class={`gc-section-tab${sec.id === 'guides' ? ' active' : ''}`}
-            aria-current={sec.id === 'guides' ? 'page' : undefined}
-            data-section={sec.id}>
+          <a href={sec.id === 'farms' ? '/codex/farms' + (farmParam ? '?id=' + encodeURIComponent(farmParam) : '') : `/codex?tab=${sec.id}`}
+            class={`gc-section-tab${sec.id === initialSection ? ' active' : ''}`}
+            aria-current={sec.id === initialSection ? 'page' : undefined}
+            data-farm-overview={sec.id === 'farms' ? '' : undefined}
+            data-section={sec.id === 'farms' ? undefined : sec.id}>
             <img class="gc-sfl-tab-icon" src={`/sprites/icons/${sec.icon}`} width="24" height="24" alt="" />
             <span>{sec.label}</span>
           </a>
@@ -227,14 +231,19 @@ const initialCommunity = refParams.get('tab') === 'community';
          ═══════════════════════════════════════════════ -->
     <div id="mechanicsPanel" class="gc-ref-layout" style={isReference ? 'display:flex' : 'display:none'}>
       <details class="gc-ref-menu" id="gc-ref-menu" open>
-        <summary>Темы справочника <span id="gc-ref-mobile-title">{refInitial.label}</span></summary>
+        <summary><span class="gc-ref-mobile-caption">Раздел справочника</span><strong id="gc-ref-mobile-title">{refInitial.label}</strong></summary>
         <nav class="gc-ref-sidebar" aria-label="Темы справочника">
-          <div class="gc-ref-nav-title">Разделы</div>
+          <div class="gc-ref-nav-title">Справочник <small>{refItems.length} разделов</small></div>
+          <div class="gc-ref-nav-search">
+            <label for="gc-ref-search" class="gc-ref-sr-only">Поиск раздела</label>
+            <input id="gc-ref-search" type="search" placeholder="Найти раздел…" autocomplete="off" />
+            <p id="gc-ref-search-empty" hidden role="status">Ничего не найдено</p>
+          </div>
           {groups.map(g => (
             <details class="gc-ref-nav-group" open={g.id === refInitial.group} data-ref-group={g.id}>
-              <summary><span aria-hidden="true">{g.glyph}</span> {g.label}</summary>
+              <summary><img src={`/sprites/${g.sprite}`} width="20" height="20" alt="" /><span>{g.label}</span><small>{refItems.filter(t => t.group === g.id).length}</small></summary>
               {refItems.filter(t => t.group === g.id).map(t => (
-                <a href={`/codex?tab=mechanics&${'article' in t ? 'mech' : 'ref'}=${t.id}`}
+                <a href={`/codex?tab=mechanics&${'article' in t ? 'mech' : 'ref'}=${t.id}${farmParam ? '&farm=' + encodeURIComponent(farmParam) : ''}`}
                   class={`ref-nav-item gc-ref-nav-item${t.id === refInitial.id ? ' active' : ''}`}
                   aria-current={t.id === refInitial.id ? 'page' : undefined}
                   data-ref-kind={'article' in t ? 'article' : 'table'}
@@ -242,7 +251,7 @@ const initialCommunity = refParams.get('tab') === 'community';
                   data-ref-label={t.label}
                   data-ref-hint={t.hint}
                   data-ref-category={g.label}
-                ><span class="ref-nav-icon" aria-hidden="true">{t.id === 'chests' ? <img class="gc-sfl-tab-icon" src="/sprites/icons/chest.png" width="18" height="18" alt="" /> : t.icon}</span><span class="ref-nav-label">{t.label}</span></a>
+                ><span class="ref-nav-icon" aria-hidden="true">{topicSprites[t.id] ? <img class="gc-sfl-tab-icon" src={`/sprites/${topicSprites[t.id]}`} width="22" height="22" alt="" /> : t.icon}</span><span class="ref-nav-label">{t.label}</span></a>
               ))}
             </details>
           ))}
@@ -252,8 +261,7 @@ const initialCommunity = refParams.get('tab') === 'community';
       <div class="gc-ref-content-wrap" data-ref-topic={refInitial.id}>
         <header class="gc-ref-page-head">
           <p>Справочник <span aria-hidden="true">·</span> <span id="gc-ref-category">{refInitialGroup.label}</span></p>
-          <h2 tabindex="-1" id="gc-ref-heading">{refInitial.label}</h2>
-          <p id="gc-ref-hint">{refInitial.hint}</p>
+          <div class="gc-ref-heading-row"><span class="gc-ref-topic-icon" aria-hidden="true"><img id="gc-ref-topic-icon" src={`/sprites/${topicSprites[refInitial.id] ?? 'icons/codex.webp'}`} width="36" height="36" alt="" /></span><div><h2 tabindex="-1" id="gc-ref-heading">{refInitial.label}</h2><p id="gc-ref-hint">{refInitial.hint}</p></div></div>
         </header>
         <div id="gc-ref-tables-wrap" style={'article' in refInitial ? 'display:none' : undefined}>
           <ReferenceCatalog client:visible initialRef={refInitial.id} />
@@ -336,9 +344,11 @@ const initialCommunity = refParams.get('tab') === 'community';
 </BaseLayout>
 
 <script>
+  import { topicSprites } from '../../lib/sfl-reference-topics';
+  import { FARM_SELECTION_EVENT, readFarmSelection } from '../../lib/farm-calculator-data';
   import { initSflGlide } from "../../lib/sfl-glide";
   initSflGlide();
-  const sectionBtns    = document.querySelectorAll<HTMLAnchorElement>('.gc-section-tab');
+  const sectionBtns    = document.querySelectorAll<HTMLAnchorElement>('.gc-section-tab[data-section]');
   const guidesPanel   = document.getElementById('sfl-guides-panel');
   const mechanicsPanel = document.getElementById('mechanicsPanel');
   const nftPanel       = document.getElementById('nftPanel');
@@ -352,7 +362,7 @@ const initialCommunity = refParams.get('tab') === 'community';
   const nftSubPets  = document.getElementById('nftSubPets');
 
   nftSubtabs.forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (event) => {
       const sub = btn.dataset.nftSub;
       const shell = document.getElementById('gc-codex-main');
       if (shell) shell.dataset.nftView = sub ?? 'items';
@@ -367,7 +377,7 @@ const initialCommunity = refParams.get('tab') === 'community';
 
       const url = new URL(window.location.href);
       url.searchParams.set('nftSub', sub ?? 'items');
-      history.replaceState(null, '', url);
+      if (url.href !== location.href) history[event.isTrusted ? 'pushState' : 'replaceState'](null, '', url);
     });
   });
 
@@ -380,12 +390,61 @@ const initialCommunity = refParams.get('tab') === 'community';
 
   const refMenu = document.querySelector<HTMLDetailsElement>('#gc-ref-menu');
   const refShell = document.querySelector<HTMLElement>('.gc-ref-content-wrap');
-  const refMobile = matchMedia('(max-width: 760px)');
+  const refMobile = matchMedia('(max-width: 900px)');
+  const refSearch = document.querySelector<HTMLInputElement>('#gc-ref-search');
+  const refGroups = [...document.querySelectorAll<HTMLDetailsElement>('.gc-ref-nav-group')];
+  let selectedRef = document.querySelector<HTMLAnchorElement>('.gc-ref-nav-item.active');
+  function filterRefTopics() {
+    const query = refSearch?.value.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е') ?? '';
+    let count = 0;
+    for (const group of refGroups) {
+      let visible = 0;
+      for (const item of group.querySelectorAll<HTMLAnchorElement>('.gc-ref-nav-item')) {
+        const haystack = [item.dataset.refLabel,item.dataset.refHint,item.dataset.refCategory,item.dataset.refId].join(' ').toLocaleLowerCase('ru').replace(/ё/g, 'е');
+        item.hidden = !!query && !query.split(/\s+/).every(word => haystack.includes(word));
+        if (!item.hidden) visible++;
+      }
+      group.hidden = visible === 0;
+      if (query) group.open = visible > 0;
+      count += visible;
+    }
+    const empty = document.getElementById('gc-ref-search-empty');
+    if (empty) empty.hidden = count > 0;
+    if (!query && selectedRef) {
+      for (const group of refGroups) group.open = group.contains(selectedRef);
+    }
+  }
+  refSearch?.addEventListener('input', filterRefTopics);
+  refSearch?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      const first = [...refNavItems].find(item => !item.hidden && !item.closest('details')?.hidden);
+      if (first) { event.preventDefault(); openRefItem(first,true); }
+    }
+  });
+  function syncFarmLinks() {
+    const id = new URLSearchParams(location.search).get('farm');
+    const saved = readFarmSelection();
+    const activeId = id || (saved.mode === 'farm' ? saved.id : '');
+    for (const item of refNavItems) {
+      const url = new URL(item.href);
+      if (activeId) url.searchParams.set('farm',activeId); else url.searchParams.delete('farm');
+      item.href = url.pathname + url.search;
+    }
+    const overview = document.querySelector<HTMLAnchorElement>('[data-farm-overview]');
+    if (overview) overview.href = '/codex/farms' + (activeId ? '?id='+encodeURIComponent(activeId) : '');
+  }
+  syncFarmLinks();
+  window.addEventListener(FARM_SELECTION_EVENT, () => queueMicrotask(syncFarmLinks));
   function adjustRefMenu() { if (refMenu) refMenu.open = !refMobile.matches; }
   adjustRefMenu();
   refMobile.addEventListener('change', adjustRefMenu);
   function openRefItem(item: HTMLAnchorElement, userAction = false) {
 
+      selectedRef = item;
+      if (refSearch) refSearch.value = '';
+      filterRefTopics();
+      const topicIcon = document.querySelector<HTMLImageElement>('#gc-ref-topic-icon');
+      if (topicIcon) topicIcon.src = '/sprites/' + (topicSprites[item.dataset.refId ?? ''] ?? 'icons/codex.webp');
       const kind = item.dataset.refKind;
       const id = item.dataset.refId;
 
@@ -417,7 +476,7 @@ const initialCommunity = refParams.get('tab') === 'community';
         url.searchParams.set('tab', 'mechanics');
         url.searchParams.set('ref', id ?? '');
         url.searchParams.delete('mech');
-        history.replaceState(null, '', url);
+        if (url.href !== location.href) history[userAction ? 'pushState' : 'replaceState'](null, '', url);
       } else {
         if (refTablesWrap) refTablesWrap.style.display = 'none';
         refArticles.forEach(a => {
@@ -428,7 +487,7 @@ const initialCommunity = refParams.get('tab') === 'community';
         url.searchParams.set('tab', 'mechanics');
         url.searchParams.set('mech', id ?? '');
         url.searchParams.delete('ref');
-        history.replaceState(null, '', url);
+        if (url.href !== location.href) history[userAction ? 'pushState' : 'replaceState'](null, '', url);
       }
       if (userAction) {
         const heading = document.querySelector<HTMLElement>('#gc-ref-heading');
@@ -501,8 +560,15 @@ const initialCommunity = refParams.get('tab') === 'community';
       const url = new URL(window.location.href);
       url.searchParams.set('tab', activeSection);
       if (activeSection !== 'chapter' && /^#chapter-(overview|auctions|rewards|ranking)$/.test(url.hash)) url.hash = '';
-      if (activeSection !== 'mechanics') url.searchParams.delete('mech');
-      history.replaceState(null, '', url);
+      if (activeSection !== 'mechanics') {
+        url.searchParams.delete('mech');
+        url.searchParams.delete('ref');
+      } else if (selectedRef) {
+        const isArticle = selectedRef.dataset.refKind === 'article';
+        url.searchParams.set(isArticle ? 'mech' : 'ref', selectedRef.dataset.refId ?? 'optimizer');
+        url.searchParams.delete(isArticle ? 'ref' : 'mech');
+      }
+      if (url.href !== location.href) history[e.isTrusted ? 'pushState' : 'replaceState'](null, '', url);
 
     });
   });
@@ -593,6 +659,28 @@ const initialCommunity = refParams.get('tab') === 'community';
     const targetItem = [...refNavItems].find(b => b.dataset.refKind === 'table' && b.dataset.refId === effectiveRef);
     if (targetItem) openRefItem(targetItem);
   }
+  window.addEventListener('popstate', () => {
+    const params = new URLSearchParams(location.search);
+    const raw = params.get('tab') ?? (document.querySelector('.gc-sfl-hero-timer') ? 'chapter' : 'guides');
+    const target = raw === 'reference' ? 'mechanics' : raw;
+    const button = [...sectionBtns].find(item => item.dataset.section === target);
+    activeSection = button?.dataset.section ?? 'guides';
+    sectionBtns.forEach(item => {
+      const current = item.dataset.section === activeSection;
+      item.classList.toggle('active', current);
+      if (current) item.setAttribute('aria-current','page'); else item.removeAttribute('aria-current');
+    });
+    showSection(activeSection);
+    if (activeSection === 'mechanics') {
+      const id = params.get('mech') === 'update-nodes' ? 'upgrades' : params.get('mech') ?? params.get('ref') ?? 'optimizer';
+      const item = [...refNavItems].find(link => link.dataset.refId === id);
+      if (item) openRefItem(item);
+    } else if (activeSection === 'nft') {
+      [...nftSubtabs].find(item => item.dataset.nftSub === (params.get('nftSub') ?? 'items'))?.click();
+    } else if (activeSection === 'chapter') chapterFromUrl();
+    syncFarmLinks();
+  });
+
 </script>
 
 <style>
@@ -619,7 +707,7 @@ const initialCommunity = refParams.get('tab') === 'community';
 .gc-sfl-hero-timer :global(.gc-timer-label) { font-size:11px; color:#e6eece; }
 .gc-sfl-hero-timer :global(.gc-timer-digits) { display:flex; align-items:baseline; gap:5px; justify-content:center; color:#f3f8e6; font-size:18px; font-variant-numeric:tabular-nums; font-weight:750; }
 .gc-codex-nav-block { margin-bottom:18px; }
-.gc-section-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.gc-section-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
 .gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
 #gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"],[data-codex-view="nft"][data-nft-view="items"]) .gc-sfl-hero { display:none; }
 #chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }

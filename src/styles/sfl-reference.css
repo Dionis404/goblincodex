@@ -140,3 +140,83 @@
   #mechanicsPanel .ref-food-tabs.gc-cuisine-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #mechanicsPanel .gc-cuisine-switch .ref-food-tab { min-height: 44px; }
 }
+
+/* The Codex is a workspace: a quiet navigation rail and full-width results. */
+#gc-codex-main[data-codex-view="mechanics"] { max-width:1530px; }
+#gc-codex-main .gc-section-tabs {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;
+  padding:5px; border:1px solid var(--border); border-radius:14px;
+  background:var(--card-bg); scroll-snap-type:none; overflow:visible;
+}
+#gc-codex-main .gc-section-tab {
+  min-height:44px; border-radius:9px; color:var(--text); font-weight:650;
+  gap:7px; padding:7px 4px; white-space:normal;
+}
+#gc-codex-main .gc-section-tab:hover { background:var(--green-pale); }
+#gc-codex-main .gc-section-tab.active {
+  border-color:var(--green-mid); background:var(--green-pale); color:var(--text);
+  box-shadow:inset 0 -2px 0 var(--green-mid);
+}
+#mechanicsPanel { gap:16px; }
+#mechanicsPanel .gc-ref-menu { width:244px; scrollbar-color:var(--border) transparent; }
+#mechanicsPanel .gc-ref-sidebar { padding:10px; }
+.gc-ref-nav-title { display:flex; align-items:baseline; justify-content:space-between; margin:4px 5px 12px; }
+.gc-ref-nav-title small { font-size:11px; color:var(--text-sec); font-weight:500; }
+.gc-ref-nav-search { padding:0 2px 7px; }
+.gc-ref-nav-search input {
+  width:100%; min-width:0; border:1px solid var(--border); border-radius:8px;
+  padding:10px; min-height:42px; background:var(--bg); color:var(--text); font:inherit; font-size:13px;
+}
+.gc-ref-nav-search input:focus { outline:2px solid var(--green-mid); outline-offset:1px; }
+.gc-ref-nav-search p { font-size:12px; color:var(--text-sec); padding:10px 0; margin:0; }
+.gc-ref-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.gc-ref-nav-group { padding:4px 0; border-top:1px solid var(--border); }
+.gc-ref-nav-group > summary {
+  display:grid; grid-template-columns:22px minmax(0,1fr) auto auto;
+  align-items:center; gap:7px; padding:8px 4px; min-height:42px;
+  font-size:12px; line-height:1.3;
+}
+.gc-ref-nav-group > summary span { color:var(--text); margin:0; }
+.gc-ref-nav-group > summary img { object-fit:contain; image-rendering:pixelated; }
+.gc-ref-nav-group > summary small { font-weight:500; font-size:10px; color:var(--text-sec); }
+.gc-ref-nav-group > summary::after { float:none; width:12px; text-align:center; font-size:15px; }
+.gc-ref-nav-group[open] > summary span { color:var(--green-mid); }
+#mechanicsPanel .gc-ref-nav-item { min-height:40px; padding:6px 7px; gap:8px; margin-block:2px; }
+#mechanicsPanel .gc-ref-nav-item.active { background:var(--green-pale); color:var(--text); box-shadow:inset 3px 0 var(--green-mid); }
+#mechanicsPanel .gc-ref-nav-item[data-ref-id="optimizer"]:not(.active) { background:color-mix(in srgb,var(--green-mid) 6%,var(--card-bg)); }
+#mechanicsPanel .gc-ref-nav-item .ref-nav-icon { display:grid; place-items:center; width:26px; height:26px; flex:none; }
+#mechanicsPanel .gc-ref-nav-item[hidden],#mechanicsPanel .gc-ref-nav-group[hidden] { display:none !important; }
+.gc-ref-page-head { margin:0 0 12px; padding:14px 16px; background:var(--card-bg); border:1px solid var(--border); border-radius:13px; }
+.gc-ref-page-head>p:first-child { margin:0 0 8px; font-size:10px; }
+.gc-ref-heading-row { display:flex; gap:12px; align-items:center; min-width:0; }
+.gc-ref-topic-icon { flex:none; width:54px; height:54px; display:grid; place-items:center; background:var(--green-pale); border:1px solid var(--border); border-radius:11px; }
+.gc-ref-topic-icon img { object-fit:contain; image-rendering:pixelated; }
+.gc-ref-heading-row h2 { font-size:clamp(23px,2.4vw,34px); margin:0 0 5px; }
+.gc-ref-heading-row>div { min-width:0; }
+#gc-ref-hint { line-height:1.45; }
+@media (max-width:900px) {
+  #mechanicsPanel { flex-direction:column; gap:9px; --ref-sticky-top:58px; }
+  #mechanicsPanel .gc-ref-menu {
+    width:100%; top:var(--ref-sticky-top); position:sticky; z-index:12;
+    max-height:65dvh; overflow:auto; box-shadow:0 3px 10px #0000000e;
+  }
+  #mechanicsPanel .gc-ref-menu > summary {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    padding:9px 13px; gap:3px 12px; min-height:52px;
+  }
+  #mechanicsPanel .gc-ref-menu > summary .gc-ref-mobile-caption { grid-column:1; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-sec); margin:0; }
+  #gc-ref-mobile-title { grid-column:1; font-size:14px; color:var(--text); }
+  #mechanicsPanel .gc-ref-menu > summary::after { grid-column:2; grid-row:1/3; float:none; font-size:23px; }
+  #mechanicsPanel .gc-ref-menu:not([open]) > .gc-ref-sidebar { display:none; }
+  #mechanicsPanel .gc-ref-menu > .gc-ref-sidebar { border-top:1px solid var(--border); }
+  #mechanicsPanel .gc-ref-content-wrap { width:100%; }
+  .gc-ref-heading-row h2 { font-size:clamp(22px,5vw,29px); scroll-margin-top:124px; }
+  .gc-ref-page-head { padding:12px; }
+  .gc-ref-topic-icon { width:44px; height:44px; }
+  .gc-ref-topic-icon img { width:30px; height:30px; }
+}
+@media (max-width:650px) {
+  #gc-codex-main .gc-section-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; }
+  #gc-codex-main .gc-section-tab { flex-direction:row; min-height:44px; gap:4px; font-size:12px; padding:5px 2px; }
+  #gc-codex-main .gc-section-tab img { width:20px; height:20px; }
+}

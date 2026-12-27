@@ -2,3 +2,12 @@
 .gcf-needs{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}.gcf-needs summary{cursor:pointer;font-weight:650;font-size:.81rem}.gcf-needs-scroll{overflow:auto;margin-top:8px}.gcf-needs table{width:100%;font-size:.77rem;border-collapse:collapse;min-width:320px}.gcf-needs th,.gcf-needs td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}.gcf-needs th:first-child,.gcf-needs td:first-child{text-align:left}.gcf-enough{color:var(--green-mid);font-weight:750}.gcf-missing{color:#bb453f;font-weight:750}.gcf-needs p{font-size:.72rem;color:var(--text-sec);margin:7px 0 0}
 .gcf-mobile-summary{display:none}.gcf-config-fields{min-width:0}.gcf-config-fields>p{font-size:.75rem;line-height:1.5;color:var(--text-sec);margin:8px 0 0}.gcf-config-fields .gcf-error{color:#bb453f!important}
 @media(max-width:600px){.gcf-config{padding:10px 12px}.gcf-config-head{gap:7px;margin-bottom:8px}.gcf-config-head p{font-size:.62rem}.gcf-config h3{font-size:1rem}.gcf-mode button{padding:7px 9px}.gcf-mobile-summary{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.gcf-mobile-summary small{color:var(--text-sec);font-size:.72rem}.gcf-mobile-summary .gc-btn-secondary{padding:6px 9px}.gcf-config-fields[data-compact=true]{display:none}.gcf-config-fields:not([data-compact=true]){margin-top:8px}}
+/* One compact shared farm switch, expanded only when editing its settings. */
+.gcf-config{padding:12px 14px;margin-bottom:12px}
+.gcf-config-head{margin-bottom:6px}
+.gcf-mobile-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gcf-mobile-summary small{color:var(--text-sec);font-size:.75rem;line-height:1.4;flex:1}
+.gcf-mobile-summary .gc-btn-secondary{min-height:36px;padding:7px 10px}
+.gcf-config-fields[data-compact=true]{display:none}
+.gcf-config-fields:not([data-compact=true]){margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+@media(max-width:600px){.gcf-config{padding:10px}.gcf-config-head{margin-bottom:6px}.gcf-mobile-summary small{min-width:120px}.gcf-mode button{min-height:36px}}
