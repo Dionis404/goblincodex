@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {dashboardSections,type DashboardTimer} from '../lib/farm-dashboard-model';
-import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS as topics,miniappTopicLink,timerTopic,timerIcon,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings,type MiniAppTab} from '../lib/miniapp-model';
+import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS as topics,miniappTopicLink,timerTopic,timerIcon,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings,type NotificationDiagnostics,type MiniAppTab} from '../lib/miniapp-model';
 import {groups,topicSprites} from '../lib/sfl-reference-topics';
 import type {ProfitableDeliveries} from '../lib/profitable-deliveries';
 import './telegram-miniapp.css';
@@ -53,6 +53,8 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
  const [status,setStatus]=useState<AppStatus>('loading');
  const [account,setAccount]=useState<Account|null>(null);
  const [available,setAvailable]=useState(true);
+ const [diagnostics,setDiagnostics]=useState<NotificationDiagnostics|null>(null);
+ const [diagnosticBusy,setDiagnosticBusy]=useState(false);
  const [saved,setSaved]=useState<Settings|null>(null);
  const [draft,setDraft]=useState<Settings|null>(null);
  const [profile,setProfile]=useState<Profile|null>(null);
@@ -81,7 +83,7 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
   if(!init){setStatus('unauthorized');return;}
   try{
    const result=await accountApi(init);
-   if(result.status==='ready'){setAccount(result.account);setAvailable(result.available);setSaved(result.settings);setDraft(cloneSettings(result.settings));setStatus('ready');}
+   if(result.status==='ready'){setAccount(result.account);setAvailable(result.available);setDiagnostics(result.diagnostics??null);setSaved(result.settings);setDraft(cloneSettings(result.settings));setStatus('ready');}
    else setStatus(result.status==='unbound'?'unbound':result.status==='unauthorized'?'unauthorized':'unavailable');
   }catch{setStatus('unavailable');}
  }
@@ -158,7 +160,13 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
   }catch{setProfileMessage('Не удалось обновить снимок. Попробуйте позже.');}
   finally{refreshLock.current=false;setRefreshing(false);}
  }
- function navigate(next:Tab){setTab(next);window.scrollTo({top:0,behavior:'instant'});}
+ async function checkNotifications(){
+  if(demo||!auth.current||diagnosticBusy)return;
+  setDiagnosticBusy(true);
+  try{const response=await accountApi(auth.current);if(response.status==='ready'){setDiagnostics(response.diagnostics??null);setAvailable(response.available);}else setDiagnostics(null);}
+  catch{setDiagnostics(null);}finally{setDiagnosticBusy(false);}
+ }
+ function navigate(next:Tab){setTab(next);window.scrollTo({top:0,behavior:'instant'});if(next==='notify')void checkNotifications();}
  function change(partial:Partial<Settings>){setDraft(d=>d?{...d,...partial}:d);setFeedback('');}
  function category(key:Category){if(!draft)return;change({categories:draft.categories.includes(key)?draft.categories.filter(k=>k!==key):[...draft.categories,key]});}
  async function save(){
@@ -167,7 +175,7 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
   try{
    if(demo){const next={...cloneSettings(draft),revision:draft.revision+1};setSaved(next);setDraft(cloneSettings(next));setFeedback('Демо-настройки сохранены в этой сессии.');return;}
    const response=await accountApi(auth.current,draft);
-   if(response.status==='ready'){setSaved(response.settings);setDraft(cloneSettings(response.settings));setFeedback('Настройки сохранены.');try{telegram()?.HapticFeedback?.notificationOccurred?.('success');}catch{}}
+   if(response.status==='ready'){setDiagnostics(response.diagnostics??null);setSaved(response.settings);setDraft(cloneSettings(response.settings));setFeedback('Настройки сохранены.');try{telegram()?.HapticFeedback?.notificationOccurred?.('success');}catch{}}
    else if(response.status==='conflict'){setSaved(response.settings);setDraft({...draft,revision:response.settings.revision});setFeedback('Настройки изменились в боте. Проверьте текущий выбор и сохраните ещё раз, если нужно.');}
    else if(response.status==='unauthorized'){setFeedback('Сессия истекла. Закройте приложение и откройте его снова в Telegram.');}
    else if(response.status==='unbound'){setStatus('unbound');setAccount(null);}
@@ -226,8 +234,16 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
     {tab==='notify'&&<>
      <div className="ma-page-title"><p className="ma-kicker">НАСТРОЙКИ ФЕРМЫ</p><h1>Уведомления</h1><p>Выберите события, о которых бот напишет вам в личный чат.</p></div>
      {!available&&<div className="ma-info warn">Рассылка временно отключена администратором.</div>}
+     {!demo&&<details className="ma-panel ma-cat-group ma-coverage" open={diagnostics?.mode==='quiet'||undefined}><summary><span><b>Работа уведомлений</b><small>{diagnostics?.mode==='quiet'?'Пауза: тихие часы':diagnostics?.mode==='active'?'Уведомления активны':diagnostics?.mode==='disabled'?'Уведомления выключены':diagnostics?.mode==='no_categories'?'Нет выбранных событий':'Проверить состояние'}</small></span><i/></summary>
+      {diagnostics?<><p><b>Последняя проверка:</b> {diagnostics.lastCheckAt?ago(diagnostics.lastCheckAt,nowValue):'пока нет данных'}{diagnostics.lastCheckStatus==='error'?' · повторяем проверку':diagnostics.lastCheckStatus==='awaiting_snapshot'?' · ждём свежие данные':diagnostics.lastCheckStatus==='waiting_new_snapshot'?' · ждём новый снимок':''}</p>
+      <p><b>Последнее сообщение:</b> {diagnostics.lastDeliveryAt?ago(diagnostics.lastDeliveryAt,nowValue):'пока нет данных'}</p>
+      {diagnostics.mode==='quiet'&&diagnostics.quietUntil&&<p>Пауза до {new Date(Date.parse(diagnostics.quietUntil)+saved.utcOffset*60000).toISOString().slice(11,16)} по выбранному часовому поясу.</p>}
+      {diagnostics.lastDeliveryStatus&&diagnostics.lastDeliveryStatus!=='sent'&&<p>{({pending:'Отправка начата; подтверждение ещё не получено.',retry:'Telegram временно ограничил отправку. Повторим.',rejected:'Сообщение отклонено. Повторим отправку.',uncertain:'Telegram не подтвердил доставку.',forbidden:'Бот заблокирован в Telegram.'} as Record<string,string>)[diagnostics.lastDeliveryStatus]??'Состояние доставки неизвестно.'}</p>}
+      {!!diagnostics.lastDeliveryCategories?.length&&<p>Последняя попытка: {diagnostics.lastDeliveryCategories.map(c=>NOTIFICATION_GROUPS.flatMap(g=>g.rows.map(r=>({key:r[0],label:r[1]}))).find(r=>r.key===c)?.label??c).join(', ')}</p>}</>:<p>Состояние пока недоступно.</p>}
+      <button className="ma-button secondary" onClick={checkNotifications} disabled={diagnosticBusy}>{diagnosticBusy?'Проверяем…':'Проверить'}</button>
+     </details>}
      <section className="ma-panel ma-master"><Sprite src={icon('icons/scroll.webp')}/><div><h2>Получать уведомления</h2><small>Готовые ресурсы и доступные действия</small></div><Toggle on={draft.enabled} label="Включить уведомления" disabled={!available} onChange={()=>change({enabled:!draft.enabled})}/></section>
-     <section className="ma-panel ma-master"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Быстрые уведомления</h2><small>{draft.fastMode?'По таймеру · активная ферма до раза в 2 минуты':'Только после подтверждения новым снимком'}</small><small>Расчётное сообщение помечается «по таймеру» и не повторяется после подтверждения.</small></div><Toggle on={draft.fastMode} label="Быстрые уведомления по таймеру" onChange={()=>change({fastMode:!draft.fastMode})}/></section>
+     <section className="ma-panel ma-master"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Быстрые уведомления</h2><small>{draft.fastMode?'По таймеру · активная ферма до раза в 2 минуты':'Только после подтверждения новым снимком'}</small><small>Если готовность известна заранее, бот напомнит без ожидания новой проверки.</small></div><Toggle on={draft.fastMode} label="Быстрые уведомления по таймеру" onChange={()=>change({fastMode:!draft.fastMode})}/></section>
      <section className="ma-panel ma-quiet">
       <div className="ma-section-head"><div className="ma-inline"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Тихие часы</h2><small>Не беспокоить в выбранное время</small></div></div><Toggle on={draft.quietStart!==null} label="Тихие часы" onChange={()=>change(draft.quietStart===null?{quietStart:0,quietEnd:480}:{quietStart:null,quietEnd:null})}/></div>
       {draft.quietStart!==null&&draft.quietEnd!==null&&<div className="ma-time-grid"><label>С<input type="time" value={timeText(draft.quietStart)} onChange={e=>{const v=parseTime(e.target.value);if(v!==null)change({quietStart:v});}}/></label><label>До<input type="time" value={timeText(draft.quietEnd)} onChange={e=>{const v=parseTime(e.target.value);if(v!==null)change({quietEnd:v});}}/></label></div>}
