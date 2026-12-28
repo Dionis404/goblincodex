@@ -71,6 +71,7 @@ export const NOTIFICATION_GROUPS=[
   ['restock','Бесплатная поставка','icons/chest.png','Можно пополнить семена и инструменты'],
   ['merchant','Торговец пещеры','buildings/cave_entrance.webp','Новый визит и открытые предложения'],
   ['chores','Выполненные задания','icons/scroll.webp','Поручение или задание фракции готово к сдаче'],
+  ['telegram_quest','Пампкин Пит','icons/scroll.webp','Новое ежедневное задание в официальном Telegram-боте'],
   ['bounties','Баунти','icons/scroll.webp','Есть ресурсы для сдачи (без оценки прибыли)'],
   ['fishing','Рыбалка','tools/fishing_rod.png','Остался дневной лимит попыток'],
   ['digging','Раскопки','tools/sand_shovel.png','Есть неиспользованные действия на актуальной карте'],
@@ -82,7 +83,7 @@ export type Settings={enabled:boolean;fastMode:boolean;categories:Category[];utc
 export type Account={farmId:string;name:string;ticketsTracked:boolean};
 export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries;routine?:RoutineAlert[]};
 export type AccountResult={status:'ready';account:Account;available:boolean;settings:Settings}|{status:'unbound'|'unauthorized'|'unavailable'|'invalid'|'limited'|'forbidden'}|{status:'conflict';settings:Settings};
-export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
+export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather','telegram_quest'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
 export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 export const parseTime=(time:string)=>{const [h,m]=time.split(':').map(Number);return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<24&&m>=0&&m<60?h*60+m:null;};
 export const utcText=(offset:number)=>'UTC'+(offset>=0?'+':'−')+timeText(Math.abs(offset));

@@ -9,6 +9,7 @@ import { getCurrentChapter } from '../../lib/chapters';
 import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
 import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
 import {loadFarmOptimizerMarket} from '../../lib/farm-optimizer-market-server';
+import {peteRewardPrices} from '../../lib/pete-quest-prices';
 import {profitableDeliveries} from '../../lib/profitable-deliveries';
 import {FARM_REFRESH_COOLDOWN_MS,cooldownSeconds,newerSnapshot,retrySeconds,windowRetrySeconds} from '../../lib/farm-refresh';
 export const prerender=false;
@@ -100,6 +101,11 @@ export const GET:APIRoute=async context=>{
       const market=await loadFarmOptimizerMarket();
       const p=profitableDeliveries(profile.analysis.operations.orders,market,profile.analysis.calculator,profile.capturedAt);
       return json(p,p.status==='ready'?200:503);
+    }
+    if(url.searchParams.get('view')==='pete-reward-prices'){
+      const market=await loadFarmOptimizerMarket();
+      const now=Date.now();
+      return json({status:'ready',valuedAt:now,prices:peteRewardPrices(market,profile.flowerRate,now)});
     }
     if(url.searchParams.get('view')==='calculator'){
       const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate}=profile;
