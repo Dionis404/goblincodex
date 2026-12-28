@@ -4,6 +4,7 @@ import { isCollectibleTradeable, isWearableTradeable, isMarketResource, isLimite
 import { levelForXp, ascensionStandingForXp } from './bumpkinXp';
 import type { FarmFx } from './farm-fx';
 import { buildFarmAnalysis, type FarmAnalysis, type CatalogBoost } from './farm-economy';
+import {buildRoutineAlerts,type RoutineAlert} from './routine-notifications';
 
 export const ASSET_GROUPS = ['resources','collectibles','wearables','buds','pets'] as const;
 export type AssetGroup = typeof ASSET_GROUPS[number];
@@ -27,7 +28,7 @@ export type FarmProfile = {
   balance: number | null; coins: number | null; ticketName: string | null; tickets: number | null;
   vip: boolean; resourceFee: number | null; skills: { name: string; rank: number }[];
   equipped: string[]; counts: Record<AssetGroup, number>; excluded: number;
-  assets: Asset[]; totals: Totals; groups: Record<AssetGroup, Totals>; analysis: FarmAnalysis; catalogAvailable:boolean;
+  assets: Asset[]; totals: Totals; groups: Record<AssetGroup, Totals>; analysis: FarmAnalysis; routine?:RoutineAlert[]; catalogAvailable:boolean;
 };
 const asObject = (x: unknown): RecordValue => x && typeof x === 'object' && !Array.isArray(x) ? x as RecordValue : {};
 function numeric(x: unknown): number | null {
@@ -132,5 +133,5 @@ export function buildFarmProfile(input: {
   return {id:input.id,name:cleanText(farm.username,`Ферма #${input.id}`),capturedAt:input.capturedAt,marketAt,marketAvailable:input.marketAvailable,flowerRate:input.flowerRate??null,
     island:cleanText(island.type,'unknown'),xp,level,ascension,balance:numeric(farm.balance),coins:numeric(farm.coins),ticketName:input.ticketName??null,
     tickets:input.ticketName?numeric(inv[input.ticketName])??0:null,vip,resourceFee:fee,skills,
-    equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now)};
+    equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,routine:buildRoutineAlerts(farm,Date.parse(input.capturedAt)),catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now)};
 }

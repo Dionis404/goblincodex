@@ -103,7 +103,7 @@ export const GET:APIRoute=async context=>{
     }
     if(url.searchParams.get('view')==='calculator'){
       const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate}=profile;
-      return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,...profile.analysis.calculator}});
+      return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,routine:profile.routine??[],...profile.analysis.calculator}});
     }
     if(url.searchParams.get('view')==='overview')return json({status:'ready',world:profile.analysis.world,otherCount:profile.analysis.otherInventory.length});
     if(url.searchParams.get('view')==='inventory'){

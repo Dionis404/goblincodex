@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS,miniappTab,miniappTopicLink,timerTopic,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
 import {dashboardSections} from '../src/lib/farm-dashboard-model';
-assert.equal(ALL_CATEGORIES.length,20);
-assert.equal(new Set(ALL_CATEGORIES).size,20);
+assert.equal(ALL_CATEGORIES.length,29);
+assert.equal(new Set(ALL_CATEGORIES).size,29);
 for(const g of NOTIFICATION_GROUPS)for(const r of g.rows)assert(existsSync('public/sprites/'+r[2]),r[2]);
 assert.equal(parseTime('08:15'),495);
 assert.equal(timeText(495),'08:15');
@@ -43,3 +43,6 @@ assert.equal(timerTopic({group:'production',name:'Trout',facility:'Fish Market'}
 assert.equal(timerTopic({group:'production',name:'Crafting Box',facility:'Crafting Box'}),null);
 assert.equal(timerTopic({group:'production',name:'Love Charm',facility:'Love Island'}),null);
 console.log('34 topic links, selected farm, direct tabs and action labels verified');
+
+assert(defaultSettings.fastMode);assert(!sameSettings(defaultSettings,{...defaultSettings,fastMode:false}));
+assert(!defaultSettings.categories.includes('daily'));assert(!defaultSettings.categories.includes('pet_fetch'));

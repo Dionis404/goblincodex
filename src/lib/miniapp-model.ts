@@ -1,5 +1,6 @@
 import type {DashboardReadiness,DashboardTimer} from './farm-dashboard-model';
 import type {ProfitableDeliveries} from './profitable-deliveries';
+import type {RoutineAlert} from './routine-notifications';
 import {topics,topicSprites} from './sfl-reference-topics';
 export const MINIAPP_TOPICS=[...topics,{id:'festive-tree',group:'farm',icon:'🎄',label:'Подарки Festive Tree',hint:'Рождественские подарки и шансы выпадения.',article:true}] as const;
 export type MiniAppTab='home'|'notify'|'tools';
@@ -45,7 +46,9 @@ export const NOTIFICATION_GROUPS=[
  ]},
  {title:'Животные и производство',rows:[
   ['animals','Животные','resources/animals/chicken.png','Продукция, пробуждение, забота и лечение'],
-  ['pets','Питомцы','buildings/pet_house_red.webp','Когда можно погладить питомца'],
+  ['pets','Поглаживание питомцев','buildings/pet_house_red.webp','Когда питомец уснул и его нужно погладить'],
+  ['pet_food','Кормление питомцев','food/bumpkin_salad.png','Доступные блюда из запросов питомцев'],
+  ['pet_fetch','Добыча питомцев','buildings/pet_house_red.webp','Когда хватает энергии для добычи'],
   ['honey','Мёд','resources/honey.png','Когда улей заполнится'],
   ['cooking','Кухня','food/bumpkin_salad.png','Готовые блюда и переработка'],
   ['compost','Компостеры','composters/composter_basic.webp','Готовый компост и черви'],
@@ -60,26 +63,35 @@ export const NOTIFICATION_GROUPS=[
   ['power','Способности','icons/xp.png','Когда активный навык снова доступен'],
   ['deliveries','Выгодные доставки','icons/scroll.webp','Доступные заказы с положительной денежной прибылью'],
   ['other','Прочее','icons/chest.png','Bud Box и доступные награды Love Island'],
+ ]},
+ {title:'Ежедневные дела',rows:[
+  ['daily','Ежедневный сундук','icons/chest.png','Награда доступна после сброса суток UTC'],
+  ['restock','Бесплатная поставка','icons/chest.png','Можно пополнить семена и инструменты'],
+  ['merchant','Торговец пещеры','buildings/cave_entrance.webp','Новый визит и открытые предложения'],
+  ['chores','Выполненные задания','icons/scroll.webp','Поручение или задание фракции готово к сдаче'],
+  ['bounties','Баунти','icons/scroll.webp','Есть ресурсы для сдачи (без оценки прибыли)'],
+  ['fishing','Рыбалка','tools/fishing_rod.png','Остался дневной лимит попыток'],
+  ['digging','Раскопки','tools/sand_shovel.png','Есть неиспользованные действия на актуальной карте'],
  ]}
 ] as const;
 export type Category=typeof NOTIFICATION_GROUPS[number]['rows'][number][0];
 export const ALL_CATEGORIES=NOTIFICATION_GROUPS.flatMap(g=>g.rows.map(r=>r[0]));
-export type Settings={enabled:boolean;categories:Category[];utcOffset:number;quietStart:number|null;quietEnd:number|null;revision:number};
+export type Settings={enabled:boolean;fastMode:boolean;categories:Category[];utcOffset:number;quietStart:number|null;quietEnd:number|null;revision:number};
 export type Account={farmId:string;name:string;ticketsTracked:boolean};
-export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries};
+export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries;routine?:RoutineAlert[]};
 export type AccountResult={status:'ready';account:Account;available:boolean;settings:Settings}|{status:'unbound'|'unauthorized'|'unavailable'|'invalid'|'limited'|'forbidden'}|{status:'conflict';settings:Settings};
-export const defaultSettings:Settings={enabled:false,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
+export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
 export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 export const parseTime=(time:string)=>{const [h,m]=time.split(':').map(Number);return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<24&&m>=0&&m<60?h*60+m:null;};
 export const utcText=(offset:number)=>'UTC'+(offset>=0?'+':'−')+timeText(Math.abs(offset));
-export const sameSettings=(a:Settings,b:Settings)=>a.enabled===b.enabled&&a.utcOffset===b.utcOffset&&a.quietStart===b.quietStart&&a.quietEnd===b.quietEnd&&a.categories.length===b.categories.length&&a.categories.every(x=>b.categories.includes(x));
+export const sameSettings=(a:Settings,b:Settings)=>a.enabled===b.enabled&&(a.fastMode??true)===(b.fastMode??true)&&a.utcOffset===b.utcOffset&&a.quietStart===b.quietStart&&a.quietEnd===b.quietEnd&&a.categories.length===b.categories.length&&a.categories.every(x=>b.categories.includes(x));
 // Opening an authenticated cabinet should ask the existing collector for a
 // stale snapshot, but never repeatedly enqueue while the collector is busy.
 export function shouldRefreshSnapshot(capturedAt:string,now:number,lastRequest:number){
  const stamp=Date.parse(capturedAt),interval=15*60_000;
  return Number.isFinite(stamp)&&now-stamp>=interval&&(lastRequest===0||now-lastRequest>=interval);
 }
-export function validSettings(s:Settings){return Number.isInteger(s.utcOffset)&&s.utcOffset>=-720&&s.utcOffset<=840&&((s.quietStart===null&&s.quietEnd===null)||(s.quietStart!==null&&s.quietEnd!==null&&Number.isInteger(s.quietStart)&&Number.isInteger(s.quietEnd)&&s.quietStart>=0&&s.quietStart<1440&&s.quietEnd>=0&&s.quietEnd<1440&&s.quietStart!==s.quietEnd));}
+export function validSettings(s:Settings){return typeof s.fastMode==='boolean'&&Number.isInteger(s.utcOffset)&&s.utcOffset>=-720&&s.utcOffset<=840&&((s.quietStart===null&&s.quietEnd===null)||(s.quietStart!==null&&s.quietEnd!==null&&Number.isInteger(s.quietStart)&&Number.isInteger(s.quietEnd)&&s.quietStart>=0&&s.quietStart<1440&&s.quietEnd>=0&&s.quietEnd<1440&&s.quietStart!==s.quietEnd));}
 export function demoProfile(now:number):Profile{
  const t=(group:DashboardTimer['group'],name:string,label:string,icon:string,at:number,count:number,quantity:number,approx=false):DashboardTimer=>({group,name,label,icon:'/sprites/'+icon,at,count,quantity,quantityType:approx?'expected':'exact',approx});
  return {id:'12345',name:'Демо-ферма',level:98,vip:true,capturedAt:new Date(now-2*60000).toISOString(),readiness:{
