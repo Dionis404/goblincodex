@@ -202,7 +202,7 @@ const PROD=[
 function quoteValue(q:MarketQuote|undefined,mode:'floor'|'latest_sale'):number|null {
   const value=n(q?.[mode]);return (value??0)>0&&(mode!=='floor'||q?.listing_count!==0)?value:null;
 }
-export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoost[],fee:number|null,now=Date.now()):FarmAnalysis {
+export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoost[],fee:number|null,now=Date.now(),farmId?:number):FarmAnalysis {
   const bonuses=calcBonuses(f,catalog,now);
   const bonusCounts=Object.fromEntries(BONUS_KINDS.map(k=>[k,bonuses.filter(b=>b.kind===k).length])) as FarmAnalysis['bonusCounts'];
   const quoteMap=new Map(quotes.map(q=>[q.item_key,q]));
@@ -276,7 +276,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
   const world=farmWorld(f),calculator=calculatorData(f,now,world),v=obj(f.vip);
   const vip=(n(v.trialStartedAt)??0)>now-7*86400000||(n(v.expiresAt)??0)>now||(n(obj(f.inventory)['Lifetime Farmer Banner'])??0)>0;
-  const readiness=buildReadiness(f,now,{items:[...new Set([...calculator.placed,...calculator.equipped])],skills:calculator.skills,badges:calculator.badges,buds:calculator.buds,season:calculator.season.toLowerCase(),faction:calculator.faction,sculpture:calculator.saltSculptureLevel,vip});
+  const readiness=buildReadiness(f,now,{items:[...new Set([...calculator.placed,...calculator.equipped])],skills:calculator.skills,badges:calculator.badges,buds:calculator.buds,season:calculator.season.toLowerCase(),faction:calculator.faction,sculpture:calculator.saltSculptureLevel,vip},farmId);
   const operations=buildFarmOperations(f,readiness,now,{price:name=>valuer.unit(name).unit,coinRate});
   const delivery:DeliveryRow[]=operations.orders.flatMap(order=>{const reward=order.projectedReward?.flower??order.reward.flower;if(order.status!=='open'||reward===null||reward<=0)return [];const v=order.value;return [{name:order.npc,items:order.items.map(i=>({name:i.name,quantity:i.required,available:i.available??0})),ready:!order.blocked&&order.readyAt!==null&&order.readyAt<=now&&order.items.every(i=>i.available!==null&&i.available>=i.required),reward,cost:v?.cost??null,profit:v?.cost!==null&&v?.cost!==undefined?reward-v.cost:null,missing:v?.missingPrices??[]}];});
   return {calculator,operations,readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};

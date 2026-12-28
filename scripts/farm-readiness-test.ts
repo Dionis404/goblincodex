@@ -74,3 +74,21 @@ assert.ok(modern.idle?.some(x=>x.name==='Compost Bin'&&x.count===1));
 assert.ok(!JSON.stringify(modern).includes('private-slug'));
 assert.ok(!JSON.stringify(modern).includes('12345')); // no pet ID exposure
 console.log('readiness extended: quantities, banked claim, salt accrual, cooking and fuel chain, cave/traps, idle, events, public privacy OK');
+
+// Regression: six Ancient Trees + two Basic Trees, actual chop counters from
+// the pilot farm. The old expectation was 55. The second basic chop instantly
+// regenerates; the next action adds 2.2 wood. No ninth physical node is created.
+const woodSetup={items:['Squirrel'],skills:{'Tough Tree':3,"Lumberjack's Extra":1,'Tree Turnaround':1,'Tree Charge':1},badges:[],buds:[],faction:'goblins',season:'summer',sculpture:0,vip:false};
+const woodFarm={inventory:{Axe:'58'},farmActivity:{'Basic Tree Chopped':29744,'Ancient Tree Chopped':12887},
+ trees:Object.fromEntries(Array.from({length:8},(_,i)=>[String(i),{x:i,y:0,...(i<6?{tier:2,multiplier:4,name:'Ancient Tree'}:{}),wood:{choppedAt:now-2*h,baseDurationMs:h}}]))};
+const woodTimer=(farm:Record<string,unknown>,id?:number)=>buildReadiness(farm,now,woodSetup,id).timers.find(t=>t.name==='Wood')!;
+assert.equal(woodTimer(woodFarm).quantity,55);
+const wave=woodTimer(woodFarm,62559);
+assert.equal(wave.count,8);
+assert.ok(Math.abs(wave.quantity!-60.4)<1e-8);
+assert.equal(wave.quantityType,'expected'); // conditional, not already received
+assert.equal(woodTimer({...woodFarm,inventory:{Axe:26}},62559).quantity,55); // not enough for full repeat wave
+assert.equal(woodTimer({...woodFarm,farmActivity:undefined},62559).quantity,55);
+assert.ok(Math.abs(woodTimer({...woodFarm,boostHistory:{'Legendary Shrine':[{from:now-1,to:now+h}]}},62559).quantity!-87.4)<1e-8);
+assert.equal(woodFarm.farmActivity['Basic Tree Chopped'],29744); // pure projection
+console.log('wood yield: 55 expected vs 60.4 forecast incl. repeat; axe budget, missing counters, shrine and stable node count OK');

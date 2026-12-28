@@ -1,5 +1,6 @@
 import {sflProductionIcon,sflItemIcon} from './item-icons';
-import {prngNode,type PrngNode} from './farm-prng-data';
+import {prngNode,nodeStream,projectPrngCounters,type PrngNode} from './farm-prng-data';
+import {prngChance} from './prng';
 import {miningAreaBonus} from './farm-mine-area';
 import {farmWeather} from './farm-weather';
 /** Read-only timeline derived from a saved farm. No game calls, IDs or coordinates
@@ -8,7 +9,7 @@ import {farmWeather} from './farm-weather';
 import { baseGrowMs, PRODUCE_BY_NAME } from './sfl-produce-data';
 import {EMPTY_SETUP,EMPTY_SCENARIO,growModel,mechanicSkill,type MechanicSetup} from './sfl-growing';
 import {saltModel,honeyModel} from './sfl-production';
-import {miningScenario} from './mechanic-relevance';
+import {miningScenario,miningToolsPerHarvest} from './mechanic-relevance';
 import {miningTier,type MiningName} from './farm-mining-boosts';
 import {FERMENTATION_RECIPES,SPICE_RACK_RECIPES} from './fermentationData.generated';
 import {POWER_SKILLS,powerNextUseAt,type PowerSkillName} from './sfl-power-skills';
@@ -69,7 +70,48 @@ export function makeWindows(f:Obj){
  const totems=merge([...per('Time Warp Totem',2),...per('Super Totem',2)]);
  return {per,totems};
 }
-export function buildReadiness(f:Obj,now=Date.now(),setup?:MechanicSetup):FarmReadiness {
+/** Conditional near-term wood yield from actual chop counters. Each physical tree
+ * is counted once; immediate Tree Turnaround repeats contribute yield, not nodes.
+ * No assumed counters, no future cycles beyond the current recovery. On incomplete
+ * inputs or insufficient tools the ordinary expected amount remains available.
+ */
+export function projectWoodWave(f:Obj,trees:{node:Obj;at:number|null}[],setup:MechanicSetup,now:number,farmId:number|undefined,legendary:(at:number)=>number):Map<Obj,number>{
+ const out=new Map<Obj,number>(),counters=projectPrngCounters(f);
+ if(!Number.isSafeInteger(farmId)||!farmId||farmId<1||!counters||!f.inventory)return out;
+ if(trees.some(t=>t.at===null))return out;
+ const candidates=trees.filter(t=>t.at!==null&&t.at<=now+5*60000).sort((a,b)=>a.at!-b.at!);
+ const rawAxes=obj(f.inventory).Axe,axes=rawAxes===undefined?0:typeof rawAxes==='number'||typeof rawAxes==='string'&&rawAxes.trim()?Number(rawAxes):NaN;
+ if(!Number.isFinite(axes)||axes<0)return out;
+ let remaining=axes,actions=0;
+ for(const {node,at} of candidates){
+  const treeName=node.name??'Tree';
+  if(!['Tree','Ancient Tree','Sacred Tree'].includes(String(treeName)))return new Map();
+  const tier=number(node.tier)??1,mult=number(node.multiplier)??1;
+  if(!Number.isInteger(tier)||tier<1||tier>3||!Number.isFinite(mult)||mult<=0)return new Map();
+  const stream=nodeStream('Wood',tier,String(treeName),true),tool=miningToolsPerHarvest(setup,'Wood',mult);
+  const wood=obj(node.wood),stored=wood.amount;
+  const storedNumber=stored===undefined?null:typeof stored==='number'||typeof stored==='string'&&stored.trim()?Number(stored):NaN;
+  if(storedNumber!==null&&(!Number.isFinite(storedNumber)||storedNumber<0))return new Map();
+  let qty=0,repeat=false,first=true;
+  do{
+   if(++actions>512||remaining+1e-8<tool)return new Map();
+   remaining-=tool;
+   const c=counters[stream.counter];
+   if(!Number.isSafeInteger(c)||c<0)return new Map();
+   const crit=(name:string,chance:number)=>{const key=name==='Native (базовый)'?'Native':name;
+    if(stream.counter==='Basic Tree Chopped'&&key==='Native'&&c<8)return c>=6;
+    return prngChance({farmId:farmId!,itemId:stream.id,counter:c,chance,criticalHitName:key});
+   };
+   const model=miningScenario(setup,'Wood',false,null,crit);
+   const v=first&&storedNumber!==null?storedNumber:miningTier(model,'Wood',tier,mult).normal+legendary(Math.max(now,at!))*mult;
+   qty+=v;first=false;counters[stream.counter]=c+1;
+   repeat=model.instantChance>0&&crit('Tree Turnaround',model.instantChance);
+  }while(repeat);
+  out.set(node,Number(qty.toFixed(4)));
+ }
+ return out;
+}
+export function buildReadiness(f:Obj,now=Date.now(),setup?:MechanicSetup,farmId?:number):FarmReadiness {
  const idle=new Map<string,FarmIdle>(),rows=new Map<string,FarmTimer>(),prngNodes:PrngNode[]=[];let unavailable=0,emptyPlots=0,emptyFruit=0,emptyPots=0;
  const {per,totems}=makeWindows(f),weather=farmWeather(f);
  const buildingAt=(at:number|null,name:string,id?:string)=>weather.availableAt(at,now,'building',id,name);
@@ -132,10 +174,15 @@ export function buildReadiness(f:Obj,now=Date.now(),setup?:MechanicSetup):FarmRe
   ['crimstones','stone','minedAt','Crimstone','Кримстоун','crimstone.png',24,per('Mole Shrine',1.35)],
   ['oilReserves','oil','drilledAt','Oil','Нефть','oil.webp',20,per('Stag Shrine',1.35)],
  ] as const;
- for(const [field,sub,start,name,label,icon,h,windows] of ores)for(const p of nodes(f[field])){const at=ready(obj(p[sub]),start,[...windows,...weather.flood],h*hour);const stored=amount(obj(p[sub]).amount);
+ for(const [field,sub,start,name,label,icon,h,windows] of ores){
+ const entries=nodes(f[field]).map(node=>({node,at:ready(obj(node[sub]),start,[...windows,...weather.flood],h*hour)}));
+ const wave=name==='Wood'&&setup?projectWoodWave(f,entries,setup,now,farmId,legendary):new Map<Obj,number>();
+ for(const {node:p,at} of entries){const stored=amount(obj(p[sub]).amount);
  const estimate=setup&&name!=='Oil'&&name!=='Crimstone'?miningTier(miningScenario(setup,name as MiningName,['volcano','swamp','spooky','crystal','galaxy','marble'].includes(str(obj(f.island).type))),name as MiningName,number(p.tier)??1,number(p.multiplier)??1,miningAreaBonus(f,p,name,now)).expected:null;
  const estimated=estimate===null?null:estimate+(['Wood','Stone'].includes(name)?legendary(Math.max(now,at??now))*(number(p.multiplier)??1):0);
- put('mining',name,at,true,{label,icon:'/sprites/resources/'+icon,quantity:name!=='Oil'&&name!=='Crimstone'&&stored!==null&&(stored>0||name==='Wood')?stored:estimated,quantityType:name!=='Oil'&&name!=='Crimstone'&&stored!==null&&(stored>0||name==='Wood')?'exact':estimate!==null?'expected':undefined});if(name!=='Oil')prngNodes.push(prngNode('mining',name,at,obj(p[sub]),p,miningAreaBonus(f,p,name,now)));}
+ const projected=wave.get(p),exact=name!=='Oil'&&name!=='Crimstone'&&stored!==null&&(stored>0||name==='Wood');
+ put('mining',name,at,true,{label,icon:'/sprites/resources/'+icon,quantity:projected??(exact?stored:estimated),quantityType:projected!==undefined?'expected':exact?'exact':estimate!==null?'expected':undefined});if(name!=='Oil')prngNodes.push(prngNode('mining',name,at,obj(p[sub]),p,miningAreaBonus(f,p,name,now)));}
+ }
  const saltSetup=setup??{...EMPTY_SETUP,sculpture:number(obj(obj(f.sculptures)['Salt Sculpture']).level)??0},salt=saltModel(saltSetup,number(obj(f.saltFarm).level)??0);
  for(const raw of Object.values(obj(obj(f.saltFarm).nodes))){
   const s=obj(obj(raw).salt),charge=number(s.storedCharges),next=number(s.nextChargeAt),interval=salt.hours*hour;
