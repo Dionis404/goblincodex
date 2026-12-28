@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {dashboardSections,type DashboardTimer} from '../lib/farm-dashboard-model';
-import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings} from '../lib/miniapp-model';
+import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings} from '../lib/miniapp-model';
 import {groups,topics,topicSprites} from '../lib/sfl-reference-topics';
 import './telegram-miniapp.css';
 
@@ -62,6 +62,7 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
  const auth=useRef('');
  const profileRef=useRef<Profile|null>(null);
  const refreshLock=useRef(false);
+ const lastAutoRefresh=useRef(0);
  const dirty=!!saved&&!!draft&&!sameSettings(saved,draft);
 
  async function connect(){
@@ -106,15 +107,28 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
  }
  useEffect(()=>{
   if(!account||demo||status!=='ready')return;
-  let alive=true;
-  const load=()=>{if(!alive||document.visibilityState==='hidden'||refreshLock.current)return;void readProfile(account.farmId,true).catch(()=>{if(alive)setProfileMessage('Снимок временно недоступен.');});};
-  load();const i=window.setInterval(load,60_000);
+  let alive=true,loading=false;
+  lastAutoRefresh.current=0;
+  const load=async()=>{
+   if(!alive||document.visibilityState==='hidden'||refreshLock.current||loading)return;
+   loading=true;
+   try{
+    await readProfile(account.farmId,true);
+    const p=profileRef.current;
+    if(alive&&p?.id===account.farmId&&shouldRefreshSnapshot(p.capturedAt,Date.now(),lastAutoRefresh.current)){
+     lastAutoRefresh.current=Date.now();
+     await refresh();
+    }
+   }catch{if(alive)setProfileMessage('Снимок временно недоступен.');}
+   finally{loading=false;}
+  };
+  void load();const i=window.setInterval(()=>void load(),60_000);
   return ()=>{alive=false;clearInterval(i);};
  },[account?.farmId,status,demo]);
  async function refresh(){
   if(!account||refreshLock.current)return;
   if(demo){const p=demoProfile(Date.now());profileRef.current=p;setProfile(p);setNow(Date.now());setProfileMessage('Демо обновлено. Реальных запросов нет.');return;}
-  refreshLock.current=true;setRefreshing(true);
+  refreshLock.current=true;lastAutoRefresh.current=Date.now();setRefreshing(true);
   try{
    const before=profileRef.current?.capturedAt;let queued=false;
    if(profileRef.current){

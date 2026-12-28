@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
+import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
 import {dashboardSections} from '../src/lib/farm-dashboard-model';
 assert.equal(ALL_CATEGORIES.length,20);
 assert.equal(new Set(ALL_CATEGORIES).size,20);
@@ -15,6 +15,10 @@ assert(validSettings({...defaultSettings,quietStart:1380,quietEnd:480}));
 assert(sameSettings(defaultSettings,{...defaultSettings,categories:[...defaultSettings.categories].reverse(),revision:3}));
 assert(!sameSettings(defaultSettings,{...defaultSettings,enabled:true}));
 const now=Date.now(),demo=demoProfile(now),sections=dashboardSections(demo.readiness,now,4,'all');
+assert(!shouldRefreshSnapshot(demo.capturedAt,now,0));
+assert(shouldRefreshSnapshot(new Date(now-20*60_000).toISOString(),now,0));
+assert(!shouldRefreshSnapshot(new Date(now-20*60_000).toISOString(),now,now-60_000));
+assert(!shouldRefreshSnapshot('invalid',now,0));
 assert.equal(sections.ready.length,4);assert.equal(sections.soon.length,4);
 for(const row of demo.readiness.timers)if(row.icon)assert(existsSync('public'+row.icon),row.icon);
 console.log('Mini App settings model, categories, time, demo and sprites verified');

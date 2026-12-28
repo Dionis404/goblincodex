@@ -38,6 +38,12 @@ export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,
 export const parseTime=(time:string)=>{const [h,m]=time.split(':').map(Number);return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<24&&m>=0&&m<60?h*60+m:null;};
 export const utcText=(offset:number)=>'UTC'+(offset>=0?'+':'−')+timeText(Math.abs(offset));
 export const sameSettings=(a:Settings,b:Settings)=>a.enabled===b.enabled&&a.utcOffset===b.utcOffset&&a.quietStart===b.quietStart&&a.quietEnd===b.quietEnd&&a.categories.length===b.categories.length&&a.categories.every(x=>b.categories.includes(x));
+// Opening an authenticated cabinet should ask the existing collector for a
+// stale snapshot, but never repeatedly enqueue while the collector is busy.
+export function shouldRefreshSnapshot(capturedAt:string,now:number,lastRequest:number){
+ const stamp=Date.parse(capturedAt),interval=15*60_000;
+ return Number.isFinite(stamp)&&now-stamp>=interval&&(lastRequest===0||now-lastRequest>=interval);
+}
 export function validSettings(s:Settings){return Number.isInteger(s.utcOffset)&&s.utcOffset>=-720&&s.utcOffset<=840&&((s.quietStart===null&&s.quietEnd===null)||(s.quietStart!==null&&s.quietEnd!==null&&Number.isInteger(s.quietStart)&&Number.isInteger(s.quietEnd)&&s.quietStart>=0&&s.quietStart<1440&&s.quietEnd>=0&&s.quietEnd<1440&&s.quietStart!==s.quietEnd));}
 export function demoProfile(now:number):Profile{
  const t=(group:DashboardTimer['group'],name:string,label:string,icon:string,at:number,count:number,quantity:number,approx=false):DashboardTimer=>({group,name,label,icon:'/sprites/'+icon,at,count,quantity,quantityType:approx?'expected':'exact',approx});
