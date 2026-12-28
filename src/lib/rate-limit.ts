@@ -18,6 +18,7 @@ const RULES: Record<string, Rule> = {
   '/api/search-feedback.json': { limit: 10, windowMs: 60_000 },
   '/api/prices/latest.json':   { limit: 30, windowMs: 60_000 },
   '/api/miniapp/account.json': { limit: 30, windowMs: 60_000 },
+  '/api/miniapp/health.json':  { limit: 12, windowMs: 60_000 },
   '/api/prices/nft.json':      { limit: 30, windowMs: 60_000 },
 };
 
