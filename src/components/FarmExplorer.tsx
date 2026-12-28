@@ -82,11 +82,20 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   const submit=(e:SubmitEvent)=>{
     e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');
     if(!validId(clean)){setFormError('Введите Farm ID: положительное целое число.');return}
-    refreshAbort.current?.abort();setRefreshing(false);setRefreshInfo('');setFormError('');setData(null);setInsightTab('dashboard');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);setRevision(n=>n+1);
+    refreshAbort.current?.abort();setRefreshing(false);setRefreshInfo('');setFormError('');setData(null);setInsightTab('dashboard');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);saveFarmSelection({id:clean,mode:'farm'});setRevision(n=>n+1);
     const url=new URL(window.location.href);url.searchParams.set('id',clean);window.history.replaceState(null,'',url);
   };
   const summary=data?.summary;
   const {rate:fx}=useMarketFx(summary?.flowerRate);
+  // Observe the existing Collector, not game API calls or an unconditional refresh.
+  useEffect(()=>{
+    if(!summary||summary.id!==id||insightTab!=='dashboard'||busy||refreshing)return;
+    const controller=new AbortController();let pending=false;
+    const check=async()=>{if(pending||document.visibilityState!=='visible')return;pending=true;
+      try{const r=await fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'stamp'}),{signal:controller.signal});if(!r.ok||controller.signal.aborted)return;const d=await r.json();if(d.status==='ready'&&Date.parse(d.capturedAt)>Date.parse(summary.capturedAt)&&!controller.signal.aborted)setRevision(n=>n+1);}catch{/* manual refresh remains available */}finally{pending=false;}};
+    const t=setInterval(check,60_000);const visibility=()=>{if(document.visibilityState==='visible')void check();};document.addEventListener('visibilitychange',visibility);
+    return()=>{clearInterval(t);controller.abort();document.removeEventListener('visibilitychange',visibility);};
+  },[id,insightTab,summary?.capturedAt,busy,refreshing]);
   const refreshSnapshot=async()=>{
     if(!summary||refreshing)return;const controller=new AbortController();refreshAbort.current=controller;
     setRefreshing(true);setRefreshInfo('');
@@ -133,9 +142,10 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
         <button type="button" aria-pressed={insightTab==='economy'} onClick={()=>setInsightTab('economy')}>Доходность<small>Добыча и доставки</small></button>
         <button type="button" aria-pressed={insightTab==='world'} onClick={()=>setInsightTab('world')}>Ферма<small>Прогресс и инфраструктура</small></button>
       </nav>
-      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} farmId={summary.id} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} onReload={()=>void refreshSnapshot()}/>}
+      {insightTab==='dashboard'&&summary.readiness&&<FarmDashboard key={summary.id} data={summary.readiness} farmId={summary.id} operations={summary.operations} capturedAt={summary.capturedAt} busy={refreshing} refreshInfo={refreshInfo} rate={fx} onReload={()=>void refreshSnapshot()}/>}
       {insightTab==='dashboard'&&<section className="farm-panel farm-ref-links"><div className="farm-section-head"><div><p className="farm-kicker">Калькуляторы и справочник</p><h2>Расчёты для этой фермы</h2></div><span className="farm-caption">Настройки подставятся автоматически</span></div><div className="farm-ref-link-grid">{['optimizer','crops','mining','animals','operations','skills'].map(ref=>{const t=topics.find(t=>t.id===ref)!;return <a key={ref} className="farm-ref-card" href={farmRefLink(summary.id,ref)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}><img src={'/sprites/'+topicSprites[ref]} alt=""/><span>{t.label}</span></a>})}</div><details className="farm-ref-more"><summary>Все разделы справочника</summary>{groups.map(g=><div key={g.id}><h3>{g.label}</h3><div className="farm-ref-link-grid">{topics.filter(t=>t.group===g.id&&!('article' in t)).map(t=><a key={t.id} className="farm-ref-card" href={farmRefLink(summary.id,t.id)} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}><img src={'/sprites/'+topicSprites[t.id]} alt=""/><span>{t.label}</span></a>)}</div></div>)}</details></section>}
-      {(insightTab==='dashboard'||insightTab==='assets')&&<>
+      {insightTab==='dashboard'&&<section className="farm-panel fd-assets-mini"><div className="farm-section-head"><div><p className="farm-kicker">Стоимость фермы</p><h2>Имущество</h2></div><button type="button" className="farm-secondary" onClick={()=>setInsightTab('assets')}>Полная оценка</button></div><div className="fd-assets-grid">{MODES.map(m=>{const t=summary.totals[m.id];return <button key={m.id} type="button" onClick={()=>{setSort(m.id);setPage(1);setInsightTab('assets')}}><small>{m.label}</small><strong><Value value={t.priced?t.gross:null} rate={fx}/></strong><span>{t.priced} оценено · {t.missing} без цены</span></button>;})}</div></section>}
+      {insightTab==='assets'&&<>
       <div className="farm-section-head"><div><p className="farm-kicker">Рыночная аналитика</p><h2>Стоимость имущества</h2></div><div className="farm-caption farm-exchange">FLOWER · последнее изменение цены {timestamp(summary.marketAt)}<br/>{fx?<span><b>1 FLOWER = {format(fx.usdPerFlower,6)} $</b> · {timestamp(fx.capturedAt)}</span>:<span>Курс USD временно недоступен</span>}</div></div>
       {!summary.marketAvailable&&<p className="farm-error-box farm-panel">Рыночный источник пока недоступен. Инвентарь показан, цены не подменены нулём.</p>}
       <div className="farm-valuations">{MODES.map(m=>{

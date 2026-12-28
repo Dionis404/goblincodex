@@ -1,0 +1,15 @@
+.gcm-own-use{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--bg);min-width:0}
+.gcm-own-use-head{display:flex;align-items:flex-start;justify-content:space-between;gap:7px 12px;flex-wrap:wrap;margin-bottom:9px}
+.gcm-own-use-head h4{margin:0;color:var(--text);font-size:14px}
+.gcm-own-use-head small,.gcm-own-use-head b{font-size:12px;color:var(--text-sec)}
+.gcm-own-use-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.gcm-own-use-grid>div{display:grid;align-content:start;gap:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);min-width:0;overflow-wrap:anywhere}
+.gcm-own-use-grid small,.gcm-own-use-grid>div>span{font-size:11px;color:var(--text-sec)}
+.gcm-own-use-grid strong{font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.gcm-own-use-grid .gcm-own-result{border-color:var(--green-mid)}
+.gcm-own-use .gcm-own-positive{color:var(--green-dark)}
+.gcm-own-use .gcm-own-negative{color:#bc514b}
+.gcm-own-note{margin:8px 0 0;color:var(--text-sec);font-size:11px;line-height:1.45}
+.gcm-own-basket{display:flex;gap:5px 10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text-sec)}
+.gcm-own-basket .ref-flower-compact,.gcm-own-use-grid .ref-flower-compact{white-space:normal}
+@media(max-width:450px){.gcm-own-use{padding:9px}.gcm-own-use-grid{gap:4px}.gcm-own-use-grid>div{padding:6px 5px}.gcm-own-use-grid strong{font-size:13px}.gcm-own-use-grid small{font-size:10px}}

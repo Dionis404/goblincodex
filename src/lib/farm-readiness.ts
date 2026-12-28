@@ -5,7 +5,16 @@ import {miningAreaBonus} from './farm-mine-area';
  * are returned. Windowed speed model follows SFL boostWindows.ts; weather schedule
  * and weather protection are intentionally not reconstructed from private flags.
  */
-import { baseGrowMs } from './sfl-produce-data';
+import { baseGrowMs, PRODUCE_BY_NAME } from './sfl-produce-data';
+import {EMPTY_SETUP,EMPTY_SCENARIO,growModel,mechanicSkill,type MechanicSetup} from './sfl-growing';
+import {saltModel,honeyModel} from './sfl-production';
+import {miningScenario} from './mechanic-relevance';
+import {miningTier,type MiningName} from './farm-mining-boosts';
+import {FERMENTATION_RECIPES,SPICE_RACK_RECIPES} from './fermentationData.generated';
+import {POWER_SKILLS,powerNextUseAt,type PowerSkillName} from './sfl-power-skills';
+import {ANIMAL_DROPS,ANIMAL_LEVELS,ANIMAL_SKILL_EFFECTS} from './animalData.generated';
+import {boostedDrop,ITEM_BOOSTS,NO_ANIMAL_BOOSTS,BUD_AURA,type AnimalType,type AnimalBoosts,type BudAura,type FeedBuff} from './animals';
+import {lavaPitModel} from './sfl-lava-pit';
 import { SELLABLES } from './coinRate';
 type Obj=Record<string,unknown>;
 const obj=(x:unknown):Obj=>x&&typeof x==='object'&&!Array.isArray(x)?x as Obj:{};
@@ -18,8 +27,10 @@ const hour=3600000;
 
 const day=24*hour;
 export type TimerGroup='crops'|'fruit'|'greenhouse'|'mining'|'animals'|'flowers'|'production'|'deliveries';
-export type FarmTimer={group:TimerGroup;name:string;label:string;icon?:string;at:number|null;count:number;approx:boolean;action?:string};
-export type FarmReadiness={timers:FarmTimer[];emptyPlots:number;emptyFruit:number;emptyPots:number;unavailable:number;prngNodes?:PrngNode[]};
+export type TimerQuantityType='exact'|'base'|'expected'|'charges'|'tiles';
+export type FarmIdle={group:TimerGroup;name:string;label:string;count:number;icon?:string;facility?:string};
+export type FarmTimer={group:TimerGroup;name:string;label:string;icon?:string;at:number|null;count:number;approx:boolean;action?:string;quantity?:number|null;quantityType?:TimerQuantityType;facility?:string};
+export type FarmReadiness={timers:FarmTimer[];emptyPlots:number;emptyFruit:number;emptyPots:number;unavailable:number;prngNodes?:PrngNode[];idle?:FarmIdle[]};
 type Window={from:number;to:number;speed:number};
 const duration:Record<string,number>={'Time Warp Totem':4*hour,'Super Totem':7*day,'Gourmet Hourglass':6*hour,'Harvest Hourglass':9*hour,'Timber Hourglass':4*hour,'Ore Hourglass':5*hour,'Orchard Hourglass':8*hour,'Blossom Hourglass':12*hour,'Fisher\'s Hourglass':4*hour,'Legendary Shrine':day};
 const shrines=new Set(['Sparrow Shrine','Badger Shrine','Mole Shrine','Toucan Shrine','Moth Shrine','Stag Shrine','Collie Shrine','Bantam Shrine','Boar Shrine','Fox Shrine','Tortoise Shrine']);
@@ -59,35 +70,56 @@ function makeWindows(f:Obj){
  const totems=merge([...per('Time Warp Totem',2),...per('Super Totem',2)]);
  return {per,totems};
 }
-export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
- const rows=new Map<string,FarmTimer>(),prngNodes:PrngNode[]=[];let unavailable=0,emptyPlots=0,emptyFruit=0,emptyPots=0;
+export function buildReadiness(f:Obj,now=Date.now(),setup?:MechanicSetup):FarmReadiness {
+ const idle=new Map<string,FarmIdle>(),rows=new Map<string,FarmTimer>(),prngNodes:PrngNode[]=[];let unavailable=0,emptyPlots=0,emptyFruit=0,emptyPots=0;
  const {per,totems}=makeWindows(f);
- const put=(group:TimerGroup,name:string,at:number|null,approx=false,extra:{label?:string;icon?:string;action?:string;count?:number}={})=>{
+ const amount=(x:unknown):number|null=>typeof x==='number'||typeof x==='string'&&x.trim()?number(Number(x)):null;
+ const placed=(name:string)=>arr(obj(f.buildings)[name]).map(obj).filter(p=>p.coordinates&&!p.removedAt&&(number(p.readyAt)??0)<=now);
+ const active=(name:string)=>setup?.items.includes(name)??false;
+ const addIdle=(group:TimerGroup,name:string,label:string,count=1,facility?:string)=>{
+  if(count<=0)return;const key=JSON.stringify([group,name,label,facility]),old=idle.get(key);
+  if(old)old.count+=count;else idle.set(key,{group,name,label,count,facility,icon:sflProductionIcon(name)??sflItemIcon(name)});
+ };
+ const qty=(state:Obj,scenario:Obj,name:string)=>{
+  const stored=amount(state.amount);if(stored!==null&&(stored>0||PRODUCE_BY_NAME.get(name)?.family!=='crop'))return {quantity:stored+(PRODUCE_BY_NAME.get(name)?.family==='greenhouse'&&str(obj(scenario.fertiliser).name)==='Greenhouse Goodie'?.2:0),quantityType:'exact' as const};
+  const d=PRODUCE_BY_NAME.get(name);if(!d||!setup)return {quantity:null};
+  const g=growModel(d,setup,{...EMPTY_SCENARIO,fertiliser:str(obj(scenario.fertiliser).name)||'none',localYield:d.family==='crop'?(.2+mechanicSkill(setup,'Pollen Power Up'))*(number(obj(scenario.beeSwarm).count)??0):0});
+  return {quantity:g.expected,quantityType:'expected' as const};
+ };
+ const cookingWindows=[...totems,...per('Gourmet Hourglass',2),...per('Legendary Shrine',2),...per('Boar Shrine',1.25)],craftWindows=[...totems,...per('Fox Shrine',1.35)];
+ const queueTimes=(queue:Obj[],windows:Window[],craft=false)=>{
+  let cursor:number|null=null;
+  return queue.map(j=>{const work=number(j.baseDurationMs),start=number(j.startedAt)??cursor,stored=number(j.readyAt);
+   const at:number|null=work!==null&&start!==null?workReadyAt(start,work,windows):stored;
+   if(!craft||work!==0&&(work!==null||number(j.startedAt)===null||at!==number(j.startedAt)))cursor=at;
+   return at;});
+ };
+ const put=(group:TimerGroup,name:string,at:number|null,approx=false,extra:{label?:string;icon?:string;action?:string;count?:number;quantity?:number|null;quantityType?:TimerQuantityType;facility?:string}={})=>{
   if(at!==null&&(!Number.isFinite(at)||at<0||at>now+5*365*day))at=null;
   if(at===null)unavailable+=extra.count??1;
   const def=labels.get(name);const label=extra.label??def?.labelRu??name;
   // Already elapsed at server generation still has a useful readiness time, but aggregate
   // those entries into one row per item/action to avoid giant JSON.
   const time=at!==null&&at<=now?0:at===null?null:Math.ceil(at/1000)*1000;
-  const key=JSON.stringify([group,name,label,time,approx,extra.action]);
-  const prev=rows.get(key);if(prev)prev.count+=extra.count??1;
-  else rows.set(key,{group,name,label,at:time,count:extra.count??1,approx,icon:extra.icon??def?.icon??sflProductionIcon(name)??(group==='deliveries'?sflItemIcon('Delivery'):extra.action?sflItemIcon(extra.action):undefined),action:extra.action});
+  const key=JSON.stringify([group,name,label,time,approx,extra.action,extra.facility,extra.quantityType]);
+  const prev=rows.get(key);if(prev){prev.count+=extra.count??1;prev.quantity=prev.quantity!=null&&extra.quantity!=null?prev.quantity+extra.quantity:null;}
+  else rows.set(key,{group,name,label,at:time,count:extra.count??1,approx,icon:extra.icon??def?.icon??sflProductionIcon(name)??(group==='deliveries'?sflItemIcon('Delivery'):extra.action?sflItemIcon(extra.action):undefined),action:extra.action,quantity:extra.quantity??null,quantityType:extra.quantityType,facility:extra.facility});
  };
  const ready=(state:Obj,startKey:string,windows:Window[],fallback?:number)=>{const start=number(state[startKey]),work=number(state.baseDurationMs)??fallback??null;return start===null||work===null?null:workReadyAt(start,work,windows);};
  const fert=(raw:unknown,types:Record<string,number>):Window[]=>{const p=obj(raw),from=number(p.fertilisedAt),speed=types[str(p.name)];return from!==null&&speed?[{from,to:Number.MAX_SAFE_INTEGER,speed}]:[];};
  for(const p of nodes(f.crops)){
-  const c=obj(p.crop),name=str(c.name);if(!name){emptyPlots++;continue;}
-  const at=ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],baseGrowMs(name));put('crops',name,at,true);prngNodes.push(prngNode('crop',name,at,c,p));
+  const c=obj(p.crop),name=str(c.name);if(!name){emptyPlots++;addIdle('crops','Crop Plot','Свободные грядки');continue;}
+  const at=ready(c,'plantedAt',[...totems,...per('Sparrow Shrine',1.35),...per('Harvest Hourglass',1.35),...per('Power hour',2),...fert(p.fertiliser,{'Rapid Root':2,'Sproutroot Surprise':2})],baseGrowMs(name));put('crops',name,at,true,qty(c,p,name));prngNodes.push(prngNode('crop',name,at,c,p));
  }
  for(const p of nodes(f.fruitPatches)){
-  const c=obj(p.fruit),name=str(c.name);if(!name){emptyFruit++;continue;}
+  const c=obj(p.fruit),name=str(c.name);if(!name){emptyFruit++;addIdle('fruit','Fruit Patch','Свободные фруктовые участки');continue;}
   if(number(c.harvestsLeft)===0){put('fruit',name,0,false,{action:'Пересадить'});continue;}
   const start=number(c.harvestedAt)||number(c.plantedAt)||0;
-  const at=start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],baseGrowMs(name)):null;put('fruit',name,at,true);prngNodes.push(prngNode('fruit',name,at,c,p));
+  const at=start?ready({...c,start},'start',[...totems,...per('Orchard Hourglass',1.35),...per('Toucan Shrine',1.35),...fert(p.fertiliser,{'Turbofruit Mix':1.25})],baseGrowMs(name)):null;put('fruit',name,at,true,qty(c,p,name));prngNodes.push(prngNode('fruit',name,at,c,p));
  }
  for(const raw of Object.values(obj(obj(f.greenhouse).pots))){
-  const p=obj(raw),c=obj(p.plant),name=str(c.name);if(!name){emptyPots++;continue;}
-  const at=ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],baseGrowMs(name));put('greenhouse',name,at,true);prngNodes.push(prngNode('greenhouse',name,at,c,p));
+  const p=obj(raw),c=obj(p.plant),name=str(c.name);if(!name){emptyPots++;addIdle('greenhouse','Greenhouse','Свободные горшки');continue;}
+  const at=ready(c,'plantedAt',[...totems,...per(name==='Grape'?'Orchard Hourglass':'Harvest Hourglass',1.35),...per('Tortoise Shrine',1.5),...fert(p.fertiliser,{'Greenhouse Glow':1.25})],baseGrowMs(name));put('greenhouse',name,at,true,qty(c,p,name));prngNodes.push(prngNode('greenhouse',name,at,c,p));
  }
  const ores=[
   ['trees','wood','choppedAt','Wood','Древесина','wood.png',2,[...totems,...per('Timber Hourglass',1.35),...per('Badger Shrine',1.35)]],
@@ -97,38 +129,189 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   ['crimstones','stone','minedAt','Crimstone','Кримстоун','crimstone.png',24,per('Mole Shrine',1.35)],
   ['oilReserves','oil','drilledAt','Oil','Нефть','oil.webp',20,per('Stag Shrine',1.35)],
  ] as const;
- for(const [field,sub,start,name,label,icon,h,windows] of ores)for(const p of nodes(f[field])){const at=ready(obj(p[sub]),start,[...windows],h*hour);put('mining',name,at,true,{label,icon:'/sprites/resources/'+icon});if(name!=='Oil')prngNodes.push(prngNode('mining',name,at,obj(p[sub]),p,miningAreaBonus(f,p,name,now)));}
+ for(const [field,sub,start,name,label,icon,h,windows] of ores)for(const p of nodes(f[field])){const at=ready(obj(p[sub]),start,[...windows],h*hour);const stored=amount(obj(p[sub]).amount);
+ const estimate=setup&&name!=='Oil'&&name!=='Crimstone'?miningTier(miningScenario(setup,name as MiningName,['volcano','swamp','spooky','crystal','galaxy','marble'].includes(str(obj(f.island).type))),name as MiningName,number(p.tier)??1,number(p.multiplier)??1,miningAreaBonus(f,p,name,now)).expected:null;
+ put('mining',name,at,true,{label,icon:'/sprites/resources/'+icon,quantity:name!=='Oil'&&name!=='Crimstone'&&stored!==null&&(stored>0||name==='Wood')?stored:estimate,quantityType:name!=='Oil'&&name!=='Crimstone'&&stored!==null&&(stored>0||name==='Wood')?'exact':estimate!==null?'expected':undefined});if(name!=='Oil')prngNodes.push(prngNode('mining',name,at,obj(p[sub]),p,miningAreaBonus(f,p,name,now)));}
+ const saltSetup=setup??{...EMPTY_SETUP,sculpture:number(obj(obj(f.sculptures)['Salt Sculpture']).level)??0},salt=saltModel(saltSetup,number(obj(f.saltFarm).level)??0);
  for(const raw of Object.values(obj(obj(f.saltFarm).nodes))){
-  const s=obj(obj(raw).salt),charge=number(s.storedCharges),next=number(s.nextChargeAt);
-  put('mining','Salt',charge!==null&&charge>0?0:next,false,{label:'Соль',icon:'/sprites/resources/salt.webp',action:'Заряд для сбора'});
+  const s=obj(obj(raw).salt),charge=number(s.storedCharges),next=number(s.nextChargeAt),interval=salt.hours*hour;
+  const stored=charge===null?null:Math.min(salt.maxCharges,charge+(next!==null&&now>=next?1+Math.floor((now-next)/interval):0));
+  put('mining','Salt',stored!==null&&stored>0?0:next,false,{label:'Соль',icon:'/sprites/resources/salt.webp',action:'Заряды для сбора',quantity:stored===null?null:setup?Math.max(1,stored)*salt.perRake:Math.max(1,stored),quantityType:setup?'exact':'charges'});
+ }
+ const flowerWindows=[...per('Blossom Hourglass',1.35),...per('Moth Shrine',1.35)];
+ const flowerBeds=obj(obj(f.flowers).flowerBeds);
+ for(const p of nodes(flowerBeds)){
+  const c=obj(p.flower),name=str(c.name);if(name)put('flowers',name,ready(c,'plantedAt',flowerWindows),true,{quantity:amount(c.amount),quantityType:amount(c.amount)!==null?'exact':undefined});else addIdle('flowers','Flower Bed','Пустые клумбы');
  }
  for(const p of nodes(f.beehives)){
-  const produced=number(obj(p.honey).produced);
-  // Dynamic flower allocation and weather cannot be derived just from its last
-  // production timestamp. Only a full stored hive is known harvestable.
-  put('production','Honey',produced!==null&&produced>=day?0:null,false,{label:'Мёд',icon:'/sprites/resources/honey.png',action:'Улей'});
+  const honey=obj(p.honey),produced=number(honey.produced),updated=number(honey.updatedAt);
+  let progress=produced,projectedAt:number|null=null;
+  if(progress!==null&&updated!==null){
+   let work=progress;const attachments=arr(p.flowers).map(obj).sort((a,b)=>(number(a.attachedAt)??0)-(number(b.attachedAt)??0));
+   for(const a of attachments){const flower=obj(obj(flowerBeds[str(a.id)]).flower),from=number(a.attachedAt),until=number(a.attachedUntil),end=ready(flower,'plantedAt',flowerWindows),rate=number(a.rate)??1;if(from===null||until===null||end===null||rate<=0)continue;
+    const start=Math.max(updated,from),stop=Math.min(until,end);
+    if(stop>start){const available=(stop-start)*rate;if(work<day&&work+available>=day&&projectedAt===null)projectedAt=start+(day-work)/rate;work+=available;progress+=Math.max(0,Math.min(now,stop)-start)*rate;}
+   }
+  }
+  const full=progress!==null&&progress>=day;
+  const at=full?0:projectedAt;
+  // No unsupported extrapolation beyond stored flower attachment schedule.
+  if(at===null&&arr(p.flowers).length===0&&progress===0)addIdle('production','Beehive','Ульи без цветов',1,'Beehive');
+  else put('production','Honey',at,!full,{label:'Мёд',icon:'/sprites/resources/honey.png',action:'Полный улей',facility:'Beehive',quantity:setup&&at!==null?honeyModel(setup,1,1).yieldPerHive:null,quantityType:setup&&at!==null?'expected':undefined});
  }
- for(const p of nodes(obj(f.flowers).flowerBeds)){
-  const c=obj(p.flower),name=str(c.name);if(name)put('flowers',name,ready(c,'plantedAt',[...per('Blossom Hourglass',1.35),...per('Moth Shrine',1.35)]),true);
- }
+ const animalBoosts:AnimalBoosts|null=setup?{
+  ...NO_ANIMAL_BOOSTS,items:Object.fromEntries(ITEM_BOOSTS.filter(b=>!b.temporary&&(['Barn Manager','Wrangler'].includes(b.name)?setup.badges.includes(b.name):active(b.name))).map(b=>[b.name,true])),
+  skills:Object.fromEntries(Object.keys(ANIMAL_SKILL_EFFECTS).filter(n=>(setup.skills[n]??0)>0).map(n=>[n,Math.min(3,setup.skills[n])])),
+  baleEconomy:(setup.skills['Bale Economy']??0)>0,
+  importedBudYields:{egg:Math.max(0,...setup.buds.map(b=>(BUD_AURA[b.aura as BudAura]??1)*((b.type==='Retreat'?.2:0)+(b.stem==='Egg Head'?.2:0)))),other:Math.max(0,...setup.buds.map(b=>(BUD_AURA[b.aura as BudAura]??1)*(b.type==='Retreat'?.2:0)))}
+ }:null;
  const animalLabels:Record<string,string>={Chicken:'Курицы',Cow:'Коровы',Sheep:'Овцы',Pig:'Свиньи'};
  for(const building of ['barn','henHouse','pigpen'])for(const raw of Object.values(obj(obj(f[building]).animals))){
   const a=obj(raw),name=str(a.type);if(!name)continue;
   const start=number(a.asleepAt),awake=number(a.awakeAt),work=number(a.baseDurationMs);
   const at=start!==null&&work!==null?workReadyAt(start,work,name==='Pig'?[]:per(name==='Chicken'?'Bantam Shrine':'Collie Shrine',1.35)):awake;
   if(a.state==='sick'){put('animals',name,0,false,{label:animalLabels[name],action:'Нужно лечение'});continue;}
-  put('animals',name,at,work!==null&&name!=='Pig',{label:animalLabels[name],action:'Проснутся / доступны'});
+  const xp=amount(a.experience),type=name as AnimalType,levels=ANIMAL_LEVELS[type] as Record<string,number>|undefined;
+  let found=false;
+  // A ready animal may have several banked claims. The next unpaid level,
+  // not its current XP level, is paid by claimProduce (getNextClaimLevel).
+  if(a.state==='ready'&&levels&&xp!==null){
+   const max=Math.max(...Object.keys(levels).map(Number)),maxXp=levels[max],cycle=maxXp-levels[max-1];
+   const marks=(v:number)=>v>=maxXp&&cycle>0?max+Math.floor((v-maxXp)/cycle):Math.max(0,...Object.entries(levels).filter(([_,q])=>v>=q).map(([k])=>Number(k)));
+   const earned=marks(xp),claimed=amount(a.claimedExperience),paid=claimed===null?Math.max(0,earned-1):marks(claimed),next=Math.min(max,paid<earned?paid+1:earned);
+   const drops=(ANIMAL_DROPS[type] as Record<string,Record<string,number>>)[next]??{};
+   for(const [resource,base] of Object.entries(drops)){
+    found=true;const m=amount(a.multiplier)||1,feed=str(obj(a.feedBuff).name);
+    const b=animalBoosts?{...animalBoosts,feedBuff:(feed==='Salt Lick'||feed==='Honey Treat'||feed==='Truffle Seasoning'?feed:'none') as FeedBuff}:null;
+    put('animals',resource,at,work!==null&&name!=='Pig',{action:'Собрать продукцию',facility:building,quantity:b?boostedDrop(type,resource,base*m,b):base*m,quantityType:b?'expected':'base'});
+   }
+  }
+  if(!found)put('animals',name,at,work!==null&&name!=='Pig',{label:animalLabels[name],action:'Проснутся / нужны корм и опыт',facility:building});
+  const loved=number(a.lovedAt),loves=number(a.lovesThisSleep);
+  if(start!==null&&start>0&&awake!==null&&awake>0&&at!==null&&at>now&&at>start&&loved!==null){
+   const spent=loved<=start?0:loves??1,third=(at-start)/3,next=Math.max(start+third,loved+third);
+   if(spent<2&&next<at)put('animals',name,next,true,{label:animalLabels[name],action:'Можно погладить',facility:building});
+  }
  }
+ const pets=obj(f.pets);
+ for(const p of Object.values(obj(pets.common)).map(obj)){
+  const name=str(p.name),petted=number(p.pettedAt);if(name&&active(name)&&petted!==null)put('animals',name,petted+2*hour,false,{action:'Погладить питомца',facility:'Pet House'});
+ }
+ for(const p of Object.values(obj(pets.nfts)).map(obj)){
+  const petted=number(p.pettedAt);if(p.coordinates&&petted!==null)put('animals','Pet House',petted+2*hour,false,{label:'NFT-питомцы',action:'Погладить питомца',facility:'Pet House'});
+ }
+ const clockRates:Record<string,number>={'Fire Pit':1.25,Kitchen:6.75,'Smoothie Shack':11.5,Bakery:15.5,Deli:20};
+ const workAccrued=(from:number,to:number,ws:Window[])=>{
+  if(to<=from)return 0;const points=[from,...ws.flatMap(w=>[w.from,w.to]).filter(t=>t>from&&t<to),to].sort((a,b)=>a-b);
+  return points.slice(1).reduce((sum,end,i)=>sum+(end-points[i])*ws.reduce((rate,w)=>w.from<=points[i]&&w.to>points[i]?rate*w.speed:rate,1),0);
+ };
+ const cookTimes=(jobs:Obj[],p:Obj,building:string)=>{
+  let cursor:number|null=null,tank=number(p.oil)??0;
+  const settled=number(p.oilSettledAt),clockRate=clockRates[building];
+  return jobs.map(j=>{const work=number(j.baseDurationMs),start=number(j.startedAt)??cursor,cache=number(j.readyAt);
+   if(work===null||start===null){cursor=cache;return cache;}
+   const boost=number(j.oilBoost),rate=number(j.oilRate);
+   let ws=cookingWindows;
+   if(settled!==null&&clockRate&&boost!==null&&boost>0&&boost<1&&tank>0){
+    const from=Math.max(start,settled),speed=1/(1-boost);
+    if(rate===null){const fuel={from,to:from+tank/clockRate*day,speed};
+     ws=[...ws,fuel];const finish=workReadyAt(start,work,ws);tank=Math.max(0,tank-Math.max(0,Math.min(finish,fuel.to)-from)*clockRate/day);
+    }else if(rate>0){const fuelled=Math.min(work-workAccrued(start,from,ws),tank/rate*day);
+     if(fuelled>0){const to=workReadyAt(from,fuelled,[...ws,{from,to:from+fuelled,speed}]);ws=[...ws,{from,to,speed}];tank=Math.max(0,tank-fuelled*rate/day);}
+    }
+   }
+   const at=workReadyAt(start,work,ws);cursor=at;return at;
+  });
+ };
+ const cooking=new Set(['Fire Pit','Bakery','Deli','Smoothie Shack','Kitchen','Fish Market']),composters=new Set(['Compost Bin','Turbo Composter','Premium Composter']);
  for(const [building,list] of Object.entries(obj(f.buildings)))for(const raw of arr(list)){
-  const p=obj(raw);if(!p.coordinates||p.removedAt)continue;
-  const producing=obj(p.producing);
-  if(producing.readyAt!==undefined)put('production',Object.keys(obj(producing.items)).join(', ')||building,number(producing.readyAt),false,{action:building});
-  for(const job of [...arr(p.crafting),...arr(p.processing)]){const j=obj(job);put('production',str(j.name)||building,number(j.readyAt),j.baseDurationMs!==undefined,{action:building});}
-  for(const job of arr(p.queue)){const j=obj(job);put('production',str(j.crop)||building,number(j.readyAt),j.baseDurationMs!==undefined,{action:j.growsUntil!==undefined&&j.readyAt===undefined?'Машина: нужен запас масла':building});}
+  const p=obj(raw);if(!p.coordinates||p.removedAt||(number(p.readyAt)??0)>now)continue;
+  const producing=obj(p.producing),crafting=arr(p.crafting).map(obj),processing=arr(p.processing).map(obj),queue=arr(p.queue).map(obj);
+  if(composters.has(building)){
+   if(Object.keys(producing).length){let found=false;for(const [name,value] of Object.entries(obj(producing.items))){found=true;put('production',name,number(producing.readyAt),false,{action:'Собрать',facility:building,quantity:amount(value),quantityType:'exact'});}if(!found)put('production',building,number(producing.readyAt),false,{action:'Собрать',facility:building});}
+   else addIdle('production',building,'Компостер свободен',1,building);
+  }
+  if(cooking.has(building)){
+   if(!crafting.length&&!processing.length)addIdle('production',building,'Свободно производство',1,building);
+   const times=cookTimes(crafting,p,building);
+   for(const [i,j] of crafting.entries()){
+    const raw=obj(j.skills)['Double Nom'],doubleNom=raw===true?1:Math.max(0,Math.min(3,amount(raw)??0));
+    const base=1+(building==='Fish Market'?0:doubleNom),expected=setup?base+(building==='Fire Pit'?mechanicSkill(setup,'Fiery Jackpot')/100:0)+(active("Master Chef's Cleaver")?.1:0):base;
+    put('production',str(j.name)||building,times[i],number(j.baseDurationMs)!==null,{action:'Готовка',facility:building,quantity:expected,quantityType:setup?'expected':'base'});
+   }
+   for(const j of processing)put('production',str(j.name)||building,number(j.readyAt),false,{action:'Переработка',facility:building,quantity:amount(j.amount),quantityType:amount(j.amount)!==null?'base':undefined});
+  }
+  if(building==='Crop Machine'){
+   if(!queue.length)addIdle('production',building,'Crop Machine свободна',1,building);
+   let t=number(p.oilSettledAt),fuel=number(p.unallocatedOilTime);
+   for(const j of queue){
+    const work=number(j.baseDurationMs);let at=number(j.readyAt);
+    if(work!==null&&t!==null&&fuel!==null){const finish=workReadyAt(t,work,per('Tortoise Shrine',10/9));if(finish-t<=fuel){fuel-=finish-t;t=finish;at=finish;}else{fuel=0;at=null;}}
+    const n=str(j.crop)||building,stored=amount(j.amount),seeds=amount(j.seeds)??amount(j.seedCount);
+    const d=PRODUCE_BY_NAME.get(n),expected=setup&&d&&seeds!==null?seeds*growModel(d,setup).expected:null;
+    put('production',n,at,work!==null,{action:at===null?'Нужна нефть / время неизвестно':'Собрать урожай',facility:building,quantity:(stored??0)>0?stored:expected,quantityType:(stored??0)>0?'exact':expected!==null?'expected':undefined});
+   }
+  }
  }
- for(const pit of nodes(f.lavaPits)){const started=number(pit.startedAt),ready=number(pit.readyAt);put('production',started===null?'Lava Pit':'Obsidian',started===null?0:ready,started!==null&&ready===null,{action:started===null?'Запустить Lava Pit':'Собрать обсидиан',icon:'/sprites/resources/obsidian.webp'});}
- for(const raw of arr(obj(f.craftingBox).queue)){const j=obj(raw);put('production',str(j.name)||str(j.item)||'Предмет',number(j.readyAt),j.baseDurationMs!==undefined,{action:'Крафт'});}
- for(const [rack,list] of Object.entries(obj(obj(f.agingShed).racks)))for(const raw of arr(list)){const j=obj(raw);put('production',str(j.recipe)||str(j.fish)||rack,number(j.readyAt),false,{action:'Ферментация / выдержка'});}
+ for(const pit of nodes(f.lavaPits)){const started=number(pit.startedAt),at=number(pit.readyAt);if(started===null||started===0){addIdle('production','Lava Pit','Свободная лавовая яма',1,'Lava Pit');continue;}put('production','Obsidian',at,at===null,{action:'Собрать обсидиан',facility:'Lava Pit',quantity:setup?lavaPitModel(setup.season,setup.items).output:null,quantityType:setup?'expected':undefined,icon:'/sprites/resources/obsidian.webp'});}
+ if(placed('Crafting Box').length){const queue=arr(obj(f.craftingBox).queue).map(obj),times=queueTimes(queue,craftWindows,true);
+  if(!queue.length)addIdle('production','Crafting Box','Крафт свободен',1,'Crafting Box');
+  for(const [i,j] of queue.entries())put('production',str(j.name)||str(j.item)||'Предмет',times[i],number(j.baseDurationMs)!==null,{action:'Крафт',facility:'Crafting Box',quantity:1,quantityType:'exact'});
+ }
+ if(placed('Aging Shed').length)for(const rack of ['aging','fermentation','spice']){
+  const list=arr(obj(obj(f.agingShed).racks)[rack]),facility=rack==='aging'?'Aging Rack':rack==='fermentation'?'Fermentation Rack':'Spice Rack';
+  if(!list.length){addIdle('production','Aging Shed','Свободная стойка',1,facility);continue;}
+  for(const raw of list){const j=obj(raw),recipe=str(j.recipe),fish=str(j.fish),at=number(j.readyAt);
+   if(rack==='aging')put('production','Aging Shed',at,false,{label:fish?'Aged / Prime '+fish:facility,action:'Выдержка рыбы',facility,quantity:fish?1:null,quantityType:fish?'base':undefined});
+   else{const def=(rack==='spice'?SPICE_RACK_RECIPES:FERMENTATION_RECIPES).find(x=>x.name===recipe);
+    if(def)for(const [name,q] of Object.entries(def.outputs))put('production',name,at,false,{action:'Ферментация / специи',facility,quantity:q,quantityType:'base'});
+    else put('production',recipe||facility,at,false,{action:'Ферментация / специи',facility});
+   }
+  }
+ }
+ const cave=obj(f.cave);
+ if(placed('Cave').length){
+  for(const raw of Object.values(obj(cave.machines))){const batch=obj(obj(raw).batch),dug=Object.keys(obj(batch.dug)).length;
+   if(!Object.keys(batch).length||dug>=25){addIdle('production','Myco Bin','Свободный Myco Bin',1,'Cave');continue;}
+   const name=str(batch.recipe),at=number(batch.readyAt);put('production','Myco Bin',at,false,{label:name==='Mushroom'?'Грибы':name==='Beetle'?'Жуки':name==='Mud'?'Грязь':'Замес',action:'Раскопать',facility:'Cave',quantity:Math.max(0,25-dug),quantityType:'tiles'});
+  }
+  const construction=obj(cave.construction);if(Object.keys(construction).length)put('production','Cave',number(construction.readyAt),false,{label:'Расширение пещеры',action:'Завершить строительство',facility:'Cave'});
+ }
+ for(const raw of Object.values(obj(obj(f.crabTraps).trapSpots))){
+  const w=obj(obj(raw).waterTrap);if(!Object.keys(w).length){addIdle('production','Crab Pot','Свободное место ловушки',1,'Crab Traps');continue;}
+  const caught=Object.entries(obj(w.caught));if(!caught.length)put('production',str(w.type)||'Crab Pot',number(w.readyAt),false,{action:'Собрать ловушку',facility:'Crab Traps'});
+  for(const [name,value] of caught){const base=amount(value),boosted=base===null?null:base+(active('Crab House')?2:0)+(active('Pistol Shrimp')?.2:0);
+   put('production',name,number(w.readyAt),false,{action:'Собрать ловушку',facility:'Crab Traps',quantity:boosted,quantityType:setup?'expected':'base'});}
+ }
+ const bumpkin=obj(f.bumpkin);
+ for(const [name,skill] of Object.entries(POWER_SKILLS)){
+  const rank=amount(obj(bumpkin.skills)[name]);if(!rank)continue;
+  const last=number(obj(bumpkin.previousPowerUseAt)[name])??0;
+  put('production',name,powerNextUseAt(name as PowerSkillName,rank,setup?.items??[],last),false,{label:skill.label,action:'Кулдаун способности',facility:'Power Skills'});
+ }
+ const startOfDay=Math.floor(now/day)*day,nextDay=startOfDay+day;
+ const budOrder=['Plaza','Woodlands','Cave','Sea','Castle','Port','Retreat','Saphiro','Snow','Beach'],buds=Object.values(obj(f.buds)).map(obj);
+ if(buds.length){const held=new Set(buds.map(b=>str(b.type))),opened=number(obj(obj(f.pumpkinPlaza).budBox).openedAt);
+  for(let offset=0;offset<10;offset++){const type=budOrder[(Math.floor(now/day)+offset+2)%10];if(!held.has(type)||offset===0&&opened!==null&&opened>=startOfDay&&opened<nextDay)continue;
+   put('production','Bud Box',offset===0?0:startOfDay+offset*day,false,{label:'Bud Box · '+type,action:'Открыть сундук',facility:'Bud Box'});break;}
+ }
+ const floating=obj(f.floatingIsland),schedule=arr(floating.schedule).map(obj).filter(s=>number(s.startAt)!==null&&number(s.endAt)!==null).sort((a,b)=>number(a.startAt)!-number(b.startAt)!);
+ const island=schedule.find(s=>number(s.startAt)!<=now&&number(s.endAt)!>=now),next=schedule.find(s=>number(s.startAt)!>now);
+ if(island){
+  put('production','Love Charm',number(island.endAt),false,{label:'Love Island',action:'Остров закроется',facility:'Love Island'});
+  // Only surface personal claims if the snapshot included the claim ledger.
+  if(Array.isArray(floating.prizeClaims)){
+   const claims=arr(floating.prizeClaims).map(obj).filter(c=>(number(c.claimedAt)??-1)>=startOfDay&&(number(c.claimedAt)??-1)<nextDay);
+   const centre=Math.floor(now/day)%2===0?'love_push':'love_buttons',crowd=['love_kraken','love_boulder','love_kraken','love_boulder','love_boulder','love_kraken','love_boulder'][new Date(now).getUTCDay()];
+   for(const [key,label] of [[centre,centre==='love_push'?"Lover's Push":'Love Buttons'],[crowd,crowd==='love_boulder'?'Love Boulder':'Love Marvel']]){
+    const claimed=claims.some(c=>c.game===key),at=claimed?nextDay:0;
+    if(at<=number(island.endAt)!)put('production','Love Charm',at,false,{label,action:'Дневная награда',facility:'Love Island'});
+   }
+  }
+ }
+ else if(next)put('production','Love Charm',number(next.startAt),false,{label:'Love Island',action:'Остров откроется',facility:'Love Island'});
+ const quest=obj(obj(f.telegram).quest);
+ if(number(quest.startAt)!==null)put('deliveries','Telegram',number(quest.startAt),false,{label:'Задание Telegram',action:'Ежедневное задание',facility:'Telegram'});
  const inv=obj(f.inventory);
  for(const raw of arr(obj(f.delivery).orders)){
   const o=obj(raw);if(o.completedAt||o.skippedAt)continue;
@@ -136,5 +319,5 @@ export function buildReadiness(f:Obj,now=Date.now()):FarmReadiness {
   const hasItems=items.length>0&&items.every(([name,q])=>{const have=Number(name.toLowerCase()==='coins'?f.coins:inv[name]??obj(f.wardrobe)[name]??0);return Number.isFinite(have)&&have>=Number(q);});
   if(hasItems)put('deliveries',str(o.from)||'NPC',number(o.readyAt),false,{action:'Сдать заказ'});
  }
- return {timers:[...rows.values()].sort((a,b)=>(a.at??Infinity)-(b.at??Infinity)||a.label.localeCompare(b.label)),emptyPlots,emptyFruit,emptyPots,unavailable,prngNodes:prngNodes.slice(0,5000)};
+ return {timers:[...rows.values()].sort((a,b)=>(a.at??Infinity)-(b.at??Infinity)||a.label.localeCompare(b.label)),emptyPlots,emptyFruit,emptyPots,unavailable,idle:[...idle.values()],prngNodes:prngNodes.slice(0,5000)};
 }

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {dashboardSections,packDashboardTimers,dashboardHarvestValue,dashboardValueTotal,type DashboardTimer} from '../src/lib/farm-dashboard-model';
+const now=1_800_000_000_000;
+const base:DashboardTimer={group:'mining',name:'Wood',label:'Древесина',at:now,count:1,approx:false,quantity:2,quantityType:'exact'};
+const ready=packDashboardTimers([base,{...base,count:2,quantity:4}],now);assert.equal(ready.length,1);assert.equal(ready[0].count,3);assert.equal(ready[0].quantity,6);assert.equal(packDashboardTimers([base,{...base,label:'Другое действие'}],now).length,2);
+assert.equal(packDashboardTimers([base,{...base,quantity:null}],now)[0].quantity,null);
+const market={Wood:{tradeable:true,floor:99,sale:99,offer:99,capturedAt:null,average:0.02}};
+assert.equal(dashboardHarvestValue(ready[0],market),0.12);assert.equal(dashboardHarvestValue({...base,quantity:undefined},market),null);assert.equal(dashboardHarvestValue({...base,quantityType:'charges'},market),null);assert.equal(dashboardHarvestValue({...base,name:'Earthworm'},market),null);
+const data={timers:[base,{...base,at:now+60_000},{...base,at:now+4*3600_000+30_000},{...base,at:null}],emptyPlots:2,emptyFruit:0,emptyPots:1,unavailable:1};
+const all=dashboardSections(data,now,1,'all');assert.equal(all.ready.length,1);assert.equal(all.soon.length,1);assert.equal(all.future.length,2);assert.equal(all.unknown.length,1);assert.equal(all.idle.length,2);assert.equal(dashboardSections(data,now,1,'mining').idle.length,0);
+assert.deepEqual(dashboardValueTotal([base,{...base,quantity:null}],market),{value:0.04,priced:1,unknown:1});
+console.log('farm dashboard: grouping, quantity unknowns, time horizon, prices, idle verified');

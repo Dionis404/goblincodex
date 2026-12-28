@@ -1,6 +1,8 @@
 import {useMemo} from 'react';
 import {useCalculationConditions} from './useCalculationConditions';
 import {FlowerAmount} from '../ResourceIcon';
+import SelfUseComparison from './SelfUseComparison';
+import {periodOwnUseInput} from '../../lib/farm-own-use';
 import {useOptimizerMarket} from '../../lib/useOptimizerMarket';
 import {coinRateRows,coinRateSummary,NO_COIN_SELL_BOOSTS} from '../../lib/coinRate';
 import {coinsFromFarm} from '../../lib/farm-presets';
@@ -37,6 +39,7 @@ export function DailyEconomics({state,row,resource,label,extra,note}:{state:Reso
  <div><span>Себестоимость добычи / производства</span><b>{money(cost)}</b></div>{row.restockCost!==undefined&&<div><span>В том числе рестоки</span><b>{money(scaled(row.restockCost))}</b></div>}
  <div><span>Чистая прибыль с 1 {row.group==='mining'||row.group==='salt'?'ноды':row.group==='honey'?'улья':row.group==='machine'?'машины':'объекта'}</span><b>{money(net!==null&&row.count>0?net/row.count:null)}</b></div>
  {extra}</div></div>
+ <SelfUseComparison input={periodOwnUseInput(row,state.period,state.options.coinRate)} market={state.market} mode={state.options.saleMode} period={state.period} usdRate={state.fx?.usdPerFlower}/>
  <p className="gcm-muted">{row.note}. {note??'Среднее по выбранному графику, стоимость ресурсов соответствует выбранному режиму исторической или текущей цены. Отсутствие цены обозначено «—», а не нулём. Не учитываются торговые лимиты и временные эффекты.'}</p>
  </>}
  </section>;

@@ -6,6 +6,7 @@ import {CRUSTACEAN_LOOKUP} from '../../lib/fishData.generated';
 import {COMPOSTER_NAMES} from '../../lib/composter';
 import {FERMENTATION_RECIPES,SPICE_RACK_RECIPES} from '../../lib/fermentationData.generated';
 import {PrngPortfolioPanel} from './PrngForecastPanel';
+import PowerSkillCalculator from './PowerSkillCalculator';
 import {useMemo,useState} from 'react';
 import {useFarmCalculator,useFarmSetting} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
@@ -137,6 +138,7 @@ export default function FarmOptimizer(){
   </section>}
   {view==='crops'&&<section className="fo-panel"><div className="fo-head"><h3>Что выгоднее выращивать</h3><span>На одном объекте за сутки</span></div><div className="fo-tabs fo-family-tabs" role="group" aria-label="Тип выращивания">{(['crop','fruit','greenhouse','machine'] as const).map(g=><button type="button" key={g} aria-pressed={cropFamily===g} onClick={()=>{setCropFamily(g);cropPager.setPage(0)}}>{OPT_GROUP_LABELS[g]}</button>)}</div><p className="fo-note">Сравнение по прибыли за сутки с одной грядки, растения, горшка или машины. Учитываются условия выбранной фермы.</p><div className="farm-table-scroll"><table className="farm-table fo-table fo-comparison"><thead><tr><th>Культура / механика</th><th>С 1 объекта без шанса</th><th>Средний сбор</th><th>Время</th><th>Урожай / сутки</th><th>Прибыль / сутки</th></tr></thead><tbody>{cropPager.items.map(({row:r,entry:e})=><tr key={e.id}><td><div className="fo-item">{icon(e.name)&&<img src={icon(e.name)} alt=""/>}<span><strong>{name(e.name)}</strong><small>{OPT_GROUP_LABELS[e.group]}</small></span></div></td><td><b>{fmt(r.perUnit,4)} шт.</b></td><td>{fmt(r.expectedPerUnit,4)} шт.</td><td>{duration(r.hours)}</td><td>{fmt(r.perDay,4)}</td><td className={r.net!==null&&r.net>0?'fo-positive':r.net!==null&&r.net<0?'fo-negative':''}>{money(r.net)}</td></tr>)}</tbody></table></div><CompactPager {...cropPager}/></section>}
   {view==='prng'&&<PrngPortfolioPanel entries={planned} setup={configuredSetup} market={prices} options={options} snapshot={snapshot}/>}
+  {view==='upgrades'&&<PowerSkillCalculator setup={configuredSetup} rows={result.rows}/>}
 
  </div>;
 }

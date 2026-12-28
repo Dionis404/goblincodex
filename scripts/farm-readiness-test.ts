@@ -33,3 +33,44 @@ assert.ok(a.timers.some(t=>t.group==='production'&&t.name==='Wheat'&&t.at===null
 assert.ok(!a.timers.some(t=>t.name==='Missing'));
 assert.ok(!JSON.stringify(a).includes('PRIVATE'));
 console.log('readiness: overlap, removed nodes, resources, fruit phases, sleep, salt, deliveries, uncertain queues OK');
+
+// New producer and event contracts: physical object count != output quantity.
+const modern=buildReadiness({
+ crops:{a:{x:1,y:1,crop:{name:'Wheat',plantedAt:start,baseDurationMs:h,amount:2}},b:{x:2,y:2,crop:{name:'Wheat',plantedAt:start,baseDurationMs:h,amount:3}}},
+ saltFarm:{nodes:{a:{salt:{storedCharges:0,nextChargeAt:now+h}},b:{salt:{storedCharges:0,nextChargeAt:now-7*h}}}},
+ buildings:{
+   'Cave':[{coordinates:{x:0,y:0}}],
+   'Compost Bin':[{coordinates:{x:0,y:0},producing:{readyAt:now+h,items:{'Sprout Mix':10}}},{coordinates:{x:1,y:0}}],
+   'Crafting Box':[{coordinates:{x:0,y:0}}],
+   'Fire Pit':[{coordinates:{x:0,y:0},crafting:[{name:'Mashed Potato',startedAt:start,baseDurationMs:2*h,readyAt:now+5*h,skills:{'Double Nom':2}},{name:'Pumpkin Soup',baseDurationMs:h,readyAt:now+8*h}]}],
+   'Crop Machine':[{coordinates:{x:0,y:0},oilSettledAt:start,unallocatedOilTime:3*h,queue:[{crop:'Wheat',seeds:10,baseDurationMs:2*h},{crop:'Potato',seeds:10,baseDurationMs:2*h}]}],
+ },
+ cave:{machines:{one:{batch:{recipe:'Mushroom',readyAt:now+h,dug:{a:{},b:{}}}},two:{}},construction:{tier:3,readyAt:now+2*h}},
+ crabTraps:{trapSpots:{one:{waterTrap:{type:'Crab Pot',readyAt:now+h,caught:{Crab:2}}},two:{}}},
+ henHouse:{animals:{a:{type:'Chicken',state:'ready',experience:360,claimedExperience:120,asleepAt:start,awakeAt:now,lovedAt:start}}},
+ pets:{nfts:{a:{id:12345,coordinates:{x:0,y:0},pettedAt:start}}},
+ bumpkin:{skills:{'Tree Blitz':2},previousPowerUseAt:{'Tree Blitz':start}},
+ buds:{a:{type:'Plaza',id:9876}},
+ floatingIsland:{schedule:[{startAt:start,endAt:now+5*h}],prizeClaims:[]},telegram:{quest:{name:'private-slug',startAt:now+h}}
+},now,{items:['Ascension Staff',"Luna's Crescent",'Crab House'],skills:{},badges:[],buds:[],faction:'',season:'winter',sculpture:0,vip:false});
+const mt=(name:string,facility?:string)=>modern.timers.find(t=>t.name===name&&(!facility||t.facility===facility))!;
+assert.equal(modern.timers.find(t=>t.group==='crops')?.quantity,5);
+assert.equal(modern.timers.find(t=>t.group==='crops')?.count,2);
+assert.equal(modern.timers.find(t=>t.name==='Salt'&&t.at===now+h)?.quantity,10);
+assert.equal(modern.timers.find(t=>t.name==='Salt'&&t.at===0)?.quantity,20);
+assert.equal(mt('Myco Bin','Cave').quantity,23);
+assert.equal(mt('Crab','Crab Traps').quantity,4);
+assert.equal(mt('Mashed Potato','Fire Pit').at,now+h);
+assert.equal(mt('Mashed Potato','Fire Pit').quantity,3);
+assert.equal(mt('Pumpkin Soup','Fire Pit').at,now+2*h);
+assert.equal(mt('Wheat','Crop Machine').at,now+h);
+assert.equal(mt('Potato','Crop Machine').at,null);
+assert.equal(mt('Egg','henHouse').quantity,1); // next banked claim is level 3, not xp level 4
+assert.equal(mt('Feather','henHouse').quantity,1);
+assert.equal(mt('Tree Blitz','Power Skills').at,Math.ceil((start+18*h*.5*.9)/1000)*1000);
+assert.ok(modern.idle?.some(x=>x.name==='Myco Bin'&&x.count===1));
+assert.ok(modern.idle?.some(x=>x.name==='Crab Pot'&&x.count===1));
+assert.ok(modern.idle?.some(x=>x.name==='Compost Bin'&&x.count===1));
+assert.ok(!JSON.stringify(modern).includes('private-slug'));
+assert.ok(!JSON.stringify(modern).includes('12345')); // no pet ID exposure
+console.log('readiness extended: quantities, banked claim, salt accrual, cooking and fuel chain, cave/traps, idle, events, public privacy OK');

@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {compareOwnUse,growOwnUseCost,periodOwnUseInput} from '../src/lib/farm-own-use';
+import type {OptimizerMarket} from '../src/lib/farm-optimizer-market';
+const quote=(floor:number,averageFloor:number|null)=>({floor,averageFloor,sale:floor*3,offer:floor/2,average:floor*2,capturedAt:null,tradeable:true});
+const market:OptimizerMarket={Wood:quote(.01,.008),Stone:quote(.04,null),Gold:quote(2,1.5),Obsidian:quote(5,4),Oil:{...quote(3,3),tradeable:false}};
+const approx=(a:number|null,b:number)=>assert(a!==null&&Math.abs(a-b)<1e-9);
+const input={output:{Wood:100},cost:.5,bonusCoins:100,coinRate:1000};
+const median=compareOwnUse(input,market,'average');
+approx(median.buyTotal,.8);approx(median.effectiveCost,.4);approx(median.savings,.4);approx(median.unitCost,.004);approx(median.unitBuy,.008);
+for(const mode of ['sale','floor','offer'] as const){const r=compareOwnUse(input,market,mode);approx(r.buyTotal,1);approx(r.savings,.6);}
+const unknown=compareOwnUse({output:{Stone:5},cost:.03},market,'average');
+assert.equal(unknown.savings,null);assert.deepEqual(unknown.missing,['Stone']);
+const multiple=compareOwnUse({output:{Wood:100,Gold:1},cost:2},market,'average');
+approx(multiple.buyTotal,2.3);approx(multiple.savings,.3);assert.equal(multiple.unitCost,null);
+const free=compareOwnUse({output:{Wood:50},cost:0},market,'average');approx(free.savings,.4);
+assert.equal(compareOwnUse({output:{Oil:5},cost:.03},market,'floor').savings,null);
+assert.deepEqual(compareOwnUse({output:{Oil:5},cost:.03},market,'floor').nontradeable,['Oil']);
+assert.equal(compareOwnUse({...input,coinRate:null},market,'average').savings,null);
+assert.equal(compareOwnUse({output:{Gold:1},cost:null},market,'average').savings,null);
+assert.equal(compareOwnUse({output:{Wood:0},cost:0},market,'average').savings,null);
+assert.equal(compareOwnUse({output:{Wood:100,Gold:NaN},cost:1},market,'average').savings,null);
+approx(compareOwnUse({output:{Obsidian:2},cost:5},market,'average').savings,3);
+const half=periodOwnUseInput(input,12,1000);approx(half.output.Wood,50);approx(half.cost,.25);approx(half.bonusCoins!,50);
+approx(growOwnUseCost({coins:100,oil:2,collections:10,restockCost:.5},1000,.3,.2,2),2.2);
+assert.equal(growOwnUseCost({coins:100,oil:2,collections:10,restockCost:null},1000,.3,.2,2),null);
+assert.equal(growOwnUseCost({coins:100,oil:2,collections:10,restockCost:0},null,.3,.2,2),null);
+approx(growOwnUseCost({coins:0,oil:0,collections:10,restockCost:0},null,null,0,1),0);
+console.log('own-use comparison: median buying, cash vs own-use, basket, credit, missing prices, restocks and period tests passed');

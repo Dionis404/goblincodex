@@ -279,6 +279,8 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   const plotCount=activeNodes(f.crops).length;
   const infrastructure=[{label:'Грядки',count:plotCount},{label:'Засажено грядок',count:activeNodes(f.crops).filter(p=>!!obj(p).crop).length},{label:'Фруктовые участки',count:activeNodes(f.fruitPatches).length},{label:'Ульи',count:activeNodes(f.beehives).length},{label:'Поты теплицы',count:Object.keys(obj(obj(f.greenhouse).pots)).length},...production.map(r=>({label:r.label,count:r.nodes}))];
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
-  const readiness=buildReadiness(f,now),world=farmWorld(f);
-  return {calculator:calculatorData(f,now,world),operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};
+  const world=farmWorld(f),calculator=calculatorData(f,now,world),v=obj(f.vip);
+  const vip=(n(v.trialStartedAt)??0)>now-7*86400000||(n(v.expiresAt)??0)>now||(n(obj(f.inventory)['Lifetime Farmer Banner'])??0)>0;
+  const readiness=buildReadiness(f,now,{items:[...new Set([...calculator.placed,...calculator.equipped])],skills:calculator.skills,badges:calculator.badges,buds:calculator.buds,season:calculator.season.toLowerCase(),faction:calculator.faction,sculpture:calculator.saltSculptureLevel,vip});
+  return {calculator,operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};
 }
