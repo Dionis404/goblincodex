@@ -143,6 +143,16 @@ export function buildSmartAdvice(f:Obj,now:number):SmartAdvice[]{
    const maxReady=Math.max(-1,...herd.filter(a=>a.at<=now).map(a=>a.level));
    const canSell=wanted.find(l=>l<=maxReady);
    if(canSell!==undefined){put('animal:sell:'+week+':'+type+':'+canSell,names[type], 'Можно сдать',`Есть животное для баунти уровня ${canSell}. Проверь, какое хочешь продать (оно удаляется с фермы).`,end,'animals',1,sflItemIcon(type));continue;}
+   // If a healthy animal already qualifies but is asleep, target the
+   // highest matching bounty, never tell the player to raise a level-15
+   // animal to level 2 or suggest a low-value sale when a better fit exists.
+   const asleepFit=wanted.find(l=>herd.some(a=>a.level>=l));
+   if(asleepFit!==undefined){
+    const fit=herd.filter(a=>a.level>=asleepFit).sort((a,b)=>a.level-b.level||a.at-b.at)[0];
+    const wait=Math.max(1,Math.ceil((fit.at-now)/60000));
+    const time=wait>=60?Math.ceil(wait/60)+' ч':wait+' мин';
+    put('animal:wait:'+week+':'+type+':'+asleepFit+':'+stage(end,now),names[type],'Дождаться пробуждения',`Животное ур. ${fit.level} подходит для баунти ур. ${asleepFit}. До пробуждения около ${time}; забери продукцию перед сдачей.`,end,'animals',1,sflItemIcon(type));continue;
+   }
    const next=wanted.at(-1)!;
    const near=[...herd].sort((a,b)=>b.level-a.level||b.xp-a.xp||a.at-b.at)[0];
    const threshold=(ANIMAL_LEVELS[type as AnimalType] as Record<string,number>|undefined)?.[String(next)];

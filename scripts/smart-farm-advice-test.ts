@@ -53,3 +53,7 @@ assert(miningRisk&&miningRisk.detail.includes('3.')&&miningRisk.detail.includes(
 const cooking={inventory:{'Gourmet Hourglass':1},bumpkin:{skills:{'Instant Gratification':1},previousPowerUseAt:{}},farmActivity:{'Wheat Cake Cooked':0},choreBoard:{chores:{gordo:{name:'Cook Wheat Cakes 10 times',startedAt:week+H,initialProgress:0}}},buildings:{Bakery:[{coordinates:{x:1,y:1},readyAt:week,crafting:[]}]}};
 const cookingRisk=buildSmartAdvice(cooking,deadline).find(r=>r.action==='Риск не успеть');
 assert(cookingRisk&&cookingRisk.detail.includes('Instant Gratification')&&cookingRisk.detail.includes('Gourmet Hourglass'),cookingRisk?.detail);
+
+const sleepers={inventory:{},barn:{animals:{a:{type:'Cow',experience:7200,claimedExperience:7200,awakeAt:now+2*H,state:'idle'}}},bounties:{requests:[{id:'low',name:'Cow',level:2},{id:'high',name:'Cow',level:13}],completed:[]}};
+const wait=buildSmartAdvice(sleepers,now).find(r=>r.label==='Корова');
+assert(wait?.action==='Дождаться пробуждения'&&wait.detail.includes('баунти ур. 13')&&!wait.detail.includes('нужен ур. 2'),wait?.detail);
