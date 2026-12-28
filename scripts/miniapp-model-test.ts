@@ -51,3 +51,7 @@ assert(!defaultSettings.categories.includes('daily'));assert(!defaultSettings.ca
 assert(ALL_CATEGORIES.includes('telegram_quest'));assert(!defaultSettings.categories.includes('telegram_quest'));
 
 assert(ALL_CATEGORIES.includes('smart'));assert(!defaultSettings.categories.includes('smart'));
+
+assert(validSettings({...defaultSettings,socialReminderMinute:1200}));
+assert(!validSettings({...defaultSettings,socialReminderMinute:1440}));
+assert(!sameSettings(defaultSettings,{...defaultSettings,socialReminderMinute:1200}));
