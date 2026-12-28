@@ -67,6 +67,7 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
  const [moreDeliveries,setMoreDeliveries]=useState(false);
  const [now,setNow]=useState(0);
  const auth=useRef('');
+ const mainRef=useRef<HTMLElement|null>(null);
  const profileRef=useRef<Profile|null>(null);
  const refreshLock=useRef(false);
  const lastAutoRefresh=useRef(0);
@@ -166,7 +167,7 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
   try{const response=await accountApi(auth.current);if(response.status==='ready'){setDiagnostics(response.diagnostics??null);setAvailable(response.available);}else setDiagnostics(null);}
   catch{setDiagnostics(null);}finally{setDiagnosticBusy(false);}
  }
- function navigate(next:Tab){setTab(next);window.scrollTo({top:0,behavior:'instant'});if(next==='notify')void checkNotifications();}
+ function navigate(next:Tab){setTab(next);mainRef.current?.scrollTo({top:0,behavior:'instant'});if(next==='notify')void checkNotifications();}
  function change(partial:Partial<Settings>){setDraft(d=>d?{...d,...partial}:d);setFeedback('');}
  function category(key:Category){if(!draft)return;change({categories:draft.categories.includes(key)?draft.categories.filter(k=>k!==key):[...draft.categories,key]});}
  async function save(){
@@ -207,7 +208,7 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
     <h1>{status==='loading'?'Открываем кабинет…':status==='unbound'?'Привяжите ферму':status==='unavailable'?'Сервис пока недоступен':'Ваша ферма в Telegram'}</h1>
     <p>{status==='loading'?'Проверяем защищённую сессию.':status==='unbound'?'Сначала откройте Goblin Bot и отправьте /start, чтобы привязать номер фермы.':status==='unavailable'?'Не удалось подключиться к личному кабинету. Повторите попытку позже.':'Откройте личный кабинет из Goblin Bot. Вход через Telegram позволяет безопасно найти вашу привязанную ферму.'}</p>
     {status==='loading'?<span className="ma-loader" aria-label="Загрузка"/>:<><UrlButton href={BOT} className="ma-button primary">Открыть Goblin Bot</UrlButton><button className="ma-button secondary" onClick={connect}>Повторить подключение</button>{dev&&!demo&&<a href="/miniapp?demo=1" className="ma-button ghost">Посмотреть демо</a>}</>}
-   </main>:account&&draft&&saved&&<main className={'ma-main '+(tab==='notify'?'ma-notify-active':'')}>
+   </main>:account&&draft&&saved&&<main ref={mainRef} className="ma-main">
     {tab==='home'&&<>
      <section className="ma-farm-card">
       <div className="ma-farm-top"><div><p className="ma-kicker">МОЯ ФЕРМА</p><h1>{account.name}</h1><p className="ma-id">#{account.farmId}{profile?.level!=null?' · Ур. '+profile.level:''}{profile?.vip?' · VIP':''}</p></div><img className="ma-farm-image" src="/images/brand/sunflower-land.webp" alt=""/></div>
@@ -234,14 +235,6 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
     {tab==='notify'&&<>
      <div className="ma-page-title"><p className="ma-kicker">НАСТРОЙКИ ФЕРМЫ</p><h1>Уведомления</h1><p>Выберите события, о которых бот напишет вам в личный чат.</p></div>
      {!available&&<div className="ma-info warn">Рассылка временно отключена администратором.</div>}
-     {!demo&&<details className="ma-panel ma-cat-group ma-coverage" open={diagnostics?.mode==='quiet'||undefined}><summary><span><b>Работа уведомлений</b><small>{diagnostics?.mode==='quiet'?'Пауза: тихие часы':diagnostics?.mode==='active'?'Уведомления активны':diagnostics?.mode==='disabled'?'Уведомления выключены':diagnostics?.mode==='no_categories'?'Нет выбранных событий':'Проверить состояние'}</small></span><i/></summary>
-      {diagnostics?<><p><b>Последняя проверка:</b> {diagnostics.lastCheckAt?ago(diagnostics.lastCheckAt,nowValue):'пока нет данных'}{diagnostics.lastCheckStatus==='error'?' · повторяем проверку':diagnostics.lastCheckStatus==='awaiting_snapshot'?' · ждём свежие данные':diagnostics.lastCheckStatus==='waiting_new_snapshot'?' · ждём новый снимок':''}</p>
-      <p><b>Последнее сообщение:</b> {diagnostics.lastDeliveryAt?ago(diagnostics.lastDeliveryAt,nowValue):'пока нет данных'}</p>
-      {diagnostics.mode==='quiet'&&diagnostics.quietUntil&&<p>Пауза до {new Date(Date.parse(diagnostics.quietUntil)+saved.utcOffset*60000).toISOString().slice(11,16)} по выбранному часовому поясу.</p>}
-      {diagnostics.lastDeliveryStatus&&diagnostics.lastDeliveryStatus!=='sent'&&<p>{({pending:'Отправка начата; подтверждение ещё не получено.',retry:'Telegram временно ограничил отправку. Повторим.',rejected:'Сообщение отклонено. Повторим отправку.',uncertain:'Telegram не подтвердил доставку.',forbidden:'Бот заблокирован в Telegram.'} as Record<string,string>)[diagnostics.lastDeliveryStatus]??'Состояние доставки неизвестно.'}</p>}
-      {!!diagnostics.lastDeliveryCategories?.length&&<p>Последняя попытка: {diagnostics.lastDeliveryCategories.map(c=>NOTIFICATION_GROUPS.flatMap(g=>g.rows.map(r=>({key:r[0],label:r[1]}))).find(r=>r.key===c)?.label??c).join(', ')}</p>}</>:<p>Состояние пока недоступно.</p>}
-      <button className="ma-button secondary" onClick={checkNotifications} disabled={diagnosticBusy}>{diagnosticBusy?'Проверяем…':'Проверить'}</button>
-     </details>}
      <section className="ma-panel ma-master"><Sprite src={icon('icons/scroll.webp')}/><div><h2>Получать уведомления</h2><small>Готовые ресурсы и доступные действия</small></div><Toggle on={draft.enabled} label="Включить уведомления" disabled={!available} onChange={()=>change({enabled:!draft.enabled})}/></section>
      <section className="ma-panel ma-master"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Быстрые уведомления</h2><small>{draft.fastMode?'По таймеру · активная ферма до раза в 2 минуты':'Только после подтверждения новым снимком'}</small><small>Если готовность известна заранее, бот напомнит без ожидания новой проверки.</small></div><Toggle on={draft.fastMode} label="Быстрые уведомления по таймеру" onChange={()=>change({fastMode:!draft.fastMode})}/></section>
      <section className="ma-panel ma-quiet">
@@ -258,10 +251,17 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
      <div className="ma-section-head ma-cat-head"><div><h2>Механики</h2><small>{draft.categories.length} из {ALL_CATEGORIES.length} выбрано</small></div><div className="ma-actions"><button className="ma-text-btn" onClick={()=>change({categories:[...ALL_CATEGORIES]})}>Все</button><button className="ma-text-btn" onClick={()=>change({categories:[]})}>Снять все</button></div></div>
      {NOTIFICATION_GROUPS.map((group,i)=><details className="ma-panel ma-cat-group" key={group.title} open={i===0?true:undefined}><summary><span><b>{group.title}</b><small>{group.rows.filter(r=>draft.categories.includes(r[0])).length} из {group.rows.length}</small></span><i/></summary>{group.rows.map(([key,label,sprite,hint])=><div className="ma-category" key={key}><Sprite src={icon(sprite)}/><div><b>{label}</b><small>{hint}</small></div><Toggle on={draft.categories.includes(key)} label={label} onChange={()=>category(key)}/></div>)}</details>)}
      {draft.categories.includes('deliveries')&&<section className="ma-panel ma-profitable"><div className="ma-section-head"><div><h2>Выгодные доставки</h2><small>Заказы, которые доступны сейчас</small></div><UrlButton href={toolLink('operations')} className="ma-text-link">Открыть заказы</UrlButton></div>{demo?<p className="ma-info">В рабочем кабинете здесь будут только доступные заказы с положительной денежной оценкой.</p>:(estimate?.status!=='ready'||stale)?<p className="ma-info">Оценка пока недоступна: нужны свежие данные о ферме и рынке.</p>:profitable.length===0?<p className="ma-info">Выгодных доставок с подтверждённой стоимостью сейчас нет.</p>:(moreDeliveries?profitable:deliveryRows).map((o,i)=><div className="ma-delivery" key={o.npc+o.readyAt+i}><Sprite src={icon('icons/scroll.webp')}/><div><b>{o.npc}</b><small>{o.items.map(x=>num(x.required)+' '+x.name).join(' · ')}</small><small>Расход {num(o.cost)} · награда {num(o.reward)} FLOWER</small></div><strong>+{o.profit.toLocaleString('ru-RU',{maximumFractionDigits:6})} <img src={icon('icons/flower_token.webp')} alt="FLOWER"/></strong></div>)}{profitable.length>4&&<button className="ma-show-more" onClick={()=>setMoreDeliveries(v=>!v)}>{moreDeliveries?'Свернуть':'Ещё '+(profitable.length-4)+' выгодных заказов'}</button>}<p className="ma-info">Прибыль = награда в FLOWER и эквивалент монет минус стоимость ресурсов по медиане минимальных цен за 7 дней. Для неторгуемых блюд учитываем базовую стоимость ингредиентов без времени приготовления. Тикеты и предметы в денежную прибыль не входят. Каждый заказ оценён отдельно.</p></section>}
+     {!demo&&<details className="ma-panel ma-cat-group ma-coverage ma-diagnostics"><summary><span><b>Работа уведомлений</b><small>{diagnostics?.mode==='quiet'?'Пауза: тихие часы':diagnostics?.mode==='active'?'Уведомления активны':diagnostics?.mode==='disabled'?'Уведомления выключены':diagnostics?.mode==='no_categories'?'Нет выбранных событий':'Статус пока неизвестен'}</small></span><i/></summary>
+      {diagnostics?<><p><b>Последняя проверка:</b> {diagnostics.lastCheckAt?ago(diagnostics.lastCheckAt,nowValue):'пока нет данных'}{diagnostics.lastCheckStatus==='error'?' · повторяем проверку':diagnostics.lastCheckStatus==='awaiting_snapshot'?' · ждём свежие данные':diagnostics.lastCheckStatus==='waiting_new_snapshot'?' · ждём новый снимок':''}</p>
+      <p><b>Последнее сообщение:</b> {diagnostics.lastDeliveryAt?ago(diagnostics.lastDeliveryAt,nowValue):'пока нет данных'}</p>
+      {diagnostics.mode==='quiet'&&diagnostics.quietUntil&&<p>Пауза до {new Date(Date.parse(diagnostics.quietUntil)+saved.utcOffset*60000).toISOString().slice(11,16)} по выбранному часовому поясу.</p>}
+      {diagnostics.lastDeliveryStatus&&diagnostics.lastDeliveryStatus!=='sent'&&<p>{({pending:'Отправка начата; подтверждение ещё не получено.',retry:'Telegram временно ограничил отправку. Повторим.',rejected:'Сообщение отклонено. Повторим отправку.',uncertain:'Telegram не подтвердил доставку.',forbidden:'Бот заблокирован в Telegram.'} as Record<string,string>)[diagnostics.lastDeliveryStatus]??'Состояние доставки неизвестно.'}</p>}
+      {!!diagnostics.lastDeliveryCategories?.length&&<p>Последняя попытка: {diagnostics.lastDeliveryCategories.map(c=>NOTIFICATION_GROUPS.flatMap(g=>g.rows.map(r=>({key:r[0],label:r[1]}))).find(r=>r.key===c)?.label??c).join(', ')}</p>}</>:<p>Состояние пока недоступно.</p>}
+      <div className="ma-diagnostic-actions"><small>Обновляет только состояние бота, не данные фермы.</small><button className="ma-button secondary" onClick={checkNotifications} disabled={diagnosticBusy}>{diagnosticBusy?'Обновляем…':'Обновить статус'}</button></div>
+     </details>}
      <details className="ma-panel ma-cat-group ma-coverage"><summary><span><b>Что пока не отслеживается</b><small>Покрытие пилотной версии</small></span><i/></summary><p>Пока нет отдельных уведомлений о некоторых сезонных наградах и продаже животных в баунти. Погода учитывается по прогнозу фермы; после начала и конца события нужен свежий снимок. Показаны только события, которые можно подтвердить по данным API игры.</p></details>
      <div className="ma-info">Быстрый режим следит за известными таймерами каждые 15 секунд. При готовых или скоро готовых ресурсах свежий снимок запрашивается до раза в 2 минуты, иначе реже. Без него готовность подтверждается свежим снимком, обычно от 5 минут. Если посадить и собрать между снимками, бот может не увидеть цикл. После тихих часов нужен новый снимок.</div>
-     {feedback&&<div className="ma-info" role="status">{feedback}</div>}
-     <div className="ma-save"><div><b>{dirty?'Есть несохранённые изменения':'Настройки сохранены'}</b><small>{dirty?'Нажмите «Сохранить», чтобы применить изменения.':'Бот использует эти настройки.'}</small></div><button className="ma-button primary" disabled={!dirty||saving||!available||!validSettings(draft)} onClick={save}>{saving?'Сохраняем…':'Сохранить'}</button></div>
+
     </>}
     {tab==='tools'&&<>
      <div className="ma-page-title"><p className="ma-kicker">GOBLIN CODEX</p><h1>Инструменты</h1><p>Расчёты и справочник {demo?'в демонстрационном режиме':'с вашей привязанной фермой'}.</p></div>
@@ -272,6 +272,10 @@ export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolea
      <UrlButton href={miniappTopicLink('optimizer',selectedFarm)} className="ma-button secondary">Открыть весь справочник</UrlButton>
     </>}
    </main>}
+   {status==='ready'&&tab==='notify'&&draft&&(dirty||saving||feedback)&&<div className="ma-save" role="status">
+    <div><b>{dirty||saving?'Изменения не сохранены':'Настройки сохранены'}</b>{feedback&&<small>{feedback}</small>}</div>
+    {dirty||saving?<button className="ma-button primary" disabled={saving||!available||!validSettings(draft)} onClick={save}>{saving?'Сохраняем…':'Сохранить'}</button>:<button className="ma-text-btn" onClick={()=>setFeedback('')} aria-label="Закрыть сообщение">Закрыть</button>}
+   </div>}
    {status==='ready'&&<nav className="ma-nav" aria-label="Разделы личного кабинета">{([['home','Ферма','buildings/house.png'],['notify','Уведомления','icons/scroll.webp'],['tools','Справочник','icons/codex.webp']] as const).map(([id,label,sprite])=><button key={id} type="button" className={tab===id?'active':''} aria-current={tab===id?'page':undefined} onClick={()=>navigate(id)}><img src={icon(sprite)} alt=""/><span>{label}</span>{id==='notify'&&dirty&&<i/>}</button>)}</nav>}
   </div>
  </div>;
