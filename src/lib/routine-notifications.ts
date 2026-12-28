@@ -13,7 +13,8 @@ import {fishingDailyLimit} from './fishYield';
 import {projectDigging} from './sfl-digging';
 import {sflItemIcon} from './item-icons';
 import {farmWeather} from './farm-weather';
-export const ROUTINE_CATEGORIES=['daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather'] as const;
+import {buildSmartAdvice} from './smart-farm-advice';
+export const ROUTINE_CATEGORIES=['daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather','smart'] as const;
 export type RoutineCategory=typeof ROUTINE_CATEGORIES[number];
 export type RoutineAlert={category:RoutineCategory;key:string;label:string;action:string;detail?:string;count:number;at:number;validUntil:number;icon?:string;topic:string};
 type Obj=Record<string,unknown>;
@@ -117,6 +118,7 @@ export function buildRoutineAlerts(f:Obj,now:number):RoutineAlert[]{
  const island=str(obj(f.island).type),dig=projectDigging(f,placed,equipment);
  if(dig&&!dig.invalid&&dig.remaining>0&&['desert','volcano','swamp','spooky','crystal','galaxy','marble'].includes(island)&&
   (dig.holes.length===0||dig.lastDigAt!==null&&day(dig.lastDigAt)===today))add('digging','daily-limit','Раскопки','Остались попытки','digging',{count:dig.remaining,detail:'Доступно действий сегодня: '+dig.remaining,icon:'/sprites/tools/sand_shovel.png'});
+ for(const e of buildSmartAdvice(f,now))add('smart',e.key,e.label,e.action,e.topic,{count:e.count,at:e.at,validUntil:e.validUntil,detail:e.detail,icon:e.icon});
  for(const e of weather.alerts(now))add('weather',e.key,e.label,e.action,'weather',{detail:e.detail,at:e.at,validUntil:e.validUntil,icon:'/sprites/icons/codex.webp'});
  return rows;
 }

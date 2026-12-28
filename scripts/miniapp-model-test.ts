@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS,miniappTab,miniappTopicLink,timerTopic,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
 import {dashboardSections} from '../src/lib/farm-dashboard-model';
-assert.equal(ALL_CATEGORIES.length,31);
-assert.equal(new Set(ALL_CATEGORIES).size,31);
+assert.equal(ALL_CATEGORIES.length,32);
+assert.equal(new Set(ALL_CATEGORIES).size,32);
 for(const g of NOTIFICATION_GROUPS)for(const r of g.rows)assert(existsSync('public/sprites/'+r[2]),r[2]);
 assert.equal(parseTime('08:15'),495);
 assert.equal(timeText(495),'08:15');
@@ -49,3 +49,5 @@ assert(defaultSettings.fastMode);assert(!sameSettings(defaultSettings,{...defaul
 assert(!defaultSettings.categories.includes('daily'));assert(!defaultSettings.categories.includes('pet_fetch'));
 
 assert(ALL_CATEGORIES.includes('telegram_quest'));assert(!defaultSettings.categories.includes('telegram_quest'));
+
+assert(ALL_CATEGORIES.includes('smart'));assert(!defaultSettings.categories.includes('smart'));

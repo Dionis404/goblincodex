@@ -47,7 +47,7 @@ export function workReadyAt(start:number,work:number,windows:Window[]):number {
  for(const end of points){const speed=windows.reduce((v,w)=>w.from<=cursor&&w.to>cursor?v*w.speed:v,1);const available=(end-cursor)*speed;if(left<=available)return cursor+left/speed;left-=available;cursor=end;}
  return cursor+left;
 }
-function makeWindows(f:Obj){
+export function makeWindows(f:Obj){
  const interior=obj(f.interior);
  const surfaces=[f.collectibles,obj(f.home).collectibles,obj(interior.ground).collectibles,obj(interior.level_one).collectibles,obj(f.petHouse).pets];
  const history=obj(f.boostHistory);

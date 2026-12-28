@@ -22,6 +22,7 @@ on:
       - 'src/lib/sfl-digging.ts'
       - 'src/lib/farm-refresh.ts'
       - 'src/lib/routine-notifications.ts'
+      - 'src/lib/smart-farm-advice.ts'
       - 'src/lib/farm-weather.ts'
       - 'src/lib/farm-readiness.ts'
       - 'src/lib/farm-order-mechanics.ts'
