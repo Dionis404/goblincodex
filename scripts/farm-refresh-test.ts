@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {cooldownSeconds,windowRetrySeconds,retrySeconds,newerSnapshot,refreshWaitLabel,diggingMapChanged,delayAbortable} from '../src/lib/farm-refresh';
+const now=Date.parse('2026-12-28T13:15:00Z');
+assert.equal(cooldownSeconds('2026-12-28T13:11:01Z',now),61);
+assert.equal(cooldownSeconds('2026-12-28T13:09:00Z',now),0);
+assert.equal(cooldownSeconds('invalid',now),null);
+assert.equal(windowRetrySeconds([now-40_000,now-20_000],2,300_000,now),260); // IP window, not 60 seconds
+assert.equal(windowRetrySeconds([now-40_000,now-20_000,now-10_000,now-1000],4,60_000,now),20);
+assert.equal(windowRetrySeconds([now-301_000,now-100_000],2,300_000,now),0);
+assert.equal(retrySeconds('45',now),45);
+assert.equal(retrySeconds('Mon, 28 Dec 2026 13:15:20 GMT',now),20);
+assert.equal(retrySeconds(null,now),null);
+assert.equal(newerSnapshot('2026-12-28T13:15:01Z','2026-12-28T13:15:00Z'),true);
+assert.equal(newerSnapshot('2026-12-28T13:15:00Z','2026-12-28T13:15:00Z'),false);
+assert.equal(newerSnapshot('bad','2026-12-28T13:15:00Z'),false);
+assert.equal(refreshWaitLabel(61),'1 мин 01 сек');
+const old={holes:[{x:1,y:2,item:'Sand'},{x:0,y:0,item:'Crab'}],patterns:['ARTEFACT_ONE']};
+assert.equal(diggingMapChanged(old,{...old,holes:[...old.holes].reverse()}),false);
+assert.equal(diggingMapChanged(old,{...old,holes:[...old.holes,{x:2,y:3,item:'Crab'}]}),true);
+assert.equal(diggingMapChanged(old,null),undefined);
+const c=new AbortController();const sleep=delayAbortable(10000,c.signal);c.abort();await assert.rejects(sleep);
+console.log('farm refresh: actual cooldown, rate windows, Retry-After, older snapshot rejection, field equality and abort passed');

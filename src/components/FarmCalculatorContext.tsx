@@ -1,13 +1,32 @@
 import {createContext,useContext,useEffect,useRef,useState,useId,type ReactNode,type Dispatch,type SetStateAction,type FormEvent} from 'react';
 import {FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,validFarmSelectionId,type FarmSelection,type FarmCalculatorSnapshot} from '../lib/farm-calculator-data';
+import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,type FarmRefreshNotice} from '../lib/farm-refresh';
 import './FarmCalculatorContext.css';
-type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
+type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;refreshNotice:FarmRefreshNotice|null;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
 const Context=createContext<FarmContext|null>(null);
 export function useFarmCalculator(){return useContext(Context);}
 export function FarmCalculatorProvider({children,live=false}:{children:ReactNode;live?:boolean}){
  const [selection,setSelection]=useState<FarmSelection>({id:'',mode:'manual'});
- const [snapshot,setSnapshot]=useState<FarmCalculatorSnapshot|null>(null),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState(''),[loadRevision,setLoadRevision]=useState(0),[revision,setRevision]=useState(0);
- const values=useRef(new Map<string,unknown>()),refreshAbort=useRef<AbortController|null>(null);
+ const [snapshot,setSnapshot]=useState<FarmCalculatorSnapshot|null>(null),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState(''),[refreshNotice,setRefreshNotice]=useState<FarmRefreshNotice|null>(null),[loadRevision,setLoadRevision]=useState(0),[revision,setRevision]=useState(0);
+ const values=useRef(new Map<string,unknown>()),refreshAbort=useRef<AbortController|null>(null),snapshotRef=useRef<FarmCalculatorSnapshot|null>(null);
+ function installSnapshot(id:string,next:FarmCalculatorSnapshot){
+  const previous=snapshotRef.current;
+  if(previous?.id===id&&!newerSnapshot(next.capturedAt,previous.capturedAt)&&next.capturedAt!==previous.capturedAt)return;
+  snapshotRef.current=next;
+  const mapChanged=previous?.id===id?diggingMapChanged(previous.digging,next.digging):undefined;
+  for(const key of values.current.keys())if(key.startsWith('farm:')&&!key.startsWith('farm:'+id+':'+next.capturedAt+':'))values.current.delete(key);
+  setSnapshot(old=>old?.id===id&&!newerSnapshot(next.capturedAt,old.capturedAt)&&next.capturedAt!==old.capturedAt?old:next);
+  // A later passive collector check can finish a request after the active
+  // polling budget ended. Never claim completion on a timestamp alone.
+  setRefreshNotice(old=>old?.baseline&&newerSnapshot(next.capturedAt,old.baseline)?{kind:'success',text:'Новый снимок получен. Данные обновлены.',baseline:next.capturedAt,mapChanged}:old);
+ }
+ async function fetchCalculator(id:string,signal:AbortSignal){
+  const r=await fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'calculator'}),{signal,cache:'no-store'});
+  const data=await r.json().catch(()=>({status:'unavailable'}));
+  const next=data.status==='ready'&&data.snapshot?.id===id&&typeof data.snapshot.capturedAt==='string'&&Number.isFinite(Date.parse(data.snapshot.capturedAt))?data.snapshot as FarmCalculatorSnapshot:null;
+  return {r,next};
+ }
+ useEffect(()=>{refreshAbort.current?.abort();refreshAbort.current=null;setRefreshing(false);setRefreshNotice(null);},[selection.id,selection.mode]);
  useEffect(()=>{
   const explicit=new URLSearchParams(location.search).get('farm');
   const initial=validFarmSelectionId(explicit)?{id:explicit,mode:'farm' as const}:readFarmSelection();
@@ -26,13 +45,12 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
   setMessage('');setBusy(true);setSnapshot(s=>s?.id===id?s:null);
   async function load(){
    try{
-    const r=await fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'calculator'}),{signal:c.signal});
+    const {r,next}=await fetchCalculator(id,c.signal);
     if(r.status===202&&tries++<7){timer=setTimeout(load,4000);return;}
     if(!r.ok||r.status===202)throw Error(r.status===429?'Лимит запросов, попробуйте позже.':'Снимок пока не получен.');
-    const d=await r.json();if(c.signal.aborted)return;
-    if(d.status!=='ready'||d.snapshot?.id!==id)throw Error('Неверные данные фермы.');
-    for(const key of values.current.keys())if(key.startsWith('farm:')&&!key.startsWith('farm:'+id+':'+d.snapshot.capturedAt+':'))values.current.delete(key);
-    setSnapshot(d.snapshot);setBusy(false);
+    if(c.signal.aborted)return;
+    if(!next)throw Error('Неверные данные фермы.');
+    installSnapshot(id,next);setBusy(false);
    }catch(e){if(!c.signal.aborted){setMessage(e instanceof Error?e.message:'Не удалось получить ферму.');setBusy(false);}}
   }
   void load();return()=>{c.abort();if(timer)clearTimeout(timer);};
@@ -58,32 +76,92 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
   return()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',visibility);};
  },[live,selection.mode,selection.id,snapshot?.capturedAt,busy,refreshing]);
  const change=(s:FarmSelection)=>{
-  refreshAbort.current?.abort();setRefreshing(false);setMessage('');setSelection(s);saveFarmSelection(s);
+  refreshAbort.current?.abort();refreshAbort.current=null;setRefreshing(false);setMessage('');setRefreshNotice(null);setSelection(s);saveFarmSelection(s);
   const url=new URL(location.href);if(s.mode==='farm'&&s.id)url.searchParams.set('farm',s.id);else url.searchParams.delete('farm');history.replaceState(null,'',url);
  };
  const choose=(id:string)=>{if(validFarmSelectionId(id))change({id,mode:'farm'});};
  const mode=(mode:FarmSelection['mode'])=>{if(mode==='manual'||selection.id)change({...selection,mode});};
  const refresh=async()=>{
-  if(!snapshot||refreshing)return;const id=snapshot.id,c=new AbortController();refreshAbort.current=c;setRefreshing(true);setMessage('');
+  if(!snapshot||busy||refreshAbort.current||refreshNotice?.retryAt&&refreshNotice.retryAt>Date.now())return;
+  const id=snapshot.id,baseline=snapshot.capturedAt,c=new AbortController();refreshAbort.current=c;
+  const base='/api/farm-profile.json?id='+encodeURIComponent(id);
+  const notify=(kind:FarmRefreshNotice['kind'],text:string,retryAt?:number)=>{if(!c.signal.aborted)setRefreshNotice({kind,text,retryAt,baseline});};
+  const getStamp=async()=>{const r=await fetch(base+'&view=stamp',{signal:c.signal,cache:'no-store'});const d=await r.json().catch(()=>({status:'unavailable'}));return {r,d};};
+  const acceptNew=async()=>{
+   const {r,next}=await fetchCalculator(id,c.signal);
+   if(c.signal.aborted)return false;
+   if(r.ok&&next&&newerSnapshot(next.capturedAt,baseline)){installSnapshot(id,next);return true;}
+   return false;
+  };
+  const waitFrom=(r:Response,d:{retryAfter?:unknown},fallback:number)=>Math.max(1,retrySeconds(r.headers.get('Retry-After'))??retrySeconds(d.retryAfter)??fallback);
+  setRefreshing(true);setMessage('');notify('checking','Проверяем последний снимок фермы…');
   try{
-   const base='/api/farm-profile.json?id='+encodeURIComponent(id);
+   // Check for a newer collector record first. This also invalidates the
+   // site's profile cache, so refreshing a recently updated farm needn't
+   // submit an unnecessary forced collection.
+   let first:Awaited<ReturnType<typeof getStamp>>|null=null;
+   try{first=await getStamp();}catch(e){if(c.signal.aborted)throw e;}
+   if(first?.r.status===429){const seconds=waitFrom(first.r,first.d,60);notify('limited','Лимит проверок снимка. Карта пока не обновлена.',Date.now()+seconds*1000);return;}
+   if(first?.r.ok&&newerSnapshot(first.d.capturedAt,baseline)){
+    notify('checking','Найден новый снимок. Загружаем данные…');
+    if(await acceptNew())return;
+    // The full projection may still be calculating. Let passive checks
+    // retry it rather than enqueueing a duplicate collector request.
+    notify('waiting','Новый снимок найден, но данные ещё загружаются. Следующая проверка — автоматически.');return;
+   }
    const r=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:c.signal});
    const d=await r.json().catch(()=>({status:'unavailable'}));
-   if(!r.ok)throw Error(r.status===429?'Лимит обновлений. Попробуйте позже.':'Обновление недоступно.');
-   if(d.status==='fresh'){setMessage('Снимок обновлялся менее 5 минут назад.');setLoadRevision(v=>v+1);return;}
-   setMessage('Запрос в очереди Collector…');
-   for(let i=0;i<6;i++){
-    await new Promise(resolve=>setTimeout(resolve,10000));if(c.signal.aborted)return;
-    const r=await fetch(base+'&view=stamp',{signal:c.signal});if(r.status===429)break;
-    const v=await r.json();if(r.ok&&Date.parse(v.capturedAt)>Date.parse(snapshot.capturedAt)){setLoadRevision(n=>n+1);setMessage('Снимок получен.');return;}
+   if(r.status===429){const seconds=waitFrom(r,d,60);notify('limited','Лимит запросов на обновление. Карта пока не обновлена.',Date.now()+seconds*1000);return;}
+   if(r.status===409){
+    // Stamp polling may have invalidated the site's already-opened cache.
+    // Read the current snapshot before suggesting another manual request.
+    if(await acceptNew())return;
+    notify('error','Сайт не подтвердил открытый снимок. Последние данные проверены; попробуйте обновить ещё раз.');return;
    }
-   setMessage('Снимок ещё в очереди. Повторите проверку позже.');
-  }catch(e){if(!c.signal.aborted)setMessage(e instanceof Error?e.message:'Не удалось обновить снимок.');}
-  finally{if(!c.signal.aborted)setRefreshing(false);}
+   if(!r.ok||!['fresh','refreshing'].includes(d.status))throw Error(d.reason==='not-found'?'Collector не нашёл ферму. Сохранённая карта не изменена.':'Collector не принял запрос. Сохранённая карта не изменена.');
+   if(d.status==='fresh'){
+    // A force request during the collector's hard five-minute cooldown
+    // cannot obtain new game data. Still read the latest saved projection.
+    if(await acceptNew())return;
+    const stamp=typeof d.capturedAt==='string'?d.capturedAt:first?.r.ok&&typeof first.d.capturedAt==='string'?first.d.capturedAt:baseline;
+    const seconds=Math.max(1,retrySeconds(d.retryAfter)??retrySeconds(r.headers.get('Retry-After'))??cooldownSeconds(stamp)??60);
+    notify('cooldown','Collector уже получал снимок менее 5 минут назад. Нового снимка пока нет.',Date.now()+seconds*1000);return;
+   }
+   const deadline=Date.now()+FARM_REFRESH_POLL_MAX_MS;
+   const queuedUntil=Date.now()+Math.max(1,retrySeconds(d.retryAfter)??300)*1000;
+   let wait=Math.max(FARM_REFRESH_POLL_MIN_MS,(retrySeconds(d.pollAfter)??10)*1000);
+   notify('queue','Запрос принят Collector. Ожидаем новый снимок…');
+   while(Date.now()<deadline&&!c.signal.aborted){
+    await delayAbortable(Math.min(wait,Math.max(0,deadline-Date.now())),c.signal);
+    if(Date.now()>=deadline)break;
+    try{
+     const check=await getStamp();
+     if(check.r.status===429){
+      const seconds=waitFrom(check.r,check.d,60);wait=seconds*1000;
+      notify('queue','Запрос в очереди; достигнут лимит проверок. Следующая проверка через '+refreshWaitLabel(seconds)+'.');continue;
+     }
+     if(check.r.ok&&newerSnapshot(check.d.capturedAt,baseline)){
+      notify('queue','Новый снимок найден. Загружаем данные…');
+      if(await acceptNew())return;
+     }
+     notify('queue',check.r.ok?'Запрос в очереди. Нового снимка пока нет…':'Collector пока не ответил. Продолжаем проверку…');
+    }catch(e){if(c.signal.aborted)throw e;notify('queue','Временно не удалось проверить снимок. Продолжаем ожидание…');}
+    wait=Math.min(30_000,wait+5_000);
+   }
+   notify('waiting',live?'Новый снимок пока не получен. Карта остаётся прежней; продолжаем автоматическую проверку.':'Новый снимок пока не получен. Карта остаётся прежней; попробуйте проверить позже.',Math.max(Date.now(),queuedUntil));
+  }catch(e){if(!c.signal.aborted)notify('error',e instanceof Error?e.message:'Не удалось обновить снимок.');}
+  finally{if(refreshAbort.current===c){refreshAbort.current=null;if(!c.signal.aborted)setRefreshing(false);}}
  };
  const reset=()=>{for(const key of values.current.keys())if(key.startsWith('farm:'))values.current.delete(key);setRevision(n=>n+1);};
  const update=(key:string,value:unknown)=>{values.current.set(key,value);setRevision(n=>n+1);};
- return <Context.Provider value={{selection,snapshot:snapshot?.id===selection.id?snapshot:null,busy,refreshing,message,choose,mode,refresh:()=>void refresh(),reset,revision,values:values.current,update}}>{children}</Context.Provider>;
+ return <Context.Provider value={{selection,snapshot:snapshot?.id===selection.id?snapshot:null,busy,refreshing,message,refreshNotice,choose,mode,refresh:()=>void refresh(),reset,revision,values:values.current,update}}>{children}</Context.Provider>;
+}
+/** Status and countdown are shared by all refresh buttons. Status is kept
+ * separate from initial-load errors so fetching the new projection cannot erase
+ * a cooldown/limit message before the player sees it. */
+export function FarmRefreshStatus({notice,now=Date.now(),className='',digging=false}:{notice:FarmRefreshNotice|null;now?:number;className?:string;digging?:boolean}){
+ if(!notice)return null;const retry=notice.retryAt?Math.max(0,Math.ceil((notice.retryAt-now)/1000)):0;
+ return <div role="status" aria-live="polite" className={'gcf-refresh-notice '+notice.kind+' '+className}><span>{digging&&notice.kind==='success'&&notice.mapChanged===false?'Новый снимок получен, поле пока не изменилось. Если вы уже копали в игре, дождитесь синхронизации.':notice.text}</span>{notice.retryAt!==undefined&&<small aria-live="off">{retry>0?'Следующий запрос через '+refreshWaitLabel(retry):'Можно запросить новый снимок.'}</small>}</div>;
 }
 /** Reuse the original calculator UI and formulas, with independent manual and
  * farm "what-if" parameters. Neither edits game data nor updates the farm. */
@@ -97,13 +175,15 @@ export function useFarmSetting<T>(key:string,initial:T,importer:(s:FarmCalculato
  const set:Dispatch<SetStateAction<T>>=(next)=>{const current=ctx.values.has(storeKey)?ctx.values.get(storeKey) as T:value;ctx.update(storeKey,typeof next==='function'?(next as (x:T)=>T)(current):next);};
  return [value,set];
 }
-export function FarmSettingsBar({supported=true,statusOnly=false}:{supported?:boolean;statusOnly?:boolean}){
+export function FarmSettingsBar({supported=true,statusOnly=false,localRefreshStatus=false}:{supported?:boolean;statusOnly?:boolean;localRefreshStatus?:boolean}){
  const ctx=useContext(Context);
- const [input,setInput]=useState(''),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
+ const [input,setInput]=useState(''),[error,setError]=useState(''),[expanded,setExpanded]=useState(false),[now,setNow]=useState(Date.now);
+ useEffect(()=>{if(!ctx?.refreshNotice?.retryAt)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[ctx?.refreshNotice?.retryAt]);
  const inputId=useId(),fieldsId=useId();
  useEffect(()=>{setInput(ctx?.selection.id??'')},[ctx?.selection.id]);
  if(!ctx)return null;
- const {selection,snapshot,busy,refreshing,message}=ctx;
+ const {selection,snapshot,busy,refreshing,message,refreshNotice}=ctx;
+ const cooling=!!refreshNotice?.retryAt&&refreshNotice.retryAt>now;
  const hasFarm=selection.mode==='farm'&&!!snapshot;
  const captured=snapshot?new Date(snapshot.capturedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':null;
  const submit=(e:FormEvent)=>{e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');if(!validFarmSelectionId(clean)){setError('Введите корректный Farm ID.');return;}setError('');ctx.choose(clean);};
@@ -113,10 +193,11 @@ export function FarmSettingsBar({supported=true,statusOnly=false}:{supported?:bo
   <div className="gcf-config-fields" id={fieldsId} data-compact={!expanded&&!busy&&!(selection.mode==='farm'&&!snapshot)}>
   <form className="gcf-select" onSubmit={submit}><label htmlFor={inputId}>Farm ID</label><input id={inputId} inputMode="numeric" autoComplete="off" placeholder="Например, 62559" value={input} onChange={e=>{setInput(e.target.value);setError('')}} required/><button type="submit" className="gc-btn-secondary">Загрузить ферму</button>{selection.id&&<a href={'/codex/farms?id='+selection.id} className="gc-btn-secondary">Обзор фермы</a>}</form>
   {error&&<p role="alert" className="gcf-error">{error}</p>}
-  {selection.mode==='farm'&&<div className="gcf-state" aria-busy={busy}><span>{busy?'Загружаем настройки…':snapshot?'Снимок: '+captured:'Нет снимка · пока используются ручные настройки'}</span>{snapshot&&<div><button type="button" className="gc-btn-secondary" disabled={busy||refreshing} onClick={ctx.refresh}>{refreshing?'Обновляем…':'Обновить снимок'}</button><button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить к ферме</button></div>}</div>}
+  {selection.mode==='farm'&&<div className="gcf-state" aria-busy={busy}><span>{busy?'Загружаем настройки…':snapshot?'Снимок: '+captured:'Нет снимка · пока используются ручные настройки'}</span>{snapshot&&<div><button type="button" className="gc-btn-secondary" disabled={busy||refreshing||cooling} onClick={ctx.refresh}>{refreshing?'Обновляем…':cooling?'Ожидание':'Обновить снимок'}</button><button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить к ферме</button></div>}</div>}
   {selection.mode==='farm'&&snapshot&&<p className="gcf-profile-note">Уровень {snapshot.level??'—'} · Участков {snapshot.land??'—'} · Навыков {Object.keys(snapshot.skills).length} · {snapshot.vip?'VIP':'Без VIP'}</p>}
   {selection.mode==='farm'&&snapshot&&<p className="gcf-note">{statusOnly?'Показано сохранённое состояние выбранной фермы.':supported?'Постоянные бонусы подставлены из снимка. Можно менять их для сравнения; реальные данные фермы не меняются. Временные усиления, локальные условия и расходники выбираются вручную.':'В этом разделе пока общий справочник, персональные значения не подставляются.'}{snapshot.temporary.length>0&&supported?' Есть временные эффекты: '+snapshot.temporary.slice(0,5).join(', ')+(snapshot.temporary.length>5?'…':'')+'.':''}</p>}
   </div>
   {message&&<p role="status">{message}</p>}
+  {(!localRefreshStatus||expanded)&&<FarmRefreshStatus notice={refreshNotice} now={now}/>}
  </section>;
 }

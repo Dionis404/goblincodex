@@ -20,6 +20,10 @@ on:
       - 'src/components/tools/DiggingReference.css'
       - 'src/lib/digging-advice.ts'
       - 'src/lib/sfl-digging.ts'
+      - 'src/lib/farm-refresh.ts'
+      - 'src/components/FarmCalculatorContext.tsx'
+      - 'src/components/FarmCalculatorContext.css'
+      - 'src/components/ReferenceCatalog.tsx'
 
 jobs:
   preview:

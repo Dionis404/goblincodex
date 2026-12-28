@@ -10,6 +10,7 @@ import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
 import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
 import {loadFarmOptimizerMarket} from '../../lib/farm-optimizer-market-server';
 import {profitableDeliveries} from '../../lib/profitable-deliveries';
+import {FARM_REFRESH_COOLDOWN_MS,cooldownSeconds,newerSnapshot,retrySeconds,windowRetrySeconds} from '../../lib/farm-refresh';
 export const prerender=false;
 
 const TTL=60_000, EMPTY_TTL=3500, LIMIT=150, PAGE_SIZE=25;
@@ -59,6 +60,16 @@ async function compute(id:string):Promise<FarmProfile|null> {
     quotes:quoted.status==='fulfilled'?quoted.value:[],marketAvailable:quoted.status==='fulfilled',
     ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null,catalog:catalog.status==='fulfilled'?catalog.value.data:undefined});
 }
+async function collectorStamp(id:string):Promise<string|null>{
+ const u=new URL(`${SFL_API_BASE}/farms`);u.searchParams.set('ids',id);
+ const r=await fetchWithTimeout(u.toString(),10000);
+ if(!r.ok)throw Error('collector unavailable');
+ const stamp=(await r.json())?.[id]?.updated_at;
+ if(typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return null;
+ const cached=profiles.get(id);if(cached?.profile&&newerSnapshot(stamp,cached.profile.capturedAt))cached.at=0;
+ const queued=farmRefreshes.get(id);if(queued&&newerSnapshot(stamp,queued.baseline))farmRefreshes.delete(id);
+ return stamp;
+}
 async function profileFor(id:string) {
   const hit=profiles.get(id);
   if(hit&&Date.now()-hit.at<(hit.profile?TTL:EMPTY_TTL))return hit.profile;
@@ -79,13 +90,8 @@ export const GET:APIRoute=async context=>{
   if(wait)return json({status:'limited'},429,{'Retry-After':String(wait)});
   try {
     if(url.searchParams.get('view')==='stamp'){
-      const u=new URL(`${SFL_API_BASE}/farms`);u.searchParams.set('ids',id);
-      const r=await fetchWithTimeout(u.toString(),10000);
-      if(!r.ok)throw Error('collector unavailable');
-      const snapshot=(await r.json())?.[id],stamp=snapshot?.updated_at;
-      if(typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return json({status:'pending'},202);
-      const cached=profiles.get(id)?.profile;
-      if(cached&&Date.parse(stamp)>Date.parse(cached.capturedAt))profiles.delete(id);
+      const stamp=await collectorStamp(id);
+      if(!stamp)return json({status:'pending'},202);
       return json({status:'ready',capturedAt:stamp});
     }
     const profile=await profileFor(id);
@@ -135,7 +141,7 @@ export const GET:APIRoute=async context=>{
 
 // A manual refresh only enqueues a read-only snapshot in the existing collector.
 // Never expose credentials or start direct SFL requests, and bound queue pressure.
-const refreshRequests=new Map<string,number[]>(),farmRefreshes=new Map<string,number>();
+const refreshRequests=new Map<string,number[]>(),farmRefreshes=new Map<string,{queuedAt:number;baseline:string}>();
 let globalRefreshes:number[]=[];
 export const POST:APIRoute=async context=>{
   const id=(context.url.searchParams.get('id')??'').trim();
@@ -145,24 +151,40 @@ export const POST:APIRoute=async context=>{
   const fetchSite=context.request.headers.get('sec-fetch-site');
   if(fetchSite==='cross-site'||(origin&&origin!==context.url.origin&&fetchSite!=='same-origin'))return json({status:'forbidden'},403);
   let socket:string|undefined;try{socket=context.clientAddress;}catch{}
-  const ip=clientIp(context.request,socket),now=Date.now(),period=5*60_000;
+  const ip=clientIp(context.request,socket),now=Date.now(),period=FARM_REFRESH_COOLDOWN_MS;
   // Refresh only an already opened profile. The ordinary GET covers unseen IDs.
   const profile=profiles.get(id)?.profile;
-  if(!profile)return json({status:'unavailable'},409);
-  if(now-Date.parse(profile.capturedAt)<period)return json({status:'fresh'});
-  for(const [key,at] of farmRefreshes)if(now-at>=period)farmRefreshes.delete(key);
+  if(!profile)return json({status:'not-loaded'},409);
+  const fresh=(capturedAt:string|null)=>{
+    const retryAfter=capturedAt?cooldownSeconds(capturedAt,Date.now()):null;
+    return json({status:'fresh',capturedAt,retryAfter},200,retryAfter!==null?{'Retry-After':String(retryAfter)}:{});
+  };
+  if((cooldownSeconds(profile.capturedAt,now)??0)>0)return fresh(profile.capturedAt);
+  for(const [key,entry] of farmRefreshes)if(now-entry.queuedAt>=period)farmRefreshes.delete(key);
   for(const [key,stamps] of refreshRequests){const recent=stamps.filter(t=>now-t<period);if(recent.length)refreshRequests.set(key,recent);else refreshRequests.delete(key);}
   const recent=refreshRequests.get(ip)??[];
   globalRefreshes=globalRefreshes.filter(t=>now-t<60_000);
-  if(farmRefreshes.has(id))return json({status:'refreshing'},202);
-  if(recent.length>=2||globalRefreshes.length>=4)return json({status:'limited'},429,{'Retry-After':'60'});
-  refreshRequests.set(ip,[...recent,now]);globalRefreshes.push(now);farmRefreshes.set(id,now);
+  const queued=farmRefreshes.get(id);
+  const queuedResponse=(entry:{queuedAt:number;baseline:string})=>json({status:'refreshing',capturedAt:entry.baseline,queuedAt:entry.queuedAt,retryAfter:Math.max(1,Math.ceil((entry.queuedAt+period-Date.now())/1000)),pollAfter:10},202);
+  if(queued)return queuedResponse(queued);
+  const retryAfter=Math.max(windowRetrySeconds(recent,2,period,now),windowRetrySeconds(globalRefreshes,4,60_000,now));
+  if(retryAfter)return json({status:'limited',retryAfter},429,{'Retry-After':String(retryAfter)});
+  refreshRequests.set(ip,[...recent,now]);globalRefreshes.push(now);
+  const entry={queuedAt:now,baseline:profile.capturedAt};farmRefreshes.set(id,entry);
   try{
     const r=await fetch(`${SFL_API_BASE}/farm/${id}/refresh`,{method:'POST',signal:AbortSignal.timeout(10000)});
+    if(r.status===429){farmRefreshes.delete(id);const wait=retrySeconds(r.headers.get('Retry-After'))??60;return json({status:'limited',retryAfter:wait},429,{'Retry-After':String(wait)});}
     if(!r.ok)throw Error('queue unavailable');
     const data=await r.json();
-    if(data.status==='fresh'){profiles.delete(id);return json({status:'fresh'});}
+    if(data.status==='fresh'){
+      farmRefreshes.delete(id);
+      // The collector may be newer than the profile cache. Get its actual
+      // stamp; don't derive a made-up cooldown from the stale local profile.
+      let stamp:string|null=null;try{stamp=await collectorStamp(id);}catch{/* exact time unavailable */}
+      profiles.delete(id);return fresh(stamp);
+    }
+    if(data.status==='skipped'){farmRefreshes.delete(id);return json({status:'unavailable',reason:'not-found'},503);}
     if(data.status!=='refreshing'){farmRefreshes.delete(id);return json({status:'unavailable'},503);}
-    return json({status:'refreshing'},202);
+    return queuedResponse(entry);
   }catch{farmRefreshes.delete(id);return json({status:'unavailable'},503);}
 };
