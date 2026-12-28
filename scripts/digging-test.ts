@@ -29,3 +29,38 @@ assert.equal(projectDigging({},[],[]),null);
 const unknown=projectDigging({desert:{digging:{grid:[{x:99,y:0,items:{Sand:1}}],patterns:['invented']}}},[],[])!;
 assert.equal(unknown.invalid,true);assert.equal(unknown.patterns,null);
 console.log('digging tests passed');
+
+// When a corner crab has two artifact positions, all global layouts are
+// known: each direct target covers exactly one of two legal worlds.
+r=solveDigging([hole(0,0,'Crab')],['ARTEFACT_THREE'],'Clover Coin');
+assert.equal(r.artifactAdvice?.method,'exact');
+assert.equal(r.artifactAdvice?.targets[0].kind,'direct');
+assert.equal(r.artifactAdvice?.targets[0].share,.5);
+assert.ok((r.artifactAdvice?.targets[0].information??0)>0);
+r=solveDigging([hole(0,0,'Crab'),hole(0,2,'Sand')],['ARTEFACT_THREE'],'Clover Coin');
+assert.equal(r.artifactAdvice?.targets[0].index,1);
+assert.equal(r.artifactAdvice?.targets[0].kind,'artifact');
+r=solveDigging([hole(0,0,'Clover Coin')],['ARTEFACT_THREE'],'Clover Coin');
+assert.equal(r.artifactAdvice?.remaining,0);assert.equal(r.artifactAdvice?.targets.length,0);
+
+// Realistic 18/100 revealed, eight known formations, partial search.
+// F10 is a guaranteed profitable shell; F2 is a guaranteed chapter
+// artifact deduced from observed bones and scarce placements.
+const boardForms:[string,number,number][]=[['ARTEFACT_ONE',0,1],['ARTEFACT_ELEVEN',5,1],['ARTEFACT_THREE',9,3],['COCKLE',3,7],['WOODEN_COMPASS',1,6],['HIEROGLYPH',6,5],['SEAWEED',7,7],['PIRATE_BOUNTY',0,9]];
+const board=new Map<number,string>();
+for(const [id,x,y] of boardForms)for(const p of DIG_FORMATIONS[id])board.set((p.y+y)*10+p.x+x,p.item==='Seasonal Artefact'?'Clover Coin':p.item);
+const adjacent=(i:number)=>[i>=10?i-10:-1,i<90?i+10:-1,i%10>0?i-1:-1,i%10<9?i+1:-1].filter(j=>j>=0);
+const indices=[10,20,30,25,26,73,84,0,1,13,16,24,28,40,44,47,62,97];
+const revealed=indices.map(i=>hole(i%10,Math.floor(i/10),board.get(i)??(adjacent(i).some(n=>board.has(n))?'Crab':'Sand')));
+r=solveDigging(revealed,boardForms.map(f=>f[0]),'Clover Coin',2);
+assert.equal(r.analysis,'limited');
+assert.equal(r.cells[95].status,'sure');assert.equal(r.cells[95].prediction,'Cockle Shell');
+assert.equal(r.artifactAdvice?.targets[0].index,15);assert.equal(r.artifactAdvice?.targets[0].kind,'artifact');
+assert.ok(r.artifactAdvice?.targets.every(t=>t.index!==95&&t.share===undefined));
+assert.equal(r.artifactAdvice?.remaining,2);
+// Completely unseen single-artifact forms still give exploration targets,
+// never a percentage from an incomplete search.
+r=solveDigging([],['ARTEFACT_THREE','ARTEFACT_THREE'],'Clover Coin',2);
+assert.equal(r.artifactAdvice?.method,'relaxed');assert.ok(r.artifactAdvice?.targets.length);
+assert.ok(r.artifactAdvice?.targets.every(t=>t.kind!=='artifact'&&t.share===undefined&&t.uncertain));
+console.log('artifact priority: exact shares, completed target, sound propagation, profit-vs-artifact fixture and cutoff honesty passed');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
+import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS,miniappTab,miniappTopicLink,timerTopic,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings} from '../src/lib/miniapp-model';
 import {dashboardSections} from '../src/lib/farm-dashboard-model';
 assert.equal(ALL_CATEGORIES.length,20);
 assert.equal(new Set(ALL_CATEGORIES).size,20);
@@ -22,3 +22,24 @@ assert(!shouldRefreshSnapshot('invalid',now,0));
 assert.equal(sections.ready.length,4);assert.equal(sections.soon.length,4);
 for(const row of demo.readiness.timers)if(row.icon)assert(existsSync('public'+row.icon),row.icon);
 console.log('Mini App settings model, categories, time, demo and sprites verified');
+
+assert.equal(MINIAPP_TOPICS.length,34);
+assert.equal(miniappTab('notify'),'notify');
+assert.equal(miniappTab('tools'),'tools');
+assert.equal(miniappTab('unknown'),'home');
+assert.equal(optionCount(1,['объект','объекта','объектов']),'1 объект');
+assert.equal(optionCount(22,['объект','объекта','объектов']),'22 объекта');
+assert.equal(optionCount(11,['объект','объекта','объектов']),'11 объектов');
+for(const t of MINIAPP_TOPICS){
+ const u=new URL(miniappTopicLink(t.id,'62559'),'https://dev.goblincodex.fun');
+ assert.equal(u.pathname,'/codex');
+ assert.equal(u.searchParams.get('tab'),'mechanics');
+ assert.equal(u.searchParams.get('article' in t?'mech':'ref'),t.id);
+ assert.equal(u.searchParams.get('farm'),t.id==='prices'?null:'62559');
+}
+assert.equal(timerTopic({group:'mining',name:'Salt'}),'salt');
+assert.equal(timerTopic({group:'animals',name:'Pet House',facility:'Pet House'}),'pet-calculator');
+assert.equal(timerTopic({group:'production',name:'Trout',facility:'Fish Market'}),'food');
+assert.equal(timerTopic({group:'production',name:'Crafting Box',facility:'Crafting Box'}),null);
+assert.equal(timerTopic({group:'production',name:'Love Charm',facility:'Love Island'}),null);
+console.log('34 topic links, selected farm, direct tabs and action labels verified');

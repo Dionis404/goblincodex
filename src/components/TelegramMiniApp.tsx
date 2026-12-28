@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import {dashboardSections,type DashboardTimer} from '../lib/farm-dashboard-model';
-import {ALL_CATEGORIES,NOTIFICATION_GROUPS,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings} from '../lib/miniapp-model';
-import {groups,topics,topicSprites} from '../lib/sfl-reference-topics';
+import {ALL_CATEGORIES,NOTIFICATION_GROUPS,MINIAPP_TOPICS as topics,miniappTopicLink,timerTopic,timerIcon,optionCount,defaultSettings,demoProfile,parseTime,sameSettings,shouldRefreshSnapshot,timeText,utcText,validSettings,type Account,type AccountResult,type Category,type Profile,type Settings,type MiniAppTab} from '../lib/miniapp-model';
+import {groups,topicSprites} from '../lib/sfl-reference-topics';
+import type {ProfitableDeliveries} from '../lib/profitable-deliveries';
 import './telegram-miniapp.css';
 
-type Tab='home'|'notify'|'tools';
+type Tab=MiniAppTab;
 type AppStatus='loading'|'ready'|'unauthorized'|'unbound'|'unavailable';
 type TelegramApp={
  initData?:string;colorScheme?:'light'|'dark';ready?:()=>void;expand?:()=>void;
@@ -32,20 +33,23 @@ function UrlButton({href,children,className='ma-button secondary',label}:{href:s
   try{if(url.startsWith('https://t.me/')&&web.openTelegramLink){event.preventDefault();web.openTelegramLink(url);}else if(web.openLink){event.preventDefault();web.openLink(url);}}catch{window.open(url,'_blank','noopener,noreferrer');}
  }}>{children}</a>;
 }
-function TimerRow({row,now}:{row:DashboardTimer;now:number}){
+function TimerRow({row,now,farmId}:{row:DashboardTimer;now:number;farmId?:string}){
  const due=row.at!==null&&row.at<=now;
  const unit=row.quantityType==='charges'?' зарядов':row.quantityType==='tiles'?' клеток':' шт.';
- const quantity=row.quantity==null?null:(row.quantityType==='expected'?'≈ ':'')+num(row.quantity)+unit;
- return <div className="ma-timer"><Sprite src={row.icon}/><div className="ma-timer-label"><b>{row.label}</b><small>{row.action||num(row.count)+' объектов'}{row.action?' · '+num(row.count):''}</small></div><div className="ma-timer-value"><strong className={due?'ready':''}>{due?'Готово':row.at===null?'—':remaining(row.at,now)}</strong>{quantity&&<small>{quantity}</small>}</div></div>;
+ const quantity=row.quantity==null?null:(row.quantityType==='expected'?'≈ ':row.quantityType==='base'?'База: ':'')+num(row.quantity)+unit;
+ const topic=timerTopic(row),count=optionCount(row.count,['объект','объекта','объектов']);
+ const caption=[row.action,row.count>1||!row.action?count:null].filter(Boolean).join(' · ');
+ const label=topic?<UrlButton href={miniappTopicLink(topic,farmId)} className="ma-timer-link" label={'Открыть справочник: '+row.label}><b>{row.label}</b></UrlButton>:<b>{row.label}</b>;
+ return <div className="ma-timer"><Sprite src={timerIcon(row)}/><div className="ma-timer-label">{label}<small>{caption}</small></div><div className="ma-timer-value"><strong className={due?'ready':''}>{due?(row.approx?'≈ Готово':'Готово'):row.at===null?'Неизвестно':(row.approx?'≈ ':'')+remaining(row.at,now)}</strong>{quantity&&<small>{quantity}</small>}</div></div>;
 }
 async function accountApi(initData:string,settings?:Settings):Promise<AccountResult>{
  const r=await fetch('/api/miniapp/account.json',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(settings?{initData,settings}:{initData})});
  const data=await r.json();if(!data||typeof data.status!=='string')throw Error('invalid response');
  return data as AccountResult;
 }
-export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
+export default function TelegramMiniApp({dev,demo,initialTab='home'}:{dev:boolean;demo:boolean;initialTab?:Tab}){
  const [theme,setTheme]=useState<'dark'|'light'>('dark');
- const [tab,setTab]=useState<Tab>('home');
+ const [tab,setTab]=useState<Tab>(initialTab);
  const [status,setStatus]=useState<AppStatus>('loading');
  const [account,setAccount]=useState<Account|null>(null);
  const [available,setAvailable]=useState(true);
@@ -58,6 +62,7 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
  const [refreshing,setRefreshing]=useState(false);
  const [filter,setFilter]=useState('');
  const [more,setMore]=useState(false);
+ const [moreDeliveries,setMoreDeliveries]=useState(false);
  const [now,setNow]=useState(0);
  const auth=useRef('');
  const profileRef=useRef<Profile|null>(null);
@@ -99,11 +104,22 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
   if(stamp)await fetch('/api/farm-profile.json?id='+encodeURIComponent(id)+'&view=stamp',{cache:'no-store'}).catch(()=>null);
   const r=await fetch('/api/farm-profile.json?id='+encodeURIComponent(id)+'&view=calculator',{cache:'no-store'});
   const data=await r.json();
-  if(data.status==='pending'){setProfileMessage('Снимок обновляется коллектором. Попробуйте чуть позже.');return;}
+  if(data.status==='pending'){setProfileMessage('Ферма обновляется. Попробуйте чуть позже.');return;}
   if(data.status!=='ready'||!data.snapshot?.readiness||!Number.isFinite(Date.parse(data.snapshot.capturedAt)))throw Error('unavailable');
   const p:Profile={id:String(data.snapshot.id),name:String(data.snapshot.name),level:data.snapshot.level,capturedAt:data.snapshot.capturedAt,vip:data.snapshot.vip===true,readiness:data.snapshot.readiness};
   if(p.id!==id)throw Error('incorrect farm');
-  profileRef.current=p;setProfile(p);setProfileMessage('');
+  // Publish the farm itself first: a slow market must not delay the dashboard.
+  const prev=profileRef.current,initial=prev?.capturedAt===p.capturedAt?{...p,profitableDeliveries:prev.profitableDeliveries}:p;
+  profileRef.current=initial;setProfile(initial);setProfileMessage('');
+  // The same server-side historical valuation powers the bot's delivery alerts.
+  // Never show raw deliveries if the market or snapshot has not been validated.
+  let priced:ProfitableDeliveries|undefined;
+  try{
+   const response=await fetch('/api/farm-profile.json?id='+encodeURIComponent(id)+'&view=profitable-deliveries',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   const orders:ProfitableDeliveries=await response.json();
+   if(orders.status==='ready'&&Date.parse(orders.capturedAt)===Date.parse(p.capturedAt))priced=orders;
+  }catch{}
+  if(profileRef.current===initial){const updated={...p,profitableDeliveries:priced};profileRef.current=updated;setProfile(updated);}
  }
  useEffect(()=>{
   if(!account||demo||status!=='ready')return;
@@ -119,7 +135,7 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
      lastAutoRefresh.current=Date.now();
      await refresh();
     }
-   }catch{if(alive)setProfileMessage('Снимок временно недоступен.');}
+   }catch{if(alive)setProfileMessage('Данные фермы временно недоступны.');}
    finally{loading=false;}
   };
   void load();const i=window.setInterval(()=>void load(),60_000);
@@ -134,11 +150,11 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
    if(profileRef.current){
     const r=await fetch('/api/farm-profile.json?id='+encodeURIComponent(account.farmId),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     const response=await r.json();
-    if(response.status==='refreshing'){queued=true;setProfileMessage('Запрос отправлен коллектору. Снимок появится после обновления.');}
+    if(response.status==='refreshing'){queued=true;setProfileMessage('Запрос на обновление отправлен. Данные появятся через некоторое время.');}
     else if(response.status==='limited')setProfileMessage('Коллектор уже проверяет данные. Подождите немного.');
    }
    await readProfile(account.farmId,true);
-   if(queued&&profileRef.current?.capturedAt===before)setProfileMessage('Запрос отправлен коллектору. Снимок появится после обновления.');
+   if(queued&&profileRef.current?.capturedAt===before)setProfileMessage('Запрос на обновление отправлен. Данные появятся через некоторое время.');
   }catch{setProfileMessage('Не удалось обновить снимок. Попробуйте позже.');}
   finally{refreshLock.current=false;setRefreshing(false);}
  }
@@ -160,10 +176,15 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
   finally{setSaving(false);}
  }
  const nowValue=now||Date.now();
- const sections=profile?dashboardSections(profile.readiness,nowValue,4,'all'):null;
+ const estimate=profile?.profitableDeliveries;
+ const profitable=estimate?.status==='ready'&&profile&&nowValue-Date.parse(profile.capturedAt)<=15*60000?estimate.orders:[];
+ const shownReadiness=profile?{...profile.readiness,timers:profile.readiness.timers.filter(t=>t.group!=='deliveries'||t.name==='Telegram')}:null;
+ const sections=shownReadiness?dashboardSections(shownReadiness,nowValue,4,'all'):null;
+ const deliveryRows=profitable.slice(0,4);
  const stale=profile?nowValue-Date.parse(profile.capturedAt)>15*60000:false;
  const farmLink=account&&!demo?'/codex/farms?id='+encodeURIComponent(account.farmId):'/codex/farms';
- const toolLink=(ref:string)=>'/codex?tab=mechanics&ref='+encodeURIComponent(ref)+(account&&!demo&&ref!=='prices'?'&farm='+encodeURIComponent(account.farmId):'');
+ const selectedFarm=account&&!demo?account.farmId:undefined;
+ const toolLink=(ref:string)=>miniappTopicLink(ref,selectedFarm);
  const featured=['optimizer','prices','operations','digging','cave','pet-calculator'];
  const visibleTools=topics.filter(t=>!filter||[t.label,t.id,t.hint].some(v=>v.toLowerCase().includes(filter.trim().toLowerCase())));
  return <div className={'ma-root '+theme}>
@@ -180,38 +201,41 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
     {tab==='home'&&<>
      <section className="ma-farm-card">
       <div className="ma-farm-top"><div><p className="ma-kicker">МОЯ ФЕРМА</p><h1>{account.name}</h1><p className="ma-id">#{account.farmId}{profile?.level!=null?' · Ур. '+profile.level:''}{profile?.vip?' · VIP':''}</p></div><img className="ma-farm-image" src="/images/brand/sunflower-land.webp" alt=""/></div>
-      <div className="ma-farm-bottom"><span className={'ma-status '+(stale?'warn':'')}><i/>{profile?'Снимок '+ago(profile.capturedAt,nowValue):'Загрузка фермы'}</span><button className="ma-text-btn" onClick={refresh} disabled={refreshing}>{refreshing?'Обновляем…':'Обновить'}</button></div>
+      <div className="ma-farm-bottom"><span className={'ma-status '+(stale?'warn':'')}><i/>{profile?'Данные '+ago(profile.capturedAt,nowValue):'Загрузка фермы'}</span><button className="ma-text-btn" onClick={refresh} disabled={refreshing}>{refreshing?'Обновляем…':'Обновить'}</button></div>
      </section>
      {profileMessage&&<div className="ma-info" role="status">{profileMessage}</div>}
-     {stale&&<div className="ma-info warn">Снимок старше 15 минут. Если уже собирали ресурсы, обновите данные.</div>}
+     {stale&&<div className="ma-info warn">Данные старше 15 минут. После сборов обновите ферму.</div>}
      <section className="ma-metrics" aria-label="Готовность фермы">
-      <div className="ma-metric ready"><Sprite src={icon('crops/sunflower/crop.png')}/><span>Готово</span><strong>{sections?sections.ready.length:'—'}</strong><small>позиций</small></div>
+      <div className="ma-metric ready"><Sprite src={icon('crops/sunflower/crop.png')}/><span>Готово</span><strong>{sections?sections.ready.length+profitable.length:'—'}</strong><small>позиций</small></div>
       <div className="ma-metric"><Sprite src={icon('sfts/clock.webp')}/><span>До 4 часов</span><strong>{sections?sections.soon.length:'—'}</strong><small>позиций</small></div>
       <div className="ma-metric"><Sprite src={icon('resources/plot.png')}/><span>Свободно</span><strong>{sections?sections.idle.reduce((s,x)=>s+x.count,0):'—'}</strong><small>объектов</small></div>
      </section>
-     <section className="ma-panel"><div className="ma-section-head"><div><p className="ma-kicker">ПУЛЬС ФЕРМЫ</p><h2>Пора собирать</h2></div><UrlButton href={farmLink} className="ma-text-link">Все дела</UrlButton></div>
-      {sections?sections.ready.length?<>{sections.ready.slice(0,more?sections.ready.length:4).map((r,i)=><TimerRow key={r.name+':'+i} row={r} now={nowValue}/>)}{sections.ready.length>4&&<button className="ma-show-more" onClick={()=>setMore(x=>!x)}>{more?'Свернуть':'Ещё '+(sections.ready.length-4)+' позиций'}</button>}</>:<div className="ma-empty">По снимку пока ничего не готово.</div>:<div className="ma-empty">Ожидаем данные фермы…</div>}
+     <section className="ma-panel"><div className="ma-section-head"><div><p className="ma-kicker">ПУЛЬС ФЕРМЫ</p><h2>Можно сделать сейчас</h2></div><UrlButton href={farmLink} className="ma-text-link">Открыть ферму</UrlButton></div>
+      {sections?sections.ready.length?<>{sections.ready.slice(0,more?sections.ready.length:4).map((r,i)=><TimerRow key={r.name+':'+i} row={r} now={nowValue} farmId={selectedFarm}/>)}{sections.ready.length>4&&<button className="ma-show-more" onClick={()=>setMore(x=>!x)}>{more?'Свернуть':'Ещё '+(sections.ready.length-4)+' позиций'}</button>}</>:<div className="ma-empty">{profitable.length?'Других готовых дел сейчас нет.':'Пока нет готовых ресурсов или доступных действий.'}</div>:<div className="ma-empty">Загружаем данные фермы…</div>}
      </section>
-     {!!sections?.soon.length&&<section className="ma-panel"><div className="ma-section-head"><h2>На подходе</h2><span className="ma-muted">Следующие 4 часа</span></div>{sections.soon.slice(0,3).map((r,i)=><TimerRow key={r.name+':'+i} row={r} now={nowValue}/>)}</section>}
-     <button className="ma-notify-card" onClick={()=>navigate('notify')}><Sprite src={icon('icons/scroll.webp')}/><div><b>Уведомления</b><small>{saved.enabled?'Включены · '+saved.categories.length+' механик':'Выключены · настройте под себя'}</small></div><span className={'ma-badge '+(saved.enabled?'green':'')}>{saved.enabled?'Вкл':'Выкл'}</span></button>
+     {!!sections?.soon.length&&<section className="ma-panel"><div className="ma-section-head"><h2>На подходе</h2><span className="ma-muted">Следующие 4 часа</span></div>{sections.soon.slice(0,3).map((r,i)=><TimerRow key={r.name+':'+i} row={r} now={nowValue} farmId={selectedFarm}/>)}</section>}
+     {estimate?.status==='ready'&&profitable.length>0&&<section className="ma-panel ma-profitable"><div className="ma-section-head"><h2>Выгодные доставки ({profitable.length})</h2><UrlButton href={toolLink('operations')} className="ma-text-link">Все заказы</UrlButton></div>{deliveryRows.map((o,i)=><div className="ma-delivery" key={o.npc+o.readyAt+i}><Sprite src={icon('icons/scroll.webp')}/><div><b>{o.npc}</b><small>{o.items.map(x=>num(x.required)+' '+x.name).join(' · ')}</small></div><strong>+{o.profit.toLocaleString('ru-RU',{maximumFractionDigits:6})} <img src={icon('icons/flower_token.webp')} alt="FLOWER"/></strong></div>)}</section>}
+     <button className="ma-notify-card" onClick={()=>navigate('notify')}><Sprite src={icon('icons/scroll.webp')}/><div><b>Уведомления</b><small>{saved.enabled?'Включены · '+saved.categories.length+' механик':'Выключены · выбрать события'}</small></div><span className={'ma-badge '+(saved.enabled?'green':'')}>{saved.enabled?'Вкл':'Выкл'}</span></button>
      <section className="ma-panel ma-shortcuts"><div className="ma-section-head"><h2>Быстрый доступ</h2><button className="ma-text-btn" onClick={()=>navigate('tools')}>Все инструменты</button></div><div className="ma-link-grid">{featured.slice(0,4).map(ref=>{const t=topics.find(x=>x.id===ref)!;return <UrlButton key={ref} href={toolLink(ref)} className="ma-tool-card"><Sprite src={icon(topicSprites[ref])}/><b>{t.label}</b></UrlButton>})}</div></section>
-     <section className="ma-panel ma-tickets"><Sprite src={icon('icons/gold-pass.png')}/><div><b>Лидерборд тикетов</b><small>{account.ticketsTracked?'Отслеживание включено':'Отслеживание выключено'}</small></div><UrlButton href={BOT} className="ma-text-link">В боте</UrlButton></section>
+     <section className="ma-panel ma-tickets"><Sprite src={icon('icons/gold-pass.png')}/><div><b>Рейтинг тикетов</b><small>{account.ticketsTracked?'Отслеживание включено':'Отслеживание выключено'}</small></div><UrlButton href={BOT} className="ma-text-link">Открыть бот</UrlButton></section>
     </>}
     {tab==='notify'&&<>
-     <div className="ma-page-title"><p className="ma-kicker">НАСТРОЙКИ ФЕРМЫ</p><h1>Уведомления</h1><p>Выберите, о чём Goblin Bot будет сообщать вам лично.</p></div>
+     <div className="ma-page-title"><p className="ma-kicker">НАСТРОЙКИ ФЕРМЫ</p><h1>Уведомления</h1><p>Выберите события, о которых бот напишет вам в личный чат.</p></div>
      {!available&&<div className="ma-info warn">Рассылка временно отключена администратором.</div>}
-     <section className="ma-panel ma-master"><Sprite src={icon('icons/scroll.webp')}/><div><h2>Уведомлять о готовности</h2><small>Новые ресурсы в одном сообщении</small></div><Toggle on={draft.enabled} label="Включить уведомления" disabled={!available} onChange={()=>change({enabled:!draft.enabled})}/></section>
+     <section className="ma-panel ma-master"><Sprite src={icon('icons/scroll.webp')}/><div><h2>Получать уведомления</h2><small>Готовые ресурсы и доступные действия</small></div><Toggle on={draft.enabled} label="Включить уведомления" disabled={!available} onChange={()=>change({enabled:!draft.enabled})}/></section>
      <section className="ma-panel ma-quiet">
-      <div className="ma-section-head"><div className="ma-inline"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Тихие часы</h2><small>Ночью бот не пишет</small></div></div><Toggle on={draft.quietStart!==null} label="Тихие часы" onChange={()=>change(draft.quietStart===null?{quietStart:0,quietEnd:480}:{quietStart:null,quietEnd:null})}/></div>
+      <div className="ma-section-head"><div className="ma-inline"><Sprite src={icon('sfts/clock.webp')}/><div><h2>Тихие часы</h2><small>Не беспокоить в выбранное время</small></div></div><Toggle on={draft.quietStart!==null} label="Тихие часы" onChange={()=>change(draft.quietStart===null?{quietStart:0,quietEnd:480}:{quietStart:null,quietEnd:null})}/></div>
       {draft.quietStart!==null&&draft.quietEnd!==null&&<div className="ma-time-grid"><label>С<input type="time" value={timeText(draft.quietStart)} onChange={e=>{const v=parseTime(e.target.value);if(v!==null)change({quietStart:v});}}/></label><label>До<input type="time" value={timeText(draft.quietEnd)} onChange={e=>{const v=parseTime(e.target.value);if(v!==null)change({quietEnd:v});}}/></label></div>}
-      <div className="ma-tz-row"><label>Часовой пояс<select value={draft.utcOffset} onChange={e=>change({utcOffset:Number(e.target.value)})}>{Array.from({length:105},(_,i)=>-720+i*15).map(v=><option key={v} value={v}>{utcText(v)}</option>)}{draft.utcOffset%15!==0&&<option value={draft.utcOffset}>{utcText(draft.utcOffset)}</option>}</select></label><button className="ma-button ghost" onClick={()=>change({utcOffset:-new Date().getTimezoneOffset()})}>Мой пояс</button></div>
+      <div className="ma-tz-row"><label>Часовой пояс<select value={draft.utcOffset} onChange={e=>change({utcOffset:Number(e.target.value)})}>{Array.from({length:105},(_,i)=>-720+i*15).map(v=><option key={v} value={v}>{utcText(v)}</option>)}{draft.utcOffset%15!==0&&<option value={draft.utcOffset}>{utcText(draft.utcOffset)}</option>}</select></label><button className="ma-button ghost" onClick={()=>change({utcOffset:-new Date().getTimezoneOffset()})}>Мой часовой пояс</button></div>
       {!validSettings(draft)&&<p className="ma-error">Начало и конец тихих часов должны различаться.</p>}
      </section>
-     <div className="ma-section-head ma-cat-head"><div><h2>Механики</h2><small>{draft.categories.length} из {ALL_CATEGORIES.length} выбрано</small></div><div className="ma-actions"><button className="ma-text-btn" onClick={()=>change({categories:[...ALL_CATEGORIES]})}>Все</button><button className="ma-text-btn" onClick={()=>change({categories:[]})}>Снять</button></div></div>
+     <div className="ma-section-head ma-cat-head"><div><h2>Механики</h2><small>{draft.categories.length} из {ALL_CATEGORIES.length} выбрано</small></div><div className="ma-actions"><button className="ma-text-btn" onClick={()=>change({categories:[...ALL_CATEGORIES]})}>Все</button><button className="ma-text-btn" onClick={()=>change({categories:[]})}>Снять все</button></div></div>
      {NOTIFICATION_GROUPS.map((group,i)=><details className="ma-panel ma-cat-group" key={group.title} open={i===0?true:undefined}><summary><span><b>{group.title}</b><small>{group.rows.filter(r=>draft.categories.includes(r[0])).length} из {group.rows.length}</small></span><i/></summary>{group.rows.map(([key,label,sprite,hint])=><div className="ma-category" key={key}><Sprite src={icon(sprite)}/><div><b>{label}</b><small>{hint}</small></div><Toggle on={draft.categories.includes(key)} label={label} onChange={()=>category(key)}/></div>)}</details>)}
-     <div className="ma-info">Новые готовые ресурсы проверяются обычно раз в 5–10 минут. Быстрые сборы между снимками могут не попасть в уведомления. После тихих часов проверяется свежий снимок, уже собранное не присылается.</div>
+     {draft.categories.includes('deliveries')&&<section className="ma-panel ma-profitable"><div className="ma-section-head"><div><h2>Выгодные доставки</h2><small>Заказы, которые доступны сейчас</small></div><UrlButton href={toolLink('operations')} className="ma-text-link">Открыть заказы</UrlButton></div>{demo?<p className="ma-info">В рабочем кабинете здесь будут только доступные заказы с положительной денежной оценкой.</p>:(estimate?.status!=='ready'||stale)?<p className="ma-info">Оценка пока недоступна: нужны свежие данные о ферме и рынке.</p>:profitable.length===0?<p className="ma-info">Выгодных доставок с подтверждённой стоимостью сейчас нет.</p>:(moreDeliveries?profitable:deliveryRows).map((o,i)=><div className="ma-delivery" key={o.npc+o.readyAt+i}><Sprite src={icon('icons/scroll.webp')}/><div><b>{o.npc}</b><small>{o.items.map(x=>num(x.required)+' '+x.name).join(' · ')}</small><small>Расход {num(o.cost)} · награда {num(o.reward)} FLOWER</small></div><strong>+{o.profit.toLocaleString('ru-RU',{maximumFractionDigits:6})} <img src={icon('icons/flower_token.webp')} alt="FLOWER"/></strong></div>)}{profitable.length>4&&<button className="ma-show-more" onClick={()=>setMoreDeliveries(v=>!v)}>{moreDeliveries?'Свернуть':'Ещё '+(profitable.length-4)+' выгодных заказов'}</button>}<p className="ma-info">Прибыль = награда в FLOWER и эквивалент монет минус стоимость ресурсов по медиане минимальных цен за 7 дней. Для неторгуемых блюд учитываем базовую стоимость ингредиентов без времени приготовления. Тикеты и предметы в денежную прибыль не входят. Каждый заказ оценён отдельно.</p></section>}
+     <details className="ma-panel ma-cat-group ma-coverage"><summary><span><b>Что пока не отслеживается</b><small>Покрытие пилотной версии</small></span><i/></summary><p>Питомцы: только поглаживание, без кормления и добычи. Пока нет уведомлений о рестоках, рыбалке и раскопках, торговце пещеры, ежедневном сундуке, поручениях, баунти, погоде и сезонных наградах. Готовность зависит от данных, доступных в API игры.</p></details>
+     <div className="ma-info">Бот обычно проверяет ферму раз в 5–10 минут. Если собрать ресурс между проверками, сообщение может не прийти. После тихих часов бот снова проверяет ферму.</div>
      {feedback&&<div className="ma-info" role="status">{feedback}</div>}
-     <div className="ma-save"><div><b>{dirty?'Есть несохранённые изменения':'Настройки сохранены'}</b><small>{dirty?'Сохраните, чтобы бот применил их.':'Изменения вступают в силу после сохранения.'}</small></div><button className="ma-button primary" disabled={!dirty||saving||!available||!validSettings(draft)} onClick={save}>{saving?'Сохраняем…':'Сохранить'}</button></div>
+     <div className="ma-save"><div><b>{dirty?'Есть несохранённые изменения':'Настройки сохранены'}</b><small>{dirty?'Нажмите «Сохранить», чтобы применить изменения.':'Бот использует эти настройки.'}</small></div><button className="ma-button primary" disabled={!dirty||saving||!available||!validSettings(draft)} onClick={save}>{saving?'Сохраняем…':'Сохранить'}</button></div>
     </>}
     {tab==='tools'&&<>
      <div className="ma-page-title"><p className="ma-kicker">GOBLIN CODEX</p><h1>Инструменты</h1><p>Расчёты и справочник {demo?'в демонстрационном режиме':'с вашей привязанной фермой'}.</p></div>
@@ -219,7 +243,7 @@ export default function TelegramMiniApp({dev,demo}:{dev:boolean;demo:boolean}){
      {!filter&&<section className="ma-panel"><div className="ma-section-head"><h2>Популярное</h2><span className="ma-muted">Быстрый доступ</span></div><div className="ma-link-grid">{featured.map(ref=>{const t=topics.find(x=>x.id===ref)!;return <UrlButton key={ref} href={toolLink(ref)} className="ma-tool-card"><Sprite src={icon(topicSprites[ref])}/><b>{t.label}</b></UrlButton>})}</div></section>}
      {groups.map(g=>{const matches=visibleTools.filter(t=>t.group===g.id);return matches.length?<details className="ma-panel ma-cat-group" key={g.id} open={filter?true:undefined}><summary><span className="ma-inline"><Sprite src={icon(g.sprite)}/><span><b>{g.label}</b><small>{matches.length} разделов</small></span></span><i/></summary>{matches.map(t=><UrlButton key={t.id} href={toolLink(t.id)} className="ma-tool-list"><Sprite src={icon(topicSprites[t.id]??'icons/codex.webp')}/><div><b>{t.label}</b><small>{t.hint}</small></div><span>Открыть</span></UrlButton>)}</details>:null;})}
      {!visibleTools.length&&<div className="ma-empty">Ничего не найдено.</div>}
-     <UrlButton href="/codex" className="ma-button secondary">Открыть весь справочник</UrlButton>
+     <UrlButton href={miniappTopicLink('optimizer',selectedFarm)} className="ma-button secondary">Открыть весь справочник</UrlButton>
     </>}
    </main>}
    {status==='ready'&&<nav className="ma-nav" aria-label="Разделы личного кабинета">{([['home','Ферма','buildings/house.png'],['notify','Уведомления','icons/scroll.webp'],['tools','Справочник','icons/codex.webp']] as const).map(([id,label,sprite])=><button key={id} type="button" className={tab===id?'active':''} aria-current={tab===id?'page':undefined} onClick={()=>navigate(id)}><img src={icon(sprite)} alt=""/><span>{label}</span>{id==='notify'&&dirty&&<i/>}</button>)}</nav>}

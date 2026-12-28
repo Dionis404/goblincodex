@@ -8,6 +8,8 @@ import {farmMarketQuotes} from '../../lib/farm-market-quotes';
 import { getCurrentChapter } from '../../lib/chapters';
 import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
 import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
+import {loadFarmOptimizerMarket} from '../../lib/farm-optimizer-market-server';
+import {profitableDeliveries} from '../../lib/profitable-deliveries';
 export const prerender=false;
 
 const TTL=60_000, EMPTY_TTL=3500, LIMIT=150, PAGE_SIZE=25;
@@ -88,6 +90,11 @@ export const GET:APIRoute=async context=>{
     }
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
+    if(url.searchParams.get('view')==='profitable-deliveries'){
+      const market=await loadFarmOptimizerMarket();
+      const p=profitableDeliveries(profile.analysis.operations.orders,market,profile.analysis.calculator,profile.capturedAt);
+      return json(p,p.status==='ready'?200:503);
+    }
     if(url.searchParams.get('view')==='calculator'){
       const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate}=profile;
       return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,...profile.analysis.calculator}});

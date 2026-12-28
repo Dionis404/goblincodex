@@ -1,6 +1,7 @@
 import rawFormations from './digging-formations.generated.json';
 import {getCurrentChapter} from './chapters';
 import {sflItemIcon} from './item-icons';
+import {exactArtifactAdvice,relaxedArtifactAdvice,clueArtifactAdvice,type ArtifactAdvice,type DigWorld} from './digging-advice';
 
 // Formation offsets from Sunflower Land game's desert.ts, revision
 // 32a0a47af83610f2fe7ff142948ac9ec006d7183. Coordinates are translated,
@@ -46,7 +47,7 @@ const mask=(indexes:number[])=>indexes.reduce((s,i)=>s|BITS[i],0n);
 const NEIGHBORS=BITS.map((_,i)=>neighbors(i));
 const NEIGHBOR_MASKS=NEIGHBORS.map(mask);
 type Placement={mask:bigint;items:[number,string][]};
-export type DigSolution={cells:DigCell[];analysis:'clues'|'complete'|'limited'|'conflict';boards:number};
+export type DigSolution={cells:DigCell[];analysis:'clues'|'complete'|'limited'|'conflict';boards:number;artifactAdvice?:ArtifactAdvice};
 
 export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:string|null,budget=120_000):DigSolution {
  const known=new Map(holes.map(h=>[h.y*10+h.x,h.item]));
@@ -73,7 +74,7 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
    else if(near.every(s=>s==='sand'||s==='crab'||s==='empty')){cells[i].prediction='Sand';cells[i].reason='Клада нет в этой клетке и во всех её соседях: при раскопке появится песок.';}
   }
  };
- const basic=(analysis:DigSolution['analysis']='clues'):DigSolution=>{annotateEmpty();return {cells,analysis,boards:0};};
+ const basic=(analysis:DigSolution['analysis']='clues'):DigSolution=>{annotateEmpty();return {cells,analysis,boards:0,artifactAdvice:analysis==='conflict'?undefined:clueArtifactAdvice(cells,artifact)};};
  if(!patterns?.length||patterns.length>30||!artifact||patterns.some(p=>!Object.hasOwn(DIG_FORMATIONS,p)))return basic();
  // Enumerate all consistent non-overlapping translations of today's shapes.
  // At a search cutoff no exact conclusions are inferred from partial results.
@@ -85,12 +86,35 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
     if(items.every(([i,item])=>!blocked.has(i)&&(!known.has(i)||known.get(i)===item)))out.push({mask:mask(items.map(([i])=>i)),items});
    }
   return out;
- }).sort((a,b)=>a.length-b.length);
+ });
+ // Sound constraint propagation before the expensive global search.
+ // If a known tile (or an unresolved crab's neighborhood) can only be
+ // explained by one pattern instance, that instance must cover it.
+ // Likewise, cells shared by every translation of a group cannot overlap
+ // other groups. This tightens target placements even at a search cutoff.
+ const requiredMasks=[...treasures.map(i=>BITS[i]),...crabs.filter(i=>(NEIGHBOR_MASKS[i]&foundMask)===0n).map(i=>NEIGHBOR_MASKS[i])];
+ for(let pass=0;pass<12;pass++){
+  let changed=false;
+  if(groups.some(g=>!g.length))return basic('conflict');
+  for(const required of requiredMasks){
+   const owners=groups.flatMap((g,index)=>g.some(p=>(p.mask&required)!==0n)?[index]:[]);
+   if(!owners.length)return basic('conflict');
+   if(owners.length===1){const i=owners[0],before=groups[i],after=before.filter(p=>(p.mask&required)!==0n);if(after.length!==before.length){groups[i]=after;changed=true;}}
+  }
+  for(let i=0;i<groups.length;i++){
+   const g=groups[i];if(!g.length)return basic('conflict');
+   const forced=g.reduce((m,p)=>m&p.mask,g[0].mask);if(!forced)continue;
+   for(let j=0;j<groups.length;j++)if(j!==i){const before=groups[j],after=before.filter(p=>(p.mask&forced)===0n);if(!after.length)return basic('conflict');if(after.length!==before.length){groups[j]=after;changed=true;}}
+  }
+  if(!changed)break;
+ }
+ groups.sort((a,b)=>a.length-b.length);
  if(groups.some(g=>!g.length))return basic('conflict');
  const suffix:bigint[]=Array(groups.length+1).fill(0n);
  for(let i=groups.length-1;i>=0;i--)suffix[i]=suffix[i+1]|groups[i].reduce((s,p)=>s|p.mask,0n);
  let all=0n,any=0n,boards=0,steps=0,limited=false;
- const commonItems=new Map<number,string>();const stack:Placement[]=[];
+ const commonItems=new Map<number,string>();const stack:Placement[]=[],worlds:DigWorld[]=[];
+ const remainingArtifacts=Math.max(0,patterns.reduce((n,p)=>n+DIG_FORMATIONS[p].filter(c=>c.item==='Seasonal Artefact').length,0)-holes.filter(h=>h.item===artifact).length);
  const canSatisfy=(m:bigint)=>(m&foundMask)===foundMask&&crabs.every(i=>(NEIGHBOR_MASKS[i]&m)!==0n);
  function visit(depth:number,occupied:bigint){
   if(limited)return;
@@ -101,7 +125,7 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
    if(boards===0){all=occupied;for(const [i,item] of current)commonItems.set(i,item);}else{
     all&=occupied;for(const [i,item] of commonItems)if(current.get(i)!==item)commonItems.delete(i);
    }
-   any|=occupied;boards++;return;
+   any|=occupied;boards++;worlds.push({occupied,items:current});return;
   }
   for(const placement of groups[depth]){
    if((placement.mask&occupied)!==0n)continue;
@@ -137,7 +161,7 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
    const near=NEIGHBORS[i].filter(j=>!known.has(j)&&(BITS[j]&possible)!==0n);
    if(near.length===1){cells[near[0]].status='sure';cells[near[0]].reason='Единственная возможная соседняя клетка краба по формациям.';}
   }
-  return basic('limited');
+  const result=basic('limited');result.artifactAdvice=relaxedArtifactAdvice(cells,groups,artifact,remainingArtifacts);return result;
  }
  if(!boards)return basic('conflict');
  for(let i=0;i<100;i++)if(!known.has(i)){
@@ -146,5 +170,5 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
   else{cells[i].status='possible';cells[i].reason='Клетка входит в часть допустимых размещений формаций.';}
  }
  annotateEmpty();
- return {cells,analysis:'complete',boards};
+ return {cells,analysis:'complete',boards,artifactAdvice:exactArtifactAdvice(cells,worlds,artifact,remainingArtifacts)};
 }

@@ -17,6 +17,6 @@ export const GET:APIRoute=async context=>{
   if(!response.ok)return result({status:'unavailable'},503);
   const data=await response.json();
   if(data.status!=='ready'||data.pilot!==true)return result({status:'unavailable'},503);
-  return result({status:'ready',pilot:true,menuReady:data.menuReady===true,notificationsAvailable:data.notificationsAvailable===true});
+  return result({status:'ready',pilot:true,menuReady:data.menuReady===true,notificationsAvailable:data.notificationsAvailable===true,profitableDeliveriesOnly:data.profitableDeliveriesOnly===true});
  }catch{return result({status:'unavailable'},503);}
 };

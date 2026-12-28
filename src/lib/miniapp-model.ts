@@ -1,37 +1,72 @@
 import type {DashboardReadiness,DashboardTimer} from './farm-dashboard-model';
+import type {ProfitableDeliveries} from './profitable-deliveries';
+import {topics,topicSprites} from './sfl-reference-topics';
+export const MINIAPP_TOPICS=[...topics,{id:'festive-tree',group:'farm',icon:'🎄',label:'Подарки Festive Tree',hint:'Рождественские подарки и шансы выпадения.',article:true}] as const;
+export type MiniAppTab='home'|'notify'|'tools';
+export function miniappTab(value:string|null):MiniAppTab{return value==='notify'||value==='tools'?value:'home';}
+export function miniappTopicLink(ref:string,farmId?:string){
+ const topic=MINIAPP_TOPICS.find(t=>t.id===ref);
+ if(!topic)return '/codex?tab=mechanics';
+ const query=new URLSearchParams({tab:'mechanics',['article' in topic?'mech':'ref']:topic.id});
+ if(farmId&&ref!=='prices')query.set('farm',farmId);
+ return '/codex?'+query.toString();
+}
+export function timerTopic(row:Pick<DashboardTimer,'group'|'name'|'facility'>):string|null{
+ if(row.facility==='Pet House')return 'pet-calculator';
+ if(row.facility==='Power Skills')return 'skills';
+ if(row.facility==='Beehive')return 'honey';
+ if(row.facility==='Bud Box')return 'chests';
+ if(row.facility==='Love Island'||row.facility==='Telegram')return null;
+ if(row.facility==='Lava Pit')return 'obsidian';
+ if(row.facility==='Crop Machine')return 'cropmachine';
+ if(row.facility==='Crafting Box')return null; // No dedicated crafting-box reference yet.
+ if(row.facility==='Cave')return 'cave';
+ if(row.facility==='Crab Traps')return 'crustaceans';
+ if(['Fire Pit','Kitchen','Smoothie Shack','Bakery','Deli','Fish Market'].includes(row.facility??''))return 'food';
+ if(['Compost Bin','Turbo Composter','Premium Composter'].includes(row.facility??''))return 'compost';
+ if(['Aging Shed','Aging Rack','Fermentation Rack','Fermentation Barrel','Spice Rack','Fermentation'].includes(row.facility??''))return 'fermentation';
+ if(row.group==='mining'&&row.name==='Salt')return 'salt';
+ const groups:Partial<Record<DashboardTimer['group'],string>>={crops:'crops',fruit:'fruits',greenhouse:'greenhouse',mining:'mining',animals:'animals',flowers:'flowers',deliveries:'operations'};
+ return groups[row.group]??null;
+}
+export function timerIcon(row:DashboardTimer){const topic=timerTopic(row);return row.icon??(topic?'/sprites/'+topicSprites[topic]:'/sprites/icons/scroll.webp');}
+export function optionCount(n:number,forms:readonly [string,string,string]){
+ const x=Math.abs(n)%100,k=x%10;
+ return n+' '+forms[x>=11&&x<=14?2:k===1?0:k>=2&&k<=4?1:2];
+}
 export const NOTIFICATION_GROUPS=[
  {title:'Выращивание и добыча',rows:[
-  ['crops','Урожай','crops/sunflower/crop.png','Грядки и посадки'],
-  ['fruit','Фрукты','resources/blueberry.png','Фруктовые участки'],
-  ['greenhouse','Теплица','buildings/greenhouse.webp','Рис, виноград, оливки'],
-  ['mining','Ресурсы','resources/stone.png','Дерево, камень, руды, нефть'],
-  ['salt','Соль','resources/salt.webp','Готовые заряды нод'],
-  ['flowers','Цветы','flowers/red_lotus.webp','Готовые цветы'],
+  ['crops','Урожай','crops/sunflower/crop.png','Созревание культур в грядках'],
+  ['fruit','Фрукты','resources/blueberry.png','Созревание фруктов и пересадка'],
+  ['greenhouse','Теплица','buildings/greenhouse.webp','Созревание риса, винограда и оливок'],
+  ['mining','Ресурсы','resources/stone.png','Восстановление дерева, камня, руд и нефти'],
+  ['salt','Соль','resources/salt.webp','Когда можно добывать соль'],
+  ['flowers','Цветы','flowers/red_lotus.webp','Когда цветы можно собрать'],
  ]},
  {title:'Животные и производство',rows:[
-  ['animals','Животные','resources/animals/chicken.png','Продукция, кормление, лечение'],
-  ['pets','Питомцы','buildings/pet_house_red.webp','Когда можно погладить'],
-  ['honey','Мёд','resources/honey.png','Полные ульи'],
-  ['cooking','Кухня','food/bumpkin_salad.png','Готовка и переработка'],
-  ['compost','Компостеры','composters/composter_basic.webp','Удобрения и черви'],
+  ['animals','Животные','resources/animals/chicken.png','Продукция, пробуждение, забота и лечение'],
+  ['pets','Питомцы','buildings/pet_house_red.webp','Когда можно погладить питомца'],
+  ['honey','Мёд','resources/honey.png','Когда улей заполнится'],
+  ['cooking','Кухня','food/bumpkin_salad.png','Готовые блюда и переработка'],
+  ['compost','Компостеры','composters/composter_basic.webp','Готовый компост и черви'],
   ['machine','Crop Machine','buildings/crop_machine.wep.webp','Готовый урожай машины'],
   ['craft','Крафт','buildings/crafting_table.webp','Готовые предметы'],
   ['ferment','Ферментация','buildings/aging_shed_1.webp','Стойки, специи, выдержка'],
   ['traps','Ловушки','tools/crab_pot.webp','Готовые ловушки'],
-  ['cave','Пещера','buildings/cave_entrance.webp','Замесы и постройки'],
+  ['cave','Пещера','buildings/cave_entrance.webp','Готовые замесы и расширение пещеры'],
   ['obsidian','Обсидиан','resources/obsidian.webp','Готовые лавовые ямы'],
  ]},
  {title:'Задания и события',rows:[
-  ['power','Способности','icons/xp.png','Кулдауны активных навыков'],
-  ['deliveries','Доставки','icons/scroll.webp','Заказы с нужными ресурсами'],
-  ['other','Прочее','icons/chest.png','Сундуки и прочие награды'],
+  ['power','Способности','icons/xp.png','Когда активный навык снова доступен'],
+  ['deliveries','Выгодные доставки','icons/scroll.webp','Доступные заказы с положительной денежной прибылью'],
+  ['other','Прочее','icons/chest.png','Bud Box и доступные награды Love Island'],
  ]}
 ] as const;
 export type Category=typeof NOTIFICATION_GROUPS[number]['rows'][number][0];
 export const ALL_CATEGORIES=NOTIFICATION_GROUPS.flatMap(g=>g.rows.map(r=>r[0]));
 export type Settings={enabled:boolean;categories:Category[];utcOffset:number;quietStart:number|null;quietEnd:number|null;revision:number};
 export type Account={farmId:string;name:string;ticketsTracked:boolean};
-export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness};
+export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries};
 export type AccountResult={status:'ready';account:Account;available:boolean;settings:Settings}|{status:'unbound'|'unauthorized'|'unavailable'|'invalid'|'limited'|'forbidden'}|{status:'conflict';settings:Settings};
 export const defaultSettings:Settings={enabled:false,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
 export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');

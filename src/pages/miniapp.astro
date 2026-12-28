@@ -7,6 +7,7 @@ import '@fontsource/golos-text/700.css';
 import '@fontsource/unbounded/500.css';
 import '@fontsource/unbounded/600.css';
 import MiniApp from '../components/TelegramMiniApp';
+import {miniappTab} from '../lib/miniapp-model';
 const dev=process.env.DEV_STAND==='true'||import.meta.env.DEV||['dev.goblincodex.fun','localhost','127.0.0.1'].includes(Astro.url.hostname);
 const demo=dev&&Astro.url.searchParams.get('demo')==='1';
 Astro.response.headers.set('Cache-Control','private, no-store');
@@ -26,7 +27,7 @@ Astro.response.headers.set('Referrer-Policy','no-referrer');
   <link rel="icon" type="image/webp" href="/images/brand/goblin.webp" />
   <script is:inline src="https://telegram.org/js/telegram-web-app.js"></script>
  </head>
- <body><MiniApp client:load dev={dev} demo={demo}/></body>
+ <body><MiniApp client:load dev={dev} demo={demo} initialTab={miniappTab(Astro.url.searchParams.get('tab'))}/></body>
 </html>
 <style is:global>
  html,body{margin:0;min-height:100%;font-family:'Golos Text',system-ui,sans-serif}

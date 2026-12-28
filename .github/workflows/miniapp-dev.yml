@@ -10,8 +10,16 @@ on:
       - 'src/components/TelegramMiniApp.tsx'
       - 'src/components/telegram-miniapp.css'
       - 'src/lib/miniapp-model.ts'
+      - 'src/lib/profitable-deliveries.ts'
+      - 'src/lib/farm-optimizer-market-server.ts'
+      - 'src/pages/api/farm-profile.json.ts'
+      - 'src/pages/api/farm-optimizer-market.json.ts'
       - 'src/pages/miniapp.astro'
       - 'src/pages/api/miniapp/**'
+      - 'src/components/tools/DiggingReference.tsx'
+      - 'src/components/tools/DiggingReference.css'
+      - 'src/lib/digging-advice.ts'
+      - 'src/lib/sfl-digging.ts'
 
 jobs:
   preview:
