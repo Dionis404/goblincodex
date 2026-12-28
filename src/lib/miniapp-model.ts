@@ -2,11 +2,12 @@ import type {DashboardReadiness,DashboardTimer} from './farm-dashboard-model';
 import type {ProfitableDeliveries} from './profitable-deliveries';
 import type {RoutineAlert} from './routine-notifications';
 import {topics,topicSprites} from './sfl-reference-topics';
-export const MINIAPP_TOPICS=[...topics,{id:'festive-tree',group:'farm',icon:'🎄',label:'Подарки Festive Tree',hint:'Рождественские подарки и шансы выпадения.',article:true}] as const;
+export const MINIAPP_TOPICS=[...topics,{id:'festive-tree',group:'farm',icon:'🎄',label:'Подарки Festive Tree',hint:'Рождественские подарки и шансы выпадения.',article:true},{id:'weather',group:'farm',icon:'🌦️',label:'Погода',hint:'Защита и бонусы погодных событий.',article:true}] as const;
 export type MiniAppTab='home'|'notify'|'tools';
 export function miniappTab(value:string|null):MiniAppTab{return value==='notify'||value==='tools'?value:'home';}
 export function miniappTopicLink(ref:string,farmId?:string){
  const topic=MINIAPP_TOPICS.find(t=>t.id===ref);
+ if(ref==='weather')return '/codex/pogoda-v-sunflower-land';
  if(!topic)return '/codex?tab=mechanics';
  const query=new URLSearchParams({tab:'mechanics',['article' in topic?'mech':'ref']:topic.id});
  if(farmId&&ref!=='prices')query.set('farm',farmId);
@@ -62,6 +63,7 @@ export const NOTIFICATION_GROUPS=[
  {title:'Задания и события',rows:[
   ['power','Способности','icons/xp.png','Когда активный навык снова доступен'],
   ['deliveries','Выгодные доставки','icons/scroll.webp','Доступные заказы с положительной денежной прибылью'],
+  ['weather','Погода','icons/codex.webp','Предупреждение за 2 часа и начало погодного события'],
   ['other','Прочее','icons/chest.png','Bud Box и доступные награды Love Island'],
  ]},
  {title:'Ежедневные дела',rows:[
@@ -80,7 +82,7 @@ export type Settings={enabled:boolean;fastMode:boolean;categories:Category[];utc
 export type Account={farmId:string;name:string;ticketsTracked:boolean};
 export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries;routine?:RoutineAlert[]};
 export type AccountResult={status:'ready';account:Account;available:boolean;settings:Settings}|{status:'unbound'|'unauthorized'|'unavailable'|'invalid'|'limited'|'forbidden'}|{status:'conflict';settings:Settings};
-export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
+export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,revision:0};
 export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 export const parseTime=(time:string)=>{const [h,m]=time.split(':').map(Number);return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<24&&m>=0&&m<60?h*60+m:null;};
 export const utcText=(offset:number)=>'UTC'+(offset>=0?'+':'−')+timeText(Math.abs(offset));

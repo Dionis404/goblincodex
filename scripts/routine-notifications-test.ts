@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {buildRoutineAlerts,ROUTINE_CATEGORIES} from '../src/lib/routine-notifications';
 const now=Date.parse('2026-12-28T14:00:00Z'),day=Math.floor(now/86400000)*86400000,h=3600000;
 const fixture={
- island:{type:'volcano'},bumpkin:{experience:1000,skills:{},equipped:{}},inventory:{'Mashed Potato':2,'Boiled Eggs':1,'Wild Mushroom':5,'Mud':3,Mark:10,'Obsidian':1},
+ island:{type:'volcano'},weather:{forecast:[{name:'sunshower',startAt:day,endAt:day+86400000}]},bumpkin:{experience:1000,skills:{},equipped:{}},inventory:{'Mashed Potato':2,'Boiled Eggs':1,'Wild Mushroom':5,'Mud':3,Mark:10,'Obsidian':1},
  dailyRewards:{chest:{collectedAt:day-1},streaks:4},shipments:{restockedAt:day-1},stock:{'Sunflower Seed':0},
  collectibles:{Barkley:[{coordinates:{x:1,y:1},readyAt:0}],Meowchi:[{coordinates:{x:2,y:1},readyAt:0}]},
  pets:{common:{Barkley:{name:'Barkley',experience:500,energy:250,pettedAt:now-h,requests:{food:['Mashed Potato','Boiled Eggs'],foodFed:['Boiled Eggs'],fedAt:day-1}},
@@ -34,4 +34,4 @@ done.pets.common.Barkley.requests.foodFed.push('Mashed Potato');done.pets.common
 const after=buildRoutineAlerts(done,now);for(const category of ['daily','restock','merchant','pet_food','pet_fetch','fishing','chores'])assert(!after.some(r=>r.category===category),category);
 const old=structuredClone(fixture);old.dailyRewards.chest.collectedAt=day;old.bumpkin.experience=1;
 assert(!buildRoutineAlerts(old,now).some(r=>r.category==='daily'));
-console.log('Routine events: 9 categories, UTC claims, pets sleep/food/energy, merchant unlocked stock, completed chores, bounties and attempt limits; no hidden IDs.');
+console.log('Routine events: 10 categories, UTC claims, pets sleep/food/energy, merchant unlocked stock, completed chores, bounties and attempt limits; no hidden IDs.');

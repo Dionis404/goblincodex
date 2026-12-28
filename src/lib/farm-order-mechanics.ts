@@ -2,6 +2,7 @@
  * deliver.ts, completeNPCChore.ts, sellBounty.ts, sellAnimal.ts,
  * choreBoard.ts, completeKingdomChore.ts, factionRanks.ts and weatherOverlays.ts.
  */
+import {farmWeather} from './farm-weather';
 import {getCurrentChapter} from './chapters';
 import {RECIPE_BY_NAME} from './food';
 import {PRODUCE_BY_NAME} from './sfl-produce-data';
@@ -35,13 +36,7 @@ export function rewardContext(f:Obj,now:number){
  const rank=(name:string)=>Math.min(3,Math.floor(num(sk[name])??0));
  const skill=(name:string)=>{const e=map.get(name)?.upgrade?.effect as {ranks?:number[]}|undefined;return e?.ranks?.[rank(name)-1]??0;};
  const chapterItems=(chapter?chapterBoosts[chapter.name]??(chapter.order<8?['Cow Scratcher','Cow Scratcher','Cow Scratcher']:[]):[]).filter(active);
- const doubleDelivery=()=>{
-  const island=str(obj(f.island).type),weather=obj(f.weather);
-  if(!island||island==='basic')return false;
-  // Since 7 Dec 2026 weather is live for everyone; no inferred weather flags.
-  if(now>=Date.parse('2026-12-07T00:00:00Z'))return [...arr(weather.forecast),...arr(weather.overlays)].map(obj).some(e=>e.name==='doubleDelivery'&&num(e.startAt)!==null&&num(e.endAt)!==null&&num(e.startAt)!<=now&&now<num(e.endAt)!);
-  return false; // legacy calendar/early-access priority cannot be recovered reliably
- };
+ const doubleDelivery=()=>!!farmWeather(f).active('doubleDelivery',now);
  const freshDouble=(npc:string)=>!!f.npcs&&doubleDelivery()&&((num(obj(obj(f.npcs)[npc]).deliveryCompletedAt)??0)<Math.floor(now/day)*day);
  return {chapter,chapterItems,hasVip,fullVip,faction,equipment,active,rank,skill,freshDouble};
 }

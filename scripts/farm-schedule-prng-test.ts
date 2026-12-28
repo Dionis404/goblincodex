@@ -61,7 +61,7 @@ import {mechanicSnapshot} from '../src/lib/sfl-mechanic-snapshot';
 const lavaFarm={lavaPits:{a:{x:1,y:2,startedAt:now,readyAt:now+24*H},b:{x:3,y:4},c:{startedAt:now,readyAt:now+24*H}}};
 assert.equal(mechanicSnapshot(lavaFarm).lavaPitCount,2);
 assert.ok(buildReadiness(lavaFarm,now).timers.some(t=>t.name==='Obsidian'&&t.at===now+24*H));
-assert.ok(buildReadiness(lavaFarm,now).timers.some(t=>t.name==='Lava Pit'&&t.at===0));
+assert.ok(buildReadiness(lavaFarm,now).idle?.some(t=>t.name==='Lava Pit'&&t.count===1));
 import {READY_VISITS,nextReadyCollection} from '../src/lib/farm-schedule';
 assert.equal(DEFAULT_OPTIONS.visits,READY_VISITS);
 close(nextReadyCollection(Date.UTC(2026,11,26,2),{...schedule,delayMinutes:15}),now);

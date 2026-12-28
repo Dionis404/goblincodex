@@ -12,7 +12,8 @@ import {buildFarmOperations} from './farm-operations';
 import {fishingDailyLimit} from './fishYield';
 import {projectDigging} from './sfl-digging';
 import {sflItemIcon} from './item-icons';
-export const ROUTINE_CATEGORIES=['daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging'] as const;
+import {farmWeather} from './farm-weather';
+export const ROUTINE_CATEGORIES=['daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather'] as const;
 export type RoutineCategory=typeof ROUTINE_CATEGORIES[number];
 export type RoutineAlert={category:RoutineCategory;key:string;label:string;action:string;detail?:string;count:number;at:number;validUntil:number;icon?:string;topic:string};
 type Obj=Record<string,unknown>;
@@ -32,7 +33,7 @@ const petActive=(f:Obj,now:number)=>{
 const validStamp=(v:unknown,now:number)=>{const a=n(v);return a!==null&&a<=now?a:null;};
 export function buildRoutineAlerts(f:Obj,now:number):RoutineAlert[]{
  if(!Number.isFinite(now)||now<0)return [];
- const today=day(now),end=today+DAY,rows:RoutineAlert[]=[];
+ const today=day(now),end=today+DAY,rows:RoutineAlert[]=[],weather=farmWeather(f);
  const add=(category:RoutineCategory,key:string,label:string,action:string,topic:string,extra:Partial<Pick<RoutineAlert,'detail'|'count'|'at'|'validUntil'|'icon'>>={})=>{
   const at=extra.at??today,validUntil=extra.validUntil??end;
   if(at>now||validUntil<=now||rows.length>=200||!key)return;
@@ -72,7 +73,7 @@ export function buildRoutineAlerts(f:Obj,now:number):RoutineAlert[]{
   if(fetches.length)add('pet_fetch',p.id+':'+Math.max(p.fedAt,p.cheeredAt??0),label,'Есть энергия для добычи','pet-calculator',{detail:fmt(p.energy)+' энергии · '+short(fetches.map(r=>r.name)),icon:sflItemIcon('Acorn')});
  }
  const cave=projectCave(f);
- if(cave?.buildingPlaced&&cave.buildingReadyAt!==null&&cave.buildingReadyAt<=now&&cave.visit&&cave.visit.opensAt<=now&&now<cave.visit.closesAt){
+ if(weather.availableAt(0,now,'building',undefined,'Cave').at===0&&cave?.buildingPlaced&&cave.buildingReadyAt!==null&&cave.buildingReadyAt<=now&&cave.visit&&cave.visit.opensAt<=now&&now<cave.visit.closesAt){
   const deals=availableCaveOffers(cave,now).filter(o=>o.offer.left!==null&&o.offer.left>0);
   if(deals.length)add('merchant',String(cave.visit.index)+':'+cave.visit.opensAt,'Торговец пещеры','Торговец открыт','cave',{count:deals.length,at:cave.visit.opensAt,validUntil:cave.visit.closesAt,detail:'Доступно предложений: '+deals.length+'; хватает ресурсов: '+deals.filter(o=>o.readiness==='ready').length,icon:'/sprites/buildings/cave_entrance.webp'});
  }
@@ -116,5 +117,6 @@ export function buildRoutineAlerts(f:Obj,now:number):RoutineAlert[]{
  const island=str(obj(f.island).type),dig=projectDigging(f,placed,equipment);
  if(dig&&!dig.invalid&&dig.remaining>0&&['desert','volcano','swamp','spooky','crystal','galaxy','marble'].includes(island)&&
   (dig.holes.length===0||dig.lastDigAt!==null&&day(dig.lastDigAt)===today))add('digging','daily-limit','Раскопки','Остались попытки','digging',{count:dig.remaining,detail:'Доступно действий сегодня: '+dig.remaining,icon:'/sprites/tools/sand_shovel.png'});
+ for(const e of weather.alerts(now))add('weather',e.key,e.label,e.action,'weather',{detail:e.detail,at:e.at,validUntil:e.validUntil,icon:'/sprites/icons/codex.webp'});
  return rows;
 }

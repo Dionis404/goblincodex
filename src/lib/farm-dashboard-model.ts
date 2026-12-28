@@ -15,7 +15,7 @@ export function packDashboardTimers(timers:DashboardTimer[],now:number):Dashboar
  const map=new Map<string,DashboardTimer>();
  for(const row of timers){
   const at=row.at===null?null:row.at<=now?0:Math.ceil(row.at/MINUTE)*MINUTE;
-  const key=JSON.stringify([row.group,row.name,row.label,row.action,row.facility,row.quantityType,row.approx,at]);
+  const key=JSON.stringify([row.group,row.name,row.label,row.action,row.facility,row.quantityType,row.approx,row.confirmOnly,at]);
   const old=map.get(key),q=dashboardQuantity(row);
   if(old){old.count+=row.count;old.quantity=dashboardQuantity(old)!==null&&q!==null?dashboardQuantity(old)!+q:null;}
   else map.set(key,{...row,at,quantity:q});
