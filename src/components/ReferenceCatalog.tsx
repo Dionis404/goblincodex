@@ -1,3 +1,6 @@
+import FarmLayoutPlanner from './tools/FarmLayoutPlanner';
+import PetCalculator from './tools/PetCalculator';
+import ChapterRacePlanner from './ChapterRacePlanner';
 import CalculationConditions from './tools/CalculationConditions';
 import {DailyEconomics,ResourceMoney,useResourceEconomics} from './tools/ResourceEconomics';
 import {LAVA_PIT_RECIPES,LAVA_PIT_BOOSTS,obsidianOwnUse,type LavaPitRecipe} from '../lib/sfl-lava-pit';
@@ -1579,6 +1582,7 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'skills', icon: '🎓', label: 'Навыки', Content: SkillsSection },
   { id: 'chests', icon: '🗝️', label: 'Награды из сундуков', Content: ChestRewards },
   { id: 'expansions', icon: '🌋', label: 'Стоимость расширений', Content: ExpansionTablesSection },
+  { id: 'layout', icon: '📐', label: 'Зоны действия и планировка', Content: FarmLayoutPlanner },
   { id: 'tools', icon: '🪓', label: 'Стоимость инструментов', Content: ToolsSection },
   { id: 'coins', icon: '🪙', label: 'Курс монет', Content: CoinRateSection },
   { id: 'prices', icon: '📈', label: 'История цен', Content: RefPriceHistory },
@@ -1598,6 +1602,8 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'cropmachine', icon: '⚙️', label: 'Crop Machine', Content: MachineReference },
   { id: 'operations', icon: '📋', label: 'Задания, доставки и запасы', Content: OperationsReference },
   { id: 'animals', icon: '🐔', label: 'Животные', Content: AnimalsSection },
+  { id: 'pet-calculator', icon: '🐾', label: 'Питомцы и добыча', Content: PetCalculator },
+  { id: 'chapter-race', icon: '🎟️', label: 'Прогноз главы', Content: ChapterRacePlanner },
   { id: 'flowers', icon: '🌸', label: 'Цветы', Content: FlowerSection },
   { id: 'npcgifts', icon: '🎁', label: 'Подарки NPC', Content: NpcGiftSection },
   { id: 'upgrades', icon: '⛏️', label: 'Улучшение ресурсных нод', Content: ResourceUpgradeSection },
@@ -1658,7 +1664,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"}>{activeId!=="prices"&&<FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian"].includes(activeId)} statusOnly={activeId==="operations"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"}>{activeId!=="prices"&&<FarmSettingsBar supported={["optimizer","skills","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian","pet-calculator","chapter-race","layout"].includes(activeId)} statusOnly={activeId==="operations"||activeId==="chapter-race"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave","operations","food","pet-calculator"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

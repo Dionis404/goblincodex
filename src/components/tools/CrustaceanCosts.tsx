@@ -4,6 +4,9 @@ import {useResourceEconomics} from './ResourceEconomics';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting } from '../FarmCalculatorContext';
+import {fishingEconomics} from '../../lib/fishing-economics';
+import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
+import {compostFromFarm,fishingFromFarm} from '../../lib/farm-presets';
 import { crustaceansFromFarm } from '../../lib/farm-presets';
 import { useMemo,useState } from 'react';
 import { CoinsIcon, FlowerAmount } from '../ResourceIcon';
@@ -131,13 +134,11 @@ export default function CrustaceanCosts() {
   const season=econ.options.season as SeasonName;
 
   // Fish Stick, Fish Oil и Crab Stick на маркетплейсе не торгуются — цена по рецепту (baitCosts).
-  const hasRodCost = prices?.Wood != null && prices?.Stone != null && coinRate != null;
-  const hasPotMaterials = ['Feather', 'Wool', 'Merino Wool'].every((name) => prices?.[name] != null);
-  const costs = prices && hasRodCost ? baitCosts(prices, coinRate, NO_FISHING_BOOSTS) : null;
+  const [fishing]=useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm),[compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
+  const costs=prices?baitCosts(prices,coinRate,fishing,(t,s)=>fishingEconomics(t,s,prices,coinRate,fishing,compost).unit):null;
   const baitPrices: Record<string, number> = {};
   if (costs) {
     for (const b of BAITS) {
-      if (b === 'Crab Stick' && !hasPotMaterials) continue;
       const p = baitUnitPrice(costs, b, season);
       if (p != null) baitPrices[b] = p;
     }
@@ -171,7 +172,7 @@ export default function CrustaceanCosts() {
         </BoostPanel>
       </div>
 
-      <ProductionPeriodSummary state={econ} runs={visiblePots.map(pot=>{const rows=crustaceanRows(pot,chumPrices??{},coinRate,boosts),r=rows.find(x=>(x.chum?.name??'none')===scenarioChum[pot])??rows[0],pc=potCost(pot,prices??{},coinRate,boosts),cost=pc.resourcesFlower===null||(pc.coins>0&&pc.coinsFlower===null)||r.chumFlower===null?null:pc.total+r.chumFlower;return {name:pot,hours:readyHours(pot,boosts),outputs:{[r.crustacean]:expectedYield(boosts)},cost};})} note="Одна ловушка каждого выбранного типа; улов определён приманкой, средний выход учитывает шанс Pistol Shrimp. Для непродаваемого улова показываем себестоимость без выдуманной выручки.">{visiblePots.map(pot=><label key={pot} className="gcm-field"><span>Приманка: {pot}</span><select value={scenarioChum[pot]??'none'} onChange={e=>setScenarioChum(v=>({...v,[pot]:e.target.value}))}><option value="none">Без приманки</option>{Object.keys(WATER_TRAPS[pot].chums).map(c=><option key={c}>{c}</option>)}</select></label>)}</ProductionPeriodSummary>
+      <ProductionPeriodSummary state={econ} runs={visiblePots.map(pot=>{const rows=crustaceanRows(pot,chumPrices??{},coinRate,boosts),r=rows.find(x=>(x.chum?.name??'none')===scenarioChum[pot])??rows[0],pc=potCost(pot,prices??{},coinRate,boosts),cost=pc.resourcesFlower===null||(pc.coins>0&&pc.coinsFlower===null)||r.chumFlower===null?null:pc.total+r.chumFlower;return {name:pot,hours:readyHours(pot,boosts),outputs:{[r.crustacean]:expectedYield(boosts)},cost};})} note="Одна ловушка каждого выбранного типа; улов определён приманкой, средний выход учитывает шанс Pistol Shrimp. Для непродаваемого улова показываем себестоимость без выдуманной выручки. Рыбные приманки оценены по удочке и червям; ракообразные для Crab Stick — по базовым ловушкам без бустов.">{visiblePots.map(pot=><label key={pot} className="gcm-field"><span>Приманка: {pot}</span><select value={scenarioChum[pot]??'none'} onChange={e=>setScenarioChum(v=>({...v,[pot]:e.target.value}))}><option value="none">Без приманки</option>{Object.keys(WATER_TRAPS[pot].chums).map(c=><option key={c}>{c}</option>)}</select></label>)}</ProductionPeriodSummary>
       <div className="ref-crust-grid">
         {visiblePots.map((pot) => (
           <PotCard key={pot} pot={pot} prices={chumPrices} coinRate={coinRate} boosts={boosts} baitPriced={baitPriced} />

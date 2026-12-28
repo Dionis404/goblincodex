@@ -1,11 +1,13 @@
+import {fishingEconomics,FISH_TIERS} from '../../lib/fishing-economics';
+import {ResourceMoney} from './ResourceEconomics';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import ProductionPeriodSummary from './ProductionPeriodSummary';
 import FishingBoostsWidget from './FishingBoostsWidget';
 import {useResourceEconomics} from './ResourceEconomics';
-import {castCost,expectedFishPerCast,expectedRandomFishPerCast,fishingDailyLimit,FISH_LIMIT_ITEMS,FISH_LIMIT_SKILLS,NO_FISHING_LIMIT_BOOSTS,skillRankValues,type FishingLimitSetup,type FishTier} from '../../lib/fishYield';
+import {expectedFishPerCast,expectedRandomFishPerCast,fishingDailyLimit,FISH_LIMIT_ITEMS,FISH_LIMIT_SKILLS,NO_FISHING_LIMIT_BOOSTS,skillRankValues,type FishingLimitSetup,type FishTier} from '../../lib/fishYield';
 import {sflItemIcon} from '../../lib/item-icons';
 import {SKILL_ICONS} from '../../lib/skills';
-import {COMPOSTER_NAMES,NO_COMPOSTER_BOOSTS,runCost} from '../../lib/composter';
+import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
 import {compostFromFarm} from '../../lib/farm-presets';
 import type {SeasonName} from '../../lib/baitCosts';
 import { useFarmSetting } from '../FarmCalculatorContext';
@@ -247,7 +249,8 @@ export default function FishCatalog() {
   const fishingOutputs:Record<string,number>={['Рыба: '+TIER_LABELS[castTier]]:selectedFish,...(randomFish?{'Случайная рыба (Otty)':randomFish}:{})};
   const toggleLimitItem=(name:string,checked:boolean)=>setLimitSetup({...limitSetup,items:checked?[...new Set([...limitSetup.items,name])]:limitSetup.items.filter(n=>n!==name)});
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
-  const season=econ.options.season as SeasonName,rod=castCost(prices??{},econ.options.coinRate,fishing),worm=runCost(COMPOSTER_NAMES[{basic:0,advanced:1,expert:2}[castTier]],season,prices??{},compost).perWorm;
+  const season=econ.options.season as SeasonName,fishCosts=FISH_TIERS.map(t=>({tier:t,...fishingEconomics(t,season,prices??{},econ.options.coinRate,fishing,compost)})),selectedCost=fishCosts.find(x=>x.tier===castTier)!;
+  const rod=selectedCost.rod,worm=selectedCost.bait;
   const [view, setView] = useState<'catalog' | 'guaranteed'>('catalog');
   const [guaranteedBait, setGuaranteedBait] = useState<BaitName>(BAITS[0]);
   return (
@@ -261,6 +264,7 @@ export default function FishCatalog() {
       <div className="gcm-metrics"><div className="gcm-metric"><small>Бесплатных попыток в сутки</small><strong>{limit.attempts}</strong></div><div className="gcm-metric"><small>Забросов без платных пакетов{limit.harpoon?' (среднее)':''}</small><strong>{limit.harpoon?'≈ ':''}{limit.expectedCasts.toLocaleString('ru-RU',{maximumFractionDigits:2})}</strong></div></div>
       <div className="gcm-controls"><label className="gcm-field"><span>Забросов за сутки (до {freeCasts})</span><input type="number" min={0} max={freeCasts} value={dailyCasts} onChange={e=>setCasts(Math.max(0,Math.min(freeCasts,Math.floor(Number(e.target.value)||0))))}/></label><label className="gcm-field"><span>Ранг рыбы</span><select value={castTier} onChange={e=>setCastTier(e.target.value as FishTier)}>{(['basic','advanced','expert'] as const).map(t=><option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select></label><button className="gc-btn-secondary" type="button" onClick={()=>setCasts(freeCasts)}>Использовать лимит</button></div>
       <details className="gcm-adjust"><summary>Бонусы к дневному лимиту · {limit.effects.length} активных</summary><div className="gcm-checks">{[...Object.entries(FISH_LIMIT_ITEMS).filter(([n])=>n!=='Otty the Otter'),['Harpoon','20% шанс сохранения попытки']].map(([n,v])=><label key={n}><input type="checkbox" checked={limitSetup.items.includes(String(n))} onChange={e=>toggleLimitItem(String(n),e.target.checked)}/>{sflItemIcon(String(n))&&<img className="gcm-mini-icon" src={sflItemIcon(String(n))} alt=""/>}{n} · {typeof v==='number'?'+'+v:v}</label>)}</div><div className="gcm-skill-grid">{FISH_LIMIT_SKILLS.map(n=><label key={n}><span>{SKILL_ICONS[n]&&<img className="gcm-mini-icon" src={SKILL_ICONS[n]} alt=""/>} {n}</span><select value={limitSetup.skills[n]??0} onChange={e=>setLimitSetup({...limitSetup,skills:{...limitSetup.skills,[n]:Number(e.target.value)}})}><option value={0}>Выкл.</option>{skillRankValues(n).map((v,i)=><option key={i} value={i+1}>Ранг {i+1} · +{v}</option>)}</select></label>)}</div><p className="gcm-muted">+5 попыток Otty the Otter включаются в общих бонусах рыбалки.</p></details></ProductionPeriodSummary>
+      <section className="gcm-panel"><div className="gcm-head"><h3>Себестоимость улова по рангам</h3><span>Те же бонусы и выбранный сезон</span></div><div className="farm-table-scroll"><table className="farm-table"><thead><tr><th>Ранг</th><th>Удочка / заброс</th><th>Наживка / заброс</th><th>Всего / заброс</th><th>Рыба / заброс</th><th>Цена одной рыбы</th></tr></thead><tbody>{fishCosts.map(x=><tr key={x.tier}><td><button className="gc-btn-secondary" type="button" onClick={()=>setCastTier(x.tier)} aria-pressed={x.tier===castTier}>{TIER_LABELS[x.tier]}</button></td><td><ResourceMoney value={x.rod}/></td><td><ResourceMoney value={x.bait}/><small> {x.worm}</small></td><td><ResourceMoney value={x.total}/></td><td>{x.yield.toLocaleString('ru-RU',{maximumFractionDigits:3})}{x.random>0&&<small> +{x.random.toLocaleString('ru-RU',{maximumFractionDigits:3})} случайной</small>}</td><td><ResourceMoney value={x.unit}/></td></tr>)}</tbody></table></div><p className="gcm-muted">Для выбранного объёма ({dailyCasts} забросов за сутки) нужно {selectedCost.wormsPerRun>0?(dailyCasts/selectedCost.wormsPerRun).toLocaleString('ru-RU',{maximumFractionDigits:2}):'—'} запусков {selectedCost.composter} в среднем. Полная цена запуска отнесена на червей; компост получается дополнительно, но не оценивается дважды. Ранги — альтернативы, общий лимит не складывается. Дополнительная прикормка не включена.</p></section>
       <FishingBoostsWidget boosts={fishing} onChange={setFishing} prices={prices} coinRate={econ.options.coinRate}/><FishTable/></>}</div>
       <div hidden={view !== 'guaranteed'}>
         {view === 'guaranteed' && <>

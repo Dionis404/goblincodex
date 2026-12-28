@@ -7,20 +7,24 @@ import { useMemo, useState } from 'react';
 import '../SortableTable.css';
 import FOOD_ICONS from '../../lib/foodIcons.json';
 import { FlowerAmount } from '../ResourceIcon';
-import { useItemPrices } from '../../lib/useItemPrices';
-import { useCoinRate } from '../../lib/useCoinRate';
-import { NO_FISHING_BOOSTS, fishUnitCost, type FishTier } from '../../lib/fishYield';
+import {useResourceEconomics} from './ResourceEconomics';
+import {optimizerBuyPrice,optimizerOilCost} from '../../lib/farm-optimizer';
+import {EMPTY_SETUP,setupFromFarm} from '../../lib/sfl-growing';
+import {NO_FISHING_BOOSTS,type FishTier} from '../../lib/fishYield';
+import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
+import {fishingFromFarm,compostFromFarm} from '../../lib/farm-presets';
+import {fishingEconomics,FISH_TIERS} from '../../lib/fishing-economics';
+import {baitCosts,BAITS,type SeasonName} from '../../lib/baitCosts';
 import {
   BUILDINGS,
   FISH_BASE_XP,
-  FOOD_ALL_PRICE_NAMES,
   NO_TIME_BOOSTS,
   NO_XP_BOOSTS,
   fishXpMultiplier,
   foodXp,
   recipeCost,
   timeMultiplier,
-  withBaitPrices,
+  cookingCostWithOil,
   xpMultiplier,
   type Building,
   type Recipe,
@@ -180,7 +184,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'experience', label: 'Опыт' },
   { key: 'cookingSeconds', label: 'Время' },
   { key: 'xpPerHour', label: 'XP/час' },
-  { key: 'cost', label: 'Цена' },
+  { key: 'cost', label: 'Себестоимость' },
   { key: 'xpPerFlower', label: 'XP/Flower' },
 ];
 
@@ -188,13 +192,14 @@ function BuildingTable({
   recipes,
   timeBoosts,
   xpBoosts,
-  prices,
+  prices, oilPrice,
 }: {
   recipes: Recipe[];
   timeBoosts: TimeBoosts;
   xpBoosts: XpBoosts;
   /** null — цены ещё грузятся. */
   prices: Record<string, number | null> | null;
+  oilPrice:number|null;
 }) {
   const [sortKey, setSortKey] = useState<SortKey>('experience');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -218,11 +223,11 @@ function BuildingTable({
       const boostedSeconds = r.cookingSeconds * tMult;
       const boostedXp = foodXp(r, xpBoosts);
       const xpPerHour = boostedSeconds > 0 ? (boostedXp / boostedSeconds) * 3600 : Infinity;
-      const { cost, missing } = prices ? recipeCost(r.name, prices) : { cost: null, missing: [] as string[] };
-      const xpPerFlower = cost != null && cost > 0 ? boostedXp / cost : null;
+      const { cost, missing } = prices ? cookingCostWithOil(recipeCost(r.name,prices),r,timeBoosts.oilFilled,oilPrice) : { cost: null, missing: [] as string[] };
+      const xpPerFlower = cost != null && cost > 0 && !missing.length ? boostedXp / cost : null;
       return { ...r, boostedSeconds, boostedXp, xpPerHour, cost, missing, xpPerFlower, boosted: tMult < 1 || xMult > 1 };
     });
-  }, [recipes, timeBoosts, xpBoosts, prices]);
+  }, [recipes, timeBoosts, xpBoosts, prices,oilPrice]);
 
   const sortedRows = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
@@ -230,8 +235,8 @@ function BuildingTable({
     copy.sort((a, b) => {
       // Блюда без цены всегда внизу, в любом направлении сортировки.
       if (sortKey === 'cost' || sortKey === 'xpPerFlower') {
-        const an = a[sortKey];
-        const bn = b[sortKey];
+        const an = sortKey==='cost'&&a.missing.length?null:a[sortKey];
+        const bn = sortKey==='cost'&&b.missing.length?null:b[sortKey];
         if (an == null || bn == null) return an == null ? (bn == null ? 0 : 1) : -1;
         return sortDir === 'asc' ? an - bn : bn - an;
       }
@@ -308,15 +313,15 @@ function BuildingTable({
                 {r.boostedSeconds !== r.cookingSeconds && <BoostBadge />}
               </td>
               <td data-label="XP/час" data-mobile-primary={mobilePrimary === 'xpPerHour'}>{r.xpPerHour === Infinity ? '—' : Math.round(r.xpPerHour).toLocaleString('ru-RU')}</td>
-              <td data-label="Цена" data-mobile-primary={mobilePrimary === 'cost'}>
-                {prices == null ? '…' : r.cost != null ? <FlowerAmount compact value={r.cost} /> : '—'}
+              <td data-label="Себестоимость" data-mobile-primary={mobilePrimary === 'cost'}>
+                {prices == null ? '…' : r.cost != null ? <>{r.missing.length>0&&'≥ '}<FlowerAmount compact value={r.cost} /></> : '—'}
                 {r.cost != null && <PartialPriceInfo missing={r.missing} />}
               </td>
               <td data-label="XP/Flower" data-mobile-primary={mobilePrimary === 'xpPerFlower'}>
                 {prices == null ? '…' : r.xpPerFlower != null
                   ? Math.round(r.xpPerFlower).toLocaleString('ru-RU')
                   : '—'}
-                {r.xpPerFlower != null && <PartialPriceInfo missing={r.missing} />}
+                {r.missing.length>0&&<PartialPriceInfo missing={r.missing} />}
               </td>
               <td className="ref-table-resources" data-label="Ингредиенты">
                 <span className="ref-resource-chips">
@@ -356,7 +361,6 @@ const FISH_COLUMNS: { key: FishSortKey; label: string }[] = [
 
 // Соль — предмет маркета (ищется
 // в collectibles по имени).
-const FISH_PRICE_NAMES = ['Salt'];
 const PRICE_SORT_KEYS: FishSortKey[] = ['fishCost', 'saltPrice', 'agedXpPerFlower'];
 const FISH_TIER = new Map(FISH_RECORDS.map((f) => [f.name, f.type as FishTier]));
 
@@ -378,8 +382,7 @@ function primeAgedChance(b: PrimeChanceBoosts): number {
   return Math.min(chance, 100);
 }
 
-function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<string, number | null> | null }) {
-  const { rate: coinRate } = useCoinRate();
+function FishTable({xpBoosts,prices,fishPrices}:{xpBoosts:XpBoosts;prices:Record<string,number|null>|null;fishPrices:Record<FishTier,number|null>}) {
   const [sortKey, setSortKey] = useState<FishSortKey>('rawXp');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [primeBoosts, setPrimeBoosts] = useFarmSetting<PrimeChanceBoosts>('prime-chance',{fishSmokingRank:0,saltSculpture:false,wingedVase:false},primeChanceFromFarm);
@@ -408,7 +411,7 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
       // прибавку к XP сырой рыбы — считаем её на 1 Flower потраченной соли.
       // Сама рыба — по себестоимости заброса удочки (без бустов, fishYield.ts).
       const tier = FISH_TIER.get(f.name);
-      const fishCost = prices && coinRate !== undefined && tier ? fishUnitCost(tier, 'spring', prices, coinRate, NO_FISHING_BOOSTS) : null;
+      const fishCost=tier?fishPrices[tier]:null;
       const saltUnit = prices?.Salt ?? null;
       const saltPrice = saltUnit != null ? saltUnit * f.saltCost : null;
       const agedXpPerFlower = saltPrice != null && saltPrice > 0 ? (avgAgedXp - boostedRawXp) / saltPrice : null;
@@ -423,7 +426,7 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
         agedXpPerFlower,
       };
     });
-  }, [xpBoosts, chance, prices, coinRate]);
+  }, [xpBoosts, chance, prices,fishPrices]);
 
   const sortedRows = useMemo(() => {
     const copy = [...rows];
@@ -491,9 +494,8 @@ function FishTable({ xpBoosts, prices }: { xpBoosts: XpBoosts; prices: Record<st
       />
       {prices && (
         <p className="ref-section-desc">
-          Рыба на маркете не продаётся: «Себест. рыбы» — оценка по цене заброса удочки (монеты по
-          курсу + дерево и камень), делённой на улов за заброс, без бустов рыбалки. «Цена соли» — стоимость всей
-          соли на засолку этой рыбы по текущему floor. «Доп. XP/Flower» (опыт за 1 Flower) — на сколько XP
+          Рыба на маркете не продаётся: «Себест. рыбы» — себестоимость удочки и червя с учётом текущих бонусов, сезона и среднего улова. «Цена соли» — стоимость всей
+          соли на засолку по выбранному режиму рыночных цен. «Доп. XP/Flower» (опыт за 1 Flower) — на сколько XP
           засолка (средний XP выдержанной рыбы с шансом Prime Aged минус XP сырой) увеличивает
           опыт на каждый потраченный на соль Flower. Нет цены соли — «—».
         </p>
@@ -623,12 +625,17 @@ function FoodSettings({ mode, time, xp, onTimeChange, onXpChange }: {
 }
 
 export default function FoodCatalogTable() {
-  const marketPrices = useItemPrices([...FOOD_ALL_PRICE_NAMES, ...FISH_PRICE_NAMES]);
-  const { rate: coinRate } = useCoinRate();
-  const prices = useMemo(() => {
-    if (!marketPrices || coinRate === undefined) return marketPrices;
-    return withBaitPrices(marketPrices, coinRate);
-  }, [marketPrices, coinRate]);
+  const econ=useResourceEconomics(),coinRate=econ.options.coinRate,season=econ.options.season as SeasonName;
+  const [fishing]=useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
+  const [compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
+  const marketPrices=useMemo(()=>econ.loading?null:Object.fromEntries(Object.keys(econ.market).map(n=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])),[econ.market,econ.options.saleMode,econ.loading]);
+  const fishPrices=useMemo(()=>Object.fromEntries(FISH_TIERS.map(t=>[t,fishingEconomics(t,season,marketPrices??{},coinRate,fishing,compost).unit])) as Record<FishTier,number|null>,[marketPrices,coinRate,fishing,compost,season]);
+  const prices=useMemo(()=>{
+    if(!marketPrices)return null;
+    const full=baitCosts(marketPrices,coinRate,fishing,(t,s)=>fishingEconomics(t,s,marketPrices,coinRate,fishing,compost).unit);
+    return {...marketPrices,...Object.fromEntries(BAITS.map(b=>[b,full[b][season].total]))};
+  },[marketPrices,coinRate,fishing,compost,season]);
+  const oilPrice=optimizerOilCost(econ.snapshot?setupFromFarm(econ.snapshot):EMPTY_SETUP,econ.market,econ.options);
   const [activeTab, setActiveTab] = useState<Building | 'Fish'>('Fire Pit');
 
   const [timeBoosts, setTimeBoosts] = useFarmSetting('cooking',NO_TIME_BOOSTS,cookingFromFarm);
@@ -667,19 +674,16 @@ export default function FoodCatalogTable() {
 
       {activeGroup ? (
         <>
-          <BuildingTable key={activeGroup.key} recipes={activeGroup.recipes} timeBoosts={timeBoosts} xpBoosts={xpBoosts} prices={prices} />
+          <BuildingTable key={activeGroup.key} recipes={activeGroup.recipes} timeBoosts={timeBoosts} xpBoosts={xpBoosts} prices={prices} oilPrice={oilPrice} />
           <p className="ref-section-desc ref-section-desc--spaced">
-            Цена — сумма ингредиентов по текущему floor на маркете (промежуточные блюда раскрыты до
-            сырых ингредиентов). Рыбные наживки (Fish Flake, Fish Stick, Fish Oil, Crab Stick) на
-            маркете не продаются, поэтому в блюдах они идут по себестоимости из раздела «Рыбалка и раки»
-            (среднее по сезонам, без бустов) — это оценка, а не рыночная цена. «XP/Flower» — опыт за 1 Flower с учётом включённых бустов, делённый на цену.
-            Если часть ингредиентов не продаётся (например, Magic Mushroom), цена считается только
-            по продаваемым — у такого блюда значок «i» с перечнем ингредиентов без цены. «—» — когда
-            цены нет ни у одного ингредиента.
+            Цена — себестоимость ингредиентов по {econ.options.saleMode==='average'?'7-дневной медиане минимальной цены предложения':'текущему минимальному предложению'}. Промежуточные блюда раскрыты до сырья.
+            Наживки считаются по рецептам текущего сезона с учётом удочки и червей; стоимость червей консервативна, компост дополнительно не вычитается.
+            При включённом масле учитывается его расход на выбранное блюдо по базовому времени готовки, при полном обеспечении маслом; масло промежуточных блюд отдельно не рассчитано.
+            «≥» — только известная часть расходов. XP/Flower показывается только при полной оценке, чтобы неизвестные ингредиенты не завышали выгодность.
           </p>
         </>
       ) : (
-        <FishTable xpBoosts={xpBoosts} prices={prices} />
+        <FishTable xpBoosts={xpBoosts} prices={prices} fishPrices={fishPrices} />
       )}
     </div>
   );

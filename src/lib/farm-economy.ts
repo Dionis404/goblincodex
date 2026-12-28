@@ -20,6 +20,8 @@ import { mechanicSnapshot } from './sfl-mechanic-snapshot';
 import { PRODUCE } from './sfl-produce-data';
 import type { FarmCalculatorData } from './farm-calculator-data';
 import { buildFarmOperations,type FarmOperations } from './farm-operations';
+import {projectPetEconomy} from './pet-economics';
+import {getCurrentChapter} from './chapters';
 import { miningBreakdown,miningTier,type MiningBreakdown } from './farm-mining-boosts';
 import type { MarketQuote } from './farm-valuation';
 
@@ -177,7 +179,9 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
     const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
   }
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
-  return {mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),cave:projectCave(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+  const chapter=getCurrentChapter(new Date(now));
+  const chapterState=chapter?{name:chapter.name,ticket:chapter.ticket,balance:n(inv[chapter.ticket])??(f.inventory?0:null),points:n(obj(f.farmActivity)[chapter.name+' Points Earned'])}:undefined;
+  return {pets:projectPetEconomy(f,placed,now),chapter:chapterState,mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),cave:projectCave(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
     animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
     buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
 }
@@ -267,20 +271,13 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
     return {boosts,name:def.name,label:def.label,nodes:nodes.length,covered,legacy,cycles:covered?cycles:null,quantity:covered?quantity:null,baseQuantity:covered?baseQuantity:null,unitSale,gross,afterFee,tools:covered?tools:null,toolName:def.tool,cost,net:afterFee!=null&&cost!=null?afterFee-cost:null,coins};
   });
   const a=obj(f.farmActivity),d=obj(f.delivery);
-  const delivery:DeliveryRow[]=[];
-  if(Array.isArray(d.orders))for(const raw of d.orders){
-    const order=obj(raw),reward=n(obj(order.reward).sfl);
-    if(order.completedAt||reward==null||reward<=0)continue;
-    const items=Object.entries(obj(order.items)).flatMap(([name,value])=>{const count=n(value);return count==null||count===0?[]:[{name,quantity:count,available:n(inv[name])??n(obj(f.wardrobe)[name])??(name.toLowerCase()==='coins'?n(f.coins)??0:0)}];});
-    if(!items.length)continue;
-    const basket=valuer.basket(Object.fromEntries(items.map(i=>[i.name.toLowerCase()==='coins'?'coins':i.name,i.quantity])));
-    delivery.push({name:str(order.from)||'NPC',items,ready:(n(order.readyAt)??Infinity)<=now&&items.every(i=>i.available>=i.quantity),reward,cost:basket.total,profit:basket.total!=null?reward-basket.total:null,missing:basket.missing});
-  }
   const plotCount=activeNodes(f.crops).length;
   const infrastructure=[{label:'Грядки',count:plotCount},{label:'Засажено грядок',count:activeNodes(f.crops).filter(p=>!!obj(p).crop).length},{label:'Фруктовые участки',count:activeNodes(f.fruitPatches).length},{label:'Ульи',count:activeNodes(f.beehives).length},{label:'Поты теплицы',count:Object.keys(obj(obj(f.greenhouse).pots)).length},...production.map(r=>({label:r.label,count:r.nodes}))];
   const tracked={flowerEarned:n(a['SFL Earned']),sflSpent:n(a['SFL Spent']),flowerSpent:n(a['FLOWER Spent']),coinsEarned:n(a['Coins Earned']),coinsSpent:n(a['Coins Spent']),marketFee:n(a['Marketplace FLOWER Fee']),flowerOrders:n(a['FLOWER Order Delivered']),coinOrders:n(a['Coins Order Delivered']),ticketOrders:n(a['Ticket Order Delivered']),fulfilledOrders:n(d.fulfilledCount)};
   const world=farmWorld(f),calculator=calculatorData(f,now,world),v=obj(f.vip);
   const vip=(n(v.trialStartedAt)??0)>now-7*86400000||(n(v.expiresAt)??0)>now||(n(obj(f.inventory)['Lifetime Farmer Banner'])??0)>0;
   const readiness=buildReadiness(f,now,{items:[...new Set([...calculator.placed,...calculator.equipped])],skills:calculator.skills,badges:calculator.badges,buds:calculator.buds,season:calculator.season.toLowerCase(),faction:calculator.faction,sculpture:calculator.saltSculptureLevel,vip});
-  return {calculator,operations:buildFarmOperations(f,readiness,now),readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};
+  const operations=buildFarmOperations(f,readiness,now,{price:name=>valuer.unit(name).unit,coinRate});
+  const delivery:DeliveryRow[]=operations.orders.flatMap(order=>{const reward=order.projectedReward?.flower??order.reward.flower;if(order.status!=='open'||reward===null||reward<=0)return [];const v=order.value;return [{name:order.npc,items:order.items.map(i=>({name:i.name,quantity:i.required,available:i.available??0})),ready:!order.blocked&&order.readyAt!==null&&order.readyAt<=now&&order.items.every(i=>i.available!==null&&i.available>=i.required),reward,cost:v?.cost??null,profit:v?.cost!==null&&v?.cost!==undefined?reward-v.cost:null,missing:v?.missingPrices??[]}];});
+  return {calculator,operations,readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};
 }

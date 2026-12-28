@@ -181,7 +181,7 @@ export interface RecipeCost {
 
 export function recipeCost(name: string, prices: Record<string, number | null>, seen: string[] = []): RecipeCost {
   const recipe = RECIPE_BY_NAME.get(name);
-  if (!recipe || seen.includes(name) || NO_PRICE_RECIPES.has(name)) return { cost: null, missing: [] };
+  if (!recipe || seen.includes(name) || NO_PRICE_RECIPES.has(name)) return { cost: null, missing: [name] };
   let sum = 0;
   let priced = false;
   const missing: string[] = [];
@@ -192,6 +192,7 @@ export function recipeCost(name: string, prices: Record<string, number | null>, 
         sum += sub.cost * amount;
         priced = true;
       }
+      if(sub.cost==null&&!sub.missing.length)missing.push(ing);
       for (const m of sub.missing) if (!missing.includes(m)) missing.push(m);
     } else {
       const unit = prices[ing] ?? null;
@@ -431,3 +432,12 @@ export const FISH_BASE_XP: Record<string, number> = {
   Parrotfish: 440, 'Barred Knifejaw': 580, 'Hammerhead shark': 750, 'Whale Shark': 1370,
   'Saw Shark': 1920, 'White Shark': 2000,
 };
+
+/** cook.ts getOilConsumption: base cooking seconds, not boosted duration. */
+export const COOKING_DAILY_OIL:Record<Building,number>={'Fire Pit':1,Kitchen:5,'Smoothie Shack':8,Bakery:10,Deli:12};
+export function cookingCostWithOil(base:RecipeCost,recipe:Recipe,oilFilled:boolean,oilPrice:number|null):RecipeCost{
+ const amount=oilFilled?COOKING_DAILY_OIL[recipe.building]*recipe.cookingSeconds/86400:0;
+ if(amount===0)return base;
+ if(oilPrice===null)return {cost:base.cost,missing:[...new Set([...base.missing,'Oil'])]};
+ return {cost:(base.cost??0)+amount*oilPrice,missing:base.missing};
+}

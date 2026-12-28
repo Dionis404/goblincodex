@@ -59,6 +59,7 @@ function ingredientCost(
   coinRate: number | null | undefined,
   fishing: FishingBoosts,
   crustaceanUnit: (name: string) => number | null,
+  fishUnit?: (tier:FishTier,season:SeasonName)=>number|null,
 ): IngredientCost {
   const priced = (kind: IngredientKind, unit: number | null): IngredientCost => ({
     name,
@@ -70,7 +71,7 @@ function ingredientCost(
   if (name === 'Crab') return priced('treasure', coinRate ? CRAB_SELL_COINS / coinRate : null);
   if (CRUSTACEAN_POT.has(name)) return priced('crustacean', crustaceanUnit(name));
   const tier = FISH_TIER.get(name);
-  if (tier) return priced('fish', fishUnitCost(tier, season, prices, coinRate, fishing));
+  if (tier) return priced('fish', fishUnit?fishUnit(tier,season):fishUnitCost(tier, season, prices, coinRate, fishing));
   return priced('unknown', null);
 }
 
@@ -81,11 +82,12 @@ function costOf(
   coinRate: number | null | undefined,
   fishing: FishingBoosts,
   crustaceanUnit: (name: string) => number | null,
+  fishUnit?: (tier:FishTier,season:SeasonName)=>number|null,
 ): BaitCost {
   const recipe = BAIT_RECIPES[bait];
   const items = { ...recipe.base, ...recipe.seasonal[season] };
   const ingredients = Object.entries(items).map(([name, amount]) =>
-    ingredientCost(name, amount, season, prices, coinRate, fishing, crustaceanUnit),
+    ingredientCost(name, amount, season, prices, coinRate, fishing, crustaceanUnit,fishUnit),
   );
   const missing = ingredients.filter((i) => i.total == null).map((i) => i.name);
   return {
@@ -109,12 +111,13 @@ export function baitCosts(
   prices: Record<string, number | null>,
   coinRate: number | null | undefined,
   fishing: FishingBoosts,
+  fishUnit?: (tier:FishTier,season:SeasonName)=>number|null,
 ): BaitCosts {
   const noCrustaceans = () => null;
   const result = {} as BaitCosts;
   for (const bait of ['Fish Flake', 'Fish Stick', 'Fish Oil'] as const) {
     result[bait] = Object.fromEntries(
-      SEASON_NAMES.map((s) => [s, costOf(bait, s, prices, coinRate, fishing, noCrustaceans)]),
+      SEASON_NAMES.map((s) => [s, costOf(bait, s, prices, coinRate, fishing, noCrustaceans,fishUnit)]),
     ) as Record<SeasonName, BaitCost>;
   }
   result['Crab Stick'] = Object.fromEntries(
@@ -136,7 +139,7 @@ export function baitCosts(
           .map((r) => r.total);
         return totals.length ? Math.min(...totals) : null;
       };
-      return [season, costOf('Crab Stick', season, prices, coinRate, fishing, unit)];
+      return [season, costOf('Crab Stick', season, prices, coinRate, fishing, unit,fishUnit)];
     }),
   ) as Record<SeasonName, BaitCost>;
   return result;

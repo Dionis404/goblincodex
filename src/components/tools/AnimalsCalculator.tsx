@@ -1,19 +1,21 @@
 import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import {useResourceEconomics} from './ResourceEconomics';
+import AnimalFeedEconomics from './AnimalFeedEconomics';
 import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
 import {scheduledAnimalLoves} from '../../lib/farm-schedule';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
 import { animalsFromFarm } from '../../lib/farm-presets';
-import { Fragment, useEffect, useId, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishCatalog.css';
 import './AnimalsCalculator.css';
 import { FlowerAmount } from '../ResourceIcon';
 import BoostPanel from '../BoostPanel';
 import { NO_AGING_BOOSTS, createPricer } from '../../lib/fermentation';
+import {DEFAULT_RESTOCK} from '../../lib/farm-restock';
 import { DEFAULT_GEM_PACK, FLOWER_PAYMENT_DISCOUNT, GEM_PACKS, gemUsd } from '../../lib/gemPacks';
 import { pluralRu } from '../../lib/formatRelativeTime';
 import {
@@ -151,20 +153,6 @@ const FEED_BUFFS: { key: FeedBuff; label: string }[] = [
   { key: 'Truffle Seasoning', label: 'Truffle Seasoning — сон ×0,5' },
 ];
 
-/** Текущий курс Flower в $ (для перевода гемов во Flower). */
-function useFlowerUsd(): number | null {
-  const [rate, setRate] = useState<number | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/prices/flower-rate.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (!cancelled) setRate(d?.usdPerFlower ?? null); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-  return rate;
-}
-
 const packLabel = (gems: number, usd: number) => `${gems.toLocaleString('ru-RU')} за $${usd.toLocaleString('ru-RU')}`;
 
 function ProduceChips({ row }: { row: CycleRow }) {
@@ -213,9 +201,10 @@ export default function AnimalsCalculator() {
   const boosts=useMemo(()=>({...rawBoosts,loves:econ.options.animalLoves as 0|1|2}),[rawBoosts,econ.options.animalLoves]);
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
-  const flowerUsd = useFlowerUsd();
-  const [gemPack, setGemPack] = useState(DEFAULT_GEM_PACK);
-  const [payFlower, setPayFlower] = useState(false);
+  const flowerUsd=econ.fx?.usdPerFlower??null;
+  const gemPack=econ.options.restock?.gemPack??DEFAULT_GEM_PACK,payFlower=econ.options.restock?.payFlower??true;
+  const setGemPack=(v:number)=>econ.update('restock',{...(econ.options.restock??DEFAULT_RESTOCK),gemPack:v});
+  const setPayFlower=(v:boolean)=>econ.update('restock',{...(econ.options.restock??DEFAULT_RESTOCK),payFlower:v});
   const pack = GEM_PACKS.find((p) => p.gems === gemPack)!;
   const gemFlower = flowerUsd ? gemUsd(gemPack, payFlower) / flowerUsd : null;
   const loading = econ.loading;
@@ -247,6 +236,10 @@ export default function AnimalsCalculator() {
   const maxProfit = maxRevenue == null || maxCost == null || (animal==='Pig'&&boosts.mud) ? null : maxRevenue - maxCost;
   const perDay = plannedCycles(max.sleepHours,econ.options);
   const love = averageLoveXp(animal, summaryLevel, boosts);
+  const regularBoosts={...boosts,omnifeed:false};
+  const favorite=cycleRow(animal,summaryLevel,regularBoosts,prices??{},null,undefined,actualLoves(regularBoosts));
+  const cheapest=cheapestAnimalCycle(animal,summaryLevel,regularBoosts,prices??{},actualLoves(regularBoosts));
+  const herd=Object.entries(econ.snapshot?.animalLevels[animal]??{}).flatMap(([l,count])=>rows[Number(l)]?[{row:rows[Number(l)],count}]:[]);
 
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
@@ -330,7 +323,7 @@ export default function AnimalsCalculator() {
             <strong className={maxProfit != null && maxProfit < 0 ? 'ac-neg' : 'ac-pos'}>
               <Price value={maxProfit} loading={loading} />
             </strong>
-            {maxProfit != null && (
+            {maxProfit != null && summaryLevel===MAX_LEVEL && (
               <span className="ref-price-hint">
                 за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit * perDay*econ.period/24} />
               </span>
@@ -491,6 +484,7 @@ export default function AnimalsCalculator() {
         </div>
       </BoostPanel>
 
+      <AnimalFeedEconomics state={econ} selected={max} favorite={favorite} cheapest={cheapest} herd={herd} treat={boosts.feedBuff} treatCost={treatCost} treatPerCycle={boosts.feedBuff==='none'?0:1/buffHarvests(boosts.feedBuff,boosts)} mudPerCycle={animal==='Pig'&&boosts.mud?MUD_PER_APPLICATION/buffHarvests('Mud',boosts):0}/>
       <h3 className="ac-compare-title">Сравнение уровней</h3>
       <p className="ac-compare-hint">Нажми на уровень, чтобы посмотреть детали цикла.</p>
       <div className="ref-table-wrap ac-compare-wrap">

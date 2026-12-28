@@ -1,8 +1,12 @@
 import {sflItemIcon} from '../../lib/item-icons';
 import { FlowerAmount } from '../ResourceIcon';
 import FishingBoostsWidget from './FishingBoostsWidget';
-import { useItemPrices } from '../../lib/useItemPrices';
-import { useCoinRate } from '../../lib/useCoinRate';
+import {useResourceEconomics} from './ResourceEconomics';
+import {optimizerBuyPrice} from '../../lib/farm-optimizer';
+import {useFarmSetting} from '../FarmCalculatorContext';
+import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
+import {compostFromFarm} from '../../lib/farm-presets';
+import {fishingEconomics} from '../../lib/fishing-economics';
 import { TOOL_PRICE_NAMES } from '../../lib/toolCosts';
 import { CHUM_PRICE_NAMES, crustaceanIcon } from '../../lib/crustaceans';
 import { SEASON_INFO, fishIcon } from '../../lib/fishCatalog';
@@ -74,13 +78,11 @@ export default function BaitRecipes({
   fishing: FishingBoosts;
   onFishingChange: (next: FishingBoosts) => void;
 }) {
-  const prices = useItemPrices(BAIT_RECIPE_PRICE_NAMES);
-  const { rate: coinRate } = useCoinRate();
-  const recipe = BAIT_RECIPES[bait];
-  const hasRodCost = fishing.ancientRod || (coinRate != null && prices?.Wood != null && prices?.Stone != null);
-  const hasTrapCost = bait !== 'Crab Stick' || (coinRate != null &&
-    ['Feather', 'Wool', 'Merino Wool'].every((name) => prices?.[name] != null));
-  const costs = prices && hasRodCost && hasTrapCost ? baitCosts(prices, coinRate, fishing)[bait] : null;
+  const econ=useResourceEconomics();
+  const prices=econ.loading?null:Object.fromEntries(Object.keys(econ.market).map(n=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)]));
+  const coinRate=econ.options.coinRate,[compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
+  const recipe=BAIT_RECIPES[bait];
+  const costs=prices?baitCosts(prices,coinRate,fishing,(t,s)=>fishingEconomics(t,s,prices,coinRate,fishing,compost).unit)[bait]:null;
   const seasonCost = (season: BaitCost['season']): BaitCost => {
     if (costs) return costs[season];
     const ingredients = Object.entries({ ...recipe.base, ...recipe.seasonal[season] }).map(([name, amount]): IngredientCost => ({
@@ -103,11 +105,10 @@ export default function BaitRecipes({
         </ul>
       </div>
       <p className="ref-section-desc">
-        Рыба на маркетплейсе не торгуется, поэтому её цена — себестоимость: один заброс удочки
-        (монеты по курсу монет, дерево и камень), делённый на то, сколько рыбы он даёт с вашими
-        бонусами. Наживку-червя не считаем: это побочный продукт компостера. Ракообразные — из
+        Рыба не торгуется: считаем удочку и червя с вашими бонусами и ценами из общих настроек.
+        Цена червя — полная себестоимость компостера на средний выход червей (консервативная оценка). Ракообразные — из
         таблицы ловушек ниже, Crab (находка с раскопок и мусор при рыбалке) — по цене продажи в
-        15 монет. Это оценка, не рыночная цена. Набор ингредиентов зависит от сезона года в игре.
+        15 монет. Это оценка стоимости рыбы по рангу, не гарантия улова конкретного вида. Набор ингредиентов зависит от сезона года в игре.
       </p>
     </div>
   );

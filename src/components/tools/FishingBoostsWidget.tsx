@@ -113,7 +113,7 @@ export default function FishingBoostsWidget({
               </span>
               {(['basic', 'advanced', 'expert'] as FishTier[]).map((t) => (
                 <span key={t}>
-                  {TIER_LABELS[t]} рыба ≈ <FlowerAmount compact value={fishUnitCost(t, 'spring', prices!, coinRate, neutral)!} />
+                  {TIER_LABELS[t]} рыба (только удочка) ≈ <FlowerAmount compact value={fishUnitCost(t, 'spring', prices!, coinRate, neutral)!} />
                   <span className="ref-price-hint"> ({expectedFishPerCast(t, 'spring', neutral).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} за заброс)</span>
                 </span>
               ))}

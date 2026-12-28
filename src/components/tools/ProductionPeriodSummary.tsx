@@ -1,21 +1,28 @@
-import {limitedSaleAmount,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
-import {plannedCycles,optimizerSalePrice} from '../../lib/farm-optimizer';
+import {plannedCycles} from '../../lib/farm-optimizer';
+import {productionEconomics} from '../../lib/production-economics';
 import {ResourceMoney,type ResourceEconomicsState} from './ResourceEconomics';
 import './FarmMechanicSections.css';
 export type ProductionRun={name:string;hours:number;outputs:Record<string,number>;cost:number|null;count?:number;manualCycles?:number;instantPct?:number};
 const num=(n:number,d=3)=>n.toLocaleString('ru-RU',{maximumFractionDigits:d});
 export default function ProductionPeriodSummary({state,runs,note,children}:{state:ResourceEconomicsState;runs:ProductionRun[];note:string;children?:React.ReactNode}){
+ const planned=runs.map(r=>{
+  const cycles=(r.manualCycles??plannedCycles(r.hours,state.options,r.instantPct))*(r.count??1)*state.period/24;
+  const outputs=Object.fromEntries(Object.entries(r.outputs).map(([name,value])=>[name,value*cycles]));
+  return {...r,cycles,outputs,cost:cycles===0?0:r.cost===null?null:cycles*r.cost};
+ });
+ const allOutput:Record<string,number>={};for(const r of planned)for(const [n,q] of Object.entries(r.outputs))allOutput[n]=(allOutput[n]??0)+q;
  return <section className="gcm-panel gcm-production-period">
  <div className="gcm-head"><h3>Производство за {state.period} ч</h3><span>График и цены калькулятора фермы</span></div>
  {children}
- <div className="gcm-production-grid">{runs.map((r,i)=>{
-  const cycles=(r.manualCycles??plannedCycles(r.hours,state.options,r.instantPct))*(r.count??1)*state.period/24;
-  const outcomes=Object.entries(r.outputs).map(([name,value])=>({name,amount:value*cycles,sellable:limitedSaleAmount(name,value*cycles,state.period),price:optimizerSalePrice(state.market,name,state.options.saleMode)}));
-  const cost=r.cost===null?null:cycles*r.cost;
-  const gross=outcomes.some(x=>x.price===null&&x.sellable>0)?null:outcomes.reduce((sum,x)=>sum+x.sellable*(x.price??0),0);
-  const revenue=gross===null||outcomes.some(x=>x.sellable>0&&!isLimitedTradeResource(x.name)&&state.options.fee===null)?null:outcomes.reduce((sum,x)=>sum+x.sellable*(x.price??0)*(1-(isLimitedTradeResource(x.name)?LIMITED_MARKETPLACE_FEE:state.options.fee??0)),0);
-  const net=revenue===null||cost===null?null:revenue-cost;
-  return <article className="gcm-production-card" key={r.name+i}><strong>{r.name}</strong><small>{num(cycles)} запусков за период</small><div className="gcm-production-items">{outcomes.map(x=><span key={x.name}>{x.name} <b>{num(x.amount)}</b>{x.sellable<x.amount-1e-8&&<small>Продажа: {num(x.sellable)} шт. за период (среднее)</small>}</span>)}</div><div><small>Расходы</small><b><ResourceMoney value={cost}/></b></div><div><small>Прибыль после комиссии</small><b><ResourceMoney value={net}/></b></div>{gross===null&&<small>Нет рыночной оценки всей продукции</small>}{cost===null&&<small>Не хватает цены ингредиентов</small>}</article>;
+ <div className="gcm-production-grid">{planned.map((r,i)=>{
+  const calc=productionEconomics(r.outputs,r.cost,state.market,state.options.saleMode,state.options.fee,state.period,allOutput);
+  return <article className="gcm-production-card" key={r.name+i}><strong>{r.name}</strong><small>{num(r.cycles)} запусков за период</small>
+   <div className="gcm-production-items">{calc.outcomes.map(x=><span key={x.name}>{x.name} <b>{num(x.amount)}</b>{!x.tradeable?<small>Для своей фермы</small>:x.sellable<x.amount-1e-8?<small>Продажа: {num(x.sellable)} шт. за период (среднее)</small>:null}</span>)}</div>
+   <div><small>Расходы</small><b><ResourceMoney value={r.cost}/></b></div>
+   {calc.own.unitCost!==null&&<div><small>Себестоимость единицы</small><b><ResourceMoney value={calc.own.unitCost}/></b></div>}
+   {r.cycles===0?<small>Нет запланированных запусков.</small>:calc.market?<><div><small>{calc.internal?'Результат продажи рыночной части':'Прибыль после комиссии'}</small><b><ResourceMoney value={calc.net}/></b></div>{calc.internal&&<small>Внутренняя продукция не оценена; из выручки вычтены все расходы.</small>}{calc.own.buyTotal!==null&&<div><small>Купить весь объём</small><b><ResourceMoney value={calc.own.buyTotal}/></b></div>}{calc.own.savings!==null&&<div><small>Экономия для себя (не доход)</small><b><ResourceMoney value={calc.own.savings}/></b></div>}</>:<small>Внутреннее производство: расход сырья, а не доход от продажи.</small>}
+   {calc.missing.length>0&&<small>Нет цены продажи: {calc.missing.join(', ')}</small>}{r.cost===null&&<small>Не хватает цены ингредиентов</small>}
+  </article>;
  })}</div>
  {state.error&&<p className="gcm-warning">Рынок недоступен. <button className="gc-btn-secondary" onClick={state.reload}>Повторить запрос</button></p>}
  <p className="gcm-muted">{note}</p>

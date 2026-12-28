@@ -23,7 +23,7 @@ const topicsByGroup:Partial<Record<TimerGroup,string>>={crops:'crops',fruit:'fru
 function ownTopic(row:Pick<DashboardTimer,'group'|'name'|'facility'|'action'>){
  if(row.name==='Salt')return 'salt';if(row.name==='Honey')return 'honey';if(['Obsidian','Lava Pit'].includes(row.name))return 'obsidian';
  const facility=(row.facility??row.action??'').toLowerCase();
- if(/power skills|способност|кулдаун/.test(facility))return 'skills';if(/beehive|улей/.test(facility))return 'honey';if(/crafting box|крафт/.test(facility))return 'tools';
+ if(/pet house|питомц/.test(facility))return 'pet-calculator';if(/power skills|способност|кулдаун/.test(facility))return 'skills';if(/beehive|улей/.test(facility))return 'honey';if(/crafting box|крафт/.test(facility))return 'tools';
  if(/trap|ловуш/.test(facility))return 'crustaceans';if(/myco|cave|пещер/.test(facility))return 'cave';if(/crop machine|машин/.test(facility))return 'cropmachine';if(/compost|компост/.test(facility))return 'compost';if(/aging|ferment|spice|фермент|выдерж/.test(facility))return 'fermentation';if(/kitchen|bakery|fire pit|deli|smoothie|готовк/.test(facility))return 'food';
  return topicsByGroup[row.group]??null;
 }
