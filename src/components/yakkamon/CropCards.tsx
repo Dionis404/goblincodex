@@ -117,7 +117,7 @@ export default function CropCards({ crops, mutations, typeLabels, skills, lang, 
                     return rules.length ? [{ ...bonus, rules }] : [];
                   });
                 const selected = eligible.filter((bonus) => skillIds[id]?.[worker.role]?.includes(bonus.id));
-                return { ...worker, eligible, selected, settings, witness:(ids:string[],fed=settings.fedStacks)=>witnessedPlan(rolls,candidates,ids,settings.level,settings.pace,settings.variant,settings.tier,fed) };
+                return { ...worker, eligible, selected, settings, witness:(ids:string[],fed=settings.fedStacks)=>witnessedPlan(rolls,candidates,ids,settings.level,settings.pace,settings.variant,undefined,fed) };
               });
               const speedRanges = workers.map((worker,idx)=>{
                 const appliedAuras=new Set<string>();let percent=0;

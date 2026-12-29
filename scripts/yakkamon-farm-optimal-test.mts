@@ -14,6 +14,11 @@ const anyId=ids.find(id=>plans.bySpecies[id]['S:0'].some(p=>p.some(([s,l])=>s===
 const sample=plans.bySpecies[anyId]['S:0'].find(p=>p.some(([s,l])=>s==='dexterous'&&l===8))!;
 assert.ok(witnessedPlan(plans,[anyId],sample.map(([s])=>s),10,'speedy',undefined,'S'));
 assert.equal(witnessedPlan(plans,[anyId],sample.map(([s])=>s),1,'speedy',undefined,'S'),false);
+const paceOnly={samplesPerCase:1,bySpecies:{a:{'S:0':[[['friendly',4] as [string,number]]],'B:0':[[['dexterous',4] as [string,number]]]}},conflicts:{}};
+assert.ok(witnessedPlan(paceOnly,['a'],['friendly'],4,'speedy'));
+assert.ok(witnessedPlan(paceOnly,['a'],['dexterous'],4,'speedy'));
+assert.equal(witnessedPlan(paceOnly,['a'],['friendly','dexterous'],8,'speedy'),false);
+assert.equal(witnessedPlan(paceOnly,['a'],['friendly'],4,'steady'),false);
 const mon={id:'arok',name:'Arok',type:'rock',rarity:'common'};
 const a:WorkAssignment={candidate:candidate(mon,0,[['friendly',1],['mine-master',4]]),job:'dig',resource:'clay',site:'main'};
 const b:WorkAssignment={...a,candidate:candidate(mon,0,[['mine-master',1]])};

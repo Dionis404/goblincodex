@@ -102,3 +102,6 @@ dialog.yk-ideal-skill-dialog{position:fixed;inset:0;width:min(680px,calc(100% - 
 .yk-ideal-skill-original{font-size:12px;color:var(--text-sec);margin:0 0 8px}
 .yk-ideal-skill-dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--border);padding-top:12px;margin-top:8px;flex-wrap:wrap}
 @media(max-width:640px){.yk-ideal-skill-dialog-body{padding:16px}}
+
+.yk-farmer-compare-bars>div{grid-template-columns: minmax(75px,auto) minmax(0,1fr) minmax(85px,auto)}
+.yk-farmer-compare-bars b{overflow-wrap:anywhere;white-space:normal}

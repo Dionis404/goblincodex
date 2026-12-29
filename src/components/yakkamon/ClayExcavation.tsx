@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import './clay-calculator.css';
 import {witnessedPlan,type FarmRollIndex} from '../../lib/yakkamon-farm-optimal';
-import { ykRoleLevelCap, ykFarmerPaces, ykFarmerGrowthTiers, type YkVariant } from '../../lib/yakkamon-stats';
-import { farmerGrowthRange, defaultFarmerGrowth, FarmerVariantOptions, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
+import { ykRoleLevelCap, ykFarmerPaces, type YkFarmerPace, type YkVariant } from '../../lib/yakkamon-stats';
+import { farmerGrowthRange, defaultFarmerGrowth, FarmerVariantOptions, FarmerPaceOptions, type FarmerGrowth, type FarmerRarityLabels } from './FarmerGrowthFields';
 import { farmerWorkSkillLevels, formatFarmTime, formatFarmRange, type FarmWorkSkill } from './farm-work';
 import { TypeChip } from './ui';
 import { CLAY_STEP_MS, STAMINA_CHUNK, clayTimer, clayCompletionTime, workSpeed, workInterval } from '../../lib/yakkamon-work';
@@ -33,7 +33,6 @@ interface Digger extends FarmerGrowth {
   fedStacks: number;
   hungry: boolean;
   species: string;
-  tier: string;
   type: 'rock' | 'bug';
 }
 
@@ -41,7 +40,7 @@ const minimumLevel = 3;
 
 const workerCounts = [1, 2, 3, 4];
 const levels = Array.from({ length: ykRoleLevelCap.farmer - minimumLevel + 1 }, (_, index) => index + minimumLevel);
-const defaultDigger: Digger = { ...defaultFarmerGrowth, level: minimumLevel, skillIds: [], fedStacks: 0, hungry: false, species: '', tier: '', type: 'rock' };
+const defaultDigger: Digger = { ...defaultFarmerGrowth, level: minimumLevel, skillIds: [], fedStacks: 0, hungry: false, species: '', type: 'rock' };
 
 export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang, collectMs, collectFastMs, expectedYield, diggerSpecies, rolls, phase, onPhaseChange, collectorControls }: Props) {
   const ru = lang === 'ru';
@@ -83,7 +82,7 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
     if(digger.skillIds.includes(o.id))return true;
     if(digger.skillIds.length>=limit)return false;
     const possible=diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity);
-    return possible.some(m=>[...selected,o].every(x=>!x.compatibleSpecies||x.compatibleSpecies.includes(m.id)))&&witnessedPlan(rolls,possible.map(m=>m.id),[...selected.map(s=>s.id),o.id],digger.level,digger.pace,digger.variant,digger.tier,digger.fedStacks);
+    return possible.some(m=>[...selected,o].every(x=>!x.compatibleSpecies||x.compatibleSpecies.includes(m.id)))&&witnessedPlan(rolls,possible.map(m=>m.id),[...selected.map(s=>s.id),o.id],digger.level,digger.pace,digger.variant,undefined,digger.fedStacks);
   };
   const speeds = activeDiggers.map((digger,index)=>{
     const seen=new Set<string>();
@@ -149,11 +148,11 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
         const options=eligible(digger);
         const selected = options.filter(({ id }) => digger.skillIds.includes(id));
         const limit = skillLimit(digger.level);
-        const validFed=(n:number)=>witnessedPlan(rolls,diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity).map(m=>m.id),digger.skillIds,digger.level,digger.pace,digger.variant,digger.tier,n);
+        const validFed=(n:number)=>witnessedPlan(rolls,diggerSpecies.filter(m=>digger.species?m.id===digger.species:m.type===digger.type&&m.rarity===digger.rarity).map(m=>m.id),digger.skillIds,digger.level,digger.pace,digger.variant,undefined,n);
         return (
           <details key={index} className="yk-dig-worker" open={index===0||undefined}>
             <summary>
-              <span className="yk-clay-worker-label"><span className="yk-clay-worker-number">{index+1}</span>{digger.species&&<img src={`/sprites/yakkamon/species/${digger.species}.webp`} alt="" width={32} height={32}/>}<span><b>{diggerSpecies.find(m=>m.id===digger.species)?.name||(ru?'Копатель':'Digger')+' '+(index+1)}</b><small>{typeName(digger.type)} · {rarityName(digger.rarity)} · {digger.level} {ru?'ур.':'Lv'}{digger.tier?' · '+digger.tier:''} · {digger.skillIds.length} {ru?'нав.':'skills'}</small></span></span>
+              <span className="yk-clay-worker-label"><span className="yk-clay-worker-number">{index+1}</span>{digger.species&&<img src={`/sprites/yakkamon/species/${digger.species}.webp`} alt="" width={32} height={32}/>}<span><b>{diggerSpecies.find(m=>m.id===digger.species)?.name||(ru?'Копатель':'Digger')+' '+(index+1)}</b><small>{typeName(digger.type)} · {rarityName(digger.rarity)} · {digger.level} {ru?'ур.':'Lv'} · {yk(lang,ykFarmerPaces.find(p=>p.id===digger.pace)?.ru,ykFarmerPaces.find(p=>p.id===digger.pace)?.en??'')} · {digger.skillIds.length} {ru?'нав.':'skills'}</small></span></span>
               <strong>{formatFarmRange(speeds[index].min, speeds[index].max,
                 (speed) => `${(speed * 100).toLocaleString(lang, { maximumFractionDigits: 1 })}%`)}</strong>
             </summary>
@@ -180,20 +179,9 @@ export default function ClayExcavation({ skills, rarityLabels, typeLabels, lang,
                 </select>
               </label>
               <label className="yk-field">
-                <span>{ru?'Темп или тир':'Pace or tier'}</span>
-                <select className="yk-select" value={digger.tier ? 'tier:'+digger.tier : 'pace:'+digger.pace}
-                  onChange={e=>{
-                    const value=e.target.value;
-                    const tier=value.startsWith('tier:')?value.slice(5):'';
-                    const pace=ykFarmerPaces.find(p=>value==='pace:'+p.id || p.ranks.some(rank=>rank===tier))?.id ?? digger.pace;
-                    updateDigger(index,()=>({pace,tier,skillIds:[],fedStacks:Math.min(1,digger.fedStacks)}));
-                  }}>
-                  <optgroup label={ru?'Темп работы (диапазон)':'Work pace (range)'}>
-                    {ykFarmerPaces.map(p=><option key={p.id} value={'pace:'+p.id}>{yk(lang,p.ru,p.en)} ({p.ranks.join('–')})</option>)}
-                  </optgroup>
-                  <optgroup label={ru?'Точный тир':'Exact tier'}>
-                    {[...ykFarmerGrowthTiers].reverse().map(t=><option key={t} value={'tier:'+t}>{t}</option>)}
-                  </optgroup>
+                <span>{ru?'Темп работы':'Work pace'}</span>
+                <select className="yk-select" value={digger.pace} onChange={e=>updateDigger(index,()=>({pace:e.target.value as YkFarmerPace,skillIds:[],fedStacks:Math.min(1,digger.fedStacks)}))}>
+                  <FarmerPaceOptions lang={lang}/>
                 </select>
               </label>
               <details className="yk-dig-skills yk-clay-inner-detail">
