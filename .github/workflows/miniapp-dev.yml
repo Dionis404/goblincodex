@@ -15,6 +15,7 @@ on:
       - 'src/pages/api/farm-profile.json.ts'
       - 'src/pages/api/farm-optimizer-market.json.ts'
       - 'src/pages/miniapp.astro'
+      - 'src/pages/about.astro'
       - 'src/pages/api/miniapp/**'
       - 'src/components/tools/DiggingReference.tsx'
       - 'src/components/tools/DiggingReference.css'

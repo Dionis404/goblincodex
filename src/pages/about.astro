@@ -1,11 +1,31 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+// Roadmap describes the public project, not internal deployment steps. Features
+// still being checked on dev or the closed pilot must stay in the testing lane.
+const roadmapUpdated = '29 декабря 2026';
+const testing = [
+  { title: 'Персональная ферма и калькуляторы', detail: 'Расчёты по Farm ID, навыкам, NFT, погоде и графику игрока: урожай, ресурсы, животные, рыбалка, крафт, раскопки и другие механики.', status: 'Тестирование', kind: 'test' },
+  { title: 'Гоблин Бот и личный кабинет', detail: 'Уведомления о готовности фермы, выгодных доставках, заданиях и завершении бонусов; настройки в Telegram Mini App.', status: 'Закрытый тест', kind: 'test' },
+  { title: 'История NFT и экономика', detail: 'Архив аукционов с 2023 года, исторические цены в долларах и первые продажи NFT до запуска игрового рынка. Продолжаем расширять историю.', status: 'В работе', kind: 'work' },
+  { title: 'Сверка с механиками игры', detail: 'Проверяем формулы, новые бонусы, временные эффекты и точность расчётов; упрощаем перегруженные интерфейсы.', status: 'В работе', kind: 'work' },
+];
+const priorities = [
+  { title: 'Ферма и умные уведомления', detail: 'Стабильные обновления данных для большого числа ферм, корректные таймеры, рекомендации по заданиям и постепенное открытие бота для игроков.' },
+  { title: 'Рынок и окупаемость NFT', detail: 'Расширение архива продаж, надёжные средние цены, сравнение затрат, окупаемости и пользы предметов для конкретной фермы.' },
+  { title: 'Все игровые механики', detail: 'Дальнейшая сверка калькуляторов Sunflower Land и Yakkamon, поддержка новых глав и обновлений, более удобные инструменты для новичков.' },
+];
+const shipped = [
+  { title: 'Кодекс фермера', detail: 'Гайды, справочник механик, главы, каталог предметов, аукционы и история цен.', links: [{ name: 'Кодекс', href: '/codex' }, { name: 'История цен', href: '/codex/prices' }] },
+  { title: 'Yakkamon', detail: 'Энциклопедия монов, навыков и стихий; подбор команды, прокачка, производство и игровые события.', links: [{ name: 'Раздел Yakkamon', href: '/yakkamon' }] },
+  { title: 'Единая площадка и сообщество', detail: 'Обновлённая навигация, светлая и тёмная темы, новости, семантический поиск и Telegram-сообщество.', links: [{ name: 'Новости', href: '/news' }] },
+];
 ---
 
 <BaseLayout
   currentPage="about"
   title="О проекте — GoblinCodex"
-  description="GoblinCodex — открытая база знаний по Sunflower Land, собранная фанатами для фанатов. Гайды, разборы механик, новости и каталог фермеров."
+  description="GoblinCodex — независимая база знаний и калькуляторы Sunflower Land и Yakkamon. Дорожная карта проекта и его ближайшие цели."
 >
   <div class="gc-about-wrap gc-page-enter">
 
@@ -19,12 +39,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div class="gc-about-intro gc-card">
       <h2 class="gc-intro-title">Привет, мы GoblinCodex! 👋</h2>
       <p class="gc-intro-text">
-        GoblinCodex — это открытая база знаний по Sunflower Land, собранная фанатами для фанатов.
-        Гайды, разборы механик, новости и каталог фермеров нашего сообщества в одном месте.
+        GoblinCodex — независимый фан-проект по Sunflower Land и Yakkamon. Мы объединяем
+        справочники, калькуляторы, игровые данные и инструменты, чтобы помогать игрокам принимать решения.
       </p>
       <p class="gc-intro-text">
-        Это некоммерческий фан-проект, не аффилированный с командой разработчиков игры. Всё здесь
-        сделано руками участников сообщества 💚
+        Проект не аффилирован с разработчиками игр. Мы создаём его вместе с сообществом и
+        постоянно улучшаем благодаря вашим идеям и обратной связи 💚
       </p>
     </div>
 
@@ -34,7 +54,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="gc-about-feat-icon">🎯</div>
         <div>
           <div class="gc-about-feat-title">Наша цель</div>
-          <div class="gc-about-feat-desc">Помочь каждому фермеру разобраться в игре и зарабатывать больше</div>
+          <div class="gc-about-feat-desc">Сделать расчёты и механику игры понятными каждому игроку</div>
         </div>
       </div>
       <div class="gc-card gc-about-feature">
@@ -48,7 +68,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="gc-about-feat-icon">🔄</div>
         <div>
           <div class="gc-about-feat-title">Актуальность</div>
-          <div class="gc-about-feat-desc">Следим за обновлениями и обновляем материалы в реальном времени</div>
+          <div class="gc-about-feat-desc">Следим за обновлениями игр и регулярно сверяем данные</div>
         </div>
       </div>
       <a href="https://t.me/URGSFL" target="_blank" rel="noopener" class="gc-card gc-about-feature gc-card-hover">
@@ -61,129 +81,55 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <!-- ── Роадмап ── -->
-    <div class="gc-roadmap-section">
-      <h2 class="gc-roadmap-h2">🗺️ Дорожная карта</h2>
-      <p class="gc-roadmap-sub">Что уже сделано и над чем работаем дальше</p>
-
-      <div class="gc-roadmap">
-
-        <!-- Q1 2026 — Готово -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--done">✓</div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Q1 2026 <span class="gc-rm-phase">Запуск</span></div>
-              <span class="gc-rm-badge gc-rm-badge--done">✅ ГОТОВО</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Инфраструктура (Docker, домен, Cloudflare, автодеплой)</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Дизайн-система (светлая/тёмная тема, компоненты)</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Главная страница с таймером сезона</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>База знаний с гайдами</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Страница новостей из RSS</li>
-            </ul>
-          </div>
+    <section id="roadmap" class="gc-roadmap-section" aria-labelledby="roadmap-title">
+      <div class="gc-roadmap-header">
+        <div>
+          <h2 id="roadmap-title" class="gc-roadmap-h2">🗺️ Дорожная карта</h2>
+          <p class="gc-roadmap-sub">От базы знаний к персональному помощнику по игре</p>
         </div>
-
-        <!-- Q2 2026 — Готово -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--done">✓</div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Q2 2026 <span class="gc-rm-phase">Основные страницы</span></div>
-              <span class="gc-rm-badge gc-rm-badge--done">✅ ГОТОВО</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Страница О проекте + Road Map</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Каталог фермеров сообщества (сейчас — вкладка «Рейтинги» в Кодексе)</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>База данных NFT предметов</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Q3 2026 — Готово -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--done">✓</div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Q3 2026 <span class="gc-rm-phase">Данные и интеграции</span></div>
-              <span class="gc-rm-badge gc-rm-badge--done">✅ ГОТОВО</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Страница Инструменты</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Telegram-посты на главной</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Счётчики подписчиков Telegram</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Семантический поиск по гайдам и механикам</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Лидерборд тикетов с историей по датам</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Q4 2026 — В работе -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--active"></div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Q4 2026 <span class="gc-rm-phase">Навигация, новости и экономика</span></div>
-              <span class="gc-rm-badge gc-rm-badge--active">🔴 В РАБОТЕ</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Разделение сайта на Sunflower Land и Yakkamon для удобной навигации</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Пересмотр навигации по сайту</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Перенос новостей с Телетайпа на сайт</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>История аукционов по каждой главе</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Страница истории цен с маркетплейса</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Цены во Flower в справочнике и калькуляторах (Lava Pit, еда, расширения)</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Калькулятор стоимости инструментов</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Курс монет к Flower</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Гайд по главе 16 Cave Dwellers: пещеры, свиньи, трюфели</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Рыбалка и раки: что и на что ловить, цены наживок и ловушек по себестоимости</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Компостер: рецепты по сезонам, выход и цена запуска</li>
-              <li class="gc-rm-li gc-rm-li--done"><span class="gc-rm-check gc-rm-check--done">✅</span>Рецепты цветов: что скрещивать и сколько стоит цветок (с бустами)</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Рецепты крафта</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Стоимость кормления животных</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Калькулятор прибыли культур и фруктов</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Автосверка цифр на сайте с кодом игры</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Цены с маркетплейса на карточках предметов</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Доработка дизайна</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Q1 2027 — Запланировано -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--future"></div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Q1 2027 <span class="gc-rm-phase">Моя ферма</span></div>
-              <span class="gc-rm-badge gc-rm-badge--future">📋 В ПЛАНАХ</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>«Моя ферма» по Farm ID — калькуляторы сами подставляют твои навыки и бусты</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Окупаемость NFT-бустов: за сколько дней предмет отобьёт свою цену</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>История курса монет на графике</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Дальше — Запланировано -->
-        <div class="gc-rm-item">
-          <div class="gc-rm-dot gc-rm-dot--future"></div>
-          <div class="gc-rm-card gc-card">
-            <div class="gc-rm-head">
-              <div class="gc-rm-title">Дальше <span class="gc-rm-phase">Бот и сообщество</span></div>
-              <span class="gc-rm-badge gc-rm-badge--future">📋 В ПЛАНАХ</span>
-            </div>
-            <ul class="gc-rm-list">
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Уведомления в Telegram-боте: цены, старт аукционов, конец главы</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Калькулятор доставок и заданий (chores)</li>
-              <li class="gc-rm-li"><span class="gc-rm-check">☐</span>Кнопка «Нашли ошибку?» под гайдами — сообщение сразу в Telegram</li>
-            </ul>
-          </div>
-        </div>
-
+        <span class="gc-roadmap-update">Обновлено: {roadmapUpdated}</span>
       </div>
-    </div>
+
+      <div class="gc-roadmap-focus gc-card">
+        <span class="gc-rm-kicker">ГЛАВНЫЙ ФОКУС · 2027</span>
+        <h3>Один помощник для твоей фермы</h3>
+        <p>Понимать, что готово, что выгодно производить, какие задания успеешь выполнить и во что стоит вложиться. С учётом особенностей именно твоей фермы.</p>
+      </div>
+
+      <div class="gc-roadmap-columns">
+        <section class="gc-rm-panel gc-card" aria-labelledby="rm-testing">
+          <div class="gc-rm-panel-head"><h3 id="rm-testing">Сейчас</h3><span class="gc-rm-badge gc-rm-badge--work">В разработке</span></div>
+          <p class="gc-rm-panel-note">Функции уже реализованы частично или проверяются на тестовой версии и пока не все доступны игрокам.</p>
+          <ul class="gc-rm-list">
+            {testing.map(item => <li class="gc-rm-task">
+              <div class="gc-rm-task-head"><h4>{item.title}</h4><span class={`gc-rm-badge gc-rm-badge--${item.kind}`}>{item.status}</span></div>
+              <p>{item.detail}</p>
+            </li>)}
+          </ul>
+        </section>
+        <section class="gc-rm-panel gc-card" aria-labelledby="rm-priorities">
+          <div class="gc-rm-panel-head"><h3 id="rm-priorities">Следующий этап</h3><span class="gc-rm-badge gc-rm-badge--future">Q1 2027</span></div>
+          <p class="gc-rm-panel-note">Приоритеты по порядку, без обещаний фиксированных дат релизов.</p>
+          <ol class="gc-rm-list gc-rm-priority-list">
+            {priorities.map((item, index) => <li class="gc-rm-task gc-rm-priority">
+              <span class="gc-rm-number" aria-hidden="true">{index + 1}</span>
+              <div><h4>{item.title}</h4><p>{item.detail}</p></div>
+            </li>)}
+          </ol>
+          <div class="gc-rm-later"><strong>Дальше</strong><p>Больше удобства на мобильных, персональные планы и возможность сообщить об ошибке прямо из справочника.</p></div>
+        </section>
+      </div>
+      <section class="gc-roadmap-done gc-card" aria-labelledby="rm-done">
+        <div class="gc-rm-panel-head"><h3 id="rm-done">Что уже есть на сайте</h3><span class="gc-rm-badge gc-rm-badge--done">2026 · готово</span></div>
+        <div class="gc-rm-done-grid">
+          {shipped.map(item => <div class="gc-rm-done-item">
+            <h4><span class="gc-rm-check" aria-hidden="true">✓</span> {item.title}</h4>
+            <p>{item.detail}</p>
+            <div class="gc-rm-links">{item.links.map(link => <a href={link.href}>{link.name}</a>)}</div>
+          </div>)}
+        </div>
+      </section>
+    </section>
 
     <!-- ── CTA ── -->
     <div class="gc-cta-banner">
@@ -308,124 +254,38 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   line-height: 1.5;
 }
 
-/* Роадмап */
-.gc-roadmap-section { display: flex; flex-direction: column; gap: 8px; }
-.gc-roadmap-h2 {
-  font-family: var(--font-head);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 4px;
-}
-.gc-roadmap-sub {
-  font-size: 14px;
-  color: var(--text-sec);
-  margin-bottom: 16px;
-}
-.gc-roadmap {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  position: relative;
-}
-.gc-roadmap::before {
-  content: '';
-  position: absolute;
-  left: 19px;
-  top: 24px;
-  bottom: 24px;
-  width: 2px;
-  background: var(--border);
-  z-index: 0;
-}
-.gc-rm-item {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-  position: relative;
-  padding-bottom: 16px;
-}
-.gc-rm-item:last-child { padding-bottom: 0; }
-
-.gc-rm-dot {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 3px solid var(--border);
-  background: var(--card-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 700;
-  position: relative;
-  z-index: 1;
-  margin-top: 8px;
-}
-.gc-rm-dot--done {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
-  color: white;
-}
-.gc-rm-dot--active {
-  background: var(--red);
-  border-color: var(--red);
-}
-.gc-rm-dot--future {
-  background: var(--card-bg);
-  border-color: var(--border);
-}
-
-.gc-rm-card {
-  flex: 1;
-  padding: 20px 24px;
-}
-.gc-rm-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.gc-rm-title {
-  font-family: var(--font-head);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.gc-rm-phase {
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--text-sec);
-}
-.gc-rm-badge {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1.5px solid;
-}
-.gc-rm-badge--done   { color: var(--green-dark); border-color: var(--green-dark); background: var(--green-pale); }
-.gc-rm-badge--active { color: var(--red);        border-color: var(--red);        background: #FEF2F2; }
-.gc-rm-badge--future { color: var(--text-sec);   border-color: var(--border);     background: var(--bg); }
-
-.gc-rm-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.gc-rm-li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--text-sec);
-  line-height: 1.5;
-}
-.gc-rm-li--done { color: var(--text); }
-.gc-rm-check { font-size: 16px; flex-shrink: 0; margin-top: 1px; color: var(--border); }
-.gc-rm-check--done { color: var(--green-dark); }
+/* Дорожная карта: короткие блоки, текущие приоритеты выше истории проекта. */
+.gc-roadmap-section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 85px; }
+.gc-roadmap-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.gc-roadmap-h2 { font-family:var(--font-head); font-size:24px; font-weight:700; color:var(--text); margin:0 0 5px; }
+.gc-roadmap-sub,.gc-roadmap-update { font-size:13px; color:var(--text-sec); margin:0; }
+.gc-roadmap-update { padding-top:5px; }
+.gc-roadmap-focus { padding:20px 24px; border-left:4px solid var(--green-dark); background:color-mix(in srgb,var(--green-pale) 30%,var(--card-bg)); }
+.gc-rm-kicker { font-size:10px; font-weight:700; letter-spacing:.10em; color:var(--green-dark); }
+.gc-roadmap-focus h3 { font-family:var(--font-head); font-size:19px; margin:7px 0; color:var(--text); }
+.gc-roadmap-focus p { max-width:860px; color:var(--text-sec); font-size:14px; line-height:1.55; margin:0; }
+.gc-roadmap-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.gc-rm-panel,.gc-roadmap-done { padding:19px 22px; min-width:0; }
+.gc-rm-panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+.gc-rm-panel-head h3 { font-family:var(--font-head); font-size:17px; margin:0; color:var(--text); }
+.gc-rm-panel-note { font-size:12px; color:var(--text-sec); line-height:1.5; margin:0 0 10px; }
+.gc-rm-list { list-style:none; padding:0; margin:0; }
+.gc-rm-task { padding:12px 0; border-top:1px solid var(--border); }
+.gc-rm-task-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 8px; }
+.gc-rm-task h4,.gc-rm-done-item h4 { margin:0; color:var(--text); font-weight:700; font-size:14px; line-height:1.4; }
+.gc-rm-task p,.gc-rm-done-item p,.gc-rm-later p { font-size:13px; color:var(--text-sec); line-height:1.55; margin:5px 0 0; }
+.gc-rm-badge { font-size:10px; font-weight:700; padding:4px 8px; border-radius:6px; border:1px solid; white-space:nowrap; }
+.gc-rm-badge--test,.gc-rm-badge--work { color:var(--amber); border-color:color-mix(in srgb,var(--amber) 55%,var(--border)); background:color-mix(in srgb,var(--amber) 9%,var(--card-bg)); }
+.gc-rm-badge--future { color:var(--text-sec); border-color:var(--border); background:var(--bg); }
+.gc-rm-badge--done { color:var(--green-dark); border-color:var(--green-dark); background:var(--green-pale); }
+.gc-rm-priority { display:flex; align-items:flex-start; gap:12px; }
+.gc-rm-number { display:grid; place-items:center; flex:0 0 27px; height:27px; color:var(--green-dark); background:var(--green-pale); font-weight:700; border:1px solid var(--border); border-radius:8px; }
+.gc-rm-later { border-top:1px solid var(--border); padding-top:12px; color:var(--text); font-size:13px; }
+.gc-rm-done-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.gc-rm-done-item { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:13px; }
+.gc-rm-check { color:var(--green-dark); font-weight:800; }
+.gc-rm-links { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:10px; }
+.gc-rm-links a { color:var(--text); font-size:12px; text-decoration:underline; text-underline-offset:3px; }
 
 /* CTA */
 .gc-about-cta-btns {
@@ -454,7 +314,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .gc-about-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .gc-stat-big { font-size: 26px; }
   .gc-about-grid { grid-template-columns: 1fr 1fr !important; }
-  .gc-rm-title { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .gc-roadmap-columns,.gc-rm-done-grid { grid-template-columns:1fr; }
+  .gc-roadmap-focus,.gc-rm-panel,.gc-roadmap-done { padding:15px 16px; }
+  .gc-roadmap-update { padding-top:0; }
   .gc-about-cta-btns { flex-direction: column; }
 }
 @media (max-width: 460px) {
