@@ -64,7 +64,7 @@ export default function CodexContextBar({initialChapter,scope='index',initialFar
  return <section className="gcc-context" data-current-chapter={initialChapter?'yes':'no'} aria-label="Глава и выбранная ферма">
   <ChapterBadge initialChapter={initialChapter}/>
   <div className="gcc-farm">
-   <div className="gcc-farm-main"><BumpkinAvatar token={currentIdentity?.avatarToken} size={56}/><div className="gcc-farm-copy"><small>{explorer?'ВЫБРАННАЯ ФЕРМА':'ФЕРМА ДЛЯ РАСЧЁТОВ'}</small>
+   <div className="gcc-farm-main"><span className="gcc-avatar-frame" aria-hidden="true"><BumpkinAvatar token={currentIdentity?.avatarToken} size={56}/></span><div className="gcc-farm-copy"><small>{explorer?'ВЫБРАННАЯ ФЕРМА':'ФЕРМА ДЛЯ РАСЧЁТОВ'}</small>
     <strong>{selection.id?`${currentIdentity?.name||'Ферма'} · #${selection.id}`:'Ферма не выбрана'}</strong>
     <span>{selection.mode==='manual'&&!explorer?'Ручной режим'+(selection.id?' · ферма сохранена':''):captured?`${currentIdentity?.level!=null?'Ур. '+currentIdentity.level+' · ':''}Снимок: ${captured}`:loading?'Загружаем данные…':identityStatus|| (selection.id?'По Farm ID':'Выбери Farm ID')}</span>
    </div></div>
