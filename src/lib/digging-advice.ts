@@ -2,8 +2,8 @@ import type {DigCell} from './sfl-digging';
 
 export type DigPlacement={mask:bigint;items:[number,string][]};
 export type DigWorld={occupied:bigint;items:Map<number,string>};
-export type ArtifactTarget={index:number;kind:'artifact'|'direct'|'scout';score:number;direct:number;coverage:number;uncertain:boolean;information?:number;share?:number};
-export type ArtifactAdvice={targets:ArtifactTarget[];remaining:number|null;method:'exact'|'relaxed'|'clues';candidates:number};
+export type ArtifactTarget={index:number;kind:'artifact'|'direct'|'scout';score:number;direct:number;coverage:number;uncertain:boolean;information?:number;share?:number;evidence?:{bone:number;nearby:number;total:number};outcomes?:number};
+export type ArtifactAdvice={targets:ArtifactTarget[];remaining:number|null;method:'exact'|'relaxed'|'clues';candidates:number;basis?:'combinations'|'individual'};
 const bits=Array.from({length:100},(_,i)=>1n<<BigInt(i));
 const near=(i:number)=>[i>=10?i-10:-1,i<90?i+10:-1,i%10>0?i-1:-1,i%10<9?i+1:-1].filter(j=>j>=0);
 const adjacent=bits.map((_,i)=>near(i).reduce((n,j)=>n|bits[j],0n));
@@ -12,7 +12,12 @@ const entropy=(counts:Iterable<number>,total:number)=>{let h=0;for(const c of co
 function add(map:Map<string,number>,key:string){map.set(key,(map.get(key)??0)+1);}
 const unknown=(c:DigCell)=>!c.item;
 const predetermined=(c:DigCell)=>!!c.prediction&&(c.status==='sure'||c.status==='empty');
-const sorted=(targets:ArtifactTarget[])=>targets.sort((a,b)=>Number(b.kind==='artifact')-Number(a.kind==='artifact')||b.score-a.score||b.direct-a.direct||a.index-b.index);
+// The original row-major fallback made identical central cells appear ranked
+// differently. Prefer the centre only after all meaningful scores tie.
+const rankScore=(t:ArtifactTarget)=>Number.isFinite(t.score)?Math.round(t.score*1e10):t.score;
+export const equalArtifactRank=(a:ArtifactTarget,b:ArtifactTarget)=>a.kind===b.kind&&rankScore(a)===rankScore(b)&&a.direct===b.direct;
+const centerDistance=(i:number)=>(i%10-4.5)**2+(Math.floor(i/10)-4.5)**2;
+const sorted=(targets:ArtifactTarget[])=>targets.sort((a,b)=>Number(b.kind==='artifact')-Number(a.kind==='artifact')||(rankScore(b)-rankScore(a))||b.direct-a.direct||centerDistance(a.index)-centerDistance(b.index)||a.index-b.index);
 
 /** Exact enumeration: count all legal layouts, not an assumed generator probability.
  * Score = direct discovery share + information about the remaining artifact positions.
@@ -35,7 +40,7 @@ export function exactArtifactAdvice(cells:DigCell[],worlds:DigWorld[],artifact:s
    const information=Math.max(0,entropy(outcomes.values(),worlds.length)+stateEntropy-entropy(joint.values(),worlds.length));
    if(hit||information>1e-8){
     const share=hit/worlds.length;
-    targets.push({index:i,kind:hit?'direct':'scout',score:share*3+information/Math.max(1,stateEntropy),direct:hit,coverage:worlds.length,uncertain:true,information,share});
+    targets.push({index:i,kind:hit?'direct':'scout',score:share*3+information/Math.max(1,stateEntropy),direct:hit,coverage:worlds.length,uncertain:true,information,share,outcomes:outcomes.size});
    }
  }
  return {targets:sorted(targets),remaining,method:'exact',candidates:countBits(union)};
@@ -66,7 +71,8 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
  if(targetGroups.length)visit(0,0n,0n,0n);
  // Independent per-formation placements preserve all candidates at cutoff.
  // Exclude placements with an already-open artifact tile from scouting.
- const samples:State[][]=!limited&&configurations.size?[[...configurations.values()]]:targetGroups.map(g=>g.flatMap(p=>{
+ const basis=!limited&&configurations.size?'combinations':'individual';
+ const samples:State[][]=basis==='combinations'?[[...configurations.values()]]:targetGroups.map(g=>g.flatMap(p=>{
    const at=p.items.find(([,n])=>n===artifact)?.[0];return at===undefined||cells[at].item?[]:[{target:bits[at],footprint:p.mask}];
  })).filter(g=>g.length>0);
  const union=samples.flat().reduce((m,s)=>m|s.target,0n),targets:ArtifactTarget[]=[];
@@ -74,23 +80,23 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
   const c=cells[i];if(!unknown(c))continue;
   if(c.status==='sure'&&c.prediction===artifact){targets.push({index:i,kind:'artifact',score:Infinity,direct:1,coverage:1,uncertain:false});continue;}
   if(predetermined(c))continue;
-  let direct=0,coverage=0,score=0;
+  let direct=0,coverage=0,score=0,bone=0,nearby=0,total=0;
   for(const group of samples){
    const parts=[0,0,0,0]; // artifact, a bone, nearby clue or no footprint
    for(const s of group){
     const kind=(s.target&bits[i])!==0n?0:(s.footprint&bits[i])!==0n?1:(s.footprint&adjacent[i])!==0n?2:3;
     parts[kind]++;
    }
-   direct+=parts[0];coverage+=parts[0]+parts[1]+parts[2];
+   direct+=parts[0];bone+=parts[1];nearby+=parts[2];coverage+=parts[0]+parts[1]+parts[2];total+=group.length;
    // Prefer direct artifacts; otherwise favor balanced, distinguishing clues.
    // Adjacent signals are weaker: a crab may point to a different formation.
    const n=group.length;
    const split=1-parts.reduce((sum,v)=>sum+(v/n)**2,0);
    score+=parts[0]/n*3+split*(parts[0]+parts[1]+.5*parts[2]+.15*parts[3])/n;
   }
-  if(score>1e-8&&(direct||coverage))targets.push({index:i,kind:direct?'direct':'scout',score,direct,coverage,uncertain:true});
+  if(score>1e-8&&(direct||coverage))targets.push({index:i,kind:direct?'direct':'scout',score,direct,coverage,uncertain:true,evidence:{bone,nearby,total}});
  }
- return {targets:sorted(targets),remaining,method:'relaxed',candidates:countBits(union)};
+ return {targets:sorted(targets),remaining,method:'relaxed',candidates:countBits(union),basis};
 }
 
 export function clueArtifactAdvice(cells:DigCell[],artifact:string|null):ArtifactAdvice{

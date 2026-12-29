@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {equalArtifactRank} from '../src/lib/digging-advice';
 import {projectDigging,solveDigging,DIG_FORMATIONS,type DigHole} from '../src/lib/sfl-digging';
 const hole=(x:number,y:number,item:string):DigHole=>({x,y,item,dugAt:1798380000000});
 assert.equal(Object.keys(DIG_FORMATIONS).length,41);
@@ -64,3 +65,18 @@ r=solveDigging([],['ARTEFACT_THREE','ARTEFACT_THREE'],'Clover Coin',2);
 assert.equal(r.artifactAdvice?.method,'relaxed');assert.ok(r.artifactAdvice?.targets.length);
 assert.ok(r.artifactAdvice?.targets.every(t=>t.kind!=='artifact'&&t.share===undefined&&t.uncertain));
 console.log('artifact priority: exact shares, completed target, sound propagation, profit-vs-artifact fixture and cutoff honesty passed');
+
+// Closed board from the reported 29 Dec farm: 24 equal-quality first moves.
+// A centre tie-break replaces the arbitrary row-major D3. The displayed
+// evidence is from independent formation placements, not a probability.
+const dayPatterns=['ARTEFACT_TWENTY','ARTEFACT_TWENTY_TWO','ARTEFACT_THIRTEEN','HIEROGLYPH','HIEROGLYPH','SEAWEED','SEAWEED','WOODEN_COMPASS'];
+r=solveDigging([],dayPatterns,'Clover Coin');
+assert.equal(r.analysis,'limited');assert.equal(r.artifactAdvice?.basis,'individual');
+const first=r.artifactAdvice!.targets[0];
+assert.equal(first.index,44);assert.equal(first.direct,3);assert.equal(first.coverage,35);
+assert.deepEqual(first.evidence,{bone:8,nearby:24,total:233});
+assert.equal(r.artifactAdvice!.targets.filter(t=>equalArtifactRank(t,first)).length,24);
+assert.equal(r.artifactAdvice!.targets.find(t=>t.index===23)?.score,first.score);
+assert.ok(first.share===undefined&&first.uncertain);
+r=solveDigging([],null,'Clover Coin');assert.equal(r.artifactAdvice?.targets[0].index,44);assert.equal(r.artifactAdvice?.targets[0].coverage,4);
+console.log('unopened board: justified centre tie-break, artifact evidence counts, no fake confidence passed');
