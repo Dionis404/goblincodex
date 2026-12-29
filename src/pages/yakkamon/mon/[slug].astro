@@ -4,7 +4,7 @@ import PageHead from '../../../components/yakkamon/PageHead.astro';
 import { publishedMons } from '../../../lib/yakkamon-published';
 import { monPath, monSlug } from '../../../lib/yakkamon-slugs';
 import { ykData, type YkSkill } from '../../../lib/yakkamon';
-import { ykFarmerWorkSpeedBonus, type YkVariant } from '../../../lib/yakkamon-stats';
+import { ykFarmerWorkSpeedRange, type YkVariant } from '../../../lib/yakkamon-stats';
 import { duelAutoattackForSpecies, duelAutoattackRange, type DuelAutoattackData } from '../../../lib/yakkamon-duel';
 import { huntTimeLabel, huntZoneLabel, type LiveEncounters } from '../../../components/yakkamon/hunt-labels';
 import '../../../components/yakkamon/yakkamon.css';
@@ -43,6 +43,7 @@ const defense=Object.entries(matrix).map(([element,matchups])=>({element,value:m
 const vulnerable=defense.filter(x=>x.value>1).map(x=>catalog.types[x.element]?.ru||x.element);
 const resistant=defense.filter(x=>x.value<1).map(x=>catalog.types[x.element]?.ru||x.element);
 const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+const speedyBonus=(v?:YkVariant)=>{const [min,max]=ykFarmerWorkSpeedRange(mon.rarity,'speedy',10,v);return min===max?'+'+fmt.format(min)+'%':'+'+fmt.format(min)+'% – +'+fmt.format(max)+'%';};
 const related=mons.filter(m=>m.id!==mon.id&&m.type===mon.type).slice(0,6);
 const description=`${name} в Yakkamon: ${type}, ${rarity.toLowerCase()}. ${zone?`Где поймать: ${zone}. `:''}Характеристики, врождённая работа, боевые и рабочие навыки, калькулятор идеальной особи.`;
 ---
@@ -61,8 +62,8 @@ const description=`${name} в Yakkamon: ${type}, ${rarity.toLowerCase()}. ${zone
       <section class="mon-panel">
         <h2>{name} на ферме</h2>
         <p>Активность: <b>{mon.activityRu||mon.activityPattern}</b></p>
-        <p>Бонус скорости работы на 10 уровне без навыков и сытости (тир S):</p>
-        <dl class="mon-stats mon-variants"><div><dt>Обычная</dt><dd>+{fmt.format(ykFarmerWorkSpeedBonus(mon.rarity,'S',10))}%</dd></div>{variants.map(v=><div><dt>{variantLabel[v]}</dt><dd>+{fmt.format(ykFarmerWorkSpeedBonus(mon.rarity,'S',10,v))}%</dd></div>)}</dl>
+        <p>Бонус скорости работы на 10 уровне без навыков и сытости (темп «Шустрый»):</p>
+        <dl class="mon-stats mon-variants"><div><dt>Обычная</dt><dd>{speedyBonus()}</dd></div>{variants.map(v=><div><dt>{variantLabel[v]}</dt><dd>{speedyBonus(v)}</dd></div>)}</dl>
         <h3>Врождённая работа</h3>
         {mon.jobs.length?<ul>{mon.jobs.map(j=><li>{catalog.jobs[j.id]?.ru||j.nameRu||j.name} — с {j.level} уровня</li>)}</ul>:<p>Врождённых работ не указано.</p>}
         {ability&&ability.usage!=='battle'&&<><h3>Врождённая способность</h3><p><b>{ability.nameRu||ability.name}</b></p><p>{ability.descriptionRu||ability.description}</p></>}

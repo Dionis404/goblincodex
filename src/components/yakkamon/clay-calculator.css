@@ -70,3 +70,18 @@
  .yk-clay-dashboard .yk-dig-worker>summary{gap:5px}
  .yk-clay-dashboard .yk-dig-controls label{min-width:0}
 }
+
+/* Each digger has three main inputs. Work conditions remain accessible but
+   are collapsed so an entire team can be scanned without a long form. */
+.yk-tool-page .yk-clay-dashboard .yk-dig-controls{grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.1fr);gap:8px;align-items:end}
+.yk-digger-extra{grid-column:1/-1;min-width:0}
+.yk-digger-extra summary>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.yk-digger-extra summary small{font-weight:400;color:var(--text-sec);font-size:11px}
+.yk-digger-extra-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px}
+.yk-digger-extra-fields .yk-check{justify-self:stretch}
+.yk-digger-explanation{display:block;color:var(--text-sec);font-size:11px;margin-top:8px}
+.yk-digger-inactive{display:block;color:var(--text-sec);font-weight:400;font-size:11px;margin-top:3px}
+@media(max-width:640px){
+ .yk-tool-page .yk-clay-dashboard .yk-dig-controls,.yk-digger-extra-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .yk-digger-species,.yk-digger-extra-fields .yk-check{grid-column:1/-1}
+}

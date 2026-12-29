@@ -22,8 +22,9 @@ export function witnessedPlan(index:FarmRollIndex,monIds:Iterable<string>,ids:st
   if(ids.some(id=>ids.some(other=>index.conflicts[id]?.includes(other))))return false;
   const need=fed>1?[...ids,'connoisseur']:ids;
   const tiers=tier?[tier==='S'?'S':'B']:pace==='speedy'?['S','B']:['B'];
-  // A range spanning A and S must have a witness at both bounds for the same species.
-  for(const mon of monIds)if(tiers.every(t=>(index.bySpecies[mon]?.[t+':'+variantBucket(variant)]??[]).some(plan=>need.every(id=>plan.some(([skill,lv])=>skill===id&&lv<=level)))))return true;
+  // A visible Speedy pace spans both hidden buckets. Keep whole witnessed plans
+  // from either; the displayed speed interval is an envelope, not proof of both bounds.
+  for(const mon of monIds)if(tiers.some(t=>(index.bySpecies[mon]?.[t+':'+variantBucket(variant)]??[]).some(plan=>need.every(id=>plan.some(([skill,lv])=>skill===id&&lv<=level)))))return true;
   return need.length===0;
 }
 export function candidate(mon:FarmMon,variant:number,skills:FarmRoll):FarmCandidate{

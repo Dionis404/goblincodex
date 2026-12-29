@@ -86,8 +86,8 @@ export default function FarmTables(props: FarmProps) {
       </nav>
       <p className="yk-muted-p">
         {yk(lang,
-          'Если для работы не хватает выносливости, фермер продолжает её на 25% обычной скорости. Сбор ягод выносливость не расходует. В ручных калькуляторах доступен только набор навыков, встречающийся в проверенной выборке генератора игры (редкие не найденные наборы могут быть скрыты).',
-          'A farmer with too little stamina keeps working at 25% of its normal speed. Gathering berries costs no stamina. Manual calculators allow only skill combinations witnessed in a sample from the game generator (unseen rare combinations may be hidden).')}
+          'Если для работы не хватает выносливости, фермер продолжает её на 25% обычной скорости. Сбор ягод выносливость не расходует. В ручных калькуляторах доступен только набор навыков, встречающийся в проверенной выборке генератора игры (редкие не найденные наборы могут быть скрыты; диапазон скорости не гарантирует оба края для каждого набора).',
+          'A farmer with too little stamina keeps working at 25% of its normal speed. Gathering berries costs no stamina. Manual calculators allow only skill combinations witnessed in a sample from the game generator (unseen rare combinations may be hidden; both speed-range endpoints are not guaranteed for every combination).')}
       </p>
       <details className="yk-stat-compare" id="work-speed">
         <summary>{yk(lang, 'Как считается скорость работы', 'How work speed is calculated')}</summary>

@@ -61,3 +61,18 @@ const profiles=farmerProfiles(incompatible,10);
 assert.deepEqual(farmerSlotOptions(profiles,['a','d'],2),['e']);
 assert.equal(completeFarmerProfile(profiles,['a','d','c']),undefined);
 console.log('Farmer comparison: full level-appropriate profiles, reference copy and cycle metrics verified for all 39 species.');
+import {farmEstimateForPace,farmerProfilesForPace} from '../src/lib/yakkamon-ideal';
+for(const pace of ['lazy','steady','speedy'] as const){
+ const {slow,fast}=farmEstimateForPace(pudge,pace,10,['photosynthesis'],skills,task,'day',0);
+ assert.ok(slow.perHour<=fast.perHour);
+ assert.ok(slow.cycleMs>=fast.cycleMs);
+}
+const speedyRange=farmEstimateForPace(pudge,'speedy',10,[],skills,task,'day',0);
+assert.deepEqual(speedyRange.slow,farmEstimate(pudge,'A',10,[],skills,task,'day',0));
+assert.deepEqual(speedyRange.fast,farmEstimate(pudge,'S',10,[],skills,task,'day',0));
+const shared=farmerProfilesForPace({B:incompatible,S:[incompatible[0]]},'speedy',10);
+assert.equal(shared.length,2);
+assert.ok(completeFarmerProfile(shared,['a','b','c']));
+assert.ok(completeFarmerProfile(shared,['a','d','e']));
+assert.equal(completeFarmerProfile(shared,['a','b','e']),undefined);
+console.log('Farmer pace ranges: hidden endpoints and compatible skills verified.');
