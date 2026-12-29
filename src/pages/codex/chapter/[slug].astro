@@ -3,7 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import ChapterAuctions from '../../../components/ChapterAuctions.tsx';
 import ChapterPass from '../../../components/ChapterPass.astro';
 import ChapterAuctionItems from '../../../components/ChapterAuctionItems.astro';
-import { getChapterBySlug, CHAPTERS } from '../../../lib/chapters';
+import { getChapterBySlug, CHAPTERS, MARKETPLACE_LAUNCH } from '../../../lib/chapters';
 import { fetchAuctionsInRange } from '../../../lib/auctionsApi';
 import type { getCatalogItems } from '../../../lib/db';
 import { getOrigins } from '../../../lib/item-origins';
@@ -90,6 +90,14 @@ const now = Date.now();
         <div class="gc-chapter-meta-value">{chapter.artifact}</div>
       </div>
     </div>
+
+    {chapter.order === MARKETPLACE_LAUNCH.chapter && (
+      <section class="gc-card gc-chapter-meta-card gc-past-market-history">
+        <div class="gc-chapter-meta-label">История игры</div>
+        <strong>16 декабря 2024 года открылся внутриигровой маркетплейс.</strong>
+        <p>До этого игроки пользовались P2P-торговлей и внешними NFT-площадками. Новый рынок стал доступен прямо из игры через торговую доску. <a href={MARKETPLACE_LAUNCH.source} target="_blank" rel="noopener noreferrer">Обновление #4960</a> · <a href="https://github.com/sunflower-land/sunflower-land/pull/4962" target="_blank" rel="noopener noreferrer">Торговая доска #4962</a>.</p>
+      </section>
+    )}
 
     <div class="gc-chapter-nav">
       {prevChapter ? (
@@ -196,6 +204,10 @@ const now = Date.now();
 .gc-chapter-meta-card { padding: 16px 18px; }
 .gc-chapter-meta-label { font-size: 12px; color: var(--text-sec); margin-bottom: 4px; }
 .gc-chapter-meta-value { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+
+.gc-past-market-history { margin-bottom:18px; }
+.gc-past-market-history p { color:var(--text-sec); font-size:13px; margin:6px 0 0; }
+.gc-past-market-history a { text-decoration:underline; }
 
 .gc-chapter-nav {
   display: flex;
@@ -314,7 +326,11 @@ const now = Date.now();
 }
 
 @media (max-width: 640px) {
-  .gc-chapter-nav { flex-direction: column; align-items: stretch; }
+  .gc-past-market-history { margin-bottom:18px; }
+.gc-past-market-history p { color:var(--text-sec); font-size:13px; margin:6px 0 0; }
+.gc-past-market-history a { text-decoration:underline; }
+
+.gc-chapter-nav { flex-direction: column; align-items: stretch; }
   .gc-chapter-nav-right { flex-direction: column; }
 }
 </style>

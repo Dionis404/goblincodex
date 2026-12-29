@@ -67,3 +67,13 @@ export function getPastChapters(now: Date = new Date()): ChapterInfo[] {
 export function getChapterBySlug(slug: string): ChapterInfo | undefined {
   return CHAPTERS.find(c => c.slug === slug);
 }
+
+export const MARKETPLACE_LAUNCH = {
+  date: '2024-12-16',
+  chapter: 8,
+  source: 'https://github.com/sunflower-land/sunflower-land/pull/4960',
+} as const;
+
+export function chapterForOrigin(tag: string): ChapterInfo | undefined {
+  return CHAPTERS.find(c => tag === `chapter-${c.slug}`);
+}

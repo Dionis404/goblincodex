@@ -17,6 +17,8 @@ interface Boost {
 }
 
 import type { ItemOrigin } from '../lib/item-origins';
+import { chapterForOrigin, MARKETPLACE_LAUNCH } from '../lib/chapters';
+import { NftAuctionHistory } from './NftAuctionHistory';
 
 interface CatalogItem {
   origins?: ItemOrigin[];
@@ -341,13 +343,20 @@ function ItemModal({ item, lang, matches, onClose }: { item: CatalogItem; lang: 
 
         {(item.origins?.length || item.tags.includes('marketplace') || item.boosts.length > 0) ? <section className="bc-modal-section bc-history">
           <h3 className="bc-modal-section-title">Как получить</h3>
-          {item.origins?.map(o => <div key={o.url + o.chapter + o.method + o.detail}>
-            {o.chapter && <><strong>{TAG_LABELS[o.chapter]} {o.year}</strong> · </>}{o.label}
-            {o.detail && <p>{o.detail}</p>}
-          </div>)}
+          {item.origins?.map(o => {
+            const chapter = chapterForOrigin(o.chapter);
+            return <div key={o.url + o.chapter + o.method + o.detail}>
+              {chapter ? <><a className="bc-origin-link" href={`/codex/chapter/${chapter.slug}`}>Глава {chapter.order}: {chapter.name}</a> · </> : o.chapter && <><strong>{TAG_LABELS[o.chapter]} {o.year}</strong> · </>}{o.label}
+              {chapter && <p>{new Date(chapter.startDate).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })} — {new Date(Date.parse(chapter.endDate) - 1).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</p>}
+              {o.detail && <p>{o.detail}</p>}
+              {o.url && <a className="bc-origin-source" href={o.url} target="_blank" rel="noopener noreferrer">Источник</a>}
+            </div>;
+          })}
+          <NftAuctionHistory key={`${item.type}:${item.name}`} name={item.name} type={item.type} knownAuction={!!item.origins?.some(o => o.method === 'auctioneer')} />
           {item.tags.includes('marketplace') && <div>
             <strong>Игровой рынок</strong>
             <p>Можно купить у других игроков, если есть предложения.</p>
+            <p>Маркетплейс открыт {new Date(MARKETPLACE_LAUNCH.date + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, в <a className="bc-origin-link" href="/codex/chapter/bull-run">главе 8: Bull Run</a>. <a className="bc-origin-source" href={MARKETPLACE_LAUNCH.source} target="_blank" rel="noopener noreferrer">Источник</a></p>
           </div>}
           {!item.origins?.length && <p>Первоначальный способ получения пока не подтверждён.</p>}
         </section> : null}

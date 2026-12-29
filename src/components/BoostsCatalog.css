@@ -148,3 +148,17 @@
   .bc-picker-actions { padding-bottom:max(8px,env(safe-area-inset-bottom)); }
 }
 .bc-modal-matches { background:color-mix(in srgb,var(--green-pale) 35%,var(--card-bg)); padding:8px 10px; border:1px solid var(--border); border-radius:9px; margin-bottom:10px; }
+.bc-origin-link,.bc-origin-source { color:var(--text); text-decoration:underline; text-underline-offset:2px; }
+.bc-origin-link { font-weight:700; }
+.bc-origin-source { color:var(--text-sec); font-size:11px; }
+.bc-auction-history .bc-auction-group { border:1px solid var(--border); border-radius:8px; margin:6px 0; background:var(--card-bg); }
+.bc-auction-group summary { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; justify-content:space-between; padding:8px; cursor:pointer; font-size:12px; }
+.bc-auction-group summary span:first-child::before { content:'▸ '; }
+.bc-auction-group[open] summary span:first-child::before { content:'▾ '; }
+.bc-auction-price { color:var(--text); font-weight:700; }
+.bc-auction-drops { padding:0 8px; }
+.bc-auction-drop { border-top:1px solid var(--border); padding:7px 0; font-size:12px; overflow-wrap:anywhere; }
+.bc-auction-drop-head { display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.bc-auction-drop-head span { color:var(--text-sec); }
+
+.bc-auction-latest-date { display:block; font-size:10px; color:var(--text-sec); padding-left:12px; font-weight:400; }

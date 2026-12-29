@@ -965,3 +965,26 @@ export async function getMarketResourceSummaryRows(keys:string[],hours:number) {
   `,[keys,hours]);
   return rows;
 }
+
+/** Read already-collected auctions only. Never call the game API on a modal click.
+ * Pick a historical FX observation no farther than 24h from the end of the auction;
+ * the absence of an observation must not be filled with today's exchange rate. */
+export async function getNftAuctionArchive(type: 'collectible' | 'wearable', name: string) {
+  const { rows } = await getPool().query<import('./nft-auction-history').AuctionArchiveRow>(`
+    SELECT a.auction_id, a.start_at, a.end_at, a.supply, a.sfl_price, a.ingredients,
+      r.my_status, r.supply AS result_supply, r.participant_count, r.leaderboard,
+      fx.usd AS historical_usd
+    FROM auctions a
+    LEFT JOIN auction_results r ON r.auction_id = a.auction_id
+    LEFT JOIN LATERAL (
+      SELECT h.usd FROM flower_price_history h
+      WHERE a.sfl_price > 0 AND h.usd > 0
+        AND h.captured_at BETWEEN a.end_at - interval '24 hours' AND a.end_at + interval '24 hours'
+      ORDER BY abs(extract(epoch FROM h.captured_at-a.end_at)), h.captured_at
+      LIMIT 1
+    ) fx ON true
+    WHERE a.item_type = $1 AND a.item_name = $2 AND a.end_at <= now()
+    ORDER BY a.start_at DESC, a.auction_id
+    LIMIT 201`, [type, name]);
+  return rows;
+}

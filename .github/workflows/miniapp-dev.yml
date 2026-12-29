@@ -30,6 +30,15 @@ on:
       - 'src/components/FarmCalculatorContext.tsx'
       - 'src/components/FarmCalculatorContext.css'
       - 'src/components/ReferenceCatalog.tsx'
+      - 'src/components/BoostsCatalog.tsx'
+      - 'src/components/BoostsCatalog.css'
+      - 'src/components/NftAuctionHistory.tsx'
+      - 'src/lib/nft-auction-history.ts'
+      - 'src/pages/api/auctions/item-history.json.ts'
+      - 'src/lib/chapters.ts'
+      - 'src/lib/db.ts'
+      - 'src/pages/codex/chapter/**'
+      - 'scripts/nft-auction-history-test.ts'
 
 jobs:
   preview:
@@ -43,6 +52,12 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --import tsx scripts/nft-auction-history-test.ts
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
