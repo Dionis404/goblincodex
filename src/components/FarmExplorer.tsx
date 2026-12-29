@@ -3,7 +3,7 @@ import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valu
 import './FarmExplorer.css';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
 import {useMarketFx} from '../lib/useMarketFx';
-import { readFarmSelection,saveFarmSelection,farmRefLink } from '../lib/farm-calculator-data';
+import { FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,publishFarmIdentity,farmRefLink } from '../lib/farm-calculator-data';
 import { groups, topics, topicSprites } from '../lib/sfl-reference-topics';
 import { FarmDashboard } from './FarmDashboard';
 import type { FarmOperations } from '../lib/farm-operations';
@@ -30,7 +30,7 @@ function Value({value,digits=2,rate}:{value:number|null;digits?:number;rate?:Far
   const usdText=usd==null?null:usd.toLocaleString('ru-RU',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:2,maximumFractionDigits:usd>0&&usd<0.01?6:2});
   return <span className="farm-money"><span className="farm-value">{format(value,digits)}{value!=null&&<img src="/sprites/icons/flower_token.webp" alt=" FLOWER" width="17" height="17"/>}</span>{usdText&&<small className="farm-usd">≈ {usdText}</small>}</span>;
 }
-export default function FarmExplorer({initialId=''}:{initialId?:string}) {
+export default function FarmExplorer({initialId='',centralized=false}:{initialId?:string;centralized?:boolean}) {
   const [input,setInput]=useState(initialId);
   const [id,setId]=useState(validId(initialId)?initialId:'');
   useEffect(()=>{if(!initialId){const saved=readFarmSelection();if(validId(saved.id)){setId(saved.id);setInput(saved.id);}}},[initialId]);
@@ -73,16 +73,28 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
           setError(r.status===429?'Слишком много запросов. Подождите минуту и попробуйте снова.':'Данные фермы временно недоступны. Попробуйте позже.');
           setBusy(false);setPending(false);return;
         }
-        setData(result);setBusy(false);setPending(false);
+        if(result.summary?.id!==id)throw Error('Ферма изменилась');publishFarmIdentity(result.summary);setData(result);setBusy(false);setPending(false);
       }catch{if(!controller.signal.aborted){setError('Не удалось загрузить ферму. Проверьте соединение и попробуйте ещё раз.');setBusy(false);setPending(false);}}
     };
     void load();
     return()=>{controller.abort();if(timer)clearTimeout(timer)};
   },[id,group,sort,q,missing,page,revision]);
+  const selectFarm=(clean:string)=>{
+    refreshAbort.current?.abort();setRefreshing(false);setRefreshInfo('');setFormError('');setData(null);setInsightTab('dashboard');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setInput(clean);setId(clean);setRevision(n=>n+1);
+  };
+  useEffect(()=>{
+    if(!centralized)return;
+    const sync=()=>{const saved=readFarmSelection();if(validId(saved.id)&&saved.id!==id)selectFarm(saved.id);};
+    const onSelection=(event:Event)=>{const next=(event as CustomEvent<{id:string}>).detail;if(next&&validId(next.id)&&next.id!==id)selectFarm(next.id);};
+    window.addEventListener(FARM_SELECTION_EVENT,onSelection);window.addEventListener('storage',sync);
+    // In case the header island hydrated first, honour its selection without a second request.
+    if(!initialId)sync();
+    return()=>{window.removeEventListener(FARM_SELECTION_EVENT,onSelection);window.removeEventListener('storage',sync);};
+  },[centralized,id,initialId]);
   const submit=(e:SubmitEvent)=>{
     e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');
     if(!validId(clean)){setFormError('Введите Farm ID: положительное целое число.');return}
-    refreshAbort.current?.abort();setRefreshing(false);setRefreshInfo('');setFormError('');setData(null);setInsightTab('dashboard');setBusy(true);setError('');setGroup('all');setSort('sale');setQuery('');setQ('');setMissing(false);setPage(1);setId(clean);saveFarmSelection({id:clean,mode:'farm'});setRevision(n=>n+1);
+    selectFarm(clean);saveFarmSelection({id:clean,mode:'farm'});
     const url=new URL(window.location.href);url.searchParams.set('id',clean);window.history.replaceState(null,'',url);
   };
   const summary=data?.summary;
@@ -120,11 +132,11 @@ export default function FarmExplorer({initialId=''}:{initialId?:string}) {
   };
 
   return <div className="farm-explorer">
-    <form className="farm-search farm-panel" onSubmit={submit}>
+    {!centralized&&<form className="farm-search farm-panel" onSubmit={submit}>
       <div><label htmlFor="gc-farm-id">Найти ферму</label><p>Введите ID из игры. Не нужен кошелёк или регистрация.</p></div>
       <div className="farm-search-controls"><input id="gc-farm-id" type="text" inputMode="numeric" autoComplete="off" maxLength={20} value={input} onChange={e=>{setInput(e.target.value);setFormError('')}} placeholder="Например, 12345" required/><button type="submit" className="farm-primary" disabled={busy}>Посмотреть</button></div>
       {formError&&<span className="farm-error" role="alert">{formError}</span>}
-    </form>
+    </form>}
     {busy&&!summary&&<div className="farm-panel farm-status" role="status"><span className="farm-spinner"/> <strong>{pending?'Ожидаем снимок фермы':'Загружаем данные фермы'}</strong><p>{pending?'Ферма поставлена в общую очередь обновления. Иногда это занимает несколько десятков секунд.':'Читаем снимок и рыночные цены.'}</p></div>}
     {error&&<div className="farm-panel farm-error-box" role="alert"><p>{error}</p><button className="farm-secondary" onClick={()=>setRevision(n=>n+1)} disabled={busy}>Повторить</button></div>}
     {!id&&!summary&&<section className="farm-empty"><div className="farm-panel"><img src="/sprites/icons/flower_token.webp" alt="" width="34" height="34"/><h2>Сколько стоит ферма?</h2><p>Три независимые оценки продаваемых ресурсов, NFT, одежды, Buds и питомцев.</p></div><div className="farm-panel"><img src="/images/brand/sunflower-land.webp" alt="" width="45" height="45"/><h2>Профиль игрока</h2><p>Уровень, остров, навыки, балансы и состояние коллекции по последнему снимку.</p></div><div className="farm-panel"><span className="farm-mark">i</span><h2>Публичные данные</h2><p>Просмотр не совершает сделки. Снимки и цены не являются гарантией фактической продажи.</p></div></section>}

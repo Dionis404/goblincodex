@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useRef,useState,useId,type ReactNode,type Dispatch,type SetStateAction,type FormEvent} from 'react';
-import {FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,validFarmSelectionId,type FarmSelection,type FarmCalculatorSnapshot} from '../lib/farm-calculator-data';
+import {FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,publishFarmIdentity,validFarmSelectionId,type FarmSelection,type FarmCalculatorSnapshot} from '../lib/farm-calculator-data';
 import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,type FarmRefreshNotice} from '../lib/farm-refresh';
 import './FarmCalculatorContext.css';
 type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;refreshNotice:FarmRefreshNotice|null;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
@@ -12,7 +12,7 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
  function installSnapshot(id:string,next:FarmCalculatorSnapshot){
   const previous=snapshotRef.current;
   if(previous?.id===id&&!newerSnapshot(next.capturedAt,previous.capturedAt)&&next.capturedAt!==previous.capturedAt)return;
-  snapshotRef.current=next;
+  snapshotRef.current=next;publishFarmIdentity(next);
   const mapChanged=previous?.id===id?diggingMapChanged(previous.digging,next.digging):undefined;
   for(const key of values.current.keys())if(key.startsWith('farm:')&&!key.startsWith('farm:'+id+':'+next.capturedAt+':'))values.current.delete(key);
   setSnapshot(old=>old?.id===id&&!newerSnapshot(next.capturedAt,old.capturedAt)&&next.capturedAt!==old.capturedAt?old:next);
@@ -175,7 +175,7 @@ export function useFarmSetting<T>(key:string,initial:T,importer:(s:FarmCalculato
  const set:Dispatch<SetStateAction<T>>=(next)=>{const current=ctx.values.has(storeKey)?ctx.values.get(storeKey) as T:value;ctx.update(storeKey,typeof next==='function'?(next as (x:T)=>T)(current):next);};
  return [value,set];
 }
-export function FarmSettingsBar({supported=true,statusOnly=false,localRefreshStatus=false}:{supported?:boolean;statusOnly?:boolean;localRefreshStatus?:boolean}){
+export function FarmSettingsBar({supported=true,statusOnly=false,localRefreshStatus=false,centralized=false}:{supported?:boolean;statusOnly?:boolean;localRefreshStatus?:boolean;centralized?:boolean}){
  const ctx=useContext(Context);
  const [input,setInput]=useState(''),[error,setError]=useState(''),[expanded,setExpanded]=useState(false),[now,setNow]=useState(Date.now);
  useEffect(()=>{if(!ctx?.refreshNotice?.retryAt)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[ctx?.refreshNotice?.retryAt]);
@@ -187,6 +187,16 @@ export function FarmSettingsBar({supported=true,statusOnly=false,localRefreshSta
  const hasFarm=selection.mode==='farm'&&!!snapshot;
  const captured=snapshot?new Date(snapshot.capturedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':null;
  const submit=(e:FormEvent)=>{e.preventDefault();const clean=input.trim().replace(/^#\s*/,'');if(!validFarmSelectionId(clean)){setError('Введите корректный Farm ID.');return;}setError('');ctx.choose(clean);};
+ if(centralized){
+  if(selection.mode!=='farm')return null;
+  return <div className="gcf-inline-controls" aria-label="Действия с расчётом фермы">
+   <div className="gcf-inline-actions"><small>{busy?'Загружаем настройки…':!snapshot?'Нет снимка · пока ручные настройки':!supported?'Общий справочник · без персональных значений':statusOnly?'Данные из снимка фермы':snapshot.temporary.length?'Постоянные бонусы подставлены · временные эффекты отдельно':'Настройки из снимка фермы'}</small>
+   {snapshot&&<div>{!localRefreshStatus&&<button type="button" className="gc-btn-secondary" disabled={busy||refreshing||cooling} onClick={ctx.refresh}>{refreshing?'Обновляем…':cooling?'Ожидание':'Обновить снимок'}</button>}{supported&&!statusOnly&&<button type="button" className="gc-btn-secondary" onClick={ctx.reset}>Сбросить настройки</button>}</div>}</div>
+   {snapshot&&supported&&snapshot.temporary.length>0&&<details className="gcf-inline-note"><summary>Временные эффекты ({snapshot.temporary.length})</summary><p>{snapshot.temporary.join(', ')}. Учитываются в поддерживаемых механиках; при необходимости задаются вручную.</p></details>}
+   {message&&<p role="status">{message}</p>}
+   {!localRefreshStatus&&<FarmRefreshStatus notice={refreshNotice} now={now}/>}
+  </div>;
+ }
  return <section className="gcf-config" aria-label="Режим расчётов">
   <div className="gcf-config-head"><div><p>Данные для расчёта</p><h3>{selection.mode==='farm'&&snapshot?snapshot.name+' · #'+snapshot.id:selection.mode==='farm'?'Ферма #'+selection.id:'Ручной режим'}</h3></div><div className="gcf-mode" role="group" aria-label="Режим"><button type="button" aria-pressed={selection.mode==='manual'} onClick={()=>ctx.mode('manual')}>Вручную</button><button type="button" aria-pressed={selection.mode==='farm'} disabled={!selection.id} onClick={()=>ctx.mode('farm')}>По ферме</button></div></div>
   <div className="gcf-mobile-summary"><small>{hasFarm?('Снимок: '+captured+' · Ур. '+(snapshot?.level??'—')):busy?'Загружаем настройки…':'Можно подставить ноды, бонусы и навыки по Farm ID.'}{hasFarm&&supported&&snapshot?.temporary.length?' · Без временных эффектов':''}</small><button type="button" className="gc-btn-secondary" aria-controls={fieldsId} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Свернуть':hasFarm?'Настройки фермы':'Выбрать ферму'}</button></div>

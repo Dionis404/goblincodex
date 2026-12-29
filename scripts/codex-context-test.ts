@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {asFarmIdentity,resolveFarmSelection,farmContextUrl} from '../src/lib/farm-calculator-data';
+const manual={id:'62559',mode:'manual' as const};
+const selected={id:'62559',mode:'farm' as const};
+assert.deepEqual(resolveFarmSelection(manual,null),manual);
+assert.deepEqual(resolveFarmSelection(manual,'48588'),{id:'48588',mode:'farm'});
+assert.deepEqual(resolveFarmSelection(manual,'xyz'),manual);
+assert.deepEqual(resolveFarmSelection({id:'invalid',mode:'farm'},null),{id:'',mode:'manual'});
+const url=new URL('https://dev.goblincodex.fun/codex?tab=nft&nftSub=items');
+assert.equal(farmContextUrl(url,selected).href,'https://dev.goblincodex.fun/codex?tab=nft&nftSub=items&farm=62559');
+assert.equal(farmContextUrl(farmContextUrl(url,selected),manual).href,url.href);
+assert.equal(farmContextUrl(new URL('https://dev.goblincodex.fun/codex/farms?id=48588'),selected,true).searchParams.get('id'),'62559');
+const id={id:'62559',name:'Dionis',level:147,capturedAt:'2026-12-29T14:30:00Z'};
+assert.deepEqual(asFarmIdentity({...id,wallet:'must not leak'}),id);
+assert.equal(asFarmIdentity({...id,id:'bad'}),null);
+assert.equal(asFarmIdentity({...id,capturedAt:'bad'}),null);
+assert.deepEqual(asFarmIdentity({...id,level:'bad'}),{...id,level:null});
+console.log('Shared chapter/farm header selection tests passed');

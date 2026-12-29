@@ -107,6 +107,9 @@ export const GET:APIRoute=async context=>{
       const now=Date.now();
       return json({status:'ready',valuedAt:now,prices:peteRewardPrices(market,profile.flowerRate,now)});
     }
+    if(url.searchParams.get('view')==='identity'){
+      const {id,name,level,capturedAt}=profile;return json({status:'ready',identity:{id,name,level,capturedAt}});
+    }
     if(url.searchParams.get('view')==='calculator'){
       const {id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate}=profile;
       return json({status:'ready',snapshot:{id,name,capturedAt,vip,island,xp,level,ascension,coins,resourceFee,flowerRate,readiness:profile.analysis.readiness,operations:profile.analysis.operations,economy:profile.analysis.economy,routine:profile.routine??[],...profile.analysis.calculator}});

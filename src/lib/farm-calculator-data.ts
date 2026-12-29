@@ -34,3 +34,36 @@ export function saveFarmSelection(s:FarmSelection):void{
  window.dispatchEvent(new CustomEvent(FARM_SELECTION_EVENT,{detail:value}));
 }
 export const farmRefLink=(id:string,ref:string)=>'/codex?tab=mechanics&ref='+encodeURIComponent(ref)+'&farm='+encodeURIComponent(id);
+
+/** Small public identity shared by the independent React islands in the Codex.
+ * Do not cache entire farm snapshots in browser storage. */
+export const FARM_IDENTITY_EVENT='gc:farm-identity';
+const FARM_IDENTITY_KEY='gc-farm-identity-v1';
+export type FarmIdentity={id:string;name:string;level:number|null;capturedAt:string};
+export function asFarmIdentity(value:unknown):FarmIdentity|null {
+ if(!value||typeof value!=='object')return null;
+ const d=value as Partial<FarmIdentity>;
+ if(!validFarmSelectionId(d.id)||typeof d.name!=='string'||!d.name.trim()||typeof d.capturedAt!=='string'||!Number.isFinite(Date.parse(d.capturedAt)))return null;
+ return {id:d.id,name:d.name,level:typeof d.level==='number'&&Number.isFinite(d.level)?d.level:null,capturedAt:d.capturedAt};
+}
+export function resolveFarmSelection(saved:FarmSelection,explicit:unknown):FarmSelection {
+ return validFarmSelectionId(explicit)?{id:explicit,mode:'farm'}:validFarmSelectionId(saved.id)?saved:{id:'',mode:'manual'};
+}
+export function readFarmIdentity(id:string):FarmIdentity|null {
+ if(typeof window==='undefined'||!validFarmSelectionId(id))return null;
+ try { const r=asFarmIdentity(JSON.parse(window.sessionStorage.getItem(FARM_IDENTITY_KEY)||'null'));return r?.id===id?r:null; } catch{return null;}
+}
+export function publishFarmIdentity(value:unknown):void {
+ if(typeof window==='undefined')return;
+ const identity=asFarmIdentity(value);if(!identity)return;
+ const previous=readFarmIdentity(identity.id);
+ if(previous&&Date.parse(previous.capturedAt)>Date.parse(identity.capturedAt))return;
+ try{window.sessionStorage.setItem(FARM_IDENTITY_KEY,JSON.stringify(identity));}catch{}
+ window.dispatchEvent(new CustomEvent(FARM_IDENTITY_EVENT,{detail:identity}));
+}
+export function farmContextUrl(url:URL,selection:FarmSelection,explorer=false):URL {
+ const next=new URL(url.href);
+ if(explorer){if(selection.id)next.searchParams.set('id',selection.id);else next.searchParams.delete('id');}
+ else if(selection.mode==='farm'&&selection.id)next.searchParams.set('farm',selection.id);else next.searchParams.delete('farm');
+ return next;
+}

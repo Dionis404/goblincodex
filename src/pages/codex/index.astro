@@ -10,7 +10,7 @@ import CommunityPage from '../../components/CommunityPage.jsx';
 import ChapterContent from '../../components/ChapterContent.astro';
 import SflGuideCatalog from '../../components/SflGuideCatalog.astro';
 import ChapterMechanicModal from '../../components/ChapterMechanicModal.astro';
-import ChapterTimer from '../../components/ChapterTimer.tsx';
+import CodexContextBar from '../../components/CodexContextBar.tsx';
 import FishAgingTable from '../../components/tools/FishAgingTable.tsx';
 import SearchWidget from '../../components/SearchWidget.tsx';
 import type { getBudTraits, getBudFilterOptions, getPetNftBreeds, getPetNftTraits, getPetNftFilterOptions, getPetsCommon, getPetResources, getPetFetches, getCatalogItems } from '../../lib/db';
@@ -193,16 +193,7 @@ const farmParam = refParams.get('farm');
       <SearchWidget client:load />
     </div>
 
-    <section class="gc-sfl-hero" aria-label="Текущая глава">
-      {currentChapter?.slug === 'cave-dwellers' ? (
-        <img class="gc-sfl-hero-art" src="/images/brand/sfl-cave-dwellers.webp" width="1800" height="600" alt="" fetchpriority="high" />
-      ) : currentChapter?.banner ? <img class="gc-sfl-hero-art" src={currentChapter.banner} alt="" /> : null}
-      <div class="gc-sfl-hero-copy">
-        <p>{currentChapter ? `SUNFLOWER LAND · ГЛАВА ${currentChapter.order}` : 'SUNFLOWER LAND · МЕЖСЕЗОНЬЕ'}</p>
-        <h2>{currentChapter?.name ?? 'Новая глава скоро'}</h2>
-      </div>
-      {currentChapter && <div class="gc-sfl-hero-timer"><ChapterTimer client:load /></div>}
-    </section>
+    <CodexContextBar client:load initialChapter={currentChapter??null} initialFarm={farmParam??''} />
 
     <div class="gc-codex-nav-block">
       <nav class="gc-section-tabs" id="sectionTabs" data-sfl-glide aria-label="Разделы Кодекса">
@@ -276,7 +267,7 @@ const farmParam = refParams.get('farm');
             <article id={`mech-article-${m.entry.id}`} class="gc-guide-article gc-mech-standalone-article" style={m.entry.id !== refInitial.id ? 'display:none' : undefined}>
               {m.entry.id === 'fish-aging' ? (
                 <>
-                  <FishAgingTable client:visible />
+                  <FishAgingTable client:visible centralized />
                   <details class="gc-ref-explainer"><summary>Формулы и пояснения к солению</summary><MechContent /></details>
                 </>
               ) : <MechContent />}
@@ -469,6 +460,7 @@ const farmParam = refParams.get('farm');
   }
   syncFarmLinks();
   window.addEventListener(FARM_SELECTION_EVENT, () => queueMicrotask(syncFarmLinks));
+  window.addEventListener('storage', () => queueMicrotask(syncFarmLinks));
   function adjustRefMenu() { if (refMenu) refMenu.open = !refMobile.matches; }
   adjustRefMenu();
   refMobile.addEventListener('change', adjustRefMenu);
@@ -617,7 +609,7 @@ const farmParam = refParams.get('farm');
   // ?tab=reference — старый путь (вкладка "Справочник" до объединения с
   // "Механики"); маппим на "Механики".
   const initialParams = new URLSearchParams(window.location.search);
-  let urlTab      = initialParams.get('tab') ?? (document.querySelector('.gc-sfl-hero-timer') ? 'chapter' : 'guides');
+  let urlTab      = initialParams.get('tab') ?? (document.querySelector('[data-current-chapter="yes"]') ? 'chapter' : 'guides');
   const urlMech   = initialParams.get('mech');
   const urlRef    = initialParams.get('ref');
   const urlNftSub = initialParams.get('nftSub');
@@ -701,7 +693,7 @@ const farmParam = refParams.get('farm');
   }
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(location.search);
-    const raw = params.get('tab') ?? (document.querySelector('.gc-sfl-hero-timer') ? 'chapter' : 'guides');
+    const raw = params.get('tab') ?? (document.querySelector('[data-current-chapter="yes"]') ? 'chapter' : 'guides');
     const target = raw === 'reference' ? 'mechanics' : raw;
     const button = [...sectionBtns].find(item => item.dataset.section === target);
     activeSection = button?.dataset.section ?? 'guides';
@@ -737,19 +729,9 @@ const farmParam = refParams.get('farm');
 .gc-sfl-intro .gc-page-title { margin:0 0 5px; }
 .gc-codex-nav-tagline { font-size:13px; color:var(--text-sec); margin:0; }
 .gc-sfl-intro :global(.gc-search-widget) { margin:0; min-width:0; }
-.gc-sfl-hero { position:relative; isolation:isolate; display:grid; grid-template-columns:1fr auto; align-items:start; align-content:space-between; gap:14px; min-height:252px; margin:0 0 18px; padding:24px; border:1px solid #718069; border-radius:16px; overflow:hidden; background:#162116; color:#fff5e3; }
-.gc-sfl-hero-art { position:absolute; z-index:-2; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:60% 50%; }
-.gc-sfl-hero::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#121911f2 0%,#121911a0 33%,#12191115 73%); }
-.gc-sfl-hero-copy p { margin:0 0 4px; color:#dce9c8; font-size:11px; font-weight:700; letter-spacing:.1em; }
-.gc-sfl-hero-copy h2 { margin:0; font-size:clamp(23px,3.8vw,40px); line-height:1.13; }
-.gc-sfl-hero-timer { background:#172016eb; padding:9px 12px; border:1px solid #abb38875; border-radius:10px; white-space:nowrap; }
-.gc-sfl-hero-timer :global(.gc-timer-row) { display:grid; gap:3px; }
-.gc-sfl-hero-timer :global(.gc-timer-label) { font-size:11px; color:#e6eece; }
-.gc-sfl-hero-timer :global(.gc-timer-digits) { display:flex; align-items:baseline; gap:5px; justify-content:center; color:#f3f8e6; font-size:18px; font-variant-numeric:tabular-nums; font-weight:750; }
 .gc-codex-nav-block { margin-bottom:18px; }
 .gc-section-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
 .gc-section-tab { display:flex; align-items:center; justify-content:center; padding:6px; border:1px solid transparent; text-decoration:none; font-size:13px; }
-#gc-codex-main:is([data-codex-view="guides"],[data-codex-view="community"],[data-codex-view="nft"][data-nft-view="items"]) .gc-sfl-hero { display:none; }
 #chapterPanel :global([id^="chapter-"]) { scroll-margin-top:88px; }
 
 /* ═══════════════════════════════════════════════
@@ -866,11 +848,6 @@ const farmParam = refParams.get('farm');
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .gc-sfl-intro { grid-template-columns:1fr; gap:9px; margin-top:12px; }
-  .gc-sfl-hero { padding:14px; min-height:216px; grid-template-columns:1fr; gap:8px; }
-  .gc-sfl-hero-art { object-position:63% center; }
-  .gc-sfl-hero-timer { justify-self:start; padding:5px 8px; }
-  .gc-sfl-hero-timer :global(.gc-timer-row) { display:flex; align-items:center; gap:7px; }
-  .gc-sfl-hero-timer :global(.gc-timer-digits) { font-size:14px; }
   .gc-section-tabs { display:flex; overflow-x:auto; scrollbar-width:thin; }
   .gc-section-tab { flex:1 0 auto; padding:4px 8px; font-size:12px; }
   .gc-mech-standalone-article :global(.gc-guide-article) { padding: 20px; }

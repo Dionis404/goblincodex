@@ -16,6 +16,15 @@ on:
       - 'src/pages/api/farm-optimizer-market.json.ts'
       - 'src/pages/miniapp.astro'
       - 'src/pages/about.astro'
+      - 'src/pages/codex/index.astro'
+      - 'src/pages/codex/farms.astro'
+      - 'src/components/CodexContextBar.tsx'
+      - 'src/components/CodexContextBar.css'
+      - 'src/lib/farm-calculator-data.ts'
+      - 'src/components/FarmExplorer.tsx'
+      - 'src/components/tools/FishAgingTable.tsx'
+      - 'src/styles/sfl-reference.css'
+      - 'scripts/codex-context-test.ts'
       - 'src/pages/api/miniapp/**'
       - 'src/components/tools/DiggingReference.tsx'
       - 'src/components/tools/DiggingReference.css'
@@ -67,6 +76,7 @@ jobs:
       - run: npm ci
       - run: node --import tsx scripts/nft-auction-history-test.ts
       - run: node scripts/opensea-legacy-history-test.mjs
+      - run: node --import tsx scripts/codex-context-test.ts
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io

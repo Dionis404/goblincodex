@@ -1,5 +1,5 @@
 /* Reference workspace: navigation and layout are shared; each topic owns its data. */
-#gc-codex-main[data-codex-view="mechanics"] :is(.gc-sfl-hero,#categoryFilter,#guidesGrid,#guidesCount) { display:none !important; }
+#gc-codex-main[data-codex-view="mechanics"] :is(#categoryFilter,#guidesGrid,#guidesCount) { display:none !important; }
 #gc-codex-main .gc-section-tab { gap:8px; }
 .gc-sfl-tab-icon { flex:none; object-fit:contain; image-rendering:pixelated; }
 #mechanicsPanel { --ref-radius:13px; --ref-sticky-top:70px; }

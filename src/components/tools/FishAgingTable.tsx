@@ -70,7 +70,7 @@ const FISH = Object.entries(FISH_BASE_XP).map(([name, baseXP]) => ({
   baseHours: getAgingTimeHours(baseXP),
 }));
 
-export default function FishAgingTable(){return <FarmCalculatorProvider><FarmSettingsBar/><FishAgingContent/></FarmCalculatorProvider>}
+export default function FishAgingTable({centralized=false}:{centralized?:boolean}){return <FarmCalculatorProvider><FarmSettingsBar centralized={centralized}/><FishAgingContent/></FarmCalculatorProvider>}
 function FishAgingContent() {
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [query, setQuery] = useState('');
