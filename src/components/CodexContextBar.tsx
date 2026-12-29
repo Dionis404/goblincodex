@@ -1,6 +1,7 @@
 import {useEffect,useId,useState,type SubmitEvent} from 'react';
 import {getCurrentChapter,type ChapterInfo} from '../lib/chapters';
 import {FARM_SELECTION_EVENT,FARM_IDENTITY_EVENT,asFarmIdentity,readFarmIdentity,readFarmSelection,saveFarmSelection,publishFarmIdentity,resolveFarmSelection,farmContextUrl,validFarmSelectionId,type FarmSelection,type FarmIdentity} from '../lib/farm-calculator-data';
+import BumpkinAvatar from './BumpkinAvatar';
 import './CodexContextBar.css';
 
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -63,7 +64,7 @@ export default function CodexContextBar({initialChapter,scope='index',initialFar
  return <section className="gcc-context" data-current-chapter={initialChapter?'yes':'no'} aria-label="Глава и выбранная ферма">
   <ChapterBadge initialChapter={initialChapter}/>
   <div className="gcc-farm">
-   <div className="gcc-farm-main"><img src="/sprites/icons/player.png" alt="" width="32" height="32"/><div className="gcc-farm-copy"><small>{explorer?'ВЫБРАННАЯ ФЕРМА':'ФЕРМА ДЛЯ РАСЧЁТОВ'}</small>
+   <div className="gcc-farm-main"><BumpkinAvatar token={currentIdentity?.avatarToken} size={56}/><div className="gcc-farm-copy"><small>{explorer?'ВЫБРАННАЯ ФЕРМА':'ФЕРМА ДЛЯ РАСЧЁТОВ'}</small>
     <strong>{selection.id?`${currentIdentity?.name||'Ферма'} · #${selection.id}`:'Ферма не выбрана'}</strong>
     <span>{selection.mode==='manual'&&!explorer?'Ручной режим'+(selection.id?' · ферма сохранена':''):captured?`${currentIdentity?.level!=null?'Ур. '+currentIdentity.level+' · ':''}Снимок: ${captured}`:loading?'Загружаем данные…':identityStatus|| (selection.id?'По Farm ID':'Выбери Farm ID')}</span>
    </div></div>

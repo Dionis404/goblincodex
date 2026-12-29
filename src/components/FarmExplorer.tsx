@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Asset, AssetGroup, FarmProfile, PriceMode } from '../lib/farm-valuation';
 import './FarmExplorer.css';
+import BumpkinAvatar from './BumpkinAvatar';
 import { farmUsdValue, type FarmFx } from '../lib/farm-fx';
 import {useMarketFx} from '../lib/useMarketFx';
 import { FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,publishFarmIdentity,farmRefLink } from '../lib/farm-calculator-data';
@@ -142,7 +143,7 @@ export default function FarmExplorer({initialId='',centralized=false}:{initialId
     {!id&&!summary&&<section className="farm-empty"><div className="farm-panel"><img src="/sprites/icons/flower_token.webp" alt="" width="34" height="34"/><h2>Сколько стоит ферма?</h2><p>Три независимые оценки продаваемых ресурсов, NFT, одежды, Buds и питомцев.</p></div><div className="farm-panel"><img src="/images/brand/sunflower-land.webp" alt="" width="45" height="45"/><h2>Профиль игрока</h2><p>Уровень, остров, навыки, балансы и состояние коллекции по последнему снимку.</p></div><div className="farm-panel"><span className="farm-mark">i</span><h2>Публичные данные</h2><p>Просмотр не совершает сделки. Снимки и цены не являются гарантией фактической продажи.</p></div></section>}
     {summary&&<>
       <section className="farm-panel farm-profile-top">
-        <div className="farm-avatar" aria-hidden="true"><img src="/images/brand/sunflower-land.webp" alt="" /></div>
+        <div className="farm-avatar" aria-hidden="true"><BumpkinAvatar token={summary.avatarToken} size={64}/></div>
         <div className="farm-profile-main"><span className="farm-kicker">Публичный профиль · #{summary.id}</span><h2>{summary.name}</h2><div className="farm-profile-tags"><span>{ISLANDS[summary.island]??(summary.island==='unknown'?'Остров неизвестен':summary.island)}</span><span>{summary.level!=null?`Уровень ${summary.level}`:'Уровень неизвестен'}</span>{summary.ascension>0&&<span>Возвышение {summary.ascension}</span>}{summary.vip&&<span className="farm-vip">VIP</span>}</div><p>Снимок фермы: {timestamp(summary.capturedAt)}</p></div>
         <a className="farm-primary" href={farmRefLink(summary.id,'optimizer')} onClick={()=>saveFarmSelection({id:summary.id,mode:'farm'})}>Рассчитать прибыль</a>
         <a className="farm-secondary" href={`https://sunflower-land.com/play/#/visit/${summary.id}`} target="_blank" rel="noopener noreferrer">Открыть в игре</a>

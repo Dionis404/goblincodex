@@ -1,3 +1,4 @@
+import {isBumpkinAvatarToken} from './bumpkin-avatar-token';
 import type {CaveSnapshot} from './sfl-cave';
 import type {DigSnapshot} from './sfl-digging';
 import type {PrngCounters} from './farm-prng-data';
@@ -15,7 +16,7 @@ export type FarmCalculatorData={pets?:PetSnapshot[];chapter?:{name:string;ticket
  temporary:string[];buds:{type:string;stem:string;aura:string}[];
  land:number|null;season:string;faction:string;saltSculptureLevel:number;animalCounts:Record<string,number>;animalLevels:Record<string,Record<string,number>>;buildingCounts:Record<string,number>;buildingLevels:Record<string,number>;stocks:Record<string,number|null>;
 };
-export type FarmCalculatorSnapshot=FarmCalculatorData&{id:string;name:string;capturedAt:string;vip:boolean;island:string;xp:number|null;level:number|null;ascension:number;coins:number|null;resourceFee?:number|null;flowerRate?:FarmFx|null;readiness?:FarmReadiness;operations?:FarmOperations;economy?:FarmEconomy};
+export type FarmCalculatorSnapshot=FarmCalculatorData&{id:string;name:string;capturedAt:string;vip:boolean;island:string;xp:number|null;level:number|null;ascension:number;coins:number|null;resourceFee?:number|null;flowerRate?:FarmFx|null;readiness?:FarmReadiness;operations?:FarmOperations;economy?:FarmEconomy;avatarToken?:string|null};
 export const FARM_SELECTION_KEY='gc-selected-farm-v1';
 export const FARM_SELECTION_EVENT='gc:active-farm';
 export type FarmSelection={id:string;mode:'manual'|'farm'};
@@ -38,13 +39,13 @@ export const farmRefLink=(id:string,ref:string)=>'/codex?tab=mechanics&ref='+enc
 /** Small public identity shared by the independent React islands in the Codex.
  * Do not cache entire farm snapshots in browser storage. */
 export const FARM_IDENTITY_EVENT='gc:farm-identity';
-const FARM_IDENTITY_KEY='gc-farm-identity-v1';
-export type FarmIdentity={id:string;name:string;level:number|null;capturedAt:string};
+const FARM_IDENTITY_KEY='gc-farm-identity-v2';
+export type FarmIdentity={id:string;name:string;level:number|null;capturedAt:string;avatarToken?:string|null};
 export function asFarmIdentity(value:unknown):FarmIdentity|null {
  if(!value||typeof value!=='object')return null;
  const d=value as Partial<FarmIdentity>;
  if(!validFarmSelectionId(d.id)||typeof d.name!=='string'||!d.name.trim()||typeof d.capturedAt!=='string'||!Number.isFinite(Date.parse(d.capturedAt)))return null;
- return {id:d.id,name:d.name,level:typeof d.level==='number'&&Number.isFinite(d.level)?d.level:null,capturedAt:d.capturedAt};
+ return {id:d.id,name:d.name,level:typeof d.level==='number'&&Number.isFinite(d.level)?d.level:null,capturedAt:d.capturedAt,...(isBumpkinAvatarToken(d.avatarToken)?{avatarToken:d.avatarToken}:{})};
 }
 export function resolveFarmSelection(saved:FarmSelection,explicit:unknown):FarmSelection {
  return validFarmSelectionId(explicit)?{id:explicit,mode:'farm'}:validFarmSelectionId(saved.id)?saved:{id:'',mode:'manual'};
