@@ -17,7 +17,7 @@ function LegacyAuctions({ rows }: { rows: LegacyAuction[] }) {
   for (const row of rows) groups.set(row.chapter, [...(groups.get(row.chapter) ?? []), row]);
   return <div className="bc-legacy-auctions">
     <strong>Исторические аукционы</strong>
-    <p>Архив SFL World: расписание и минимальная победная ставка, где она сохранилась.</p>
+    <p>Даты, тиражи и минимальные победные ставки по сохранившимся архивным данным.</p>
     {[...groups].map(([chapter, auctions]) => {
       const info = CHAPTERS.find(c => c.order === chapter);
       const withPrice = auctions.filter(a => a.minimum !== null);
@@ -37,7 +37,7 @@ function LegacyAuctions({ rows }: { rows: LegacyAuction[] }) {
             {a.minimum !== null ? <><div>Минимальная победная ставка: <strong>{fmt(a.minimum)} {a.currency}</strong></div>
               {a.historicalUsd !== null && <div className="bc-auction-price">≈ {dollars(a.historicalUsd)} по историческому курсу SFL</div>}</> : <p>Итоговая ставка не найдена.</p>}
           </div>)}
-          <p><a className="bc-origin-source" href={`https://sfl.world/info/auctions/s${String(chapter).padStart(2,'0')}`} target="_blank" rel="noopener noreferrer">Источник аукционов: SFL World</a>{withPrice.some(a=>a.historicalUsd!==null) && <> · <a className="bc-origin-source" href="https://api-docs.defillama.com/" target="_blank" rel="noopener noreferrer">Исторический курс: DefiLlama</a></>}</p>
+          {withPrice.some(a=>a.historicalUsd!==null) && <p>Оценка в долларах рассчитана по историческому курсу SFL.</p>}
         </div>
       </details>;
     })}
