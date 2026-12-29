@@ -162,3 +162,6 @@
 .bc-auction-drop-head span { color:var(--text-sec); }
 
 .bc-auction-latest-date { display:block; font-size:10px; color:var(--text-sec); padding-left:12px; font-weight:400; }
+.bc-auction-history .bc-legacy-auctions,.bc-auction-history .bc-opensea-history { margin-top:10px; }
+.bc-auction-history .bc-auction-drop-head a { flex-shrink:0; }
+.bc-auction-history .bc-auction-group .bc-auction-group { padding:0 6px; }

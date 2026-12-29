@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getCachedCatalogItems } from '../../../lib/catalog-cache';
 import { getNftAuctionArchive } from '../../../lib/db';
+import { getLegacyAuctions } from '../../../lib/nft-legacy-history';
+import { getOpenSeaArchive } from '../../../lib/nft-opensea-history';
 import { summarizeNftAuction } from '../../../lib/nft-auction-history';
 import { cachedJsonResponse, errorJsonResponse, withTtlCache } from '../../../lib/cache';
 
@@ -15,7 +17,8 @@ export const GET: APIRoute = async ({ url }) => {
     if (!catalog.some(item => item.type === type && item.name === name)) return new Response(null, { status: 404 });
     const { data, cached } = await withTtlCache(`nft-auction:${type}:${name}`, 30 * 60_000, async () => {
       const rows = await getNftAuctionArchive(type, name);
-      return { auctions: rows.slice(0, 200).map(summarizeNftAuction), truncated: rows.length > 200 };
+      const auctions = rows.slice(0, 200).map(summarizeNftAuction);
+      return { auctions, truncated: rows.length > 200, legacyAuctions: getLegacyAuctions(type, name, auctions), opensea: getOpenSeaArchive(type, name) };
     }, { swr: true });
     return cachedJsonResponse(data, cached, 600);
   } catch (error) { return errorJsonResponse(error, '[nft-auction-history]'); }

@@ -34,11 +34,18 @@ on:
       - 'src/components/BoostsCatalog.css'
       - 'src/components/NftAuctionHistory.tsx'
       - 'src/lib/nft-auction-history.ts'
+      - 'src/lib/nft-legacy-history.ts'
+      - 'src/lib/nft-opensea-history.ts'
+      - 'src/data/legacy-auctions.json'
+      - 'src/data/opensea-legacy-sales.json'
+      - 'src/data/opensea-legacy-fx.json'
       - 'src/pages/api/auctions/item-history.json.ts'
       - 'src/lib/chapters.ts'
       - 'src/lib/db.ts'
       - 'src/pages/codex/chapter/**'
       - 'scripts/nft-auction-history-test.ts'
+      - 'scripts/opensea-legacy-history-test.mjs'
+      - 'scripts/collect-opensea-history.mjs'
 
 jobs:
   preview:
@@ -58,6 +65,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --import tsx scripts/nft-auction-history-test.ts
+      - run: node scripts/opensea-legacy-history-test.mjs
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
