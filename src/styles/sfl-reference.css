@@ -72,7 +72,7 @@
 }
 @media(max-width:760px) {
   #gc-codex-main .gc-sfl-tab-icon { width:20px; height:20px; }
-  #gc-codex-main .gc-section-tabs { display:grid; grid-template-columns:1.05fr 1.65fr .94fr .61fr 1.25fr; gap:0; }
+  #gc-codex-main .gc-section-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; }
   #gc-codex-main .gc-section-tab { flex-direction:column; gap:3px; font-size:clamp(10px,2.7vw,12px); padding-inline:1px; min-width:0; }
 }
 @media(prefers-reduced-motion:reduce) { #mechanicsPanel *,#mechanicsPanel *::before { scroll-behavior:auto !important; } }

@@ -11,6 +11,7 @@ import ChapterContent from '../../components/ChapterContent.astro';
 import SflGuideCatalog from '../../components/SflGuideCatalog.astro';
 import ChapterMechanicModal from '../../components/ChapterMechanicModal.astro';
 import CodexContextBar from '../../components/CodexContextBar.tsx';
+import CodexSectionNav from '../../components/CodexSectionNav.astro';
 import FishAgingTable from '../../components/tools/FishAgingTable.tsx';
 import SearchWidget from '../../components/SearchWidget.tsx';
 import type { getBudTraits, getBudFilterOptions, getPetNftBreeds, getPetNftTraits, getPetNftFilterOptions, getPetsCommon, getPetResources, getPetFetches, getCatalogItems } from '../../lib/db';
@@ -149,14 +150,6 @@ const mechanicsRendered = await Promise.all(
 // соление рыбы, апгрейд нод и т.д.) — раньше "Механики" и "Справочник"
 // было не отличить по названию, теперь это одна понятная вкладка.
 
-const sections = [
-  { id: 'chapter', label: 'Главы', icon: 'chapter_icon_3.webp' },
-  { id: 'mechanics', label: 'Справочник', icon: 'codex.webp' },
-  { id: 'farms', label: 'Фермы', icon: 'player.png' },
-  { id: 'guides', label: 'Гайды', icon: 'scroll.webp' },
-  { id: 'nft', label: 'NFT', icon: 'gem.webp' },
-  { id: 'community', label: 'Сообщество', icon: 'community_coin.png' },
-];
 const refParams = Astro.url.searchParams;
 const isReference = ['mechanics', 'reference'].includes(refParams.get('tab') ?? '');
 const requestedRef = refParams.get('mech') === 'update-nodes' ? 'upgrades' : refParams.get('mech') ?? refParams.get('ref');
@@ -195,20 +188,7 @@ const farmParam = refParams.get('farm');
 
     <CodexContextBar client:load initialChapter={currentChapter??null} initialFarm={farmParam??''} />
 
-    <div class="gc-codex-nav-block">
-      <nav class="gc-section-tabs" id="sectionTabs" data-sfl-glide aria-label="Разделы Кодекса">
-        {sections.map(sec => (
-          <a href={sec.id === 'farms' ? '/codex/farms' + (farmParam ? '?id=' + encodeURIComponent(farmParam) : '') : `/codex?tab=${sec.id}`}
-            class={`gc-section-tab${sec.id === initialSection ? ' active' : ''}`}
-            aria-current={sec.id === initialSection ? 'page' : undefined}
-            data-farm-overview={sec.id === 'farms' ? '' : undefined}
-            data-section={sec.id === 'farms' ? undefined : sec.id}>
-            <img class="gc-sfl-tab-icon" src={`/sprites/icons/${sec.icon}`} width="24" height="24" alt="" />
-            <span>{sec.label}</span>
-          </a>
-        ))}
-      </nav>
-    </div>
+    <CodexSectionNav active={initialSection} farmId={farmParam??''} />
 
     <SflGuideCatalog guides={allGuides} active={initialGuides} />
 

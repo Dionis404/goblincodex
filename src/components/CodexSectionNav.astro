@@ -1,0 +1,53 @@
+---
+import {validFarmSelectionId} from '../lib/farm-calculator-data';
+const {active='chapter',farmId='',explorer=false}=Astro.props as {active?:string;farmId?:string;explorer?:boolean};
+const sections=[
+ {id:'chapter',label:'Главы',icon:'chapter_icon_3.webp'},
+ {id:'mechanics',label:'Справочник',icon:'codex.webp'},
+ {id:'farms',label:'Фермы',icon:'player.png'},
+ {id:'guides',label:'Гайды',icon:'scroll.webp'},
+ {id:'nft',label:'NFT',icon:'gem.webp'},
+ {id:'community',label:'Сообщество',icon:'community_coin.png'},
+];
+const id=validFarmSelectionId(farmId)?farmId:'';
+const href=(section:string)=>section==='farms'?'/codex/farms'+(id?'?id='+encodeURIComponent(id):''):'/codex?tab='+section+(id?'&farm='+encodeURIComponent(id):'');
+---
+<div class="gc-codex-nav-block">
+ <nav class="gc-section-tabs" id="sectionTabs" data-sfl-glide aria-label="Разделы Кодекса" data-codex-explorer-nav={explorer?'true':undefined}>
+  {sections.map(sec=>(
+   <a href={href(sec.id)} class={`gc-section-tab${sec.id===active?' active':''}`} aria-current={sec.id===active?'page':undefined}
+     data-farm-overview={sec.id==='farms'?'':undefined} data-section={!explorer&&sec.id!=='farms'?sec.id:undefined} data-codex-destination={sec.id}>
+    <img class="gc-sfl-tab-icon" src={`/sprites/icons/${sec.icon}`} width="24" height="24" alt="" />
+    <span>{sec.label}</span>
+   </a>
+  ))}
+ </nav>
+</div>
+<script>
+ import {FARM_SELECTION_EVENT,readFarmSelection,validFarmSelectionId} from '../lib/farm-calculator-data';
+ function syncExplorerNav(){
+  const nav=document.querySelector('[data-codex-explorer-nav]');
+  if(!nav)return;
+  const urlId=new URLSearchParams(location.search).get('id');
+  const saved=readFarmSelection();
+  const id=validFarmSelectionId(urlId)?urlId:saved.id;
+  for(const a of nav.querySelectorAll<HTMLAnchorElement>('[data-codex-destination]')){
+   const section=a.dataset.codexDestination;
+   a.href=section==='farms'?'/codex/farms'+(id?'?id='+encodeURIComponent(id):''):'/codex?tab='+section+(id?'&farm='+encodeURIComponent(id):'');
+  }
+ }
+ syncExplorerNav();
+ window.addEventListener(FARM_SELECTION_EVENT,()=>queueMicrotask(syncExplorerNav));
+ window.addEventListener('popstate',syncExplorerNav);
+ window.addEventListener('storage',()=>queueMicrotask(syncExplorerNav));
+</script>
+<style>
+.gc-codex-nav-block{margin-bottom:18px}
+.gc-section-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--border);border-radius:14px;background:var(--card-bg)}
+.gc-section-tab{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;gap:7px;padding:7px 4px;border:1px solid transparent;border-radius:9px;color:var(--text);font-size:13px;font-weight:650;text-decoration:none;text-align:center;line-height:1.2}
+.gc-section-tab:hover{background:var(--green-pale)}
+.gc-section-tab.active{border-color:var(--green-mid);background:var(--green-pale);color:var(--text);box-shadow:inset 0 -2px 0 var(--green-mid)}
+.gc-sfl-tab-icon{flex:none;object-fit:contain;image-rendering:pixelated}
+@media(max-width:760px){.gc-section-tab{flex-direction:column;gap:3px;font-size:12px;padding-inline:1px}.gc-sfl-tab-icon{width:20px;height:20px}}
+@media(max-width:650px){.gc-section-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.gc-section-tab{flex-direction:row;gap:4px;padding:5px 2px}}
+</style>

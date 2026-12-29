@@ -18,6 +18,7 @@ on:
       - 'src/pages/about.astro'
       - 'src/pages/codex/index.astro'
       - 'src/pages/codex/farms.astro'
+      - 'src/components/CodexSectionNav.astro'
       - 'src/components/CodexContextBar.tsx'
       - 'src/components/CodexContextBar.css'
       - 'src/lib/farm-calculator-data.ts'
