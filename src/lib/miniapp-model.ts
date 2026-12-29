@@ -62,6 +62,7 @@ export const NOTIFICATION_GROUPS=[
  ]},
  {title:'Задания и события',rows:[
   ['power','Способности','icons/xp.png','Когда активный навык снова доступен'],
+  ['shrines','Святыни','sfts/shrines/moth_shrine.webp','Когда заканчивается срок действия размещённых святынь'],
   ['deliveries','Выгодные доставки','icons/scroll.webp','Доступные заказы с положительной денежной прибылью'],
   ['weather','Погода','icons/codex.webp','Предупреждение за 2 часа и начало погодного события'],
   ['other','Прочее','icons/chest.png','Bud Box и доступные награды Love Island'],
@@ -85,7 +86,7 @@ export type Account={farmId:string;name:string;ticketsTracked:boolean};
 export type Profile={id:string;name:string;level:number|null;capturedAt:string;vip:boolean;readiness:DashboardReadiness;profitableDeliveries?:ProfitableDeliveries;routine?:RoutineAlert[]};
 export type NotificationDiagnostics={mode:'active'|'disabled'|'quiet'|'no_categories';quietUntil:string|null;lastCheckAt:string|null;lastCheckStatus:string|null;lastSnapshotAt:string|null;nextCheckAt:string|null;lastDeliveryAt:string|null;lastDeliveryAttemptAt:string|null;lastDeliveryStatus:string|null;lastDeliveryCategories:Category[]};
 export type AccountResult={status:'ready';account:Account;available:boolean;settings:Settings;diagnostics?:NotificationDiagnostics}|{status:'unbound'|'unauthorized'|'unavailable'|'invalid'|'limited'|'forbidden'}|{status:'conflict';settings:Settings};
-export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather','telegram_quest','smart'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,socialReminderMinute:null,revision:0};
+export const defaultSettings:Settings={enabled:false,fastMode:true,categories:ALL_CATEGORIES.filter(k=>!['pets','power','deliveries','other','daily','restock','pet_food','pet_fetch','merchant','chores','bounties','fishing','digging','weather','telegram_quest','smart','shrines'].includes(k)),utcOffset:300,quietStart:null,quietEnd:null,socialReminderMinute:null,revision:0};
 export const timeText=(minute:number)=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 export const parseTime=(time:string)=>{const [h,m]=time.split(':').map(Number);return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<24&&m>=0&&m<60?h*60+m:null;};
 export const utcText=(offset:number)=>'UTC'+(offset>=0?'+':'−')+timeText(Math.abs(offset));
