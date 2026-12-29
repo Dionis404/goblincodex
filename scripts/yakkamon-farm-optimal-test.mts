@@ -19,6 +19,14 @@ const a:WorkAssignment={candidate:candidate(mon,0,[['friendly',1],['mine-master'
 const b:WorkAssignment={...a,candidate:candidate(mon,0,[['mine-master',1]])};
 const c:WorkAssignment={...a,candidate:candidate(mon,0,[])};
 assert.equal(effects([a],0,'day',skills).speed,effects([{...a,candidate:candidate(mon,0,[['mine-master',4]])}],0,'day',skills).speed);
+// Friendly applies to its owner only while another worker shares the same clay pit.
+const friendly:WorkAssignment={...a,candidate: candidate(mon,0,[['friendly',4]])};
+const withoutFriendly:WorkAssignment={...friendly,candidate: candidate(mon,0,[])};
+assert.equal(effects([friendly],0,'day',skills).speed,effects([withoutFriendly],0,'day',skills).speed);
+assert.ok(effects([friendly,c],0,'day',skills).speed>effects([withoutFriendly,c],0,'day',skills).speed,'Friendly active with partner at pit');
+assert.equal(effects([friendly,c],1,'day',skills).speed,effects([withoutFriendly,c],1,'day',skills).speed,'Friendly is not an aura');
+assert.equal(effects([friendly,{...c,site:'other'}],0,'day',skills).speed,effects([withoutFriendly],0,'day',skills).speed,'Friendly does not activate on another pit');
+
 assert.equal(effects([a,b,c],2,'day',skills).speed,effects([b,c],1,'day',skills).speed,'same aura not stacked');
 const verify=(id:string,r:FarmRecommendation)=>{
  assert.ok(Number.isFinite(r.perHour)&&r.perHour>0&&r.cycleMs>0,id);

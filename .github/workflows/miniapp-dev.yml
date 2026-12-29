@@ -7,6 +7,11 @@ on:
     branches: ['feature/telegram-miniapp']
     paths:
       - '.github/workflows/miniapp-dev.yml'
+      - 'src/components/yakkamon/ClayExcavation.tsx'
+      - 'src/components/yakkamon/FarmerGrowthFields.tsx'
+      - 'src/components/yakkamon/clay-calculator.css'
+      - 'scripts/yakkamon-farm-optimal-test.mts'
+      - 'scripts/yakkamon-work-test.ts'
       - 'src/components/TelegramMiniApp.tsx'
       - 'src/components/telegram-miniapp.css'
       - 'src/lib/miniapp-model.ts'
@@ -99,6 +104,8 @@ jobs:
       - run: node scripts/opensea-legacy-history-test.mjs
       - run: node --import tsx scripts/codex-context-test.ts
       - run: node --import tsx scripts/digging-test.ts
+      - run: node --import tsx scripts/yakkamon-farm-optimal-test.mts
+      - run: node --import tsx scripts/yakkamon-work-test.ts
       - run: node --import tsx scripts/farm-refresh-test.ts
       - run: node --import tsx scripts/digging-refresh-queue-test.ts
         env:

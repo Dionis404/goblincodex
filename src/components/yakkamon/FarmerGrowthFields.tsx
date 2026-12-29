@@ -24,6 +24,15 @@ const colourLabels = {
   5: ['Голо', 'Holo'],
 } as const;
 
+export function FarmerVariantOptions({ lang }: { lang: YkLang }) {
+  return <>
+    <option value="">{yk(lang, 'Обычная', 'Usual')}</option>
+    {Object.entries(colourLabels).map(([id, [ru, en]]) => (
+      <option key={id} value={id}>{yk(lang, ru, en)}</option>
+    ))}
+  </>;
+}
+
 export function FarmerPaceOptions({ lang }: { lang: YkLang }) {
   return ykFarmerPaces.map(({ id, ru, en }) => (
     <option key={id} value={id}>{yk(lang, ru, en)}</option>
@@ -63,10 +72,7 @@ export default function FarmerGrowthFields({ growth, rarityLabels, lang, onChang
           const value = event.target.value;
           onChange({ variant: value ? Number(value) as YkVariant : undefined });
         }}>
-          <option value="">{yk(lang, 'Обычная', 'Usual')}</option>
-          {Object.entries(colourLabels).map(([id, [ru, en]]) => (
-            <option key={id} value={id}>{yk(lang, ru, en)}</option>
-          ))}
+          <FarmerVariantOptions lang={lang}/>
         </select>
       </label>
     </>
