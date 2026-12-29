@@ -1,6 +1,21 @@
 /** Farm collector snapshot refresh protocol; timestamps are server capture
  * times, not proof that a game action has propagated to the community API. */
 export const FARM_REFRESH_COOLDOWN_MS=5*60_000;
+export const DIGGING_REFRESH_COOLDOWN_MS=90_000;
+export const FARM_REFRESH_REQUEST_WINDOW_MS=5*60_000;
+export const FARM_REFRESH_PENDING_MS=5*60_000;
+export type FarmRefreshPurpose='digging'|'normal';
+export const refreshCooldownMs=(purpose:FarmRefreshPurpose='normal')=>purpose==='digging'?DIGGING_REFRESH_COOLDOWN_MS:FARM_REFRESH_COOLDOWN_MS;
+export type RefreshAttempt={at:number;purpose:FarmRefreshPurpose};
+// Keep the normal cap; permit four 90s digging requests in five minutes.
+// Both types share the original four-per-minute global cap. Fast requests
+// additionally get at most two of those slots so they cannot dominate.
+export function refreshAdmissionSeconds(ip:RefreshAttempt[],global:RefreshAttempt[],purpose:FarmRefreshPurpose,now:number){
+ return Math.max(windowRetrySeconds(ip.map(t=>t.at),4,FARM_REFRESH_REQUEST_WINDOW_MS,now),
+   purpose==='normal'?windowRetrySeconds(ip.filter(t=>t.purpose==='normal').map(t=>t.at),2,FARM_REFRESH_REQUEST_WINDOW_MS,now):0,
+   windowRetrySeconds(global.map(t=>t.at),4,60_000,now),
+   purpose==='digging'?windowRetrySeconds(global.filter(t=>t.purpose==='digging').map(t=>t.at),2,60_000,now):0);
+}
 export const FARM_REFRESH_POLL_MAX_MS=4*60_000;
 export const FARM_REFRESH_POLL_MIN_MS=10_000;
 export type FarmRefreshNotice={kind:'checking'|'queue'|'cooldown'|'limited'|'success'|'waiting'|'error';text:string;retryAt?:number;baseline?:string;mapChanged?:boolean};
@@ -12,8 +27,8 @@ export function retrySeconds(value:unknown,now=Date.now()):number|null{
  }
  return null;
 }
-export function cooldownSeconds(capturedAt:string,now=Date.now()):number|null{
- const at=Date.parse(capturedAt);return Number.isFinite(at)?Math.max(0,Math.ceil((at+FARM_REFRESH_COOLDOWN_MS-now)/1000)):null;
+export function cooldownSeconds(capturedAt:string,now=Date.now(),purpose:FarmRefreshPurpose='normal'):number|null{
+ const at=Date.parse(capturedAt);return Number.isFinite(at)?Math.max(0,Math.ceil((at+refreshCooldownMs(purpose)-now)/1000)):null;
 }
 export function windowRetrySeconds(stamps:number[],limit:number,period:number,now:number):number{
  const recent=stamps.filter(t=>now-t<period).sort((a,b)=>a-b);

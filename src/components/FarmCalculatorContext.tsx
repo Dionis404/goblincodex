@@ -1,11 +1,11 @@
 import {createContext,useContext,useEffect,useRef,useState,useId,type ReactNode,type Dispatch,type SetStateAction,type FormEvent} from 'react';
 import {FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,publishFarmIdentity,validFarmSelectionId,type FarmSelection,type FarmCalculatorSnapshot} from '../lib/farm-calculator-data';
-import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,type FarmRefreshNotice} from '../lib/farm-refresh';
+import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,type FarmRefreshNotice,type FarmRefreshPurpose} from '../lib/farm-refresh';
 import './FarmCalculatorContext.css';
 type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;refreshNotice:FarmRefreshNotice|null;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
 const Context=createContext<FarmContext|null>(null);
 export function useFarmCalculator(){return useContext(Context);}
-export function FarmCalculatorProvider({children,live=false}:{children:ReactNode;live?:boolean}){
+export function FarmCalculatorProvider({children,live=false,refreshPurpose='normal'}:{children:ReactNode;live?:boolean;refreshPurpose?:FarmRefreshPurpose}){
  const [selection,setSelection]=useState<FarmSelection>({id:'',mode:'manual'});
  const [snapshot,setSnapshot]=useState<FarmCalculatorSnapshot|null>(null),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState(''),[refreshNotice,setRefreshNotice]=useState<FarmRefreshNotice|null>(null),[loadRevision,setLoadRevision]=useState(0),[revision,setRevision]=useState(0);
  const values=useRef(new Map<string,unknown>()),refreshAbort=useRef<AbortController|null>(null),snapshotRef=useRef<FarmCalculatorSnapshot|null>(null);
@@ -27,6 +27,7 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
   return {r,next};
  }
  useEffect(()=>{refreshAbort.current?.abort();refreshAbort.current=null;setRefreshing(false);setRefreshNotice(null);},[selection.id,selection.mode]);
+ useEffect(()=>{setRefreshNotice(old=>old?.kind==='cooldown'?null:old);},[refreshPurpose]);
  useEffect(()=>{
   const explicit=new URLSearchParams(location.search).get('farm');
   const initial=validFarmSelectionId(explicit)?{id:explicit,mode:'farm' as const}:readFarmSelection();
@@ -109,7 +110,7 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
     // retry it rather than enqueueing a duplicate collector request.
     notify('waiting','Новый снимок найден, но данные ещё загружаются. Следующая проверка — автоматически.');return;
    }
-   const r=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:c.signal});
+   const r=await fetch(base+(refreshPurpose==='digging'?'&purpose=digging':''),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:c.signal});
    const d=await r.json().catch(()=>({status:'unavailable'}));
    if(r.status===429){const seconds=waitFrom(r,d,60);notify('limited','Лимит запросов на обновление. Карта пока не обновлена.',Date.now()+seconds*1000);return;}
    if(r.status===409){
@@ -120,12 +121,12 @@ export function FarmCalculatorProvider({children,live=false}:{children:ReactNode
    }
    if(!r.ok||!['fresh','refreshing'].includes(d.status))throw Error(d.reason==='not-found'?'Collector не нашёл ферму. Сохранённая карта не изменена.':'Collector не принял запрос. Сохранённая карта не изменена.');
    if(d.status==='fresh'){
-    // A force request during the collector's hard five-minute cooldown
-    // cannot obtain new game data. Still read the latest saved projection.
+    // A force request during the applicable cooldown cannot obtain new
+    // game data. Still read the latest saved projection.
     if(await acceptNew())return;
     const stamp=typeof d.capturedAt==='string'?d.capturedAt:first?.r.ok&&typeof first.d.capturedAt==='string'?first.d.capturedAt:baseline;
-    const seconds=Math.max(1,retrySeconds(d.retryAfter)??retrySeconds(r.headers.get('Retry-After'))??cooldownSeconds(stamp)??60);
-    notify('cooldown','Collector уже получал снимок менее 5 минут назад. Нового снимка пока нет.',Date.now()+seconds*1000);return;
+    const seconds=Math.max(1,retrySeconds(d.retryAfter)??retrySeconds(r.headers.get('Retry-After'))??cooldownSeconds(stamp,Date.now(),refreshPurpose)??60);
+    notify('cooldown','Последний снимок ещё свежий. Нового снимка пока нет.',Date.now()+seconds*1000);return;
    }
    const deadline=Date.now()+FARM_REFRESH_POLL_MAX_MS;
    const queuedUntil=Date.now()+Math.max(1,retrySeconds(d.retryAfter)??300)*1000;

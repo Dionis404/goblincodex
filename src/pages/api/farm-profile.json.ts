@@ -11,7 +11,8 @@ import { BONUS_KINDS, type BonusKind } from '../../lib/farm-economy';
 import {loadFarmOptimizerMarket} from '../../lib/farm-optimizer-market-server';
 import {peteRewardPrices} from '../../lib/pete-quest-prices';
 import {profitableDeliveries} from '../../lib/profitable-deliveries';
-import {FARM_REFRESH_COOLDOWN_MS,cooldownSeconds,newerSnapshot,retrySeconds,windowRetrySeconds} from '../../lib/farm-refresh';
+import {FARM_REFRESH_REQUEST_WINDOW_MS,FARM_REFRESH_PENDING_MS,cooldownSeconds,newerSnapshot,retrySeconds,refreshCooldownMs,refreshAdmissionSeconds,type FarmRefreshPurpose,type RefreshAttempt} from '../../lib/farm-refresh';
+import {queueDiggingRefresh} from '../../lib/db';
 export const prerender=false;
 
 const TTL=60_000, EMPTY_TTL=3500, LIMIT=150, PAGE_SIZE=25;
@@ -150,8 +151,8 @@ export const GET:APIRoute=async context=>{
 
 // A manual refresh only enqueues a read-only snapshot in the existing collector.
 // Never expose credentials or start direct SFL requests, and bound queue pressure.
-const refreshRequests=new Map<string,number[]>(),farmRefreshes=new Map<string,{queuedAt:number;baseline:string}>();
-let globalRefreshes:number[]=[];
+const refreshRequests=new Map<string,RefreshAttempt[]>(),farmRefreshes=new Map<string,{queuedAt:number;baseline:string}>();
+let globalRefreshes:RefreshAttempt[]=[];
 export const POST:APIRoute=async context=>{
   const id=(context.url.searchParams.get('id')??'').trim();
   if(!validFarmId(id))return json({status:'invalid'},400);
@@ -160,27 +161,45 @@ export const POST:APIRoute=async context=>{
   const fetchSite=context.request.headers.get('sec-fetch-site');
   if(fetchSite==='cross-site'||(origin&&origin!==context.url.origin&&fetchSite!=='same-origin'))return json({status:'forbidden'},403);
   let socket:string|undefined;try{socket=context.clientAddress;}catch{}
-  const ip=clientIp(context.request,socket),now=Date.now(),period=FARM_REFRESH_COOLDOWN_MS;
+  const ip=clientIp(context.request,socket),now=Date.now();
+  const purpose:FarmRefreshPurpose=context.url.searchParams.get('purpose')==='digging'?'digging':'normal';
+  const period=FARM_REFRESH_PENDING_MS;
   // Refresh only an already opened profile. The ordinary GET covers unseen IDs.
   const profile=profiles.get(id)?.profile;
   if(!profile)return json({status:'not-loaded'},409);
   const fresh=(capturedAt:string|null)=>{
-    const retryAfter=capturedAt?cooldownSeconds(capturedAt,Date.now()):null;
-    return json({status:'fresh',capturedAt,retryAfter},200,retryAfter!==null?{'Retry-After':String(retryAfter)}:{});
+    const retryAfter=capturedAt?cooldownSeconds(capturedAt,Date.now(),purpose):null;
+    return json({status:'fresh',capturedAt,retryAfter,cooldownSeconds:refreshCooldownMs(purpose)/1000},200,retryAfter!==null?{'Retry-After':String(retryAfter)}:{});
   };
-  if((cooldownSeconds(profile.capturedAt,now)??0)>0)return fresh(profile.capturedAt);
+  if((cooldownSeconds(profile.capturedAt,now,purpose)??0)>0)return fresh(profile.capturedAt);
   for(const [key,entry] of farmRefreshes)if(now-entry.queuedAt>=period)farmRefreshes.delete(key);
-  for(const [key,stamps] of refreshRequests){const recent=stamps.filter(t=>now-t<period);if(recent.length)refreshRequests.set(key,recent);else refreshRequests.delete(key);}
+  for(const [key,stamps] of refreshRequests){const recent=stamps.filter(t=>now-t.at<FARM_REFRESH_REQUEST_WINDOW_MS);if(recent.length)refreshRequests.set(key,recent);else refreshRequests.delete(key);}
   const recent=refreshRequests.get(ip)??[];
-  globalRefreshes=globalRefreshes.filter(t=>now-t<60_000);
+  globalRefreshes=globalRefreshes.filter(t=>now-t.at<60_000);
   const queued=farmRefreshes.get(id);
   const queuedResponse=(entry:{queuedAt:number;baseline:string})=>json({status:'refreshing',capturedAt:entry.baseline,queuedAt:entry.queuedAt,retryAfter:Math.max(1,Math.ceil((entry.queuedAt+period-Date.now())/1000)),pollAfter:10},202);
   if(queued)return queuedResponse(queued);
-  const retryAfter=Math.max(windowRetrySeconds(recent,2,period,now),windowRetrySeconds(globalRefreshes,4,60_000,now));
+  const retryAfter=refreshAdmissionSeconds(recent,globalRefreshes,purpose,now);
   if(retryAfter)return json({status:'limited',retryAfter},429,{'Retry-After':String(retryAfter)});
-  refreshRequests.set(ip,[...recent,now]);globalRefreshes.push(now);
+  const attempt={at:now,purpose};
+  refreshRequests.set(ip,[...recent,attempt]);globalRefreshes.push(attempt);
   const entry={queuedAt:now,baseline:profile.capturedAt};farmRefreshes.set(id,entry);
   try{
+    if(purpose==='digging'){
+      const result=await queueDiggingRefresh(id);
+      if(result.status==='fresh'){
+        farmRefreshes.delete(id);profiles.delete(id);return fresh(result.capturedAt);
+      }
+      if(result.status==='limited'){
+        farmRefreshes.delete(id);return json({status:'limited',retryAfter:30},429,{'Retry-After':'30'});
+      }
+      if(result.status==='missing'||!result.capturedAt){
+        farmRefreshes.delete(id);return json({status:'unavailable',reason:'not-found'},503);
+      }
+      // Queue response baseline must remain the originally shown snapshot;
+      // a newer DB snapshot will be picked up by the client's next poll.
+      return queuedResponse(entry);
+    }
     const r=await fetch(`${SFL_API_BASE}/farm/${id}/refresh`,{method:'POST',signal:AbortSignal.timeout(10000)});
     if(r.status===429){farmRefreshes.delete(id);const wait=retrySeconds(r.headers.get('Retry-After'))??60;return json({status:'limited',retryAfter:wait},429,{'Retry-After':String(wait)});}
     if(!r.ok)throw Error('queue unavailable');

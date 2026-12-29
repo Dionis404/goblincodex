@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useFarmCalculator,FarmRefreshStatus} from '../FarmCalculatorContext';
 import {digArtifact,DIG_FORMATIONS,DIG_ITEMS,DIG_BOOSTS,solveDigging,type DigHole,type DigStatus} from '../../lib/sfl-digging';
 import {equalArtifactRank,type ArtifactTarget} from '../../lib/digging-advice';
+import {cooldownSeconds,refreshWaitLabel} from '../../lib/farm-refresh';
 import {sflItemIcon} from '../../lib/item-icons';
 import {treasureCoins,profitableDigTargets,type DigEconomicBoosts} from '../../lib/digging-economics';
 import {useDiggingEconomics,DigEconomyStrip,DigCellEconomics,DigFoundSummary,DiggingEconomics} from './DiggingEconomics';
@@ -59,7 +60,10 @@ export default function DiggingReference(){
   return 'Результат различает возможные положения артефактов.';
  };
  const target=cells[selected];
- const cooling=!!ctx?.refreshNotice?.retryAt&&ctx.refreshNotice.retryAt>now;
+ const snapshotWait=isFarm&&snapshot?cooldownSeconds(snapshot.capturedAt,now,'digging')??0:0;
+ const serverWait=ctx?.refreshNotice?.retryAt?Math.max(0,Math.ceil((ctx.refreshNotice.retryAt-now)/1000)):0;
+ const refreshWait=Math.max(snapshotWait,serverWait);
+ const cooling=refreshWait>0;
  const remaining=Math.max(0,Math.floor((Date.parse(utcDay(now)+'T00:00:00Z')+86400000-now)/1000));
  const reset=[Math.floor(remaining/3600),Math.floor(remaining%3600/60),remaining%60].map(n=>String(n).padStart(2,'0')).join(':');
  const completed=new Map<string,number>();for(const p of data?.completed??[])completed.set(p,(completed.get(p)??0)+1);
@@ -83,7 +87,7 @@ export default function DiggingReference(){
  {tab==='map'&&<DigEconomyStrip economy={economy} holes={holes} data={data} artifact={artifact} disabled={disabled}/>}
  {tab!=='map'?<DiggingEconomics economy={economy} holes={holes} data={data} artifact={artifact} disabled={disabled} tab={tab} label={label}/>:<div className="gc-dig-layout">
  <div className="gc-dig-card">
- <div className="gc-dig-card-head"><div><h3>Поле 10 × 10</h3><div className="gc-dig-tallies"><span className="gc-dig-dot sure"/> {sure.length} точно <span className="gc-dig-dot possible"/> {possible.length} возможно · {holes.length}/100 открыто</div></div>{isFarm?<button type="button" className="gc-btn-secondary" disabled={!snapshot||ctx?.busy||ctx?.refreshing||cooling} onClick={ctx?.refresh}>{ctx?.refreshing||ctx?.busy?'Обновляем…':cooling?'Ожидание':'Обновить'}</button>:<button type="button" className="gc-btn-secondary" onClick={()=>setManual([])}>Очистить</button>}</div>
+ <div className="gc-dig-card-head"><div><h3>Поле 10 × 10</h3><div className="gc-dig-tallies"><span className="gc-dig-dot sure"/> {sure.length} точно <span className="gc-dig-dot possible"/> {possible.length} возможно · {holes.length}/100 открыто</div></div>{isFarm?<button type="button" className="gc-btn-secondary" disabled={!snapshot||ctx?.busy||ctx?.refreshing||cooling} onClick={ctx?.refresh}>{ctx?.refreshing||ctx?.busy?'Обновляем…':cooling?'Через '+refreshWaitLabel(refreshWait):'Обновить'}</button>:<button type="button" className="gc-btn-secondary" onClick={()=>setManual([])}>Очистить</button>}</div>
  {isFarm&&<FarmRefreshStatus notice={ctx?.refreshNotice??null} now={now} className="gc-dig-refresh" digging/>}
  {preferred!==undefined&&!disabled&&<button type="button" className="gc-dig-board-next" onClick={()=>setSelected(preferred)}><Sprite name="Sand Shovel"/><span>Следующий раскоп <strong>{coord(cells[preferred].x,cells[preferred].y)}</strong></span><small>{goal==='profit'?'Выгодная находка':best?.kind==='artifact'?'Точный артефакт':'Разведка'}</small></button>}
  <div className="gc-dig-board" aria-label="Карта раскопок, столбцы A–J, строки 1–10">

@@ -988,3 +988,14 @@ export async function getNftAuctionArchive(type: 'collectible' | 'wearable', nam
     LIMIT 201`, [type, name]);
   return rows;
 }
+
+// An explicit interactive digging request; reads only the cached stamp and
+// enqueues at most one snapshot under the same queue pressure rule as the bot.
+export async function queueDiggingRefresh(id:string) {
+  const {DIGGING_REFRESH_SQL,diggingRefreshParams}=await import('./digging-refresh-queue');
+  const {rows}=await getPool().query<import('./digging-refresh-queue').DiggingQueueRow>(DIGGING_REFRESH_SQL,[...diggingRefreshParams(id)]);
+  const row=rows[0];
+  if(!row)throw Error('queue unavailable');
+  const at=row.captured_at instanceof Date?row.captured_at.toISOString():row.captured_at;
+  return {status:row.status,capturedAt:typeof at==='string'&&Number.isFinite(Date.parse(at))?at:null};
+}
