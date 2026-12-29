@@ -44,7 +44,7 @@ const description=`${name} (${english}) в Yakkamon: ${crop?'как выращи
    <section class="res-panel">
     <h2>Лучший найденный расчёт добычи</h2>
     <dl><div><dt>Средняя добыча в час</dt><dd class="res-accent">{n(optimal.productive.perHour)}</dd></div><div><dt>Полный цикл</dt><dd>{format(optimal.productive.cycleMs)}</dd></div><div><dt>Минимальное время цикла</dt><dd>{format(optimal.fastest.cycleMs)}</dd></div><div><dt>Фаза продуктивного состава</dt><dd>{optimal.productive.phase==='day'?'День':'Ночь'}</dd></div></dl>
-    <p>Расчёт на одну ноду или грядку, 10 уровень и тир S. Среднее при заданных постоянных условиях, без отдыха и внешних аур. Это лучший найденный вариант, а не гарантированный абсолютный максимум.</p>
+    <p>Расчёт на одну ноду или грядку, 10 уровень и верхняя граница темпа «Шустрый». Среднее при заданных постоянных условиях, без отдыха и внешних аур. Это лучший найденный вариант, а не гарантированный абсолютный максимум.</p>
     <div class="res-mons">{workers.map(m=><a href={monPath(m)}><img src={`/sprites/yakkamon/species/${m.id}.webp`} alt="" width="44" height="44"/><b>{m.nameRu||m.name}</b></a>)}</div>
    </section>
   </div>

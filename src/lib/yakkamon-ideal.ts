@@ -1,4 +1,4 @@
-import { ykFarmerWorkSpeedBonus, projectYkStats, type YkStats, type YkStatProgression } from './yakkamon-stats';
+import { ykFarmerPaces, type YkFarmerPace, ykFarmerWorkSpeedBonus, projectYkStats, type YkStats, type YkStatProgression } from './yakkamon-stats';
 import { duelAutoGap, duelChargeSpeed, duelSkillDamage, duelTypeMultiplier, type DuelRules } from './yakkamon-duel';
 import type { YkSkill, YkSpecies } from './yakkamon';
 import { workSpeed, workInterval, cropTime, refillInterval } from './yakkamon-work';
@@ -41,6 +41,14 @@ export function farmEstimate(species:YkSpecies,tier:string,level:number,ids:stri
  const stamina=task.resource==='berry'?0:task.stamina*Math.max(0,1+staminaPercent/100);
  return {perHour:3600000/Math.max(1,cycle)*yieldPerCycle, staminaPerHour:3600000/Math.max(1,cycle)*stamina*(1-Math.min(100,free)/100),cycleMs:cycle,harvestMs,refillMs,yieldPerCycle,speedFactor:factor,growth,percent,excluded};
 }
+/** The visible pace does not expose a hidden rank, so estimate both bounds. */
+export function farmEstimateForPace(species:YkSpecies,pace:YkFarmerPace,level:number,ids:string[],skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
+ const ranks=ykFarmerPaces.find(p=>p.id===pace)!.ranks;
+ return {
+  slow:farmEstimate(species,ranks[0],level,ids,skills,task,phase,fed),
+  fast:farmEstimate(species,ranks[ranks.length-1],level,ids,skills,task,phase,fed),
+ };
+}
 export function rankFarmer(rolls:Roll[],species:YkSpecies,tier:string,level:number,skills:Record<string,IdealSkill>,task:IdealTask,phase:'day'|'night',fed:number) {
  const seen=new Set<string>();return rolls.map(r=>availableSkills(r,level,4)).filter(ids=>{const key=[...ids].sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).map(ids=>({ids,...farmEstimate(species,tier,level,ids,skills,task,phase,fed)})).sort((a,b)=>b.perHour-a.perHour||a.staminaPerHour-b.staminaPerHour);
 }
@@ -58,6 +66,11 @@ export function farmerProfiles(rolls:Roll[],level:number,ability?:string|null):F
   unique.set(key,{slots,innate,ids:active.map(([id])=>id)});
  }
  return [...unique.values()];
+}
+/** A visible pace may include more than one hidden rank bucket. Keep each
+ * complete witnessed profile; the speed interval is a conservative envelope. */
+export function farmerProfilesForPace(rolls:Record<string,Roll[]>,pace:YkFarmerPace,level:number,ability?:string|null):FarmerProfile[]{
+ return farmerProfiles(pace==='speedy'?[...(rolls.B??[]),...(rolls.S??[])]:rolls.B??[],level,ability);
 }
 export function farmerSlotOptions(profiles:FarmerProfile[],chosen:string[],index:number):string[]{
  const preceding=chosen.slice(0,index);

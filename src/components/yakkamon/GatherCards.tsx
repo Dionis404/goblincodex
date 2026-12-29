@@ -136,7 +136,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
               const regenOptions=regenerationBonuses.map(b=>({...b,compatibleSpecies:b.compatibleSpecies?.filter(id=>candidatesRegen.has(id))})).filter(b=>!b.compatibleSpecies||b.compatibleSpecies.length>0);
               const regenSelected=regenOptions.filter(b=>regeneration.skillIds.includes(b.id));
               const regenLimit=farmerWorkSkillLevels.filter(l=>l<=regeneration.level).length;
-              const regenWitness=(ids:string[],fed=regeneration.fedStacks)=>witnessedPlan(rolls,candidatesRegen,ids,regeneration.level,regeneration.pace,regeneration.variant,regeneration.tier,fed);
+              const regenWitness=(ids:string[],fed=regeneration.fedStacks)=>witnessedPlan(rolls,candidatesRegen,ids,regeneration.level,regeneration.pace,regeneration.variant,undefined,fed);
               const skillBonus=regenSelected.slice(0,regenLimit).filter(b=>!b.time||settings.phase===b.time).reduce((n,b)=>n+b.percent,0);
               const [minBonus, maxBonus] = farmerGrowthRange(regeneration,regeneration.level);
               const fastestRegeneration=workInterval(activeRegenerationMs,workSpeed(maxBonus,skillBonus+(regeneration.variant===2?10:regeneration.variant?5:0),regeneration.fedStacks,1,regeneration.hungry));
@@ -146,7 +146,7 @@ export default function GatherCards({ nodes, skills, regenerationSkills, excavat
               const candidates=new Set(farmSpecies.filter(m=>m.rarity===settings.rarity&&(!node.requiresType||m.type===node.requiresType)).map(m=>m.id));
               const eligible = gatherBonuses.filter(b=>!b.resource||b.resource===node.resource).map(b=>({...b,compatibleSpecies:b.compatibleSpecies?.filter(id=>candidates.has(id))})).filter(b=>!b.compatibleSpecies||b.compatibleSpecies.length>0);
               const selected = eligible.filter((bonus) => skillIds[id]?.includes(bonus.id));
-              const gatherWitness=(ids:string[],fed=settings.fedStacks)=>witnessedPlan(rolls,candidates,ids,settings.level,settings.pace,settings.variant,settings.tier,fed);
+              const gatherWitness=(ids:string[],fed=settings.fedStacks)=>witnessedPlan(rolls,candidates,ids,settings.level,settings.pace,settings.variant,undefined,fed);
               const active=selected.filter(b=>(!b.time||b.time===settings.phase)&&b.condition!=='site_shared').slice(0,farmerWorkSkillLevels.filter(l=>l<=settings.level).length);
               const [minGatherBonus,maxGatherBonus]=farmerGrowthRange(settings,settings.level);
               const speedPercent = active.reduce((total, { effect }) =>
