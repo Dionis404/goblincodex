@@ -12,6 +12,8 @@ import {FLOWER_PRICE_NAMES,seedOfFlower} from './flowers';
 import {COMPOSTER_PRICE_NAMES} from './composter';
 import {CHUM_PRICE_NAMES} from './crustaceans';
 import {isMarketResource,isTradeResource,isCollectibleTradeable,isWearableTradeable} from './tradeable';
+import {PET_FOODS,petFeed,petFetchYield,DEFAULT_PET_BOOSTS} from './pet-economics';
+import {PET_FETCH_COSTS,type PetResource} from './pet-mechanics-data';
 
 export type ProductionRecipe={items:Record<string,number>;output:number;note:string};
 export type CraftLayout={name:string;ingredients:unknown;count:number};
@@ -53,7 +55,7 @@ const COMMUNITY_BASKETS:Record<string,Record<string,number>>={
 // NPC treasure sale in coins is an in-game value proxy, not a buy quote.
 // Official types/treasure.ts SELLABLE_TREASURES, commit 0b2cb386.
 const NPC_TREASURE_COINS:Record<string,number>={Sand:10,Crab:CRAB_SELL_COINS,Vase:50,Seaweed:75,Coral:1500,Pearl:3750,'Pirate Bounty':7500};
-export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys)])];
+export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys),...Object.keys(PET_FETCH_COSTS)])];
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
 const season=(at:number)=>['spring','summer','autumn','winter'][Math.max(0,Math.floor((at-Date.UTC(2024,11,16))/(7*86400000)))%4];
@@ -96,7 +98,7 @@ function choices(name:string,at:number,craft:Record<string,ProductionRecipe>):Pr
  if(Object.hasOwn(BAIT_RECIPES,name)){const r=BAIT_RECIPES[name];return [{items:{...r.base,...r.seasonal[season(at)]},output:1,note:'Рецепт приманки'}];}
  const tool=TOOLS.find(t=>t.name===name);
  if(tool)return [{items:{...(toolIngredients(tool,NO_TOOL_BOOSTS) as Record<string,number>),coins:toolUnitPrice(tool,NO_TOOL_BOOSTS)},output:1,note:'Инструмент без бонусов'}];
- const food=RECIPE_BY_NAME.get(name);
+ const food=RECIPE_BY_NAME.get(name)??RECIPE_BY_NAME.get(name.replace(/'/g,"’"));
  if(food&&!NO_PRICE_RECIPES.has(name))return [{items:mergeItems(food.ingredients),output:1,note:'Рецепт блюда'}];
  const comp=Object.entries(COMPOSTERS).find(([,v])=>v.worm===name||v.produce===name);
  if(comp){const [pot,v]=comp,amounts=WORM_AMOUNTS[v.worm],avg=amounts.reduce((s,n)=>s+n,0)/amounts.length;return [{items:COMPOST_RECIPES[pot][season(at)],output:name===v.worm?avg:v.produceAmount,note:name===v.worm?'Компостер: средний выход червей, без вычета компоста':'Компостер: весь расход на компост'}];}
@@ -117,6 +119,29 @@ const emptySale=():SaleAmounts=>({bulk:0,fixed:0,excluded:[],missing:[]});
 function addSale(a:SaleAmounts,b:SaleAmounts,n:number){
  a.bulk+=b.bulk*n;a.fixed+=b.fixed*n;a.excluded.push(...b.excluded);a.missing.push(...b.missing);
 }
+const PET_REFERENCE_LEVEL=20;
+const PET_REFERENCE_ACORN_YIELD=petFetchYield('Acorn',PET_REFERENCE_LEVEL,DEFAULT_PET_BOOSTS);
+/** Reference common pet: one request per easy/medium/hard tier.
+ * Average the fully-priced possibilities within each tier, then divide the
+ * combined daily cost by combined energy. Not a forecast of the actual request. */
+export function referencePetEnergy(foodCost:(food:string)=>number|null){
+ let total=0,energy=0,priced=0,foods=0;
+ for(const tier of ['easy','medium','hard'] as const){
+  const all=PET_FOODS.filter(f=>f.tier===tier);foods+=all.length;
+  const rows=all.flatMap(f=>{const cost=foodCost(f.name),feed=petFeed(f.name,PET_REFERENCE_LEVEL,DEFAULT_PET_BOOSTS);return cost!==null&&finite(cost)&&feed&&feed.energy>0?[{cost,energy:feed.energy}]:[]});
+  if(rows.length<3||rows.length<all.length/2)return {per100:null,priced:priced+rows.length,foods};
+  priced+=rows.length;total+=rows.reduce((n,r)=>n+r.cost,0)/rows.length;energy+=rows.reduce((n,r)=>n+r.energy,0)/rows.length;
+ }
+ return {per100:energy>0?total*100/energy:null,priced,foods};
+}
+export function referencePetEnergySale(offers:Record<string,number|null>,at:number){
+ const rows=Object.entries(PET_FETCH_COSTS).flatMap(([name,cost])=>{
+  if(['Acorn','Fossil Shell','Moonfur'].includes(name)||!isTradeResource(name)||!directlyTradeable(name,at)||!validQuote(offers[name]))return [];
+  return [offers[name]!*petFetchYield(name as PetResource,PET_REFERENCE_LEVEL,DEFAULT_PET_BOOSTS)*100/cost];
+ }).sort((a,b)=>a-b);
+ if(rows.length<3)return null;
+ const n=rows.length,m=Math.floor(n/2);return n%2?rows[m]:(rows[m-1]+rows[m])/2;
+}
 export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:number,craft:Record<string,ProductionRecipe>={}){
  const memo=new Map<string,Unit>();
  function unit(name:string,seen=new Set<string>()):Unit{
@@ -124,6 +149,15 @@ export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:numb
   const sale=emptySale();
   if(seen.has(name)){sale.missing.push(name);return {buy:null,sale,note:null};}
   if(name==='coins'){sale.excluded.push('Монеты');return {buy:coinRate?1/coinRate:null,sale,note:'Монеты по расчётному курсу'};}
+  if(name==='Acorn'){
+   const chain=new Set(seen);chain.add(name);
+   const energy=referencePetEnergy(food=>unit(food,chain).buy),alternative=referencePetEnergySale(market.offers,at);
+   const factor=PET_FETCH_COSTS.Acorn/100/PET_REFERENCE_ACORN_YIELD;
+   if(alternative===null)sale.missing.push('цена энергии питомцев');else sale.bulk=alternative*factor;
+   const note='Обычный питомец ур. 20: 100 энергии → '+PET_REFERENCE_ACORN_YIELD.toLocaleString('ru-RU')+' Acorn. Покупка — средняя стоимость кормления ('+energy.priced+' оценённых блюд); продажа — медиана цены энергии через другие продаваемые ресурсы питомцев';
+   const v={buy:energy.per100===null?null:energy.per100*factor,sale,note};if(!seen.size||v.buy!==null)memo.set(name,v);return v;
+  }
+
   if(directlyTradeable(name,at)){
    const q=market.buy[name],bid=market.offers[name];
    if(validQuote(bid)){if(isTradeResource(name))sale.bulk=bid;else sale.fixed=bid;}

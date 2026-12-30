@@ -44,7 +44,7 @@ export function makeDeliveryValuer(prices:Record<string,number|null>,offers:Reco
   if(o.items){for(const [name,count] of Object.entries(o.items)){
    const u=unit(name);
    if(u.buy===null||!Number.isFinite(u.buy)||u.buy<0)missing.push(name);else total+=u.buy*count;
-   if(u.note&&u.buy!==null)estimates.push(name+': '+u.note);
+   if(u.note&&(u.buy!==null||!u.sale.missing.length))estimates.push(name+': '+u.note);
    if(sale){sale.bulk+=u.sale.bulk*count;sale.fixed+=u.sale.fixed*count;sale.excluded.push(...u.sale.excluded);sale.missing.push(...u.sale.missing);}
   }}
   if(sale){sale.excluded=[...new Set(sale.excluded)];sale.missing=[...new Set(sale.missing)];}

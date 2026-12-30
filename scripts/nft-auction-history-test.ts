@@ -78,3 +78,4 @@ await import("./auction-forecast-card-test");
 await import("./auction-raffles-test");
 await import("./delivery-analytics-test");
 await import("./delivery-crafting-fallback-test");
+await import("./delivery-pet-energy-test");

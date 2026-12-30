@@ -37,8 +37,8 @@ assert.ok(Math.abs(units('Hermit Crab').buy!-(.25+.05+.09+.1))<1e-8);
 assert.ok(Math.abs(units('Garden Eel').buy!-(.5+.1+.5+.3))<1e-8);
 assert.ok(saleTotal(units('Hermit Crab').sale)!>0);
 assert.equal(units('Acorn').buy,null);
-assert.equal(saleTotal(units('Acorn').sale),0);
-assert.ok(units('Acorn').sale.excluded.length);
+assert.equal(saleTotal(units('Acorn').sale),null);
+assert.ok(units('Acorn').sale.missing.length);
 assert.ok(Math.abs(saleTotal({bulk:1,fixed:1,missing:[],excluded:[]},.075)!-1.825)<1e-10);
 console.log('delivery production and sale scenario: OK');
 

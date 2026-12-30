@@ -9,3 +9,4 @@ assert.equal(dollUnits('Sand').buy,.01);
 assert.equal(dollUnits('Acorn').buy,null);
 assert.equal(makeDeliveryValuer({Wood:.02}).value({...ticket,items:{Wood:10,Acorn:1}}).knownCost,.2);
 console.log('doll and treasure price fallback: OK');
+
