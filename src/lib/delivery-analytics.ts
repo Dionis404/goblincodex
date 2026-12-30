@@ -7,6 +7,7 @@ export type BasketItems=Record<string,number>;
 export type DeliveryObservation={npc:string;kind:DeliveryKind;at:string;day?:string;items:BasketItems|null;count:number;reward:number;minReward:number;maxReward:number};
 export type DeliveryValue=DeliveryObservation & {cost:number|null;knownCost:number|null;rewardFlower:number|null;profit:number|null;perTicket:number|null;missing:string[];estimates:string[];sale:SaleAmounts|null;sellValue:number|null;sellProfit:number|null;sellPerTicket:number|null};
 export type DeliveryHistory={day:string;npc:string;count:number;priced:number;avgReward:number;minReward:number;maxReward:number;avgCost:number|null;avgProfit:number|null;perTicket:number|null;items:BasketItems|null;legacy:boolean;sellPriced:number;avgSaleBulk:number|null;avgSaleFixed:number|null;avgSellProfit:number|null;sellPerTicket:number|null;sellTicketBulk:number|null;sellTicketFixed:number|null;avgSellReward:number|null};
+export type DeliveryNpcHistory=Omit<DeliveryHistory,'day'|'items'>&{days:number};
 export type MoneySample={npc:unknown;items:unknown;coins:unknown;flower:unknown;count:unknown};
 export const DELIVERY_DAYS=30;
 export const DELIVERY_PRICE_NAMES=[...new Set([...VALUER_PRICE_NAMES,...DELIVERY_EXTRA_PRICE_NAMES])];
@@ -54,11 +55,8 @@ export function makeDeliveryValuer(prices:Record<string,number|null>,offers:Reco
    missing,estimates,sale,sellValue,sellProfit:sellValue!==null&&rewardFlower!==null?rewardFlower-sellValue:null,sellPerTicket:o.kind==='tickets'&&sellValue!==null&&o.reward>0?sellValue/o.reward:null};
  }};
 }
-export function dailyDeliveryHistory(rows:DeliveryValue[]):DeliveryHistory[]{
- const map=new Map<string,DeliveryValue[]>();
- for(const r of rows){const key=(r.day??r.at.slice(0,10))+'\u0000'+r.npc;const a=map.get(key)??[];a.push(r);map.set(key,a);}
- return [...map.entries()].map(([key,a])=>{
-  const [day,npc]=key.split('\u0000'),count=a.reduce((n,r)=>n+r.count,0);
+function summarizeHistoryGroup(npc:string,a:DeliveryValue[]):Omit<DeliveryHistory,'day'>{
+  const count=a.reduce((n,r)=>n+r.count,0);
   const known=a.filter(r=>r.cost!==null),priced=known.reduce((n,r)=>n+r.count,0);
   const profit=a.filter(r=>r.profit!==null),profitCount=profit.reduce((n,r)=>n+r.count,0);
   const weighted=(rows:DeliveryValue[],field:'cost'|'profit'|'reward',den:number)=>den?rows.reduce((n,r)=>n+(r[field]??0)*r.count,0)/den:null;
@@ -67,11 +65,28 @@ export function dailyDeliveryHistory(rows:DeliveryValue[]):DeliveryHistory[]{
   const sold=a.filter(r=>r.sellValue!==null&&r.sale),sellPriced=sold.reduce((n,r)=>n+r.count,0),sellTickets=sold.filter(r=>r.kind==='tickets').reduce((n,r)=>n+r.reward*r.count,0);
   const saleSum=(k:'bulk'|'fixed')=>sold.reduce((n,r)=>n+r.sale![k]*r.count,0);
   const sellRewardsKnown=sold.every(r=>r.rewardFlower!==null);
-  return {day,npc,count,priced,items:baskets.size===1?a[0].items:null,legacy:a.every(r=>r.items===null),avgReward:weighted(a,'reward',count)??0,minReward:Math.min(...a.map(r=>r.minReward)),maxReward:Math.max(...a.map(r=>r.maxReward)),
+  return {npc,count,priced,items:baskets.size===1?a[0].items:null,legacy:a.every(r=>r.items===null),avgReward:weighted(a,'reward',count)??0,minReward:Math.min(...a.map(r=>r.minReward)),maxReward:Math.max(...a.map(r=>r.maxReward)),
    avgCost:weighted(known,'cost',priced),avgProfit:profitCount===priced?weighted(profit,'profit',profitCount):null,
    perTicket:tickets?ticketRows.reduce((n,r)=>n+r.cost!*r.count,0)/tickets:null,
    sellPriced,avgSaleBulk:sellPriced?saleSum('bulk')/sellPriced:null,avgSaleFixed:sellPriced?saleSum('fixed')/sellPriced:null,avgSellReward:sellPriced&&sellRewardsKnown?sold.reduce((n,r)=>n+r.rewardFlower!*r.count,0)/sellPriced:null,
    avgSellProfit:sellPriced&&sold.every(r=>r.sellProfit!==null)?sold.reduce((n,r)=>n+r.sellProfit!*r.count,0)/sellPriced:null,
    sellPerTicket:sellTickets?sold.reduce((n,r)=>n+r.sellValue!*r.count,0)/sellTickets:null,sellTicketBulk:sellTickets?saleSum('bulk')/sellTickets:null,sellTicketFixed:sellTickets?saleSum('fixed')/sellTickets:null};
+}
+export function dailyDeliveryHistory(rows:DeliveryValue[]):DeliveryHistory[]{
+ const map=new Map<string,DeliveryValue[]>();
+ for(const r of rows){const key=(r.day??r.at.slice(0,10))+'\u0000'+r.npc;const a=map.get(key)??[];a.push(r);map.set(key,a);}
+ return [...map.entries()].map(([key,a])=>{
+  const [day,npc]=key.split('\u0000');
+  return {day,...summarizeHistoryGroup(npc,a)};
  }).sort((a,b)=>b.day.localeCompare(a.day)||a.npc.localeCompare(b.npc));
+}
+// One row per NPC across the selected archive period. Use actual historical
+// order weights and paired reward/cost samples, never today's prices.
+export function npcDeliveryHistory(rows:DeliveryValue[]):DeliveryNpcHistory[]{
+ const groups=new Map<string,DeliveryValue[]>();
+ for(const r of rows){const a=groups.get(r.npc)??[];a.push(r);groups.set(r.npc,a);}
+ return [...groups.entries()].map(([npc,a])=>{
+  const {items:_,...summary}=summarizeHistoryGroup(npc,a);
+  return {...summary,days:new Set(a.map(r=>r.day??r.at.slice(0,10))).size};
+ }).sort((a,b)=>a.npc.localeCompare(b.npc));
 }
