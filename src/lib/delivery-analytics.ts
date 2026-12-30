@@ -5,7 +5,7 @@ import {deliveryUnits,saleTotal,DELIVERY_EXTRA_PRICE_NAMES,type ProductionRecipe
 export type DeliveryKind='tickets'|'coins'|'flower';
 export type BasketItems=Record<string,number>;
 export type DeliveryObservation={npc:string;kind:DeliveryKind;at:string;day?:string;items:BasketItems|null;count:number;reward:number;minReward:number;maxReward:number};
-export type DeliveryValue=DeliveryObservation & {cost:number|null;rewardFlower:number|null;profit:number|null;perTicket:number|null;missing:string[];estimates:string[];sale:SaleAmounts|null;sellValue:number|null;sellProfit:number|null;sellPerTicket:number|null};
+export type DeliveryValue=DeliveryObservation & {cost:number|null;knownCost:number|null;rewardFlower:number|null;profit:number|null;perTicket:number|null;missing:string[];estimates:string[];sale:SaleAmounts|null;sellValue:number|null;sellProfit:number|null;sellPerTicket:number|null};
 export type DeliveryHistory={day:string;npc:string;count:number;priced:number;avgReward:number;minReward:number;maxReward:number;avgCost:number|null;avgProfit:number|null;perTicket:number|null;items:BasketItems|null;legacy:boolean;sellPriced:number;avgSaleBulk:number|null;avgSaleFixed:number|null;avgSellProfit:number|null;sellPerTicket:number|null;sellTicketBulk:number|null;sellTicketFixed:number|null;avgSellReward:number|null};
 export type MoneySample={npc:unknown;items:unknown;coins:unknown;flower:unknown;count:unknown};
 export const DELIVERY_DAYS=30;
@@ -50,7 +50,7 @@ export function makeDeliveryValuer(prices:Record<string,number|null>,offers:Reco
   if(sale){sale.excluded=[...new Set(sale.excluded)];sale.missing=[...new Set(sale.missing)];}
   const cost=o.items&&!missing.length?total:null, sellValue=sale?saleTotal(sale):null;
   const rewardFlower=o.kind==='flower'?o.reward:o.kind==='coins'&&coinRate?o.reward/coinRate:null;
-  return {...o,cost,rewardFlower,profit:cost!==null&&rewardFlower!==null?rewardFlower-cost:null,perTicket:o.kind==='tickets'&&cost!==null&&o.reward>0?cost/o.reward:null,
+  return {...o,cost,knownCost:o.items&&missing.length<Object.keys(o.items).length?total:null,rewardFlower,profit:cost!==null&&rewardFlower!==null?rewardFlower-cost:null,perTicket:o.kind==='tickets'&&cost!==null&&o.reward>0?cost/o.reward:null,
    missing,estimates,sale,sellValue,sellProfit:sellValue!==null&&rewardFlower!==null?rewardFlower-sellValue:null,sellPerTicket:o.kind==='tickets'&&sellValue!==null&&o.reward>0?sellValue/o.reward:null};
  }};
 }

@@ -17,7 +17,43 @@ export type ProductionRecipe={items:Record<string,number>;output:number;note:str
 export type CraftLayout={name:string;ingredients:unknown;count:number};
 export type SaleAmounts={bulk:number;fixed:number;excluded:string[];missing:string[]};
 export type DeliveryMarket={buy:Record<string,number|null>;offers:Record<string,number|null>};
-export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES])];
+// The public client exposes timing, not undiscovered grid layouts. The
+// following baskets were published by the community by 2026-12-09; prefer
+// observed complete recipe layouts when available. Internal provenance:
+// https://sflfarmhand.com/guias/artesania (updated 2026-12-09)
+// https://primerascripto.com/en/sunflower-land/crafting/
+const COMMUNITY_CRAFT_AT=Date.UTC(2026,11,9);
+const COMMUNITY_BASKETS:Record<string,Record<string,number>>={
+ Doll:{Leather:4,Wool:5},
+ 'Gilded Doll':{Gold:8,Doll:1},
+ 'Cluck Doll':{Feather:8,Doll:1},
+ 'Buzz Doll':{Honey:8,Doll:1},
+ 'Harvest Doll':{Turnip:8,Doll:1},
+ 'Juicy Doll':{Tomato:8,Doll:1},
+ 'Moo Doll':{Leather:8,Doll:1},
+ 'Wooly Doll':{'Merino Wool':8,Doll:1},
+ 'Lumber Doll':{Timber:8,Doll:1},
+ Timber:{Wood:9},
+ 'Sizzle Doll':{'Synthetic Fabric':8,Doll:1},
+ 'Synthetic Fabric':{Oil:6,Wool:3},
+ 'Crude Doll':{Oil:8,Doll:1},
+ 'Ember Doll':{Crimsteel:8,Doll:1},
+ Crimsteel:{Crimstone:3,Iron:3},
+ 'Frosty Doll':{'Celestial Frostbloom':8,'Harvest Doll':1},
+ 'Lunar Doll':{Lunara:3,Duskberry:2,Celestine:3,Doll:1},
+ 'Angler Doll':{'Kelp Fibre':8,Doll:1},
+ 'Kelp Fibre':{Seaweed:9},
+ 'Bigfin Doll':{'Angler Doll':8,'Gilded Doll':1},
+ 'Mouse Doll':{'Hardened Leather':8,'Cluck Doll':1},
+ 'Hardened Leather':{Leather:9},
+ 'Dune Doll':{Coral:8,'Lumber Doll':1},
+ 'Royal Ornament':{Gold:5,Crimstone:4},
+ 'Nefari Doll':{Vase:7,'Royal Ornament':1,'Gilded Doll':1},
+};
+// NPC treasure sale in coins is an in-game value proxy, not a buy quote.
+// Official types/treasure.ts SELLABLE_TREASURES, commit 0b2cb386.
+const NPC_TREASURE_COINS:Record<string,number>={Sand:10,Crab:CRAB_SELL_COINS,Vase:50,Seaweed:75,Coral:1500,Pearl:3750,'Pirate Bounty':7500};
+export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys)])];
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
 const season=(at:number)=>['spring','summer','autumn','winter'][Math.max(0,Math.floor((at-Date.UTC(2024,11,16))/(7*86400000)))%4];
@@ -55,6 +91,7 @@ export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,Product
 }
 function choices(name:string,at:number,craft:Record<string,ProductionRecipe>):ProductionRecipe[]{
  if(Object.hasOwn(craft,name))return [craft[name]];
+ if(at>=COMMUNITY_CRAFT_AT&&Object.hasOwn(COMMUNITY_BASKETS,name))return [{items:COMMUNITY_BASKETS[name],output:1,note:'Рецепт сообщества от 09.12.2026'}];
  if(name==='Oil'){const oil=oilUnitCost(NO_TOOL_BOOSTS,NO_OIL_BOOSTS);return [{items:{...(oil.resources as Record<string,number>),coins:oil.coins},output:1,note:'Нефть: средний выход бура'}];}
  if(Object.hasOwn(BAIT_RECIPES,name)){const r=BAIT_RECIPES[name];return [{items:{...r.base,...r.seasonal[season(at)]},output:1,note:'Рецепт приманки'}];}
  const tool=TOOLS.find(t=>t.name===name);
@@ -94,7 +131,7 @@ export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:numb
    else sale.missing.push(name);
    const v={buy:validQuote(q)?q:null,sale,note:null};memo.set(name,v);return v;
   }
-  if(name==='Crab'){sale.excluded.push('Crab (нет рынка)');return {buy:coinRate?CRAB_SELL_COINS/coinRate:null,sale,note:'Crab: ориентир по продаже NPC за монеты'};}
+  if(Object.hasOwn(NPC_TREASURE_COINS,name)){sale.excluded.push(name+' (только продажа NPC за монеты)');return {buy:coinRate?NPC_TREASURE_COINS[name]/coinRate:null,sale,note:'Ориентир по продаже NPC за монеты, не рыночная цена'};}
   const options=choices(name,at,craft);
   if(!options.length){sale.excluded.push(name+' (не продаётся)');return {buy:null,sale,note:null};}
   const chain=new Set(seen);chain.add(name);

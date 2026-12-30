@@ -41,3 +41,4 @@ assert.equal(saleTotal(units('Acorn').sale),0);
 assert.ok(units('Acorn').sale.excluded.length);
 assert.ok(Math.abs(saleTotal({bulk:1,fixed:1,missing:[],excluded:[]},.075)!-1.825)<1e-10);
 console.log('delivery production and sale scenario: OK');
+
