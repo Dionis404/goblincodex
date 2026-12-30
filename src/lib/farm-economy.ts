@@ -19,6 +19,8 @@ import { TOOL_RESOURCE_ORDER } from './toolCosts';
 import { mechanicSnapshot } from './sfl-mechanic-snapshot';
 import { PRODUCE } from './sfl-produce-data';
 import type { FarmCalculatorData } from './farm-calculator-data';
+import {valueChoreBoard,type MiningReference} from './chore-economics';
+import type {FarmCalculatorSnapshot} from './farm-calculator-data';
 import type {PotionAverage} from './poppy-potion';
 import {valuePoppy,poppyMarket,poppyBoard} from './poppy-board';
 import {discoveredCraftRecipes} from './delivery-production';
@@ -285,6 +287,11 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
     const b=operations.poppy;
     if(b.week!==poppyBoard(f.bounties,capturedAt)?.week)operations.poppy=null;
     else{const craft=discoveredCraftRecipes(Object.entries(obj(obj(f.craftingBox).recipes)).map(([name,value])=>({name,ingredients:obj(value).ingredients,count:1})));operations.poppy=valuePoppy({...b,at:capturedAt},poppyMarket(quotes),now,craft,potionAverage,worn.has('Alchemist Apron'));}
+  }
+  if(operations.chores?.some(r=>r.kind==='npc')){
+    const refs:Record<string,MiningReference>=Object.fromEntries(production.filter(p=>p.cycles!==null&&p.cycles>0).map(p=>[p.name,{cost:p.cost!==null?p.cost/p.cycles!:null,yield:p.quantity!==null?p.quantity/p.cycles!:null}]));
+    const snapshot:FarmCalculatorSnapshot={...calculator,id:String(farmId??''),name:'',capturedAt:new Date(capturedAt).toISOString(),vip,island:str(obj(f.island).type),xp:null,level:null,ascension:0,coins:n(f.coins),resourceFee:fee};
+    operations.choreEconomics=valueChoreBoard(operations.chores,poppyMarket(quotes),now,now,snapshot,refs);
   }
   const delivery:DeliveryRow[]=operations.orders.flatMap(order=>{const reward=order.projectedReward?.flower??order.reward.flower;if(order.status!=='open'||reward===null||reward<=0)return [];const v=order.value;return [{name:order.npc,items:order.items.map(i=>({name:i.name,quantity:i.required,available:i.available??0})),ready:!order.blocked&&order.readyAt!==null&&order.readyAt<=now&&order.items.every(i=>i.available!==null&&i.available>=i.required),reward,cost:v?.cost??null,profit:v?.cost!==null&&v?.cost!==undefined?reward-v.cost:null,missing:v?.missingPrices??[]}];});
   return {calculator,operations,readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};

@@ -1,6 +1,8 @@
 import {sflItemIcon} from './item-icons';
 import {rewardContext,deliveryBonusSnapshot,parseReward,projectOrder,projectTicketReward,projectBounty,choreDefinition,activityProgress,projectedKingdomMarks,animalBountyLevel,type FarmReward,type RewardBoost} from './farm-order-mechanics';
 import {poppyBoard,type PoppyBoard,type PoppyValued} from './poppy-board';
+import type {ChoreBoard} from './chore-economics';
+import {poppyWeek} from './poppy-board';
 import type {DeliveryBonuses} from './delivery-bonuses';
 export type {FarmReward,RewardBoost} from './farm-order-mechanics';
 /** Public, sanitized operational snapshot: never expose raw challenge codes,
@@ -16,9 +18,9 @@ export type FarmRequirement={name:string;required:number;available:number|null};
 export type FarmTaskValuation={cost:number|null;knownCost:number;missingPrices:string[];rewardFlower:number|null;profit:number|null;nonCash:boolean;replacementCost:number|null};
 export type FarmOperationValuer={price:(name:string)=>number|null;coinRate:number|null};
 export type FarmOrder={npc:string;status:'completed'|'skipped'|'open';readyAt:number|null;items:FarmRequirement[];reward:FarmReward;projectedReward?:FarmReward;boosts?:RewardBoost[];note?:string;blocked?:boolean;value?:FarmTaskValuation};
-export type FarmChore={kind:'npc'|'faction';npc:string;name:string;status:'open'|'completed'|'skipped'|'pending';progress:number|null;requirement:number|null;resetsAt:number|null;reward:FarmReward;boosts:RewardBoost[];icon?:string;note?:string};
+export type FarmChore={kind:'npc'|'faction';npc:string;name:string;status:'open'|'completed'|'skipped'|'pending';progress:number|null;requirement:number|null;resetsAt:number|null;startedAt?:number|null;baseReward?:FarmReward;reward:FarmReward;boosts:RewardBoost[];icon?:string;note?:string};
 export type FarmBounty={name:string;status:'open'|'completed';items:FarmRequirement[];reward:FarmReward;boosts:RewardBoost[];level?:number;eligibleHealthy?:number|null;eligibleSick?:number|null;sickReward?:FarmReward;note?:string;value?:FarmTaskValuation};
-export type FarmOperations={stock:{name:string;count:number;category:'seeds'|'tools'|'other'}[];resources:{name:string;label:string;icon?:string;count:number|null}[];orders:FarmOrder[];daily:{chestCollectedAt:number|null;streak:number|null;fishingAttempts:number|null;fishingDate:string};chores?:FarmChore[];bounties?:FarmBounty[];chapterTicket?:string;deliveryBonuses?:DeliveryBonuses;poppy?:PoppyBoard|PoppyValued|null;};
+export type FarmOperations={stock:{name:string;count:number;category:'seeds'|'tools'|'other'}[];resources:{name:string;label:string;icon?:string;count:number|null}[];orders:FarmOrder[];daily:{chestCollectedAt:number|null;streak:number|null;fishingAttempts:number|null;fishingDate:string};chores?:FarmChore[];bounties?:FarmBounty[];chapterTicket?:string;deliveryBonuses?:DeliveryBonuses;poppy?:PoppyBoard|PoppyValued|null;choreEconomics?:ChoreBoard|null;};
 export function valueOperation(items:FarmRequirement[],reward:FarmReward,valuation:FarmOperationValuer):FarmTaskValuation {
  const price=(name:string)=>name.toLowerCase()==='sfl'||name.toLowerCase()==='flower'?1:name.toLowerCase()==='coins'?valuation.coinRate&&valuation.coinRate>0?1/valuation.coinRate:null:valuation.price(name);
  let knownCost=0,replacementCost:number|null=0;const missingPrices:string[]=[];
@@ -61,7 +63,7 @@ export function buildFarmOperations(f:Obj,readiness:FarmReadiness,now:number,val
  if(f.choreBoard)for(const [npc,raw] of Object.entries(obj(obj(f.choreBoard).chores))){
   const c=obj(raw),name=str(c.name);if(!name)continue;const def=choreDefinition(name),status=c.completedAt?'completed':'open',base=parseReward(c.reward),p=status==='open'?projectTicketReward(base,ctx,true):{reward:base,boosts:[]};
   const progress=def?activityProgress(f,def.activity,c.initialProgress):null;
-  chores.push({kind:'npc',npc,name,status,progress,requirement:def?.requirement??null,resetsAt:null,reward:p.reward,boosts:p.boosts,note:def?undefined:'Нет проверенного правила расчёта прогресса'});
+  chores.push({kind:'npc',npc,name,status,progress,requirement:def?.requirement??null,resetsAt:n(c.startedAt)!==null?poppyWeek(n(c.startedAt)!)+7*86400000:null,startedAt:n(c.startedAt),baseReward:base,reward:p.reward,boosts:p.boosts,note:def?undefined:'Нет проверенного правила расчёта прогресса'});
  }
  const kingdom=obj(f.kingdomChores);
  if(f.kingdomChores)for(const raw of arr(kingdom.chores)){

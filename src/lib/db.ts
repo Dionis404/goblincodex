@@ -1158,3 +1158,12 @@ export async function getPoppyPotionHistogram(){
   WHERE e.key ~ '^[0-9]{1,3}$' GROUP BY e.key
  `);return rows;
 }
+
+/** Collector already archives weekly NPC tasks. Only public task definitions
+ * and base rewards, no farm identifiers or completion history. */
+export async function getWeeklyChoreHistory(){
+ const {rows}=await getPool().query<{npc:string;task:string;reward:unknown;started_at:Date;first_seen:Date}>(`
+  SELECT npc,task,reward,started_at,first_seen FROM weekly_chores
+  WHERE started_at>=now()-interval '84 days' ORDER BY started_at DESC,npc
+ `);return rows;
+}
