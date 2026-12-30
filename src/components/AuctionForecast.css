@@ -4,7 +4,7 @@
 .af-heading small{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--green-mid)}
 .af-heading p,.af-explain p{margin:6px 0;color:var(--text-sec);font-size:13px;line-height:1.55}
 .af-stamp,.af-count{font-size:12px;color:var(--text-sec);margin:0}
-.af-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.af-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .af-stats>div,.af-card,.af-explain,.af-empty{border:1px solid var(--border);border-radius:12px;background:var(--card-bg);padding:14px}
 .af-stats>div{display:grid;gap:5px}
 .af-stats span,.af-stats small{font-size:12px;color:var(--text-sec)}
@@ -43,6 +43,7 @@
 .af-more{justify-self:center;cursor:pointer;font-weight:700}.af-empty{font-size:14px;color:var(--text-sec)}
 .af-warning{color:#bc8b35;font-size:13px}
 .af-root :is(button,input,select,summary):focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
-@media(max-width:520px){.af-stats{grid-template-columns:1fr 1fr}.af-stats>div:last-child{grid-column:1/-1}.af-stats strong{font-size:22px}.af-heading h3{font-size:22px}.af-card{padding:12px}.af-controls select{flex-basis:40%}}
+@media(max-width:760px){.af-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.af-stats{grid-template-columns:1fr 1fr}.af-stats strong{font-size:22px}.af-heading h3{font-size:22px}.af-card{padding:12px}.af-controls select{flex-basis:40%}}
 
 .af-remaining.af-reserve b{color:#bc8b35}

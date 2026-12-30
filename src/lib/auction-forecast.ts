@@ -9,12 +9,29 @@ export interface ForecastLot {
 export interface ChapterDrop { order: number; name: string; lots: number; supply: number; upcoming: number }
 export interface ForecastRow {
   name: string; type: ForecastItemType; total: number; ended: number; upcoming: number;
-  remaining: number; likelyAvailable: { min: number; max: number }; possibleTeamReserve: boolean; chapters: ChapterDrop[]; pastChapters: number[]; lastChapter: number | null;
+  remaining: number; likelyAvailable: { min: number; max: number }; possibleTeamReserve: boolean; lowReturnLikelihood: boolean; chapters: ChapterDrop[]; pastChapters: number[]; lastChapter: number | null;
   gaps: number[]; window: { from: number; to: number } | null;
   legacyOnly: boolean; knownLots: number;
 }
 const isType = (type: string): type is ForecastItemType => ['collectible','wearable','nft'].includes(type);
 export const TEAM_RESERVE_RANGE = { min:5, max:10 } as const;
+// A small residual is not necessarily a team reserve. In practice even
+// an estimated 11–20 copies after reserve may never be offered again.
+export const LOW_RETURN_REMAINDER = 20;
+export function lowReturnLikelihood(remaining:number,type:ForecastItemType) {
+  return type!=='nft' && availabilityAfterReserve(remaining,type).max<=LOW_RETURN_REMAINDER;
+}
+type BonusCatalogEntry = { name:string; type:string; sprite:string|null; boosts: { shortDescriptionRu?:string|null; shortDescription?:string|null; isDebuff:boolean }[] };
+/** Only active, described gameplay bonuses from the catalog qualify. Keep
+ * any associated drawbacks visible, but do not promote debuff-only items. */
+export function auctionBonusIndex(catalog:BonusCatalogEntry[]) {
+  const index = new Map<string,{sprite:string|null; boosts:string[]}>();
+  for (const item of catalog) {
+    const effects = item.boosts.map(b=>({text:b.shortDescriptionRu?.trim()||b.shortDescription?.trim()||'',negative:b.isDebuff})).filter(b=>b.text);
+    if (effects.some(b=>!b.negative)) index.set(item.type+':'+item.name,{sprite:item.sprite,boosts:effects.map(b=>b.text)});
+  }
+  return index;
+}
 export function availabilityAfterReserve(remaining:number,type:ForecastItemType) {
   // The customary reserve is a player-observed heuristic, not official data.
   // NFT eggs have a separate issuance schedule; do not assume the same reserve.
@@ -38,7 +55,7 @@ export function legacyForecastLots(): ForecastLot[] {
  * Prefer the current game record if the same historical lot appears twice.
  * Historical gaps are between DIFFERENT chapters, not individual drops.
  */
-export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], archive: ForecastLot[], now: number) {
+export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], archive: ForecastLot[], now: number, eligibleItems?: ReadonlySet<string>) {
   const capByName = new Map(caps.filter(a => a.name && int(a.total) && Number.isFinite(Date.parse(a.updatedAt)))
     .map(a => [a.name, a]));
   const liveById = new Map(live.filter(lotValid).map(a => [a.id, a]));
@@ -54,7 +71,7 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
   }
   const current = chapterAt(now)?.order ?? null;
   const rows: ForecastRow[] = [];
-  let exhausted = 0, inconsistent = 0, unmatched = 0, nonLimited = 0;
+  let exhausted = 0, inconsistent = 0, unmatched = 0, nonLimited = 0, noConfirmedBonus = 0;
   const allGaps: number[] = [];
   let recurring = 0;
   for (const [name, cap] of capByName) {
@@ -66,6 +83,7 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
     const types = new Set(lots.map(a => a.type));
     if (types.size !== 1) { inconsistent++; continue; }
     const type = lots[0].type as ForecastItemType;
+    if (eligibleItems && !eligibleItems.has(type+':'+name)) { noConfirmedBonus++; continue; }
     const ended = lots.filter(a => a.endAt <= now).reduce((s,a) => s+a.supply,0);
     const upcoming = lots.filter(a => a.endAt > now).reduce((s,a) => s+a.supply,0);
     const remaining = cap.total - ended - upcoming;
@@ -91,10 +109,11 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
     // after their chapter, not before them. Future drops never train the cadence.
     // With just one gap the window is explicitly a low-evidence scenario.
     const latestAnnounced = chapters.at(-1)?.order ?? lastChapter;
-    const window = gaps.length && latestAnnounced !== null
+    const lowReturn = lowReturnLikelihood(remaining,type);
+    const window = !lowReturn && gaps.length && latestAnnounced !== null
       ? { from: latestAnnounced + Math.min(...gaps), to: latestAnnounced + Math.max(...gaps) } : null;
     rows.push({ name, type, total:cap.total, ended, upcoming, remaining,
-      likelyAvailable:availabilityAfterReserve(remaining,type), possibleTeamReserve:type!=='nft'&&remaining<=TEAM_RESERVE_RANGE.max,
+      likelyAvailable:availabilityAfterReserve(remaining,type), possibleTeamReserve:type!=='nft'&&remaining<=TEAM_RESERVE_RANGE.max, lowReturnLikelihood:lowReturn,
       chapters, pastChapters, lastChapter,
       gaps, window, legacyOnly: !lots.some(a=>liveById.has(a.id)), knownLots: lots.length });
   }
@@ -104,9 +123,9 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
   const sorted = [...allGaps].sort((a,b)=>a-b);
   const mid = Math.floor(sorted.length/2);
   const medianGap = sorted.length ? (sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2) : null;
-  rows.sort((a,b)=>Number(a.possibleTeamReserve)-Number(b.possibleTeamReserve) || Number(b.gaps.length>0)-Number(a.gaps.length>0) ||
+  rows.sort((a,b)=>Number(a.lowReturnLikelihood)-Number(b.lowReturnLikelihood) || Number(b.gaps.length>0)-Number(a.gaps.length>0) ||
     b.gaps.length-a.gaps.length || b.remaining-a.remaining || a.name.localeCompare(b.name));
-  return { rows, current, caps:capByName.size, exhausted, inconsistent, unmatched, nonLimited,
+  return { rows, current, caps:capByName.size, exhausted, inconsistent, unmatched, nonLimited, noConfirmedBonus,
     stats:{ recurring, repeats:allGaps.length, medianGap, frequency },
     liveLots:liveById.size, archiveLots:archive.filter(lotValid).length,
     updatedAt:[...capByName.values()].map(x=>x.updatedAt).sort().at(0)??null };
