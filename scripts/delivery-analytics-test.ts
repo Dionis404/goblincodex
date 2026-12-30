@@ -19,3 +19,25 @@ const f=valuer.value(observations[2]);assert.equal(f.cost,.5);assert.equal(f.pro
 const hist=dailyDeliveryHistory([valuer.value(ticket),missing]);assert.equal(hist[0].priced,10);assert.equal(hist[0].count,20);assert.equal(hist[0].perTicket,.05);
 const legacy=valuer.value({...observations[0],items:null});assert.equal(legacy.cost,null);assert.equal(legacy.profit,null);
 console.log('delivery analytics regression: OK');
+
+import fs from 'node:fs';
+import {NPC_PORTRAITS,NPC_PORTRAIT_RENDER_URLS} from '../src/lib/npc-portraits.generated';
+assert.equal(Object.keys(NPC_PORTRAITS).length,24);
+for(const [npc,stem] of Object.entries(NPC_PORTRAITS)){const url=NPC_PORTRAIT_RENDER_URLS[npc];assert.match(url,/^https:\/\/animations\.sunflower-land\.com\/bumpkin_image\/0_v1_0_[0-9_]+\/100$/);const file=fs.readFileSync(new URL('../public/sprites/npcs/'+stem+'.webp',import.meta.url));assert.equal(file.subarray(8,12).toString(),'WEBP');}
+console.log('delivery NPC portrait assets: OK');
+import {deliveryUnits,discoveredCraftRecipes,saleTotal} from '../src/lib/delivery-production';
+const layout=[{collectible:'Doll'},{collectible:'Gold'},null,null,null,null,null,null,null];
+const craft=discoveredCraftRecipes([{name:'Gilded Doll',ingredients:layout,count:3}]);
+assert.deepEqual(craft['Gilded Doll'].items,{Doll:1,Gold:1});
+assert.deepEqual(discoveredCraftRecipes([{name:'Gilded Doll',ingredients:layout,count:3},{name:'Gilded Doll',ingredients:[{collectible:'Wood'},...layout.slice(1)],count:1}]),{});
+const units=deliveryUnits({buy:{Feather:.01,Wool:.03,'Merino Wool':.05,Grape:.02,Rice:.04,Dewberry:.1,Duskberry:.3,Lemon:.2,Apple:.1,Gold:.25},
+offers:{Feather:.008,Wool:.02,'Merino Wool':.04,Grape:.015,Rice:.03,Dewberry:.08,Duskberry:.25,Lemon:.15,Apple:.08,Gold:.2}},1000,Date.parse('2026-12-30T00:00:00Z'),craft);
+assert.ok(units('Hermit Crab').buy!==null);
+assert.ok(Math.abs(units('Hermit Crab').buy!-(.25+.05+.09+.1))<1e-8);
+assert.ok(Math.abs(units('Garden Eel').buy!-(.5+.1+.5+.3))<1e-8);
+assert.ok(saleTotal(units('Hermit Crab').sale)!>0);
+assert.equal(units('Acorn').buy,null);
+assert.equal(saleTotal(units('Acorn').sale),0);
+assert.ok(units('Acorn').sale.excluded.length);
+assert.ok(Math.abs(saleTotal({bulk:1,fixed:1,missing:[],excluded:[]},.075)!-1.825)<1e-10);
+console.log('delivery production and sale scenario: OK');

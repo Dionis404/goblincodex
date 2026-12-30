@@ -1,15 +1,15 @@
-import { createValuer, VALUER_PRICE_NAMES } from './rewardValue';
+import { VALUER_PRICE_NAMES } from './rewardValue';
 import { coinRateRows, coinRateSummary, NO_COIN_SELL_BOOSTS } from './coinRate';
-import { isMarketResource } from './tradeable';
+import {deliveryUnits,saleTotal,DELIVERY_EXTRA_PRICE_NAMES,type ProductionRecipe,type SaleAmounts} from './delivery-production';
 
 export type DeliveryKind='tickets'|'coins'|'flower';
 export type BasketItems=Record<string,number>;
 export type DeliveryObservation={npc:string;kind:DeliveryKind;at:string;day?:string;items:BasketItems|null;count:number;reward:number;minReward:number;maxReward:number};
-export type DeliveryValue=DeliveryObservation & {cost:number|null;rewardFlower:number|null;profit:number|null;perTicket:number|null;missing:string[]};
-export type DeliveryHistory={day:string;npc:string;count:number;priced:number;avgReward:number;minReward:number;maxReward:number;avgCost:number|null;avgProfit:number|null;perTicket:number|null;items:BasketItems|null;legacy:boolean};
+export type DeliveryValue=DeliveryObservation & {cost:number|null;rewardFlower:number|null;profit:number|null;perTicket:number|null;missing:string[];estimates:string[];sale:SaleAmounts|null;sellValue:number|null;sellProfit:number|null;sellPerTicket:number|null};
+export type DeliveryHistory={day:string;npc:string;count:number;priced:number;avgReward:number;minReward:number;maxReward:number;avgCost:number|null;avgProfit:number|null;perTicket:number|null;items:BasketItems|null;legacy:boolean;sellPriced:number;avgSaleBulk:number|null;avgSaleFixed:number|null;avgSellProfit:number|null;sellPerTicket:number|null;sellTicketBulk:number|null;sellTicketFixed:number|null;avgSellReward:number|null};
 export type MoneySample={npc:unknown;items:unknown;coins:unknown;flower:unknown;count:unknown};
 export const DELIVERY_DAYS=30;
-export const DELIVERY_PRICE_NAMES=VALUER_PRICE_NAMES;
+export const DELIVERY_PRICE_NAMES=[...new Set([...VALUER_PRICE_NAMES,...DELIVERY_EXTRA_PRICE_NAMES])];
 function positive(x:unknown):number|null{
   if(typeof x!=='number' && (typeof x!=='string'||!x.trim()))return null;
   const n=Number(x);return Number.isFinite(n)&&n>0?n:null;
@@ -34,20 +34,24 @@ export function aggregateMoneySample(raw:MoneySample[],at:string):DeliveryObserv
  }
  return [...groups.values()];
 }
-export function makeDeliveryValuer(prices:Record<string,number|null>){
+export function makeDeliveryValuer(prices:Record<string,number|null>,offers:Record<string,number|null>={},at=Date.now(),craft:Record<string,ProductionRecipe>={}){
  const rate=coinRateSummary(coinRateRows(prices,NO_COIN_SELL_BOOSTS));
  const coinRate=rate.top.length===3?rate.rate:null;
- const clean=createValuer(prices,coinRate);
+ const unit=deliveryUnits({buy:prices,offers},coinRate,at,craft);
  return {coinRate,value:(o:DeliveryObservation):DeliveryValue=>{
-  const missing:string[]=[];let total=0;
+  const missing:string[]=[],estimates:string[]=[];let total=0;
+  const sale:SaleAmounts|null=o.items?{bulk:0,fixed:0,excluded:[],missing:[]}:null;
   if(o.items){for(const [name,count] of Object.entries(o.items)){
-   const unit=prices[name]??(isMarketResource(name)?null:clean.unit(name).unit??clean.unit(name.replace(/'/g,'’')).unit);
-   if(unit===null||unit===undefined||!Number.isFinite(unit)||unit<0){missing.push(name);continue;}
-   total+=unit*count;
+   const u=unit(name);
+   if(u.buy===null||!Number.isFinite(u.buy)||u.buy<0)missing.push(name);else total+=u.buy*count;
+   if(u.note&&u.buy!==null)estimates.push(name+': '+u.note);
+   if(sale){sale.bulk+=u.sale.bulk*count;sale.fixed+=u.sale.fixed*count;sale.excluded.push(...u.sale.excluded);sale.missing.push(...u.sale.missing);}
   }}
-  const cost=o.items&&!missing.length?total:null;
+  if(sale){sale.excluded=[...new Set(sale.excluded)];sale.missing=[...new Set(sale.missing)];}
+  const cost=o.items&&!missing.length?total:null, sellValue=sale?saleTotal(sale):null;
   const rewardFlower=o.kind==='flower'?o.reward:o.kind==='coins'&&coinRate?o.reward/coinRate:null;
-  return {...o,cost,rewardFlower,profit:cost!==null&&rewardFlower!==null?rewardFlower-cost:null,perTicket:o.kind==='tickets'&&cost!==null&&o.reward>0?cost/o.reward:null,missing};
+  return {...o,cost,rewardFlower,profit:cost!==null&&rewardFlower!==null?rewardFlower-cost:null,perTicket:o.kind==='tickets'&&cost!==null&&o.reward>0?cost/o.reward:null,
+   missing,estimates,sale,sellValue,sellProfit:sellValue!==null&&rewardFlower!==null?rewardFlower-sellValue:null,sellPerTicket:o.kind==='tickets'&&sellValue!==null&&o.reward>0?sellValue/o.reward:null};
  }};
 }
 export function dailyDeliveryHistory(rows:DeliveryValue[]):DeliveryHistory[]{
@@ -60,8 +64,14 @@ export function dailyDeliveryHistory(rows:DeliveryValue[]):DeliveryHistory[]{
   const weighted=(rows:DeliveryValue[],field:'cost'|'profit'|'reward',den:number)=>den?rows.reduce((n,r)=>n+(r[field]??0)*r.count,0)/den:null;
   const ticketRows=known.filter(r=>r.kind==='tickets'),tickets=ticketRows.reduce((n,r)=>n+r.reward*r.count,0);
   const baskets=new Set(a.map(r=>JSON.stringify(r.items)));
+  const sold=a.filter(r=>r.sellValue!==null&&r.sale),sellPriced=sold.reduce((n,r)=>n+r.count,0),sellTickets=sold.filter(r=>r.kind==='tickets').reduce((n,r)=>n+r.reward*r.count,0);
+  const saleSum=(k:'bulk'|'fixed')=>sold.reduce((n,r)=>n+r.sale![k]*r.count,0);
+  const sellRewardsKnown=sold.every(r=>r.rewardFlower!==null);
   return {day,npc,count,priced,items:baskets.size===1?a[0].items:null,legacy:a.every(r=>r.items===null),avgReward:weighted(a,'reward',count)??0,minReward:Math.min(...a.map(r=>r.minReward)),maxReward:Math.max(...a.map(r=>r.maxReward)),
    avgCost:weighted(known,'cost',priced),avgProfit:profitCount===priced?weighted(profit,'profit',profitCount):null,
-   perTicket:tickets?ticketRows.reduce((n,r)=>n+r.cost!*r.count,0)/tickets:null};
+   perTicket:tickets?ticketRows.reduce((n,r)=>n+r.cost!*r.count,0)/tickets:null,
+   sellPriced,avgSaleBulk:sellPriced?saleSum('bulk')/sellPriced:null,avgSaleFixed:sellPriced?saleSum('fixed')/sellPriced:null,avgSellReward:sellPriced&&sellRewardsKnown?sold.reduce((n,r)=>n+r.rewardFlower!*r.count,0)/sellPriced:null,
+   avgSellProfit:sellPriced&&sold.every(r=>r.sellProfit!==null)?sold.reduce((n,r)=>n+r.sellProfit!*r.count,0)/sellPriced:null,
+   sellPerTicket:sellTickets?sold.reduce((n,r)=>n+r.sellValue!*r.count,0)/sellTickets:null,sellTicketBulk:sellTickets?saleSum('bulk')/sellTickets:null,sellTicketFixed:sellTickets?saleSum('fixed')/sellTickets:null};
  }).sort((a,b)=>b.day.localeCompare(a.day)||a.npc.localeCompare(b.npc));
 }

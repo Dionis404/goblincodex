@@ -1089,7 +1089,7 @@ export async function getDetailedMoneyDeliveryRows(kind:'coins'|'flower'){
 }
 export async function getDeliveryObservedPrices(keys:string[],times:string[]){
  if(!keys.length||!times.length)return [];
- const {rows}=await getPool().query<{at:Date;item_key:string;floor:number|null}>(`
+ const {rows}=await getPool().query<{at:Date;item_key:string;floor:number|null;offer:number|null}>(`
   WITH observations AS (SELECT DISTINCT unnest($2::timestamptz[]) AS at),
   requested AS (SELECT DISTINCT unnest($1::text[]) AS item_key),
   covered AS (
@@ -1097,11 +1097,32 @@ export async function getDeliveryObservedPrices(keys:string[],times:string[]){
     SELECT 1 FROM flower_price_history h WHERE h.captured_at<=o.at AND h.captured_at>=o.at-interval '30 minutes'
    )
   )
-  SELECT c.at,k.item_key,CASE WHEN p.floor>0 AND p.listing_count IS DISTINCT FROM 0 THEN p.floor::float8 END AS floor
+  SELECT c.at,k.item_key,CASE WHEN p.floor>0 AND p.listing_count IS DISTINCT FROM 0 THEN p.floor::float8 END AS floor,
+    CASE WHEN p.best_offer>0 AND p.offer_count IS DISTINCT FROM 0 THEN p.best_offer::float8 END AS offer
   FROM covered c CROSS JOIN requested k
   CROSS JOIN LATERAL (
-    SELECT floor,listing_count FROM sfl_resource_prices
+    SELECT floor,listing_count,best_offer,offer_count FROM sfl_resource_prices
     WHERE item_key=k.item_key AND captured_at<=c.at ORDER BY captured_at DESC LIMIT 1
   ) p
  `,[keys,times]);return rows;
+}
+
+/** Only discovered recipe layouts, grouped independently of player identity. */
+export async function getDeliveryCraftLayouts(names:string[]){
+ if(!names.length)return [];
+ const {rows}=await getPool().query<import('./delivery-production').CraftLayout>(`
+  WITH recent AS (
+    SELECT data FROM farm_cache WHERE updated_at>=now()-interval '24 hours'
+    ORDER BY updated_at DESC LIMIT 500
+  ), layouts AS (
+    SELECT e.key AS name,e.value->'ingredients' AS ingredients
+    FROM recent CROSS JOIN LATERAL jsonb_each(
+      CASE WHEN jsonb_typeof(data->'farm'->'craftingBox'->'recipes')='object'
+      THEN data->'farm'->'craftingBox'->'recipes' ELSE '{}'::jsonb END
+    ) e
+    WHERE e.key=ANY($1::text[]) AND jsonb_typeof(e.value->'ingredients')='array'
+  )
+  SELECT name,ingredients,count(*)::integer AS count FROM layouts
+  GROUP BY name,ingredients
+ `,[names]);return rows;
 }

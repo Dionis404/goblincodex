@@ -1,0 +1,116 @@
+/** Deterministic production/basket alternatives for non-market deliveries.
+ * Game inputs: crustaceans.ts, composter recipes and season.ts.
+ * Crafted dolls use discovered ingredient layouts, never a guessed static recipe.
+ */
+import {COMPOSTERS,COMPOST_RECIPES,WORM_AMOUNTS} from './composterData.generated';
+import {CRUSTACEAN_LOOKUP,WATER_TRAPS,CRAB_SELL_COINS,BAIT_RECIPES} from './fishData.generated';
+import {FERMENTATION_RECIPES,SPICE_RACK_RECIPES} from './fermentationData.generated';
+import {RECIPE_BY_NAME,NO_PRICE_RECIPES} from './food';
+import {TOOLS,TOOL_PRICE_NAMES,toolIngredients,toolUnitPrice,NO_TOOL_BOOSTS,oilUnitCost,NO_OIL_BOOSTS} from './toolCosts';
+import {FLOWER_RECIPES,FLOWER_SEEDS,CROSSBREED_AMOUNTS} from './flowerData.generated';
+import {FLOWER_PRICE_NAMES,seedOfFlower} from './flowers';
+import {COMPOSTER_PRICE_NAMES} from './composter';
+import {CHUM_PRICE_NAMES} from './crustaceans';
+import {isMarketResource,isTradeResource,isCollectibleTradeable,isWearableTradeable} from './tradeable';
+
+export type ProductionRecipe={items:Record<string,number>;output:number;note:string};
+export type CraftLayout={name:string;ingredients:unknown;count:number};
+export type SaleAmounts={bulk:number;fixed:number;excluded:string[];missing:string[]};
+export type DeliveryMarket={buy:Record<string,number|null>;offers:Record<string,number|null>};
+export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES])];
+const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
+const season=(at:number)=>['spring','summer','autumn','winter'][Math.max(0,Math.floor((at-Date.UTC(2024,11,16))/(7*86400000)))%4];
+export const directlyTradeable=(name:string,at:number)=>isMarketResource(name)||isCollectibleTradeable(name,at)||isWearableTradeable(name,at);
+export const DEFAULT_DELIVERY_RESOURCE_FEE=.15;
+export const DELIVERY_FIXED_FEE=.1;
+export const saleTotal=(s:SaleAmounts,fee=DEFAULT_DELIVERY_RESOURCE_FEE)=>s.missing.length?null:s.bulk*(1-fee)+s.fixed*(1-DELIVERY_FIXED_FEE);
+
+function mergeItems(entries:Iterable<[string,number]>):Record<string,number>{
+ const m=new Map<string,number>();for(const [n,q] of entries)m.set(n,(m.get(n)??0)+q);
+ return Object.fromEntries([...m].sort(([a],[b])=>a.localeCompare(b)));
+}
+/** A discovered recipe has nine grid slots. Empty slots are allowed; never
+ * infer a recipe from an undiscovered or incomplete layout. Normalize order. */
+export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,ProductionRecipe>{
+ const groups=new Map<string,Map<string,{items:Record<string,number>;count:number}>>();
+ for(const row of rows){
+  if(typeof row.name!=='string'||!row.name||!Array.isArray(row.ingredients)||row.ingredients.length!==9||!Number.isInteger(row.count)||row.count<=0)continue;
+  const entries:[string,number][]=[];let invalid=false;
+  for(const slot of row.ingredients){
+   if(slot===null)continue;
+   if(typeof slot!=='object'||Array.isArray(slot)){invalid=true;break;}
+   const s=slot as {collectible?:unknown;wearable?:unknown};
+   const names=[s.collectible,s.wearable].filter((v):v is string=>typeof v==='string'&&v.length>0);
+   if(names.length!==1){invalid=true;break;}entries.push([names[0],1]);
+  }
+  if(invalid||!entries.length)continue;
+  const items=mergeItems(entries),key=JSON.stringify(items),map=groups.get(row.name)??new Map();
+  const old=map.get(key);map.set(key,{items,count:row.count+(old?.count??0)});groups.set(row.name,map);
+ }
+ const result:Record<string,ProductionRecipe>={};
+ // If differing ingredient layouts imply different baskets, don't invent a common recipe.
+ for(const [name,variants] of groups)if(variants.size===1){const v=[...variants.values()][0];result[name]={items:v.items,output:1,note:'Найденный рецепт мастерской'};}
+ return result;
+}
+function choices(name:string,at:number,craft:Record<string,ProductionRecipe>):ProductionRecipe[]{
+ if(Object.hasOwn(craft,name))return [craft[name]];
+ if(name==='Oil'){const oil=oilUnitCost(NO_TOOL_BOOSTS,NO_OIL_BOOSTS);return [{items:{...(oil.resources as Record<string,number>),coins:oil.coins},output:1,note:'Нефть: средний выход бура'}];}
+ if(Object.hasOwn(BAIT_RECIPES,name)){const r=BAIT_RECIPES[name];return [{items:{...r.base,...r.seasonal[season(at)]},output:1,note:'Рецепт приманки'}];}
+ const tool=TOOLS.find(t=>t.name===name);
+ if(tool)return [{items:{...(toolIngredients(tool,NO_TOOL_BOOSTS) as Record<string,number>),coins:toolUnitPrice(tool,NO_TOOL_BOOSTS)},output:1,note:'Инструмент без бонусов'}];
+ const food=RECIPE_BY_NAME.get(name);
+ if(food&&!NO_PRICE_RECIPES.has(name))return [{items:mergeItems(food.ingredients),output:1,note:'Рецепт блюда'}];
+ const comp=Object.entries(COMPOSTERS).find(([,v])=>v.worm===name||v.produce===name);
+ if(comp){const [pot,v]=comp,amounts=WORM_AMOUNTS[v.worm],avg=amounts.reduce((s,n)=>s+n,0)/amounts.length;return [{items:COMPOST_RECIPES[pot][season(at)],output:name===v.worm?avg:v.produceAmount,note:name===v.worm?'Компостер: средний выход червей, без вычета компоста':'Компостер: весь расход на компост'}];}
+ const result:ProductionRecipe[]=[];
+ for(const [pot,lookup] of Object.entries(CRUSTACEAN_LOOKUP))for(const [chum,output] of Object.entries(lookup))if(name===output){
+  result.push({items:{[pot]:1,...(chum==='none'?{}:{[chum]:WATER_TRAPS[pot].chums[chum]})},output:1,note:pot+(chum==='none'?' без приманки':' + '+chum)});
+ }
+ if(result.length)return result;
+ for(const recipe of [...FERMENTATION_RECIPES,...SPICE_RACK_RECIPES])if(name in recipe.outputs&&recipe.outputs[name]>0)result.push({items:recipe.ingredients,output:recipe.outputs[name],note:'Рецепт Aging Shed'});
+ if(result.length)return result;
+ if(name in FLOWER_RECIPES){
+  const seed=seedOfFlower(name);if(seed){const def=FLOWER_SEEDS[seed];for(const item of FLOWER_RECIPES[name]){const n=CROSSBREED_AMOUNTS[def.set][item];if(n>0)result.push({items:{[item]:n,coins:def.price},output:1,note:'Выращивание цветка'});}}
+ }
+ return result;
+}
+type Unit={buy:number|null;sale:SaleAmounts;note:string|null};
+const emptySale=():SaleAmounts=>({bulk:0,fixed:0,excluded:[],missing:[]});
+function addSale(a:SaleAmounts,b:SaleAmounts,n:number){
+ a.bulk+=b.bulk*n;a.fixed+=b.fixed*n;a.excluded.push(...b.excluded);a.missing.push(...b.missing);
+}
+export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:number,craft:Record<string,ProductionRecipe>={}){
+ const memo=new Map<string,Unit>();
+ function unit(name:string,seen=new Set<string>()):Unit{
+  const cached=memo.get(name);if(cached)return cached;
+  const sale=emptySale();
+  if(seen.has(name)){sale.missing.push(name);return {buy:null,sale,note:null};}
+  if(name==='coins'){sale.excluded.push('Монеты');return {buy:coinRate?1/coinRate:null,sale,note:'Монеты по расчётному курсу'};}
+  if(directlyTradeable(name,at)){
+   const q=market.buy[name],bid=market.offers[name];
+   if(validQuote(bid)){if(isTradeResource(name))sale.bulk=bid;else sale.fixed=bid;}
+   else if(Object.hasOwn(market.offers,name))sale.excluded.push(name+' (нет заявки)');
+   else sale.missing.push(name);
+   const v={buy:validQuote(q)?q:null,sale,note:null};memo.set(name,v);return v;
+  }
+  if(name==='Crab'){sale.excluded.push('Crab (нет рынка)');return {buy:coinRate?CRAB_SELL_COINS/coinRate:null,sale,note:'Crab: ориентир по продаже NPC за монеты'};}
+  const options=choices(name,at,craft);
+  if(!options.length){sale.excluded.push(name+' (не продаётся)');return {buy:null,sale,note:null};}
+  const chain=new Set(seen);chain.add(name);
+  const candidates:Unit[]=options.filter(p=>p.output>0).map(p=>{
+   let buy=0,complete=true;const sale=emptySale();
+   for(const [n,q] of Object.entries(p.items)){if(!finite(q)||!q)continue;const sub=unit(n,chain);if(sub.buy===null)complete=false;else buy+=sub.buy*q;addSale(sale,sub.sale,q/p.output);}
+   return {buy:complete?buy/p.output:null,sale,note:p.note};
+  });
+  const priced=candidates.filter(c=>c.buy!==null).sort((a,b)=>a.buy!-b.buy!);
+  // Same cheapest feasible recipe for both scenarios; if buying is unpriced,
+  // still show the sellable portion of a fully observed ingredient basket.
+  const sold=candidates.filter(c=>!c.sale.missing.length).sort((a,b)=>(saleTotal(a.sale)??Infinity)-(saleTotal(b.sale)??Infinity));
+  const result=priced[0]??sold[0]??candidates[0]??{buy:null,sale,note:null};
+  // Cycle-dependent partial answers must not poison future top-level evaluations.
+  if(!seen.size||result.buy!==null)memo.set(name,result);
+  return result;
+ }
+ return unit;
+}
