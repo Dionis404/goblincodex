@@ -19,7 +19,7 @@ assert.match(details,/^ class="af-card-details"><summary>Тираж и исто�
 assert.match(details,/Выпущено в Polygon<\/dt><dd>300<\/dd>/);
 assert.match(details,/Общий лимит<\/dt><dd>400<\/dd>/);
 assert.match(details,/Остаток по лотам<\/dt><dd>150<\/dd>/);
-assert.match(details,/Оценка после резерва<\/dt><dd>140–145<\/dd>/);
+assert.doesNotMatch(html,/Оценка после резерва|140–145/);
 assert.match(details,/Историческое окно до главы 13 уже прошло/);
 assert.match(details,/История по главам/);
 const noMint=render({...blossom,lowReturnLikelihood:true,polygonSupply:400,mintHeadroom:0,treasuryBalance:0}).split('<details')[0];

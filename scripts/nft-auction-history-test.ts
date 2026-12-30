@@ -72,4 +72,5 @@ assert.equal(polygonMintHeadroom(cattlegrimSupply,seededTreasurySnapshot),0);
 assert.equal(treasuryBalance(cattlegrimSupply,seededTreasurySnapshot),1);
 assert.equal(legacySnapshot.items.filter(a=>a.type==='wearable'&&a.name==='Cattlegrim').reduce((n,a)=>n+a.supply,0),200);
 
+// Run the compact card regression in CI, including removal of the speculative reserve estimate.
 await import("./auction-forecast-card-test");
