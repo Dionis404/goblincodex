@@ -1032,3 +1032,76 @@ export async function getChapterLeaderboardProgress() {
   `);
   return rows;
 }
+
+// Delivery analytics: all data is from existing collector snapshots and public
+// aggregated cached orders. No game API calls, no player IDs or profile data.
+export async function getTicketDeliveryRows(){
+ const {rows}=await getPool().query<{npc:string;items:unknown;reward:number;count:number;at:Date;latest:boolean}>(`
+  WITH recent AS (
+    SELECT npc,items,base_tickets,votes,taken_at,(taken_at AT TIME ZONE 'UTC')::date AS utc_day
+    FROM ticket_delivery_consensus WHERE taken_at>=now()-interval '31 days'
+  ), daily AS (
+    SELECT utc_day,max(taken_at) AS at FROM recent GROUP BY utc_day
+  ), latest AS (SELECT max(at) AS at FROM daily)
+  SELECT r.npc,r.items,r.base_tickets::float8 AS reward,r.votes::integer AS count,r.taken_at AS at,
+    r.taken_at=(SELECT at FROM latest) AS latest
+  FROM recent r JOIN daily d ON d.at=r.taken_at
+  WHERE r.base_tickets>0 AND r.votes>0 ORDER BY r.taken_at DESC,r.npc
+ `);
+ return rows;
+}
+export async function getCachedMoneyDeliveryRows(){
+ const {rows}=await getPool().query<import('./delivery-analytics').MoneySample>(`
+  WITH recent AS (
+   SELECT data FROM farm_cache WHERE updated_at>=now()-interval '24 hours'
+   ORDER BY updated_at DESC LIMIT 500
+  ), orders AS (
+   SELECT o->>'from' AS npc,o->'items' AS items,o->'reward'->>'coins' AS coins,
+    coalesce(o->'reward'->>'sfl',o->'reward'->>'flower') AS flower
+   FROM recent CROSS JOIN LATERAL jsonb_array_elements(
+     CASE WHEN jsonb_typeof(data->'farm'->'delivery'->'orders')='array'
+     THEN data->'farm'->'delivery'->'orders' ELSE '[]'::jsonb END
+   ) o WHERE coalesce(o->>'completedAt','0') IN ('0','') AND (o->'reward' ? 'coins' OR o->'reward' ? 'sfl' OR o->'reward' ? 'flower')
+  )
+  SELECT npc,items,coins,flower,count(*)::integer AS count FROM orders GROUP BY npc,items,coins,flower
+ `);
+ return rows;
+}
+export async function getLegacyMoneyDeliveryRows(kind:'coins'|'flower'){
+ const {rows}=await getPool().query<{npc:string;day:string;count:number;reward:number;minReward:number;maxReward:number}>(`
+  SELECT npc,dump_date::text AS day,sum(orders)::integer AS count,
+   (sum(avg_reward*orders)/NULLIF(sum(orders),0))::float8 AS reward,
+   min(min_reward)::float8 AS "minReward",max(max_reward)::float8 AS "maxReward"
+  FROM delivery_stats_daily WHERE reward_type=$1 AND dump_date>=current_date-30
+  GROUP BY dump_date,npc ORDER BY dump_date DESC,npc
+ `,[kind]);return rows;
+}
+export async function getDetailedMoneyDeliveryRows(kind:'coins'|'flower'){
+ const pool=getPool();
+ const exists=await pool.query<{exists:boolean}>("SELECT to_regclass('delivery_order_variants_daily') IS NOT NULL AS exists");
+ if(!exists.rows[0]?.exists)return [];
+ const {rows}=await pool.query<{npc:string;items:unknown;at:Date;day:string;count:number;reward:number;minReward:number;maxReward:number}>(`
+  SELECT npc,items,observed_at AS at,dump_date::text AS day,orders AS count,avg_reward::float8 AS reward,
+   min_reward::float8 AS "minReward",max_reward::float8 AS "maxReward"
+  FROM delivery_order_variants_daily WHERE reward_type=$1 AND dump_date>=current_date-30
+  ORDER BY observed_at DESC,npc
+ `,[kind]);return rows;
+}
+export async function getDeliveryObservedPrices(keys:string[],times:string[]){
+ if(!keys.length||!times.length)return [];
+ const {rows}=await getPool().query<{at:Date;item_key:string;floor:number|null}>(`
+  WITH observations AS (SELECT DISTINCT unnest($2::timestamptz[]) AS at),
+  requested AS (SELECT DISTINCT unnest($1::text[]) AS item_key),
+  covered AS (
+   SELECT o.at FROM observations o WHERE EXISTS (
+    SELECT 1 FROM flower_price_history h WHERE h.captured_at<=o.at AND h.captured_at>=o.at-interval '30 minutes'
+   )
+  )
+  SELECT c.at,k.item_key,CASE WHEN p.floor>0 AND p.listing_count IS DISTINCT FROM 0 THEN p.floor::float8 END AS floor
+  FROM covered c CROSS JOIN requested k
+  CROSS JOIN LATERAL (
+    SELECT floor,listing_count FROM sfl_resource_prices
+    WHERE item_key=k.item_key AND captured_at<=c.at ORDER BY captured_at DESC LIMIT 1
+  ) p
+ `,[keys,times]);return rows;
+}

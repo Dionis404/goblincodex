@@ -76,3 +76,4 @@ assert.equal(legacySnapshot.items.filter(a=>a.type==='wearable'&&a.name==='Cattl
 await import("./auction-forecast-card-test");
 
 await import("./auction-raffles-test");
+await import("./delivery-analytics-test");

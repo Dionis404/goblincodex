@@ -1,3 +1,4 @@
+import DeliveryAnalytics from './DeliveryAnalytics';
 import FarmLayoutPlanner from './tools/FarmLayoutPlanner';
 import PetCalculator from './tools/PetCalculator';
 import ChapterRacePlanner from './ChapterRacePlanner';
@@ -1601,6 +1602,7 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'honey', icon: '🍯', label: 'Мёд и пчёлы', Content: HoneyReference },
   { id: 'cropmachine', icon: '⚙️', label: 'Crop Machine', Content: MachineReference },
   { id: 'operations', icon: '📋', label: 'Задания, доставки и запасы', Content: OperationsReference },
+  { id: 'deliveries', icon: '🚚', label: 'Экономика доставок', Content: () => <DeliveryAnalytics mode="reference"/> },
   { id: 'animals', icon: '🐔', label: 'Животные', Content: AnimalsSection },
   { id: 'pet-calculator', icon: '🐾', label: 'Питомцы и добыча', Content: PetCalculator },
   { id: 'chapter-race', icon: '🎟️', label: 'Прогноз главы', Content: ChapterRacePlanner },
