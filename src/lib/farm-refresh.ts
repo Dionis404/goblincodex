@@ -59,3 +59,21 @@ export function diggingMapChanged(before:unknown,after:unknown):boolean|undefine
  };
  const a=signature(before),b=signature(after);return a===null||b===null?undefined:a!==b;
 }
+
+/** Compare confirmed cave plots only, without local/provisional marks or the
+ * unrelated beach map. Machine ordering and revealed record ordering do not matter. */
+export function caveMapChanged(before:unknown,after:unknown):boolean|undefined{
+ const signature=(value:unknown)=>{
+  if(!value||typeof value!=='object')return null;
+  const data=value as {tier?:unknown;machines?:unknown};
+  if(!Array.isArray(data.machines))return null;
+  const machines=data.machines.map(m=>{
+   const x=m as {slot?:unknown;batch?:{recipe?:unknown;startedAt?:unknown;readyAt?:unknown;extraMushroomTiles?:unknown;extraBeetleTiles?:unknown;dug?:unknown;invalid?:unknown}|null};
+   const b=x.batch;
+   const dug=Array.isArray(b?.dug)?b.dug.map(t=>JSON.stringify([t.x,t.y,t.kind,t.item,t.amount,t.clue])).sort():null;
+   return JSON.stringify([x.slot,b?[b.recipe,b.startedAt,b.readyAt,b.extraMushroomTiles,b.extraBeetleTiles,b.invalid,dug]:null]);
+  }).sort();
+  return JSON.stringify([data.tier,machines]);
+ };
+ const a=signature(before),b=signature(after);return a===null||b===null?undefined:a!==b;
+}

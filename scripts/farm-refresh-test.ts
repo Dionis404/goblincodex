@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {refreshAdmissionSeconds} from "../src/lib/farm-refresh";
 import {diggingRefreshParams} from "../src/lib/digging-refresh-queue";
-import {cooldownSeconds,windowRetrySeconds,retrySeconds,newerSnapshot,refreshWaitLabel,diggingMapChanged,delayAbortable} from '../src/lib/farm-refresh';
+import {cooldownSeconds,windowRetrySeconds,retrySeconds,newerSnapshot,refreshWaitLabel,diggingMapChanged,caveMapChanged,delayAbortable} from '../src/lib/farm-refresh';
 const now=Date.parse('2026-12-28T13:15:00Z');
 assert.equal(cooldownSeconds('2026-12-28T13:11:01Z',now),61);
 assert.equal(cooldownSeconds('2026-12-28T13:09:00Z',now),0);
@@ -37,3 +37,10 @@ assert.equal(refreshAdmissionSeconds([],[dig(now-40000),dig(now-20000)],'normal'
 assert.equal(refreshAdmissionSeconds([],[normal(now-40000),normal(now-30000),normal(now-20000),dig(now-10000)],'digging',now),20);
 assert.deepEqual(diggingRefreshParams('62559'),['62559',90,5]);
 console.log('interactive digging refresh: 90 seconds, ordinary cap, shared global limits, queue pressure passed');
+
+const cave={tier:2,machines:[{slot:1,batch:{recipe:'Mud',startedAt:1,readyAt:2,dug:[{x:0,y:0,kind:'Mud',clue:0},{x:1,y:2,kind:'Beetle',item:'Green Beetle'}]}},{slot:2,batch:null}]};
+assert.equal(caveMapChanged(cave,{...cave,machines:[...cave.machines].reverse()}),false);
+assert.equal(caveMapChanged(cave,{...cave,machines:[{...cave.machines[0],batch:{...cave.machines[0].batch,dug:[...cave.machines[0].batch!.dug].reverse()}},cave.machines[1]]}),false);
+assert.equal(caveMapChanged(cave,{...cave,machines:[{...cave.machines[0],batch:{...cave.machines[0].batch,dug:[...cave.machines[0].batch!.dug,{x:4,y:3,kind:'Mushroom',clue:1}]}},cave.machines[1]]}),true);
+assert.equal(caveMapChanged(cave,null),undefined);
+console.log('cave refresh: identical vs updated revealed plots, same shared 90-second budget');

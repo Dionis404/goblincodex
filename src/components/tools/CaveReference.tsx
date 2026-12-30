@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useState,useRef} from 'react';
-import {useFarmCalculator} from '../FarmCalculatorContext';
+import {useEffect,useMemo,useState,useRef,type ReactNode} from 'react';
+import {useFarmCalculator,FarmRefreshStatus} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
 import {sflItemIcon} from '../../lib/item-icons';
 import {useItemPrices} from '../../lib/useItemPrices';
@@ -10,6 +10,7 @@ import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
 import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,caveBatchKey,pendingCaveMarks,mergeCaveMarks,makeCaveMark,CAVE_BEETLES,CAVE_MUSHROOMS,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
 import CaveRecipesEconomics from './CaveRecipesEconomics';
 import {availableCaveOffers} from '../../lib/cave-merchant';
+import {cooldownSeconds,refreshWaitLabel} from '../../lib/farm-refresh';
 import './CaveReference.css';
 
 const LABELS:Record<string,string>={'Mud':'Грязь','Mushroom':'Грибы','Beetle':'Жуки','Wild Mushroom':'Дикий гриб','Magic Mushroom':'Волшебный гриб','Green Beetle':'Зелёный жук','Blue Beetle':'Синий жук','Pink Beetle':'Розовый жук','Amber Beetle':'Янтарный жук','Sand Shovel':'Песчаная лопата','Sand Drill':'Песчаный бур','Wood':'Древесина','Stone':'Камень','Egg':'Яйца','Leather':'Кожа','Oil':'Нефть','Crimstone':'Кримстоун','Pig Bristles':'Свиная щетина','Coins':'Монеты','Cave':'Пещера','Axe':'Топор','Potato':'Картофель','Iron':'Железо','Gold':'Золото','Milk':'Молоко','Obsidian':'Обсидиан','Pepper':'Перец','Carrot':'Морковь','FLOWER':'FLOWER'};
@@ -110,7 +111,7 @@ function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:Ca
  </div>
  </div>;
 }
-function Patches({data,now,loading,farmId}:{data:CaveSnapshot|null;now:number;loading:boolean;farmId?:string}){
+function Patches({data,now,loading,farmId,refreshPanel}:{data:CaveSnapshot|null;now:number;loading:boolean;farmId?:string;refreshPanel?:ReactNode}){
  const [slot,setSlot]=useState(1),[manualRecipe,setManualRecipe]=useState<CaveRecipe>('Mushroom'),[manualDug,setManualDug]=useState<CaveDugTile[]>([]),[manualExtra,setManualExtra]=useState(0),[manualBeetles,setManualBeetles]=useState(0),[useManual,setUseManual]=useState(false);
  const manualBatch=useMemo<CaveBatch>(()=>({recipe:manualRecipe,startedAt:null,readyAt:null,extraMushroomTiles:manualExtra,extraBeetleTiles:manualRecipe==='Beetle'?manualBeetles:0,dug:manualDug,invalid:false}),[manualRecipe,manualExtra,manualBeetles,manualDug]);
  const current=data?.machines.find(m=>m.slot===slot)??data?.machines[0];
@@ -151,16 +152,17 @@ function Patches({data,now,loading,farmId}:{data:CaveSnapshot|null;now:number;lo
  return <div className="gc-cave-panel">
  <div className="gc-cave-panel-head"><div><h2>{manual?'Ручная карта пещеры':'Участки фермы'}</h2><small>{manual?'Укажите открытые клетки и цифры, чтобы рассчитать шансы.':'По сохранённому состоянию фермы'}</small></div>{data&&<button className="gc-btn-secondary" onClick={()=>setUseManual(x=>!x)}>{manual?'Вернуться к ферме':'Ручная карта'}</button>}</div>
  {!data&&<div className="gc-cave-note">{loading?'Загружаем данные фермы…':'Данные пещеры не получены. Можно попробовать ручную карту: она не влияет на состояние игры.'}</div>}
- {manual?<><div className="gc-cave-fields"><label>Рецепт<select value={manualRecipe} onChange={e=>{setManualRecipe(e.target.value as CaveRecipe);setManualDug([]);}}>{Object.keys(CAVE_RECIPES).map(r=><option key={r} value={r}>{label(r)}</option>)}</select></label><label>Mushroom Bloom<select value={manualExtra} onChange={e=>setManualExtra(+e.target.value)}>{[0,1,2,3].map(x=><option key={x} value={x}>Ранг {x}</option>)}</select></label>{manualRecipe==='Beetle'&&<label>Beetle Nest<select value={manualBeetles} onChange={e=>setManualBeetles(+e.target.value)}>{[0,1,2,3].map(x=><option key={x} value={x}>Ранг {x}</option>)}</select></label>}<button type="button" className="gc-btn-secondary" onClick={()=>setManualDug([])}>Очистить карту</button></div><BatchMap key="manual" manual batch={manualBatch} now={now} onChange={setManualDug}/></>:<>
+ {manual?<>{refreshPanel}<div className="gc-cave-fields"><label>Рецепт<select value={manualRecipe} onChange={e=>{setManualRecipe(e.target.value as CaveRecipe);setManualDug([]);}}>{Object.keys(CAVE_RECIPES).map(r=><option key={r} value={r}>{label(r)}</option>)}</select></label><label>Mushroom Bloom<select value={manualExtra} onChange={e=>setManualExtra(+e.target.value)}>{[0,1,2,3].map(x=><option key={x} value={x}>Ранг {x}</option>)}</select></label>{manualRecipe==='Beetle'&&<label>Beetle Nest<select value={manualBeetles} onChange={e=>setManualBeetles(+e.target.value)}>{[0,1,2,3].map(x=><option key={x} value={x}>Ранг {x}</option>)}</select></label>}<button type="button" className="gc-btn-secondary" onClick={()=>setManualDug([])}>Очистить карту</button></div><BatchMap key="manual" manual batch={manualBatch} now={now} onChange={setManualDug}/></>:<>
  <div className="gc-cave-metrics"><Metric name="Уровень пещеры" value={data.tier+' / 8'} item="Cave"/><Metric name="Готовы" value={ready} item="Sand Shovel"/><Metric name="Растут" value={growing} item="Wild Mushroom"/><Metric name="Инструменты" value={(data.inventory['Sand Shovel']??'—')+' / '+(data.inventory['Sand Drill']??'—')} item="Sand Drill" sub="Лопаты / буры"/></div>
  {!data.buildingPlaced&&<div className="gc-cave-note">Пещера не размещена на ферме либо данные здания недоступны.</div>}
  {data.buildingReadyAt!==null&&data.buildingReadyAt>now&&<div className="gc-cave-note">Пещера строится · {fmtTime(data.buildingReadyAt-now)}.</div>}
  <div className="gc-cave-machines">{data.machines.map(m=>{const b=m.batch,status=cavePatchStatus(b,now);return <button type="button" key={m.slot} aria-pressed={m.slot===current?.slot} onClick={()=>setSlot(m.slot)}><Sprite name={b&&status!=='idle'?patchItems[b.recipe]:'Cave'}/><span><strong>Участок {m.slot}</strong><small>{status==='idle'?'Не запущен':status==='growing'&&b?.readyAt!=null?'Рост · '+fmtTime(b.readyAt-now):status==='unknown'?'Статус неизвестен':b?label(b.recipe)+' · '+mergeCaveMarks(b,marks[caveBatchKey(m.slot,b)]??[]).dug.length+'/25':'Не запущен'}</small></span></button>;})}</div>
+ {refreshPanel}
  {current?.batch&&visibleBatch&&batchKey&&cavePatchStatus(current.batch,now)!=='idle'?<BatchMap key={batchKey} batch={visibleBatch} now={now} pending={pending} onChange={saveMarks} onClear={()=>setMarks(prev=>({...prev,[batchKey]:[]}))}/>:<div className="gc-cave-note">{current?'Участок свободен: активный замес не запущен. Выберите рецепт в игре.':'Данные об участках не получены.'}</div>}</>}
  </div>;
 }
 
-function Trader({data,now,skills,artist,fee,usd,refresh,refreshing}:{data:CaveSnapshot|null;now:number;skills:Record<string,number>;artist:boolean;fee:number|null;usd:number|null;refresh?:()=>void;refreshing?:boolean}){
+function Trader({data,now,skills,artist,fee,usd}:{data:CaveSnapshot|null;now:number;skills:Record<string,number>;artist:boolean;fee:number|null;usd:number|null}){
  const visit=data?.visit??null,status=caveVisitStatus(visit,now),offers=visit?.offers??[];
  const available=availableCaveOffers(data,now);
  const [readyOnly,setReadyOnly]=useState(false);
@@ -180,7 +182,7 @@ function Trader({data,now,skills,artist,fee,usd,refresh,refreshing}:{data:CaveSn
  };
  const money=(v:number|null)=>v===null?<span>—</span>:<FlowerAmount value={v} compact digits={4}/>;
  return <div className="gc-cave-panel gc-cave-trader-panel">
- <div className="gc-cave-panel-head"><div><h2>Гоблин-торговец Gloomwick</h2><small>Предложения текущего визита для вашей фермы</small></div>{data&&<button className="gc-btn-secondary" onClick={refresh} disabled={!refresh||refreshing}>{refreshing?'Обновляем…':'Обновить снимок'}</button>}</div>
+ <div className="gc-cave-panel-head"><div><h2>Гоблин-торговец Gloomwick</h2><small>Предложения текущего визита для вашей фермы</small></div></div>
  <div className={'gc-cave-trader-status '+(status==='open'?'open':'')}><Sprite name={status==='open'?'Green Beetle':'Cave'}/><div><strong>{status==='open'?'Торговец в пещере':status==='away'?'Торговец ушёл':status==='refresh'?'Ожидается новый визит':'Расписание неизвестно'}</strong><p>{status==='open'&&visit?'Уйдёт через '+fmtTime(visit.closesAt-now)+' · '+asDate(visit.closesAt):status==='away'&&visit?'Вернётся через '+fmtTime(visit.nextOpensAt-now)+' · '+asDate(visit.nextOpensAt):status==='refresh'?'Время следующего визита наступило. Обновите снимок, чтобы узнать предложения.':'Состояние визита не получено из API. Время и цены не угадываем.'}{status==='open'&&visit?.generous?' · Щедрый визит':''}</p></div>{data&&<span className="gc-cave-tier">Открыто слотов: {data.tier} / 8</span>}</div>
  {status==='open'&&(!visit?.offers||offers.length===0)&&<div className="gc-cave-note">Торговые позиции не переданы в данных фермы. Проверьте торговца в игре.</div>}
  {status==='open'&&offers.length>0&&<>
@@ -219,11 +221,19 @@ export default function CaveReference(){
  const fee=farm?.resourceFee??null;
  const {rate:fx}=useMarketFx(farm?.flowerRate);
  const usd=fx?.usdPerFlower??null;
+ const snapshotWait=farm?cooldownSeconds(farm.capturedAt,now,'digging')??0:0;
+ const serverWait=ctx?.refreshNotice?.retryAt?Math.max(0,Math.ceil((ctx.refreshNotice.retryAt-now)/1000)):0;
+ const refreshWait=Math.max(snapshotWait,serverWait);
+ const refreshPanel=ctx?.selection.mode==='farm'&&<div className="gc-cave-refresh-panel">
+  <div className="gc-cave-panel-head"><div className="gc-cave-refresh-info"><strong>Ферма #{ctx.selection.id}</strong><small>{farm?'Снимок: '+asDate(Date.parse(farm.capturedAt))+' · проверка каждые 30 с':'Загружаем снимок…'}</small></div><button type="button" className="gc-btn-secondary gc-cave-refresh-button" disabled={!farm||ctx.busy||ctx.refreshing||refreshWait>0} onClick={ctx.refresh}>{ctx.busy||ctx.refreshing?'Обновляем…':refreshWait>0?'Через '+refreshWaitLabel(refreshWait):'Обновить'}</button></div>
+  <FarmRefreshStatus notice={ctx.refreshNotice} now={now} className="gc-cave-refresh" digging={tab==='patches'}/>
+  {farm&&tab==='patches'&&now-Date.parse(farm.capturedAt)>15*60_000&&<div className="gc-cave-note">Снимку больше 15 минут. Если уже копали, отметьте результаты вручную или обновите карту.</div>}
+ </div>;
  return <section className="gc-cave"><nav className="gc-cave-tabs" aria-label="Пещера">
  {([{id:'patches',label:'Участки',icon:'Cave'},{id:'trader',label:'Торговец',icon:'Green Beetle'},{id:'recipes',label:'Рецепты и развитие',icon:'Mud'}] as const).map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}><Sprite name={t.icon}/>{t.label}</button>)}
  </nav>
- {farm&&<div className="gc-cave-subline"><span>Ферма #{farm.id}</span><span>Снимок: {asDate(Date.parse(farm.capturedAt))} · проверка каждые 30 с</span>{!data&&<span>Данные пещеры недоступны</span>}</div>}
- {tab==='patches'?<Patches key={farm?.id??'manual'} farmId={farm?.id} data={data} now={now} loading={!!ctx?.busy}/>:tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd} refresh={ctx?.refresh} refreshing={ctx?.refreshing}/>:<Recipes data={data} now={now}/>}
+
+ {tab==='patches'?<Patches key={farm?.id??'manual'} farmId={farm?.id} data={data} now={now} loading={!!ctx?.busy} refreshPanel={refreshPanel}/>:<>{refreshPanel}{tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd}/>:<Recipes data={data} now={now}/>}</>}
  <details className="gc-ref-explainer"><summary>Как это работает</summary><p>В пещере пять на пять клеток на каждый Myco Bin. Число у открытой клетки означает количество грибов и жуков в четырёх соседних клетках. Бур открывает квадрат 2 × 2. Скрытая раскладка пересэмплируется при каждом раскопе; подсказки основаны только на уже известных цифрах и составе замеса, а не на скрытых данных.</p><p>Предложения Gloomwick и его следующее посещение поступают от API игры. При устаревшем снимке новые цены не прогнозируются. Источник: <a href="https://github.com/sunflower-land/sunflower-land/tree/32a0a47af83610f2fe7ff142948ac9ec006d7183/src/features/game/types" target="_blank" rel="noreferrer">официальные исходники Sunflower Land</a>.</p></details>
  </section>;
 }

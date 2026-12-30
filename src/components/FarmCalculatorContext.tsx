@@ -1,11 +1,11 @@
 import {createContext,useContext,useEffect,useRef,useState,useId,type ReactNode,type Dispatch,type SetStateAction,type FormEvent} from 'react';
 import {FARM_SELECTION_EVENT,readFarmSelection,saveFarmSelection,publishFarmIdentity,validFarmSelectionId,type FarmSelection,type FarmCalculatorSnapshot} from '../lib/farm-calculator-data';
-import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,type FarmRefreshNotice,type FarmRefreshPurpose} from '../lib/farm-refresh';
+import {delayAbortable,FARM_REFRESH_POLL_MAX_MS,FARM_REFRESH_POLL_MIN_MS,newerSnapshot,retrySeconds,cooldownSeconds,refreshWaitLabel,diggingMapChanged,caveMapChanged,type FarmRefreshNotice,type FarmRefreshPurpose} from '../lib/farm-refresh';
 import './FarmCalculatorContext.css';
 type FarmContext={selection:FarmSelection;snapshot:FarmCalculatorSnapshot|null;busy:boolean;refreshing:boolean;message:string;refreshNotice:FarmRefreshNotice|null;choose:(id:string)=>void;mode:(mode:FarmSelection['mode'])=>void;refresh:()=>void;reset:()=>void;revision:number;values:Map<string,unknown>;update:(key:string,value:unknown)=>void};
 const Context=createContext<FarmContext|null>(null);
 export function useFarmCalculator(){return useContext(Context);}
-export function FarmCalculatorProvider({children,live=false,refreshPurpose='normal'}:{children:ReactNode;live?:boolean;refreshPurpose?:FarmRefreshPurpose}){
+export function FarmCalculatorProvider({children,live=false,refreshPurpose='normal',refreshMap='digging'}:{children:ReactNode;live?:boolean;refreshPurpose?:FarmRefreshPurpose;refreshMap?:'digging'|'cave'}){
  const [selection,setSelection]=useState<FarmSelection>({id:'',mode:'manual'});
  const [snapshot,setSnapshot]=useState<FarmCalculatorSnapshot|null>(null),[busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[message,setMessage]=useState(''),[refreshNotice,setRefreshNotice]=useState<FarmRefreshNotice|null>(null),[loadRevision,setLoadRevision]=useState(0),[revision,setRevision]=useState(0);
  const values=useRef(new Map<string,unknown>()),refreshAbort=useRef<AbortController|null>(null),snapshotRef=useRef<FarmCalculatorSnapshot|null>(null);
@@ -13,7 +13,7 @@ export function FarmCalculatorProvider({children,live=false,refreshPurpose='norm
   const previous=snapshotRef.current;
   if(previous?.id===id&&!newerSnapshot(next.capturedAt,previous.capturedAt)&&next.capturedAt!==previous.capturedAt)return;
   snapshotRef.current=next;publishFarmIdentity(next);
-  const mapChanged=previous?.id===id?diggingMapChanged(previous.digging,next.digging):undefined;
+  const mapChanged=previous?.id===id?(refreshMap==='cave'?caveMapChanged(previous.cave,next.cave):diggingMapChanged(previous.digging,next.digging)):undefined;
   for(const key of values.current.keys())if(key.startsWith('farm:')&&!key.startsWith('farm:'+id+':'+next.capturedAt+':'))values.current.delete(key);
   setSnapshot(old=>old?.id===id&&!newerSnapshot(next.capturedAt,old.capturedAt)&&next.capturedAt!==old.capturedAt?old:next);
   // A later passive collector check can finish a request after the active
