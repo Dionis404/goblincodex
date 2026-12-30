@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import AuctionForecastCard, { type AuctionForecastRow } from '../src/components/AuctionForecastCard';
+const blossom:AuctionForecastRow={
+  name:'Blossom Ward',type:'wearable',total:400,ended:250,upcoming:0,remaining:150,
+  likelyAvailable:{min:140,max:145},possibleTeamReserve:false,lowReturnLikelihood:false,
+  chapters:[{order:10,name:'Great Bloom',lots:10,supply:150,upcoming:0},{order:13,name:'Crabs and Traps',lots:5,supply:100,upcoming:0}],
+  pastChapters:[10,13],lastChapter:13,gaps:[3],window:{from:13,to:13},legacyOnly:false,knownLots:15,
+  sprite:'wearables/432.webp',boosts:['+1 к урожаю весенних растений на грядках весной'],treasuryBalance:29,polygonSupply:300,mintHeadroom:100,
+};
+const render=(row:AuctionForecastRow)=>renderToStaticMarkup(createElement(AuctionForecastCard,{row,current:16}));
+const html=render(blossom),[compact,details]=html.split('<details');
+assert.match(compact,/До лимита выпуска<\/span><strong>100<\/strong>/);
+assert.match(compact,/В казне игры<\/span><strong>29<\/strong>/);
+assert.match(compact,/Уже возвращался/);
+assert.doesNotMatch(compact,/140–145|Остаток по лотам|Выставлено раньше|Выпущено в Polygon|Историческое окно/);
+assert.match(details,/^ class="af-card-details"><summary>Тираж и история/);
+assert.match(details,/Выпущено в Polygon<\/dt><dd>300<\/dd>/);
+assert.match(details,/Общий лимит<\/dt><dd>400<\/dd>/);
+assert.match(details,/Остаток по лотам<\/dt><dd>150<\/dd>/);
+assert.match(details,/Оценка после резерва<\/dt><dd>140–145<\/dd>/);
+assert.match(details,/Историческое окно до главы 13 уже прошло/);
+assert.match(details,/История по главам/);
+const noMint=render({...blossom,lowReturnLikelihood:true,polygonSupply:400,mintHeadroom:0,treasuryBalance:0}).split('<details')[0];
+assert.match(noMint,/До лимита выпуска<\/span><strong>0<\/strong>/);assert.match(noMint,/В казне игры<\/span><strong>0<\/strong>/);assert.match(noMint,/Возврат маловероятен/);
+const unknown=render({...blossom,polygonSupply:null,mintHeadroom:null,treasuryBalance:null}).split('<details')[0];assert.match(unknown,/До лимита выпуска<\/span><strong>—<\/strong>/);assert.match(unknown,/В казне игры<\/span><strong>—<\/strong>/);
+const conflict=render({...blossom,polygonSupply:401,mintHeadroom:null}).split('<details')[0];assert.match(conflict,/Выше лимита/);
+console.log('auction forecast compact card regression: OK');

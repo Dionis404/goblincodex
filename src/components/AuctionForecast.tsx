@@ -1,26 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ForecastRow, analyzeAuctionForecast } from '../lib/auction-forecast';
+import type { analyzeAuctionForecast } from '../lib/auction-forecast';
 import type { TreasurySummary } from '../lib/auction-treasury';
 import './AuctionForecast.css';
 
-type Row = ForecastRow & { sprite:string|null; boosts:string[]; treasuryBalance:number|null; polygonSupply:number|null; mintHeadroom:number|null };
+import AuctionForecastCard, { type AuctionForecastRow as Row } from './AuctionForecastCard';
+
 type Data = Omit<ReturnType<typeof analyzeAuctionForecast>,'rows'> & { rows:Row[]; treasury?:TreasurySummary };
 const num = new Intl.NumberFormat('ru-RU');
-const types = { wearable:'Одежда', collectible:'Коллекционный', nft:'NFT' };
 const fmt = (n:number)=>num.format(n);
-
-function forecast(row:Row,current:number|null) {
-  if (row.possibleTeamReserve) return 'Может целиком остаться у разработчиков';
-  if (row.lowReturnLikelihood) return 'Малый остаток; возврат на аукцион маловероятен';
-  if (!row.pastChapters.length) return 'История возвращений ещё не сформирована';
-  if (!row.gaps.length) return 'Повтор пока не зафиксирован';
-  if (!row.window) return 'Есть повтор, недостаточно данных о сроке';
-  const {from,to}=row.window;
-  if (current!==null && to < current) return `Историческое окно до главы ${to} уже прошло`;
-  if (current!==null && to === current) return `Исторический ориентир: текущая глава ${to}`;
-  const next = current === null ? from : Math.max(current+1,from);
-  return `${row.gaps.length===1?'Если повторится интервал':'По прошлым интервалам'}: гл. ${next===to ? to : next+'–'+to}${row.gaps.length===1?' (мало данных)':''}`;
-}
 export default function AuctionForecast() {
   const [data,setData] = useState<Data|null>(null);
   const [error,setError] = useState(false);
@@ -97,25 +84,7 @@ export default function AuctionForecast() {
     </div>
     <p className="af-count" aria-live="polite">Найдено: {fmt(filtered.length)}</p>
     {!filtered.length?<div className="af-empty">Нет предметов по выбранным условиям.</div>:<div className="af-grid">
-      {filtered.slice(0,limit).map(r=><article key={r.type+':'+r.name} className="af-card">
-        <div className="af-card-top">
-          <div className="af-icon"><img loading="lazy" src={'/sprites/'+(r.sprite??'icons/gem.webp')} alt="" width="42" height="42"/></div>
-          <div className="af-card-name"><strong>{r.name==='Pet'?'NFT-питомец (Pet)':r.name}</strong><small>{types[r.type]}{r.legacyOnly?' · Старый архив':''}</small></div>
-          <div className={"af-remaining"+(r.lowReturnLikelihood?" af-reserve":"")}><b>{r.likelyAvailable.min===r.likelyAvailable.max?fmt(r.likelyAvailable.max):fmt(r.likelyAvailable.min)+"–"+fmt(r.likelyAvailable.max)}</b><small>{r.possibleTeamReserve?"возможный резерв":r.lowReturnLikelihood?"после резерва":r.type==="nft"?"возможно ещё":"после резерва"}</small></div>
-        </div>
-        {!!r.boosts.length&&<p className="af-bonus">{r.boosts.join(' · ')}</p>}
-        <div className="af-meter" role="img" aria-label={`Выставлено ${r.ended}, запланировано ${r.upcoming}, лимит ${r.total}`}>
-          <i style={{width:100*r.ended/r.total+'%'}}/><i style={{width:100*r.upcoming/r.total+'%'}}/>
-        </div>
-        <div className="af-numbers"><span>Прошло <b>{fmt(r.ended)}</b></span><span>В планах <b>{fmt(r.upcoming)}</b></span><span>Лимит <b>{fmt(r.total)}</b></span><span>Остаток по лотам <b>{fmt(r.remaining)}</b></span></div>
-        <div className="af-supply-row">
-          <span>Выпущено в Polygon <b>{typeof r.polygonSupply==='number'?fmt(r.polygonSupply)+' / '+fmt(r.total):'—'}</b></span>
-          <span>До лимита выпуска <b className={r.mintHeadroom===0?'af-supply-limit':''}>{typeof r.polygonSupply==='number'&&r.polygonSupply>r.total?'Выше лимита':typeof r.mintHeadroom==='number'?fmt(r.mintHeadroom)+' шт.':'—'}</b></span>
-        </div>
-        <div className={'af-treasury-row'+(typeof r.treasuryBalance==='number'&&r.treasuryBalance>0?' af-treasury-positive':'')}><span>В казне игры</span><b>{typeof r.treasuryBalance==='number'?fmt(r.treasuryBalance)+' шт.':'—'}</b></div>
-        <div className={'af-forecast'+(r.gaps.length&&!r.lowReturnLikelihood?' af-repeat':'')}><strong>{r.lowReturnLikelihood?'Низкая вероятность':r.gaps.length?`Повтор: ${r.gaps.length} раз`:'Пока без повторов'}</strong><span>{forecast(r,data.current)}</span></div>
-        <details><summary>История по главам ({r.chapters.length})</summary><ul className="af-history">{r.chapters.map(c=><li key={c.order}><span>Гл. {c.order} · {c.name}</span><b>{fmt(c.supply)} шт.</b>{c.upcoming>0&&<small>в планах {fmt(c.upcoming)}</small>}</li>)}</ul>{!r.chapters.length&&<p>Даты вне известного расписания глав.</p>}</details>
-      </article>)}
+      {filtered.slice(0,limit).map(r=><AuctionForecastCard key={r.type+':'+r.name} row={r} current={data.current}/>)}
     </div>}
     {limit<filtered.length&&<button className="af-more" type="button" onClick={()=>setLimit(n=>n+24)}>Показать ещё {Math.min(24,filtered.length-limit)}</button>}
   </section>;
