@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {makeCaveMark,type CaveBatch} from '../src/lib/sfl-cave';
+const batch:CaveBatch={recipe:'Mud',startedAt:1,readyAt:2,extraMushroomTiles:0,extraBeetleTiles:0,dug:[],invalid:false};
+assert.deepEqual(makeCaveMark(batch,0,3,'Pink Beetle',4),{x:0,y:3,kind:'Beetle',item:'Pink Beetle',amount:1,clue:null});
+assert.deepEqual(makeCaveMark(batch,4,0,'Mud',0),{x:4,y:0,kind:'Mud',item:'Mud',amount:2,clue:0});
+assert.equal(makeCaveMark(batch,4,0,'Magic Mushroom',2)?.clue,2);
+assert.equal(makeCaveMark(batch,4,0,'Wild Mushroom',null)?.clue,null);
+assert.equal(makeCaveMark(batch,4,0,'Mud',5),null);
+assert.equal(makeCaveMark(batch,-1,0,'Mud',0),null);
+assert.equal(makeCaveMark(batch,0,0,'Invalid',0),null);
+console.log('quick cave picker: direct beetle mark, zero clue, unknown clue, actual resource and validation passed');

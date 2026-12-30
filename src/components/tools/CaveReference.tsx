@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState,useRef} from 'react';
 import {useFarmCalculator} from '../FarmCalculatorContext';
 import {FlowerAmount} from '../ResourceIcon';
 import {sflItemIcon} from '../../lib/item-icons';
@@ -7,7 +7,7 @@ import {useMarketFx} from '../../lib/useMarketFx';
 import {useCoinRate} from '../../lib/useCoinRate';
 import {isMarketResource,isCollectibleTradeable,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
 import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
-import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,caveBatchKey,pendingCaveMarks,mergeCaveMarks,CAVE_BEETLES,CAVE_MUSHROOMS,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
+import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,caveBatchKey,pendingCaveMarks,mergeCaveMarks,makeCaveMark,CAVE_BEETLES,CAVE_MUSHROOMS,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
 import CaveRecipesEconomics from './CaveRecipesEconomics';
 import {availableCaveOffers} from '../../lib/cave-merchant';
 import './CaveReference.css';
@@ -29,7 +29,8 @@ function Metric({name,value,item,sub}:{name:string;value:string|number;item?:str
 function rank(skills:Record<string,number>,name:string){return Math.min(3,Math.max(0,Math.floor(skills[name]??0)));}
 
 function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:CaveBatch;manual?:boolean;onChange?:(d:CaveDugTile[])=>void;pending?:CaveDugTile[];onClear?:()=>void;now:number}){
- const [selected,setSelected]=useState(0),[choice,setChoice]=useState('Mud'),[clue,setClue]=useState(''),[drill,setDrill]=useState(false);
+ const [selected,setSelected]=useState(0),[choice,setChoice]=useState('Mud'),[drill,setDrill]=useState(false),[editOpen,setEditOpen]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
  const result=useMemo(()=>solveCave(batch),[batch]);
  const byIndex=new Map(batch.dug.map(t=>[t.y*5+t.x,t]));
  const comp=caveComposition(batch.recipe,batch.extraMushroomTiles,batch.extraBeetleTiles);
@@ -46,9 +47,16 @@ function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:Ca
  const editable=!!onChange&&isReady;
  const selectedEditable=editable&&(manual||!actual.tile||localIndices.has(selected));
  const choiceKind=markKind(choice);
- function selectCell(i:number){
+ useEffect(()=>{
+  const el=dialog.current;if(!el)return;
+  if(editOpen&&selectedEditable){if(!el.open)el.showModal();}
+  else if(el.open)el.close();
+  if(editOpen&&!selectedEditable)setEditOpen(false);
+ },[editOpen,selectedEditable]);
+ function selectCell(i:number,showEditor=false){
   const tile=cells[i]?.tile;
-  setSelected(i);setChoice(tile?.item&&markItems.includes(tile.item)?tile.item:'Mud');setClue(tile?.clue?.toString()??'');
+  setSelected(i);setChoice(tile?.item&&markItems.includes(tile.item)?tile.item:'Mud');
+  setEditOpen(showEditor&&editable&&(manual||!tile||localIndices.has(i)));
  }
  const topLeft={x:Math.min(actual.x,3),y:Math.min(actual.y,3)};
  const inSquare=(x:number,y:number)=>drill&&x>=topLeft.x&&x<=topLeft.x+1&&y>=topLeft.y&&y<=topLeft.y+1;
@@ -56,9 +64,14 @@ function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:Ca
  const expected= square.every(c=>c.p!==null)?square.reduce((n,c)=>n+(c.p??0),0):null;
  const candidates=cells.filter(c=>!c.tile&&c.p!==null).sort((a,b)=>b.p!-a.p!);
  const best=candidates[0]?.p??0;
- function edit(){
-  if(!onChange||!selectedEditable||!choiceKind)return;
-  onChange([...batch.dug.filter(t=>t.y*5+t.x!==selected),{x:actual.x,y:actual.y,kind:choiceKind,item:choice,amount:choiceKind==='Mud'?CAVE_RECIPES[batch.recipe].multiplier:1,clue:choiceKind==='Beetle'||clue===''?null:Number(clue)}]);
+ function edit(item:string,clue:number|null){
+  if(!onChange||!selectedEditable)return;
+  const tile=makeCaveMark(batch,actual.x,actual.y,item,clue);if(!tile)return;
+  onChange([...batch.dug.filter(t=>t.y*5+t.x!==selected),tile]);
+  setChoice(item);setEditOpen(false);
+ }
+ function chooseItem(item:string){
+  if(markKind(item)==='Beetle')edit(item,null);else setChoice(item);
  }
  return <div className="gc-cave-map-layout">
  <div className="gc-cave-map-block">
@@ -68,14 +81,24 @@ function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:Ca
  <span/>{Array.from({length:5},(_,i)=><span className="gc-cave-axis" key={'col'+i}>{String.fromCharCode(65+i)}</span>)}
  {Array.from({length:5},(_,y)=><div className="gc-cave-row" key={y}><span className="gc-cave-axis">{y+1}</span>{cells.slice(y*5,y*5+5).map((c)=>{
    const i=c.y*5+c.x,p=c.p;const status=c.tile?'dug':!isReady||p===null?'unknown':p===1?'sure':p===0?'empty':'possible';
-   return <button key={i} type="button" className={'gc-cave-cell '+status+(selected===i?' selected':'')+(inSquare(c.x,c.y)?' drill-square':'')+(localIndices.has(i)?' manual-entry':'')} aria-pressed={selected===i} aria-label={coord(c.x,c.y)+' · '+(c.tile?c.tile.item?label(c.tile.item):'раскопано, предмет неизвестен':!isReady||p===null?'неизвестно':probability(p)+' гриб или жук')+(localIndices.has(i)?' · вручную':'')} onClick={()=>selectCell(i)}>
+   return <button key={i} type="button" className={'gc-cave-cell '+status+(selected===i?' selected':'')+(inSquare(c.x,c.y)?' drill-square':'')+(localIndices.has(i)?' manual-entry':'')} aria-pressed={selected===i} aria-label={coord(c.x,c.y)+' · '+(c.tile?c.tile.item?label(c.tile.item):'раскопано, предмет неизвестен':!isReady||p===null?'неизвестно':probability(p)+' гриб или жук')+(localIndices.has(i)?' · вручную':'')} onClick={()=>selectCell(i,true)}>
     {localIndices.has(i)&&<span className="gc-cave-manual-marker" title="Ручная отметка">✎</span>}{c.tile?.item?<Sprite name={c.tile.item}/>:null}{c.tile?<span className="gc-cave-clue">{c.tile.clue??(c.tile.kind==='Beetle'?'':'?')}</span>:isReady&&p!==null?<strong>{probability(p)}</strong>:<strong>?</strong>}
    </button>;
  })}</div>)}
  </div>
  <div className="gc-cave-legend"><span><i className="sure"/>Точно находка</span><span><i className="possible"/>Шанс находки</span><span><i className="empty"/>Точно грязь</span><span><i className="dug"/>Открыто</span>{!manual&&pending.length>0&&<span><i className="manual-entry"/>Вручную</span>}</div>
  {editable&&!manual&&<div className="gc-cave-local-info"><small>{pending.length?'Ручные отметки: '+pending.length+' · до подтверждения снимком':'Копайте в игре и отмечайте результаты здесь, не дожидаясь снимка.'}</small>{pending.length>0&&<button type="button" className="gc-btn-secondary" onClick={onClear}>Сбросить ручные отметки</button>}</div>}
- {selectedEditable&&<form className="gc-cave-editor" onSubmit={e=>{e.preventDefault();edit();}}><label>Что открыто в {coord(actual.x,actual.y)}<select value={choice} onChange={e=>setChoice(e.target.value)}>{markItems.map(x=><option key={x} value={x}>{label(x)}</option>)}</select></label><label>Цифра рядом<select disabled={choiceKind==='Beetle'} value={clue} onChange={e=>setClue(e.target.value)}><option value="">Не указана</option>{[0,1,2,3,4].map(x=><option key={x}>{x}</option>)}</select></label><button className="gc-btn-secondary">{actual.tile?'Изменить':'Отметить'}</button>{actual.tile&&<button className="gc-btn-secondary" type="button" onClick={()=>onChange?.(batch.dug.filter(t=>t.y*5+t.x!==selected))}>Убрать отметку</button>}</form>}
+ {selectedEditable&&<button type="button" className="gc-btn-secondary gc-cave-open-picker" onClick={()=>setEditOpen(true)}>{actual.tile?'Изменить отметку':'Отметить '+coord(actual.x,actual.y)}</button>}
+ <dialog ref={dialog} className="gc-cave-mark-dialog" aria-label={'Отметить клетку '+coord(actual.x,actual.y)} onClose={()=>setEditOpen(false)} onCancel={()=>setEditOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setEditOpen(false);}}>
+  <div className="gc-cave-mark-panel">
+   <div className="gc-cave-mark-head"><div><small>Результат раскопа</small><h3>Клетка {coord(actual.x,actual.y)}</h3></div><button type="button" className="gc-cave-mark-close" aria-label="Закрыть" onClick={()=>setEditOpen(false)}>×</button></div>
+   <div className="gc-cave-mark-group" role="group" aria-label="Грязь и грибы">{markItems.slice(0,3).map(item=><button key={item} type="button" aria-label={label(item)} aria-pressed={choice===item} onClick={()=>chooseItem(item)}><Sprite name={item}/><span>{label(item)}</span></button>)}</div>
+   <div className="gc-cave-mark-group gc-cave-mark-beetles" role="group" aria-label="Жуки">{CAVE_BEETLES.map(item=><button key={item} type="button" aria-label={label(item)} aria-pressed={choice===item} onClick={()=>chooseItem(item)}><Sprite name={item}/><span>{label(item).replace(' жук','')}</span></button>)}</div>
+   <small>Жук отмечается сразу. Для грязи или гриба выбери цифру.</small>
+   {choiceKind!=='Beetle'&&<div className="gc-cave-mark-digits" role="group" aria-label="Цифра рядом">{[0,1,2,3,4,null].map(n=><button key={String(n)} type="button" aria-label={n===null?'Без цифры':'Цифра '+n} aria-pressed={actual.tile?.item===choice&&actual.tile.clue===n} onClick={()=>edit(choice,n)}>{n===null?'?':n}</button>)}</div>}
+   {actual.tile&&selectedEditable&&<button type="button" className="gc-btn-secondary gc-cave-mark-remove" onClick={()=>{onChange?.(batch.dug.filter(t=>t.y*5+t.x!==selected));setEditOpen(false);}}>Убрать отметку</button>}
+  </div>
+ </dialog>
  {editable&&!manual&&!selectedEditable&&<small>Клетка {coord(actual.x,actual.y)} уже подтверждена снимком игры.</small>}
  </div>
  <div className="gc-cave-map-side">

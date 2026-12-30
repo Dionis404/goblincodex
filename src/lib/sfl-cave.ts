@@ -31,6 +31,12 @@ export function cavePatchStatus(batch:CaveBatch|null,now:number):'idle'|'growing
  if(batch.readyAt===null)return 'unknown';
  return batch.readyAt>now?'growing':'ready';
 }
+export function makeCaveMark(batch:CaveBatch,x:number,y:number,item:string,clue:number|null):CaveDugTile|null{
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>4||y<0||y>4)return null;
+ const kind=item==='Mud'?'Mud':CAVE_MUSHROOMS.some(n=>n===item)?'Mushroom':CAVE_BEETLES.some(n=>n===item)?'Beetle':null;
+ if(!kind||kind!=='Beetle'&&clue!==null&&(!Number.isInteger(clue)||clue<0||clue>4))return null;
+ return {x,y,kind,item,amount:kind==='Mud'?CAVE_RECIPES[batch.recipe].multiplier:1,clue:kind==='Beetle'?null:clue};
+}
 export function caveBatchKey(slot:number,batch:CaveBatch):string{
  return [slot,batch.recipe,batch.startedAt??'?',batch.readyAt??'?',batch.extraMushroomTiles,batch.extraBeetleTiles].join(':');
 }
