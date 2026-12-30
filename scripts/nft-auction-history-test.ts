@@ -104,3 +104,4 @@ assert.equal(new Set(Object.values(NPC_PORTRAIT_RENDER_URLS)).size,Object.keys(N
 await import("./cave-test");
 await import("./cave-manual-marks-test");
 await import("./cave-mark-picker-test");
+await import("./farm-auto-import-test");

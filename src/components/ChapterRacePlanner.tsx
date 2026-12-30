@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {useFarmCalculator} from './FarmCalculatorContext';
+import {useFarmCalculator,useFarmSetting} from './FarmCalculatorContext';
 import {getCurrentChapter,type ChapterInfo} from '../lib/chapters';
 import {chapterPassTiers,chapterPassSprite,EMPTY_RACE_TASK,simulateChapterRace,raceWeeks,TICKET_ORDER_BASES,CAVE_DWELLERS_TICKET_WEARABLES,caveDwellerDeliveryTickets,type RaceTask,type TicketNpc} from '../lib/chapter-race';
 import './ChapterRacePlanner.css';
@@ -37,21 +37,23 @@ function Planner({chapter}:{chapter:ChapterInfo}){
   const [tickets,setTickets]=useState(0),[points,setPoints]=useState(0),[reserved,setReserved]=useState(0);
   const [daily,setDaily]=useState({...EMPTY_RACE_TASK}),[weekly,setWeekly]=useState({...EMPTY_RACE_TASK}),[today,setToday]=useState({...EMPTY_RACE_TASK});
   const [includeToday,setIncludeToday]=useState(false),[weeklyDay,setWeeklyDay]=useState(1);
-  const [includePass,setIncludePass]=useState(false),[vip,setVip]=useState(false),[freeClaimed,setFreeClaimed]=useState(0),[premiumClaimed,setPremiumClaimed]=useState(0);
+  const [includePass,setIncludePass]=useState(false),[freeClaimed,setFreeClaimed]=useState(0),[premiumClaimed,setPremiumClaimed]=useState(0);
   const farm=useFarmCalculator();
+  const [vip,setVip]=useFarmSetting('chapter-race-vip',false,s=>s.vip);
   const snapshot=farm?.selection.mode==='farm'?farm.snapshot:null;
   const chapterData=snapshot?.chapter?.name===chapter.name&&snapshot.chapter.ticket===chapter.ticket?snapshot.chapter:null;
   const snapshotLabel=snapshot?'#'+snapshot.id+' · '+new Date(snapshot.capturedAt).toLocaleString('ru-RU',{timeZone:'UTC'})+' UTC':'';
   const usable=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
   const edited=useRef({balance:false,points:false});
-  const autoFrom=useRef({balance:'',points:''});
+  const autoFrom=useRef({balance:'',points:''}),lastFarm=useRef('');
   const [imported,setImported]=useState<{balance?:string;points?:string}>({});
   const canImport=!!chapterData&&(usable(chapterData.balance)||usable(chapterData.points));
   // Fill each field once when a matching snapshot first arrives. A later
   // refresh must not silently overwrite a manual plan.
   useEffect(()=>{
     if(!snapshot||!chapterData)return;
-    const source=snapshot.id;
+    if(lastFarm.current!==snapshot.id){edited.current={balance:false,points:false};lastFarm.current=snapshot.id;setImported({});}
+    const source=snapshot.id+':'+snapshot.capturedAt;
     const label=snapshotLabel;
     const applied:{balance?:string;points?:string}={};
     if(!edited.current.balance&&autoFrom.current.balance!==source&&usable(chapterData.balance)){
@@ -61,12 +63,12 @@ function Planner({chapter}:{chapter:ChapterInfo}){
       autoFrom.current.points=source;setPoints(chapterData.points);applied.points=label;
     }
     if(applied.balance||applied.points)setImported(previous=>({...previous,...applied}));
-  },[snapshot?.id,chapterData?.balance,chapterData?.points,chapterData?.name,chapterData?.ticket]);
+  },[snapshot?.id,snapshot?.capturedAt,chapterData?.balance,chapterData?.points,chapterData?.name,chapterData?.ticket]);
   function applyFarm(){
     if(!snapshot||!chapterData)return;
     const applied:{balance?:string;points?:string}={};
-    if(usable(chapterData.balance)){setTickets(chapterData.balance);autoFrom.current.balance=snapshot.id;applied.balance=snapshotLabel;}
-    if(usable(chapterData.points)){setPoints(chapterData.points);autoFrom.current.points=snapshot.id;applied.points=snapshotLabel;}
+    if(usable(chapterData.balance)){setTickets(chapterData.balance);autoFrom.current.balance=snapshot.id+':'+snapshot.capturedAt;edited.current.balance=false;applied.balance=snapshotLabel;}
+    if(usable(chapterData.points)){setPoints(chapterData.points);autoFrom.current.points=snapshot.id+':'+snapshot.capturedAt;edited.current.points=false;applied.points=snapshotLabel;}
     setImported(previous=>({...previous,...applied}));
   }
   const targetPoints=tier>0?tiers[tier-1]?.points??manualPoints:manualPoints;

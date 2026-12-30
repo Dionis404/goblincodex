@@ -1,7 +1,7 @@
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import FarmNeedsSummary from '../FarmNeedsSummary';
-import { useFarmSetting } from '../FarmCalculatorContext';
+import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
 import { toolsFromFarm,oilFromFarm } from '../../lib/farm-presets';
 import { Fragment, useState } from 'react';
 import NumberStepper from '../NumberStepper';
@@ -123,6 +123,7 @@ function Check({
 }
 
 export default function ToolCostCalculator() {
+  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
   const prices = useItemPrices(TOOL_PRICE_NAMES);
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [boosts, setBoosts] = useFarmSetting('tools',NO_TOOL_BOOSTS,toolsFromFarm);
@@ -284,6 +285,8 @@ export default function ToolCostCalculator() {
                               {tool.labelRu}
                               {tool.requirement && ` · ${tool.requirement}`}
                               {tool.stock != null && ` · запас ${tool.stock}`}
+                              {farm&&farm.stocks[tool.name]!=null&&` · у тебя ${farm.stocks[tool.name]}`}
+                              {farm?.operations?.stock.find(x=>x.name===tool.name)&&` · в магазине ${farm.operations.stock.find(x=>x.name===tool.name)!.count}`}
                             </span>
                           </span>
                         </span>

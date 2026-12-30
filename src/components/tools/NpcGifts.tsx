@@ -1,5 +1,6 @@
-import { useFarmSetting } from '../FarmCalculatorContext';
-import { blossomFromFarm } from '../../lib/farm-presets';
+import {nextFriendshipThreshold} from '../../lib/farm-friendship';
+import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
+import { blossomFromFarm,flowersFromFarm } from '../../lib/farm-presets';
 import { useId, useMemo, useRef, useState } from 'react';
 import './FishCatalog.css';
 import './FlowerRecipes.css';
@@ -11,7 +12,7 @@ import { useCoinRate } from '../../lib/useCoinRate';
 import { SKILL_ICONS } from '../../lib/skills';
 import { pluralRu } from '../../lib/formatRelativeTime';
 import type { SkillRank } from '../../lib/toolCosts';
-import { FLOWER_PRICE_NAMES, flowerCosts, flowerIcon, flowerTimes, formatDays } from '../../lib/flowers';
+import { FLOWER_PRICE_NAMES, NO_FLOWER_BOOSTS, flowerCosts, flowerIcon, flowerTimes, formatDays } from '../../lib/flowers';
 import {
   NPC_NAMES,
   bestFor,
@@ -132,11 +133,14 @@ export default function NpcGifts() {
   const [sort, setSort] = useState<GiftSort>('value');
   const [showAll, setShowAll] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [pointsByNpc, setPointsByNpc] = useState<Record<string, number>>({});
+  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
+  const [pointsByNpc, setPointsByNpc] = useFarmSetting<Record<string, number>>('npc-friendship-points',{},s=>Object.fromEntries(Object.entries(s.friendship??{}).map(([name,value])=>[name,value.points])));
+  const [flowerBoosts]=useFarmSetting('flowers',NO_FLOWER_BOOSTS,flowersFromFarm);
+  const actualFriendship=farm?.friendship?.[npc];
   const current = pointsByNpc[npc] ?? 0;
 
-  const costs = useMemo(() => (prices ? flowerCosts(prices, rate) : null), [prices, rate]);
-  const times = useMemo(() => flowerTimes(), []);
+  const costs = useMemo(() => (prices ? flowerCosts(prices, rate,flowerBoosts) : null), [prices, rate,flowerBoosts]);
+  const times = useMemo(() => flowerTimes(flowerBoosts), [flowerBoosts]);
   const loaded = costs != null;
 
   // Строки по каждому NPC нужны для обзорной таблицы, поэтому считаем сразу все.
@@ -155,13 +159,14 @@ export default function NpcGifts() {
   const lastPlanned = marks.at(-1)?.points ?? 0;
   const repeatReward = repeatGift(npc);
   const step = repeatStep(npc);
-  // До следующего повтора: от последней запланированной награды, затем через каждые step очков.
-  const repeatLeft = step == null ? 0 : current >= lastPlanned ? step - ((current - lastPlanned) % step) : step;
-  const repeatFlowers = giftRow ? flowersToReach(repeatLeft, 0, giftRow.points) : 0;
-  const nextMark = marks.find((m) => m.points > current);
-  const nextTarget = nextMark?.points ?? (repeatReward && step != null ? current + repeatLeft : null);
-  const nextGift = nextMark?.gift ?? repeatReward;
-  const remaining = nextTarget == null ? null : nextTarget - current;
+  const claimed=actualFriendship?.claimedAtPoints!=null&&actualFriendship.claimedAtPoints<=current?actualFriendship.claimedAtPoints:null;
+  const nextTarget=nextFriendshipThreshold(marks.map(m=>m.points),step??null,current,claimed);
+  const nextMark=marks.find(m=>m.points===nextTarget);
+  const repeatTarget=nextFriendshipThreshold([],step??null,current,claimed===null?null:Math.max(lastPlanned,claimed));
+  const repeatLeft=step==null?0:claimed===null?(current>=lastPlanned?step-((current-lastPlanned)%step):step):repeatTarget===null?0:Math.max(0,repeatTarget-current);
+  const repeatFlowers=giftRow?flowersToReach(repeatLeft,0,giftRow.points):0;
+  const nextGift=nextMark?.gift??repeatReward;
+  const remaining=nextTarget===null?null:Math.max(0,nextTarget-current);
   const giftsNeeded = remaining == null || !giftRow ? null : flowersToReach(remaining, 0, giftRow.points);
 
   function selectNpc(n: string) {
@@ -233,6 +238,7 @@ export default function NpcGifts() {
               className="ref-npc-number"
             />
           </label>
+          {farm&&<small className="ref-price-hint">{actualFriendship?current===actualFriendship.points?'Из снимка фермы · '+current+' оч.':'Ручной сценарий · на ферме '+actualFriendship.points: 'Нет данных о дружбе; расчёт условный'}{actualFriendship?.claimedAtPoints!=null&&' · последнее получение на '+actualFriendship.claimedAtPoints+' оч.'}</small>}
           {giftRow && (
             <span className="ref-npc-using">
               Считаем по цветку:{' '}
@@ -247,7 +253,7 @@ export default function NpcGifts() {
             <strong>{nextGift && nextTarget != null ? describeGift(nextGift).join(', ') : 'Все награды получены'}</strong>
           </div>
           {remaining != null && <div>
-            <small>Осталось</small>
+            <small>{remaining===0&&claimed!==null?'Можно забрать':'Осталось'}</small>
             <strong>{remaining.toLocaleString('ru-RU')} оч.{giftsNeeded != null && <> · {giftsNeeded.toLocaleString('ru-RU')} {pluralRu(giftsNeeded, 'цветок', 'цветка', 'цветков')}</>}</strong>
           </div>}
         </section>
@@ -333,10 +339,10 @@ export default function NpcGifts() {
                 const n = giftRow ? flowersToReach(m.points, current, giftRow.points) : 0;
                 const total = giftRow?.cost != null ? n * giftRow.cost : null;
                 return (
-                  <tr key={`${m.points}-${i}`} className={m.points <= current ? 'ref-npc-reward--done' : undefined}>
+                  <tr key={`${m.points}-${i}`} className={m.points <= (claimed??current) ? 'ref-npc-reward--done' : undefined}>
                     <td data-label="Очков"><strong>{m.points}</strong></td>
                     <td data-label="Награда">{describeGift(m.gift).join(', ') || '—'}</td>
-                    <td data-label="Осталось очков">{left > 0 ? left : '✓'}</td>
+                    <td data-label="Осталось очков">{left > 0 ? left : claimed!==null&&m.points>claimed?'Можно забрать':'✓'}</td>
                     <td data-label="Цветков">{left > 0 ? n : '—'}</td>
                     <td data-label="Стоимость">{left > 0 && total != null ? <>≈ <FlowerAmount compact value={total} /></> : '—'}</td>
                   </tr>

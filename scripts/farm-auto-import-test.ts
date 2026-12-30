@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {projectFarmFriendship,nextFriendshipThreshold} from '../src/lib/farm-friendship';
+import {projectTrapSnapshot} from '../src/lib/sfl-mechanic-snapshot';
+const friendship=projectFarmFriendship({npcs:{betty:{friendship:{points:3184,giftClaimedAtPoints:3110,secret:'ignore'}},finn:{friendship:{points:2349,giftClaimedAtPoints:2230}},jester:{friendship:{points:0}},fake:{friendship:{points:999}}}});
+assert.deepEqual(friendship,{betty:{points:3184,claimedAtPoints:3110},finn:{points:2349,claimedAtPoints:2230},jester:{points:0,claimedAtPoints:0}});
+assert.equal(projectFarmFriendship({}),undefined);
+assert.equal(nextFriendshipThreshold([10,20,40],100,30,10),20);
+assert.equal(nextFriendshipThreshold([10,20,40],100,3184,3110),3210);
+assert.equal(nextFriendshipThreshold([10,20,40],100,3184,null),3240);
+const traps=projectTrapSnapshot({crabTraps:{trapSpots:{one:{x:1,y:2,waterTrap:{type:'Crab Pot',chum:'Grape'}},two:{waterTrap:{type:'Crab Pot',chum:'Grape'}},three:{waterTrap:{type:'Mariner Pot'}},four:{x:5,y:2}}}});
+assert.deepEqual(traps,{slots:4,active:[{pot:'Crab Pot',chum:'Grape',count:2},{pot:'Mariner Pot',chum:null,count:1}]});
+assert.equal(projectTrapSnapshot({}),null);
+console.log('automatic farm import: friendship points and claimed threshold, no raw NPC or coordinates, current trap groups');

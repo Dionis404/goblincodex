@@ -190,7 +190,7 @@ function ComposterCard({
 export default function ComposterCosts() {
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [composter,setComposter]=useState<ComposterName|'all'>('all');
-  const [season, setSeason] = useFarmSetting<(typeof SEASON_NAMES)[number] | 'all'>('compost-season','all',()=> 'all');
+  const [season, setSeason] = useFarmSetting<(typeof SEASON_NAMES)[number] | 'all'>('compost-season','all',s=>SEASON_NAMES.find(n=>n===s.season.toLowerCase())??'all');
   const econ=useResourceEconomics();
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const [boosts, setBoosts] = useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
@@ -202,7 +202,7 @@ export default function ComposterCosts() {
 
   return (
     <div className="ref-comp-calc">
-      <ProductionPeriodSummary state={econ} runs={selectedComposters.map(n=>{const w=wormStats(n,boosts),seasonUsed=econ.options.season as typeof SEASON_NAMES[number];return {name:n,hours:composterHours(n,boosts),outputs:{[COMPOSTERS[n].produce]:compostAmount(n,boosts),[w.worm]:w.avg},cost:runCost(n,seasonUsed,prices??{},boosts).total};})} note="По одному выбранному компостеру; сезон расчёта берётся из общих условий; фильтр ниже показывает рецепты. Полная цена запуска относится ко всей партии компоста и червей; не считаем внутренние материалы денежным доходом без цены."/>
+      <ProductionPeriodSummary state={econ} runs={selectedComposters.map(n=>{const w=wormStats(n,boosts),seasonUsed=econ.options.season as typeof SEASON_NAMES[number];return {name:n,count:econ.snapshot?(econ.snapshot.buildingCounts[n]??0):1,hours:composterHours(n,boosts),outputs:{[COMPOSTERS[n].produce]:compostAmount(n,boosts),[w.worm]:w.avg},cost:runCost(n,seasonUsed,prices??{},boosts).total};})} note="В режиме по ферме используется фактическое количество компостеров, вручную — по одному выбранному. Сезон расчёта берётся из общих условий; фильтр ниже показывает рецепты. Полная цена запуска относится ко всей партии компоста и червей; не считаем внутренние материалы денежным доходом без цены."/>
       <div className="ref-comp-season-picker">
         <p>Игровой сезон</p>
         <div className="ref-comp-season-buttons" data-sfl-glide="" role="group" aria-label="Игровой сезон">

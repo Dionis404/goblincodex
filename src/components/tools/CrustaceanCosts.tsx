@@ -127,7 +127,7 @@ export default function CrustaceanCosts() {
   const econ=useResourceEconomics();
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const coinRate=econ.options.coinRate;
-  const [scenarioChum,setScenarioChum]=useState<Record<string,string>>({});
+  const [scenarioChum,setScenarioChum]=useFarmSetting<Record<string,string>>('crustacean-chum',{},()=>({}));
   const [scope,setScope]=useState<BoostScope>('relevant');
   const [selectedPot,setSelectedPot]=useState<PotName|'all'>('all');
   const [boosts, setBoosts] = useFarmSetting('crustaceans',NO_CRUSTACEAN_BOOSTS,crustaceansFromFarm);
@@ -172,7 +172,13 @@ export default function CrustaceanCosts() {
         </BoostPanel>
       </div>
 
-      <ProductionPeriodSummary state={econ} runs={visiblePots.map(pot=>{const rows=crustaceanRows(pot,chumPrices??{},coinRate,boosts),r=rows.find(x=>(x.chum?.name??'none')===scenarioChum[pot])??rows[0],pc=potCost(pot,prices??{},coinRate,boosts),cost=pc.resourcesFlower===null||(pc.coins>0&&pc.coinsFlower===null)||r.chumFlower===null?null:pc.total+r.chumFlower;return {name:pot,hours:readyHours(pot,boosts),outputs:{[r.crustacean]:expectedYield(boosts)},cost};})} note="Одна ловушка каждого выбранного типа; улов определён приманкой, средний выход учитывает шанс Pistol Shrimp. Для непродаваемого улова показываем себестоимость без выдуманной выручки. Рыбные приманки оценены по удочке и червям; ракообразные для Crab Stick — по базовым ловушкам без бустов.">{visiblePots.map(pot=><label key={pot} className="gcm-field"><span>Приманка: {pot}</span><select value={scenarioChum[pot]??'none'} onChange={e=>setScenarioChum(v=>({...v,[pot]:e.target.value}))}><option value="none">Без приманки</option>{Object.keys(WATER_TRAPS[pot].chums).map(c=><option key={c}>{c}</option>)}</select></label>)}</ProductionPeriodSummary>
+      {econ.snapshot?.mechanics.traps&&<p className="gcm-muted">На ферме {econ.snapshot.mechanics.traps.slots} мест, установлено {econ.snapshot.mechanics.traps.active.reduce((n,r)=>n+r.count,0)} ловушек. {econ.snapshot.mechanics.traps.active.map(r=>r.pot+' ×'+r.count+' · '+(r.chum??'без приманки')).join('; ')}</p>}
+      <ProductionPeriodSummary state={econ} runs={visiblePots.flatMap(pot=>{
+       const active=econ.snapshot?.mechanics.traps?.active.filter(r=>r.pot===pot),count=active?.reduce((n,r)=>n+r.count,0);
+       const scenarios=active&&active.length&&!Object.hasOwn(scenarioChum,pot)?active.map(r=>({chum:r.chum??'none',count:r.count})):[{chum:scenarioChum[pot]??'none',count:count??1}];
+       const rows=crustaceanRows(pot,chumPrices??{},coinRate,boosts),pc=potCost(pot,prices??{},coinRate,boosts);
+       return scenarios.flatMap(g=>{const r=rows.find(x=>(x.chum?.name??'none')===g.chum);if(!r)return [];const cost=pc.resourcesFlower===null||(pc.coins>0&&pc.coinsFlower===null)||r.chumFlower===null?null:pc.total+r.chumFlower;return [{name:pot+(g.chum==='none'?'':' · '+g.chum),count:g.count,hours:readyHours(pot,boosts),outputs:{[r.crustacean]:expectedYield(boosts)},cost}];});
+      })} note="По установленным ловушкам и их приманкам; вручную — по одной ловушке выбранного типа. Изменение приманки проверяет другой сценарий для всех ловушек этого типа. Непродаваемый улов не считается выручкой.">{visiblePots.map(pot=><label key={pot} className="gcm-field"><span>Приманка: {pot}</span><select value={scenarioChum[pot]??(econ.snapshot?.mechanics.traps?'farm':'none')} onChange={e=>{const value=e.target.value;setScenarioChum(v=>{const next={...v};if(value==='farm')delete next[pot];else next[pot]=value;return next;});}}>{econ.snapshot?.mechanics.traps&&<option value="farm">Как на ферме</option>}<option value="none">Без приманки</option>{Object.keys(WATER_TRAPS[pot].chums).map(c=><option key={c}>{c}</option>)}</select></label>)}</ProductionPeriodSummary>
       <div className="ref-crust-grid">
         {visiblePots.map((pot) => (
           <PotCard key={pot} pot={pot} prices={chumPrices} coinRate={coinRate} boosts={boosts} baitPriced={baitPriced} />

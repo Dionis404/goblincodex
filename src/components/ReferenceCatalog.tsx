@@ -10,7 +10,7 @@ import {EMPTY_SETUP,setupFromFarm} from '../lib/sfl-growing';
 import FarmOptimizer from './tools/FarmOptimizer';
 import { expansionFromFarm,skillsFromFarm,marvelsFromFarm } from '../lib/farm-presets';
 import { Fragment, useState, useEffect, useRef, useId, type JSX } from 'react';
-import {FarmCalculatorProvider,FarmSettingsBar,useFarmSetting} from './FarmCalculatorContext';
+import {FarmCalculatorProvider,FarmSettingsBar,useFarmSetting,useFarmCalculator} from './FarmCalculatorContext';
 import { CropsReference,FruitsReference,GreenhouseReference,MiningReference,SaltReference,HoneyReference,MachineReference,OperationsReference } from './tools/FarmMechanicSections';
 import './ReferenceCatalog.css';
 import ChestRewards from './tools/ChestRewards';
@@ -157,9 +157,10 @@ const XP_LEVELS_PER_PAGE = 10;
 const XP_LEVEL_PAGES = Math.ceil(LEVEL_XP_ROWS.length / XP_LEVELS_PER_PAGE);
 
 function LevelXpTable() {
-  const [page, setPage] = useState(0);
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<number | null>(null);
+  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
+  const [page, setPage] = useFarmSetting('xp-guide-page',0,s=>Math.floor((Math.min(PRE_ASCENSION_MAX_LEVEL,Math.max(1,s.level??1))-1)/XP_LEVELS_PER_PAGE));
+  const [query, setQuery] = useFarmSetting('xp-guide-query','',s=>s.level!=null?String(Math.min(PRE_ASCENSION_MAX_LEVEL,s.level)):'');
+  const [selected, setSelected] = useFarmSetting<number | null>('xp-guide-selected',null,s=>s.level==null?null:Math.min(PRE_ASCENSION_MAX_LEVEL,Math.max(1,s.level)));
   const first = page * XP_LEVELS_PER_PAGE;
   const rows = LEVEL_XP_ROWS.slice(first, first + XP_LEVELS_PER_PAGE);
   const active = selected == null ? null : LEVEL_XP_ROWS[selected - 1];
@@ -215,7 +216,7 @@ function LevelXpTable() {
               <tr key={row.level} data-highlight={row.level === selected}>
                 <th scope="row">
                   <span className="ref-level-badge">{row.level}</span>
-                  {row.level === selected && <span className="ref-level-found">Найден</span>}
+                  {row.level === selected && <span className="ref-level-found">{farm?.level===row.level?'Текущий':'Найден'}</span>}
                 </th>
                 <td>{row.level === 1 ? '—' : row.delta.toLocaleString('ru-RU')}</td>
                 <td>{row.total.toLocaleString('ru-RU')}</td>
@@ -234,7 +235,7 @@ function LevelXpTable() {
 }
 
 function AscensionXpAccordion() {
-  const [ascension, setAscension] = useState(1);
+  const [ascension, setAscension] = useFarmSetting('xp-guide-ascension',1,s=>Math.max(1,s.ascension));
   const a = Math.max(1, ascension || 1);
   const bandTotal = ascensionBandXp(a);
   const baseline = ascensionBaseline(a);
@@ -301,14 +302,16 @@ function AscensionXpAccordion() {
 }
 
 function LevelsAndAscensionSection() {
-  const [mode, setMode] = useState<'levels' | 'ascension'>('levels');
+  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
+  const [mode, setMode] = useFarmSetting<'levels' | 'ascension'>('xp-guide-mode','levels',s=>s.ascension>0?'ascension':'levels');
   return (
     <section className="ref-section">
       <div className="gc-ref-switch-row" data-sfl-glide="" role="group" aria-label="Таблица опыта">
         <button type="button" aria-pressed={mode === 'levels'} onClick={() => setMode('levels')}>Уровни</button>
         <button type="button" aria-pressed={mode === 'ascension'} onClick={() => setMode('ascension')}>Возвышение</button>
       </div>
-      <a href="/tools/xp-calculator" className="gc-btn-secondary ref-calc-link">Калькулятор опыта</a>
+      {farm&&<p className="ref-section-desc">Ферма #{farm.id}: ур. {farm.level??'—'} · возвышение {farm.ascension} · {farm.xp?.toLocaleString('ru-RU')??'—'} XP</p>}
+      <a href={"/tools/xp-calculator"+(farm?"?farm="+encodeURIComponent(farm.id):"")} className="gc-btn-secondary ref-calc-link">Калькулятор опыта</a>
       <div className="ref-accordion-list">
         {mode === 'levels' ? <LevelXpTable /> : <AscensionXpAccordion />}
       </div>
@@ -334,7 +337,7 @@ function NpcGiftSection() {
         Очки за цветок = базовые очки цветка + бонус, если цветок этот NPC любит особо, + бонус навыка
         Blossom Bonding. Редкие цветы (Prism Petal, Celestial Frostbloom, Primula Enigma) дают больше
         всего очков. Цветы на маркете не продаются, поэтому цена цветка — себестоимость его выращивания
-        (см. раздел <a href="/codex?tab=mechanics&amp;ref=flowers">«Цветы»</a>, без бустов). «Выгоднее
+        (см. раздел <a href="/codex?tab=mechanics&amp;ref=flowers">«Цветы»</a>, с бонусами выбранной фермы). «Выгоднее
         всего» — больше очков на 1 Flower себестоимости, «Быстрее всего» — цветок, который быстрее
         вырастить. Нажмите на NPC в таблице, чтобы увидеть все цветы и посчитать, сколько цветов нужно
         до награды.
@@ -376,6 +379,9 @@ const RESOURCE_UPGRADE_YIELDS = [
 
 function ResourceUpgradeSection() {
   const [resource, setResource] = useState<NodeKeyForIcon>('Tree');
+  const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
+  const production=farm?.economy?.production.find(r=>r.name===(resource==='Tree'?'Wood':resource));
+  const tiers=production?.boosts.tiers;
   const rows = RESOURCE_UPGRADES.filter((row) => row.node === resource);
 
   return (
@@ -388,6 +394,7 @@ function ResourceUpgradeSection() {
         )}
       </div>
       <p className="ref-section-desc">В Forge в Infernos четыре ноды одного тира объединяются в одну ноду следующего.</p>
+      {farm&&<div className="gc-ref-stat-grid"><div className="gc-ref-stat"><span>Ноды на ферме #{farm.id}</span><strong>{production?.nodes??'—'}</strong><small>{tiers?.map(t=>'Тир '+t.tier+': '+t.count).join(' · ')||'Нет разбивки по тирам'}</small></div><div className="gc-ref-stat"><span>Обсидиан в запасе</span><strong>{farm.stocks.Obsidian??'—'}</strong><small>Монеты: {farm.coins?.toLocaleString('ru-RU')??'—'}</small></div></div>}
       <div className="ref-upgrade-cards">
         {rows.map((row) => (
           <article key={row.resource} className="ref-upgrade-card" data-tier={row.tier}>
@@ -396,7 +403,7 @@ function ResourceUpgradeSection() {
               <div><small>Тир {row.tier}</small><h3>{row.resource}</h3></div>
             </div>
             <dl className="ref-upgrade-price">
-              <div><dt>Ноды</dt><dd><NodeIcon node={row.node} /> {row.requiresAmount} × {row.requiresName}</dd></div>
+              <div><dt>Ноды</dt><dd><NodeIcon node={row.node} /> {row.requiresAmount} × {row.requiresName}{tiers&&<small> · есть {tiers.filter(t=>t.tier===row.tier-1).reduce((n,t)=>n+t.count,0)}</small>}</dd></div>
               <div><dt>Обсидиан</dt><dd><ResourceIcon resource="Obsidian" /> {row.obsidian}</dd></div>
               <div><dt>Монеты</dt><dd><CoinsIcon /> {row.price.toLocaleString('ru-RU')}</dd></div>
             </dl>
@@ -1666,7 +1673,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"} refreshPurpose={activeId==="digging"||activeId==="cave"?"digging":"normal"} refreshMap={activeId==="cave"?"cave":"digging"}>{activeId!=="prices"&&<FarmSettingsBar centralized localRefreshStatus={activeId==="digging"||activeId==="cave"} supported={["optimizer","skills","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian","pet-calculator","chapter-race","layout"].includes(activeId)} statusOnly={activeId==="operations"||activeId==="chapter-race"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave","operations","food","pet-calculator"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"} refreshPurpose={activeId==="digging"||activeId==="cave"?"digging":"normal"} refreshMap={activeId==="cave"?"cave":"digging"}>{activeId!=="prices"&&<FarmSettingsBar centralized localRefreshStatus={activeId==="digging"||activeId==="cave"} supported={["optimizer","skills","levels","upgrades","deliveries","operations","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian","pet-calculator","chapter-race","layout"].includes(activeId)} statusOnly={activeId==="operations"||activeId==="chapter-race"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave","operations","food","pet-calculator"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

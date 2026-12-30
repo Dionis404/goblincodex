@@ -183,6 +183,7 @@ export default function FermentationRecipes() {
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
   const [scenario,setScenario]=useState<Record<string,string>>({});
+  const [slots,setSlots]=useFarmSetting('aging-slots-'+rack,1,s=>s.buildingLevels.agingShed??(s.buildingCounts['Aging Shed']??0));
   const [boosts, setBoosts] = useFarmSetting('aging',NO_AGING_BOOSTS,agingFromFarm);
   const set = <K extends keyof AgingBoosts>(key: K, value: AgingBoosts[K]) => setBoosts((b) => ({ ...b, [key]: value }));
   const changed = JSON.stringify(boosts) !== JSON.stringify(NO_AGING_BOOSTS);
@@ -223,7 +224,7 @@ export default function FermentationRecipes() {
         </label>
         {query && <span role="status">Найдено: {count}</span>}
       </div>
-      {selected&&<ProductionPeriodSummary state={econ} runs={[{name:selected.recipe.name,hours:selected.recipe.seconds/3600,outputs:{[selected.output]:selected.output_},cost:selected.cost.total}]} note="Один выделенный слот, без ускорения. Мгновенные рецепты остаются в таблице ниже; рыночная прибыль выводится только для продаваемого результата."><label className="gcm-field"><span>Рецепт для прогноза</span><select value={selected.recipe.name} onChange={e=>setScenario(v=>({...v,[rack]:e.target.value}))}>{candidates.map(r=><option key={r.recipe.name}>{r.recipe.name}</option>)}</select></label></ProductionPeriodSummary>}
+      {selected&&<ProductionPeriodSummary state={econ} runs={[{name:selected.recipe.name,count:slots,hours:selected.recipe.seconds/3600,outputs:{[selected.output]:selected.output_},cost:selected.cost.total}]} note="Прогноз выбранного рецепта на всех указанных слотах. В режиме фермы количество автоматически взято из уровня Aging Shed. Мгновенные рецепты остаются в таблице ниже."><label className="gcm-field"><span>Рецепт для прогноза</span><select value={selected.recipe.name} onChange={e=>setScenario(v=>({...v,[rack]:e.target.value}))}>{candidates.map(r=><option key={r.recipe.name}>{r.recipe.name}</option>)}</select></label><label className="gcm-field"><span>Слотов стойки</span><input type="number" min={0} max={6} value={slots} onChange={e=>setSlots(Math.min(6,Math.max(0,Math.floor(Number(e.target.value)||0))))}/></label></ProductionPeriodSummary>}
       <BoostPanel title="Бусты сарая выдержки" count={visibleCount} controls={<BoostScopePicker scope={scope} setScope={setScope} label={rack==='spice'?'Для стойки специй':'Для ферментации'}/>}>
         <div className="ref-marvel-boost-widget ref-fishing-boosts">
           <div className="ref-food-boost-checks">

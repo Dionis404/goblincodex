@@ -7,7 +7,7 @@ import { FlowerAmount } from '../ResourceIcon';
 import FOOD_ICONS from '../../lib/foodIcons.json';
 import { TimeBoostsPanel, XpBoostsPanel } from './FoodBoostPanels';
 import FishingBoostsWidget from './FishingBoostsWidget';
-import { NO_FISHING_BOOSTS, type FishingBoosts } from '../../lib/fishYield';
+import { NO_FISHING_BOOSTS, fishingDailyLimit, type FishingBoosts } from '../../lib/fishYield';
 import { useItemPrices } from '../../lib/useItemPrices';
 import { useCoinRate } from '../../lib/useCoinRate';
 import {
@@ -316,11 +316,11 @@ function XpCalculatorContent() {
   // ── план ──
   const [xpBoosts, setXpBoosts] = useFarmSetting('food-xp',NO_XP_BOOSTS,xpBoostsFromFarm);
   const [timeBoosts, setTimeBoosts] = useFarmSetting('cooking',NO_TIME_BOOSTS,cookingFromFarm);
-  const [enabled, setEnabled]=useFarmSetting<Building[]>('xp-buildings',BUILDINGS.map(b=>b.key),s=>{const actual=BUILDINGS.filter(b=>(s.buildingCounts[b.key]??0)>0).map(b=>b.key);return actual.length?actual:BUILDINGS.map(b=>b.key);});
+  const [enabled, setEnabled]=useFarmSetting<Building[]>('xp-buildings',BUILDINGS.map(b=>b.key),s=>{const actual=BUILDINGS.filter(b=>(s.buildingCounts[b.key]??0)>0).map(b=>b.key);return actual;});
   const [hoursPerDay, setHoursPerDay] = useState(24);
   const [fishingOn, setFishingOn] = useState(true);
-  const [castsPerDay, setCastsPerDay] = useState(20);
-  const [trapSpots, setTrapSpots] = useState(4);
+  const [castsPerDay, setCastsPerDay] = useFarmSetting('xp-fishing-casts',20,s=>Math.floor(fishingDailyLimit({items:[...s.placed,...s.equipped],skills:s.skills,vip:s.vip}).expectedCasts));
+  const [trapSpots, setTrapSpots] = useFarmSetting('xp-trap-spots',4,s=>s.mechanics.traps?.slots??(({basic:1,spring:2,desert:3,volcano:4,swamp:4,spooky:4,crystal:4,galaxy:4,marble:4} as Record<string,number>)[s.island.toLowerCase()]??0));
   const [fishing, setFishing] = useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
   const [stretch, setStretch] = useState(3);
   const [mode, setMode] = useState<PlanMode>('balanced');
@@ -541,7 +541,7 @@ function XpCalculatorContent() {
                 disabled={!fishingOn}
                 onChange={(e) => setCastsPerDay(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
               />
-              <small>Дневной лимит игры — 20; он растёт от навыков Fisherman и предметов (Angler Waders, Nautilus, Otty the Otter и др.).</small>
+              <small>В режиме по ферме подставляется дневной лимит с бонусами; можно уменьшить число забросов для плана.</small>
             </label>
             <label className="gc-calc-field">
               <span>Мест под ловушки на раков</span>
