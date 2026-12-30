@@ -23,3 +23,28 @@ assert.equal(animalBountyLevel({type:'Chicken',state:'ready',experience:360,clai
 assert.ok(choreDefinition('Harvest Sunflowers 150 times'));
 assert.equal(valueOperation([{name:'Unknown',required:1,available:1}],{coins:100,flower:null,items:[]},{price:()=>null,coinRate:100}).replacementCost,0);
 console.log('operations: delivery rewards, first-of-day weather, ticket/VIP rules, stock, chores, faction ranks, animal bounties, cost uncertainty & privacy OK');
+
+// Delivery analytics uses the same rules as the live farm order projection,
+// but can evaluate community baskets that aren't on this farm's board.
+import {deliveryRewardBonus} from '../src/lib/delivery-bonuses';
+const delivery=data.deliveryBonuses!;
+assert.equal(delivery.vip,true);
+assert.deepEqual(delivery.chapterItems,['Duende Shirt']);
+assert.equal(delivery.doubleActive,true);
+assert.ok(delivery.doubleNpcs.includes('finley'));
+assert.ok(!delivery.doubleNpcs.includes('bert'));
+const finley=deliveryRewardBonus('finley',['Wood'],'tickets',delivery);
+assert.equal((2+finley.add)*finley.multiplier,10);
+const bert=deliveryRewardBonus('bert',['Wood'],'tickets',delivery);
+assert.equal((2+bert.add)*bert.multiplier,5);
+const betty=deliveryRewardBonus('betty',['Wood'],'coins',delivery);
+assert.equal(100*betty.multiplier,data.orders[0].projectedReward?.coins);
+const grimbly=deliveryRewardBonus('grimbly',['Duende Shirt'],'flower',delivery);
+assert.equal(5*grimbly.multiplier,data.orders[4].projectedReward?.flower);
+assert.equal(deliveryRewardBonus('finley',['Wood'],'tickets',{...delivery,ticketHoliday:true}).blocked,true);
+const noBonusFarm=buildFarmOperations({island:{type:'basic'},inventory:{},npcs:{}},buildReadiness({},now),now).deliveryBonuses!;
+assert.equal(noBonusFarm.vip,false);assert.equal(noBonusFarm.chapterItems.length,0);
+assert.deepEqual(noBonusFarm.doubleNpcs,[]);
+assert.equal(deliveryRewardBonus('finley',['Wood'],'tickets',noBonusFarm).add,0);
+assert.equal(deliveryRewardBonus('finley',['Wood'],'tickets',noBonusFarm).multiplier,1);
+console.log('automatic delivery bonuses: selected-farm VIP, chapter outfit, personal NPC double, cash reward, no-bonus farm passed');

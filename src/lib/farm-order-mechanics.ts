@@ -4,8 +4,7 @@
  */
 import {farmWeather} from './farm-weather';
 import {getCurrentChapter} from './chapters';
-import {RECIPE_BY_NAME} from './food';
-import {PRODUCE_BY_NAME} from './sfl-produce-data';
+import {COIN_NPC_SKILLS,cashDeliveryBonus,DELIVERY_NPCS,type CashDeliveryBonuses,type DeliveryBonuses} from './delivery-bonuses';
 import {SKILLS} from './skills';
 import {ANIMAL_LEVELS} from './animalData.generated';
 import choreData from './npc-chore-data.generated.json';
@@ -38,24 +37,24 @@ export function rewardContext(f:Obj,now:number){
  const chapterItems=(chapter?chapterBoosts[chapter.name]??(chapter.order<8?['Cow Scratcher','Cow Scratcher','Cow Scratcher']:[]):[]).filter(active);
  const doubleDelivery=()=>!!farmWeather(f).active('doubleDelivery',now);
  const freshDouble=(npc:string)=>!!f.npcs&&doubleDelivery()&&((num(obj(obj(f.npcs)[npc]).deliveryCompletedAt)??0)<Math.floor(now/day)*day);
- return {chapter,chapterItems,hasVip,fullVip,faction,equipment,active,rank,skill,freshDouble};
+ return {chapter,chapterItems,hasVip,fullVip,faction,equipment,active,rank,skill,freshDouble,doubleActive:doubleDelivery()};
 }
 type Context=ReturnType<typeof rewardContext>;
+function cashBonuses(c:Context):CashDeliveryBonuses{
+ const crown=factionLabels[c.faction]+' Crown';
+ return {npcRates:Object.fromEntries(Object.entries(COIN_NPC_SKILLS).map(([npc,name])=>[npc,c.skill(name)])),fruitRate:c.skill('Fruity Profit'),foodRate:c.skill('Nom Nom'),chefApron:c.equipment.has('Chef Apron'),crown:factionLabels[c.faction]&&c.equipment.has(crown)?crown:null};
+}
+export function deliveryBonusSnapshot(f:Obj,c:Context,now:number):DeliveryBonuses{
+ const npcs=[...new Set([...DELIVERY_NPCS,...arr(obj(f.delivery).orders).map(o=>str(obj(o).from))])].filter(Boolean);
+ return {...cashBonuses(c),chapter:c.chapter?.name??null,vip:c.hasVip,chapterItems:c.chapterItems,ticketHoliday:ticketHoliday(now),doubleActive:c.doubleActive,doubleNpcs:npcs.filter(c.freshDouble)};
+}
 export function parseReward(raw:unknown):FarmReward{const r=obj(raw);return {coins:num(r.coins),flower:num(r.sfl??r.flower),items:Object.entries(obj(r.items)).flatMap(([name,value])=>{const count=num(value);return count!==null&&count>0?[{name,count}]:[];})};}
 const addItem=(r:FarmReward,name:string,count:number)=>{const found=r.items.find(i=>i.name===name);if(found)found.count+=count;else r.items.push({name,count});};
 export function projectOrder(o:Obj,c:Context,now:number):OrderProjection{
  const reward=parseReward(o.reward),boosts:RewardBoost[]=[],npc=str(o.from),items=Object.keys(obj(o.items)),ticket=ticketNpcs[npc]??0,holiday=ticketHoliday(now);
- const pct=(name:string,value:number)=>{if(value>0)boosts.push({name,value:'+'+Math.round(value*100)+'%'});return value;};
- let mul=1;
- if((reward.coins??0)>0){const bonus:Record<string,string>={betty:"Betty's Friend",victoria:"Victoria's Secretary",blacksmith:'Forge-Ward Profits',corale:'Fishy Fortune'};
-  if(bonus[npc])mul+=pct(bonus[npc],c.skill(bonus[npc]));
-  if(npc==='tango'&&items.some(n=>PRODUCE_BY_NAME.get(n)?.family==='fruit'))mul+=pct('Fruity Profit',c.skill('Fruity Profit'));
- }
- if((reward.coins??0)>0||(reward.flower??0)>0){
-  if(items.some(n=>RECIPE_BY_NAME.has(n)))mul+=pct('Nom Nom',c.skill('Nom Nom'));
-  if(items.some(n=>RECIPE_BY_NAME.get(n)?.isCake)&&c.equipment.has('Chef Apron'))mul+=pct('Chef Apron',.2);
-  const crown=factionLabels[c.faction]+' Crown';if(factionLabels[c.faction]&&c.equipment.has(crown))mul+=pct(crown,.25);
- }
+ const hasCoins=(reward.coins??0)>0,hasFlower=(reward.flower??0)>0;
+ const cash=hasCoins||hasFlower?cashDeliveryBonus(npc,items,hasCoins?'coins':'flower',cashBonuses(c)):{multiplier:1,boosts:[]};
+ let mul=cash.multiplier;boosts.push(...cash.boosts);
  let tickets=ticket;
  if(ticket&&c.chapter&&!holiday){if(c.hasVip){tickets+=2;boosts.push({name:'VIP Access',value:'+2 тикета'});}for(const name of c.chapterItems){tickets++;boosts.push({name,value:'+1 тикет'});}}
  if(c.freshDouble(npc)&&(ticket||(reward.coins??0)>0||(reward.flower??0)>0)){mul*=2;tickets*=2;boosts.push({name:'Double Delivery',value:'×2 (первая сдача NPC за UTC-день)'});}
