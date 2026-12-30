@@ -91,3 +91,10 @@ await import("./poppy-board-test");
 
 // Digging costs stay in the net estimate; no guaranteed random loot revenue.
 await import("./chore-economics-test");
+
+// Delivery and Chore share a portrait manifest. Validate that no asset
+// filename or rendered outfit is accidentally reused for a different NPC.
+const {NPC_PORTRAITS,NPC_PORTRAIT_RENDER_URLS}=await import('../src/lib/npc-portraits.generated');
+assert.deepEqual(Object.keys(NPC_PORTRAITS).sort(),Object.keys(NPC_PORTRAIT_RENDER_URLS).sort());
+assert.equal(new Set(Object.values(NPC_PORTRAITS)).size,Object.keys(NPC_PORTRAITS).length);
+assert.equal(new Set(Object.values(NPC_PORTRAIT_RENDER_URLS)).size,Object.keys(NPC_PORTRAITS).length);
