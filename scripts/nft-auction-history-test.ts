@@ -89,4 +89,5 @@ await import("./poppy-board-test");
 
 // Potion House historical-score calibration regression included above.
 
+// Digging costs stay in the net estimate; no guaranteed random loot revenue.
 await import("./chore-economics-test");

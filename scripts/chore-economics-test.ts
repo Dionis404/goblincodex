@@ -17,3 +17,6 @@ const done=valueChoreBoard([{...rows[2],status:'completed',progress:12}],market,
 const missing=valueChoreBoard([rows[2]],{buy:{},offers:{}},at,at)!;assert.equal(choreTotals(missing,'remaining','gross').cost,null);
 const archived=choreRowsFromArchive([{npc:'a',task:'Cook Wheat Cakes 10 times',reward:{items:{[ticket]:2}},startedAt:Date.UTC(2026,11,28)}]);assert.equal(archived[0].baseReward!.items[0].count,2);assert.equal(archived[0].progress,null);assert.equal(valueChoreBoard(archived,market,Date.UTC(2027,0,5),at),null);
 console.log('Chore: action counts, crop/food costs, sale output, duplicate actions, unknowns, history checks passed');
+
+const digging=valueChoreBoard([task('dig','Dig 50 times',40)],market,at,at)!;
+assert.equal(digging.rows[0].rest!.proceeds,0);assert.equal(choreTotals(digging,'remaining','net').cost,choreTotals(digging,'remaining','gross').cost);

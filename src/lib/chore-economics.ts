@@ -86,7 +86,7 @@ export function valueChoreBoard(rows:FarmChore[],market:DeliveryMarket,at:number
   if(activity==='Rod Casted'){
    const baits=['Earthworm','Grub','Red Wiggler'].map(name=>({name,cost:price(name)})).filter(b=>b.cost!==null).sort((a,b)=>a.cost!-b.cost!);const bait=baits[0];if(!bait)return empty('Не хватает цены наживки.','Рыбалка','Rod');return from('Рыбалка','Rod',{...(fishing?.ancientRod?{}:tool('Rod')!),[bait.name]:1},{},'Обычный заброс с самой дешёвой оценённой наживкой. Рыба не продаётся за FLOWER; улов не вычитаем.',count);
   }
-  if(activity==='Treasure Dug')return from('Раскопки','Sand Shovel',tool('Sand Shovel')!,{},'Только лопаты: Treasure Drilled отдельно. Стоимость случайных находок не вычитаем.',count,undefined,null);
+  if(activity==='Treasure Dug')return from('Раскопки','Sand Shovel',tool('Sand Shovel')!,{},'Только лопаты: Treasure Drilled отдельно. Консервативно не начисляем выручку от случайных находок.',count,undefined,0);
   if(activity==='Coins Spent')return from('Монеты','coins',{coins:1},{},'Сам расход монет, не чистый убыток; покупки могут засчитываться и в другие задания.',count,undefined,null);
   return empty('Механика пока не оценена — стоимость неизвестна.','Другое',name);
  };
