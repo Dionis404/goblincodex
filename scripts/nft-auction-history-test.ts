@@ -60,3 +60,5 @@ assert.equal(legacySnapshot.items.filter(a=>a.historicalUsd!==null).length,54);
 assert.equal(new Set(legacySnapshot.items.map(a=>[a.type,a.tokenId,a.startAt,a.supply].join(':'))).size,498);
 assert.ok(legacySnapshot.items.every(a=>a.minimum===null || a.minimum>0));
 assert.ok(legacySnapshot.items.filter(a=>a.historicalUsd!==null).every(a=>a.currency==='SFL' && a.fxTimestamp!==null && Math.abs(a.fxTimestamp-Date.parse(a.startAt)/1000)<86400));
+
+await import('./auction-treasury-test');

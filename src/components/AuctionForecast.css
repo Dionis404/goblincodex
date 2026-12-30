@@ -47,3 +47,8 @@
 @media(max-width:520px){.af-stats{grid-template-columns:1fr 1fr}.af-stats strong{font-size:22px}.af-heading h3{font-size:22px}.af-card{padding:12px}.af-controls select{flex-basis:40%}}
 
 .af-remaining.af-reserve b{color:#bc8b35}
+.af-treasury-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid color-mix(in srgb,#b89bea 48%,var(--border));background:color-mix(in srgb,#b89bea 8%,var(--card-bg));padding:12px 14px;border-radius:12px}
+.af-treasury-summary>div{display:grid;gap:4px;min-width:0}.af-treasury-summary>div:last-child{justify-items:end}
+.af-treasury-summary small{color:var(--text-sec);font-size:11px;font-weight:700;letter-spacing:.04em}.af-treasury-summary strong{font-size:22px;color:var(--text);line-height:1.15}.af-treasury-summary span,.af-treasury-summary a{font-size:12px;color:var(--text-sec)}
+.af-treasury-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-sec)}.af-treasury-row b{color:var(--text)}.af-treasury-positive{background:color-mix(in srgb,#b89bea 11%,var(--card-bg));border-color:color-mix(in srgb,#b89bea 50%,var(--border))}
+@media(max-width:520px){.af-treasury-summary>div:last-child{justify-items:start}}
