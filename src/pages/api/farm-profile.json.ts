@@ -4,6 +4,7 @@ import { getCachedCatalogItems } from '../../lib/catalog-cache';
 import { withTtlCache } from '../../lib/cache';
 import { clientIp } from '../../lib/rate-limit';
 import { ASSET_GROUPS, PRICE_MODES, buildFarmProfile, validFarmId, type FarmProfile, type PriceMode } from '../../lib/farm-valuation';
+import {getPoppyPotionAverage} from '../../lib/poppy-potion-server';
 import {farmMarketQuotes} from '../../lib/farm-market-quotes';
 import { getCurrentChapter } from '../../lib/chapters';
 import { latestFarmFx, type FarmFx } from '../../lib/farm-fx';
@@ -52,7 +53,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   const snapshot=batch[id];
   if(snapshot==null)return null;
   if(!snapshot.data||typeof snapshot.data!=='object'||!snapshot.data.farm||typeof snapshot.data.farm!=='object'||!Number.isFinite(Date.parse(snapshot.updated_at)))throw Error('invalid snapshot');
-  const [quoted,catalog,exchange]=await Promise.allSettled([farmMarketQuotes(),getCachedCatalogItems(),flowerRate()]);
+  const [quoted,catalog,exchange,potion]=await Promise.allSettled([farmMarketQuotes(),getCachedCatalogItems(),flowerRate(),getPoppyPotionAverage()]);
   const sprites=new Map<string,string>();
   if(catalog.status==='fulfilled')for(const i of catalog.value.data) {
     if(i.sprite && /^[a-zA-Z0-9_./ -]+\.(?:png|webp|svg)$/i.test(i.sprite)&&!i.sprite.includes('..'))
@@ -60,7 +61,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
   }
   return buildFarmProfile({id,farm:snapshot.data,capturedAt:snapshot.updated_at,
     quotes:quoted.status==='fulfilled'?quoted.value:[],marketAvailable:quoted.status==='fulfilled',
-    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null,catalog:catalog.status==='fulfilled'?catalog.value.data:undefined});
+    ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null,catalog:catalog.status==='fulfilled'?catalog.value.data:undefined,potionAverage:potion.status==='fulfilled'?potion.value:undefined});
 }
 async function collectorStamp(id:string):Promise<string|null>{
  const u=new URL(`${SFL_API_BASE}/farms`);u.searchParams.set('ids',id);

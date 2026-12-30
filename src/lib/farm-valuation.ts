@@ -5,6 +5,7 @@ import { isCollectibleTradeable, isWearableTradeable, isMarketResource, isLimite
 import { levelForXp, ascensionStandingForXp } from './bumpkinXp';
 import type { FarmFx } from './farm-fx';
 import { buildFarmAnalysis, type FarmAnalysis, type CatalogBoost } from './farm-economy';
+import type {PotionAverage} from './poppy-potion';
 import {buildRoutineAlerts,type RoutineAlert} from './routine-notifications';
 
 export const ASSET_GROUPS = ['resources','collectibles','wearables','buds','pets'] as const;
@@ -80,7 +81,7 @@ export function totalsFor(assets: Asset[]): Totals {
 }
 export function buildFarmProfile(input: {
   id: string; farm: unknown; capturedAt: string; quotes: MarketQuote[]; marketAvailable: boolean;
-  ticketName?: string; spriteByName?: Map<string,string>; flowerRate?: FarmFx|null; catalog?: CatalogBoost[]; now?: number;
+  ticketName?: string; spriteByName?: Map<string,string>; flowerRate?: FarmFx|null; catalog?: CatalogBoost[]; now?: number; potionAverage?:PotionAverage;
 }): FarmProfile {
   const now=input.now??Date.now(), outer=asObject(input.farm), farm=asObject(outer.farm??outer);
   const inv=asObject(farm.inventory), wardrobe=asObject(farm.wardrobe);
@@ -134,5 +135,5 @@ export function buildFarmProfile(input: {
   return {id:input.id,name:cleanText(farm.username,`Ферма #${input.id}`),capturedAt:input.capturedAt,marketAt,marketAvailable:input.marketAvailable,flowerRate:input.flowerRate??null,
     island:cleanText(island.type,'unknown'),xp,level,ascension,balance:numeric(farm.balance),coins:numeric(farm.coins),ticketName:input.ticketName??null,
     tickets:input.ticketName?numeric(inv[input.ticketName])??0:null,vip,resourceFee:fee,skills,
-    avatarToken:bumpkinAvatarToken(bumpkin.equipped),equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,routine:buildRoutineAlerts(farm,Date.parse(input.capturedAt)),catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now,Number(input.id),Date.parse(input.capturedAt))};
+    avatarToken:bumpkinAvatarToken(bumpkin.equipped),equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,routine:buildRoutineAlerts(farm,Date.parse(input.capturedAt)),catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now,Number(input.id),Date.parse(input.capturedAt),input.potionAverage)};
 }

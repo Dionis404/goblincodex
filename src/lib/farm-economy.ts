@@ -19,6 +19,7 @@ import { TOOL_RESOURCE_ORDER } from './toolCosts';
 import { mechanicSnapshot } from './sfl-mechanic-snapshot';
 import { PRODUCE } from './sfl-produce-data';
 import type { FarmCalculatorData } from './farm-calculator-data';
+import type {PotionAverage} from './poppy-potion';
 import {valuePoppy,poppyMarket,poppyBoard} from './poppy-board';
 import {discoveredCraftRecipes} from './delivery-production';
 import { buildFarmOperations,type FarmOperations } from './farm-operations';
@@ -204,7 +205,7 @@ const PROD=[
 function quoteValue(q:MarketQuote|undefined,mode:'floor'|'latest_sale'):number|null {
   const value=n(q?.[mode]);return (value??0)>0&&(mode!=='floor'||q?.listing_count!==0)?value:null;
 }
-export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoost[],fee:number|null,now=Date.now(),farmId?:number,capturedAt=now):FarmAnalysis {
+export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoost[],fee:number|null,now=Date.now(),farmId?:number,capturedAt=now,potionAverage?:PotionAverage):FarmAnalysis {
   const bonuses=calcBonuses(f,catalog,now);
   const bonusCounts=Object.fromEntries(BONUS_KINDS.map(k=>[k,bonuses.filter(b=>b.kind===k).length])) as FarmAnalysis['bonusCounts'];
   const quoteMap=new Map(quotes.map(q=>[q.item_key,q]));
@@ -283,7 +284,7 @@ export function buildFarmAnalysis(f:Obj,quotes:MarketQuote[],catalog:CatalogBoos
   if(operations.poppy){
     const b=operations.poppy;
     if(b.week!==poppyBoard(f.bounties,capturedAt)?.week)operations.poppy=null;
-    else{const craft=discoveredCraftRecipes(Object.entries(obj(obj(f.craftingBox).recipes)).map(([name,value])=>({name,ingredients:obj(value).ingredients,count:1})));operations.poppy=valuePoppy({...b,at:capturedAt},poppyMarket(quotes),now,craft);}
+    else{const craft=discoveredCraftRecipes(Object.entries(obj(obj(f.craftingBox).recipes)).map(([name,value])=>({name,ingredients:obj(value).ingredients,count:1})));operations.poppy=valuePoppy({...b,at:capturedAt},poppyMarket(quotes),now,craft,potionAverage,worn.has('Alchemist Apron'));}
   }
   const delivery:DeliveryRow[]=operations.orders.flatMap(order=>{const reward=order.projectedReward?.flower??order.reward.flower;if(order.status!=='open'||reward===null||reward<=0)return [];const v=order.value;return [{name:order.npc,items:order.items.map(i=>({name:i.name,quantity:i.required,available:i.available??0})),ready:!order.blocked&&order.readyAt!==null&&order.readyAt<=now&&order.items.every(i=>i.available!==null&&i.available>=i.required),reward,cost:v?.cost??null,profit:v?.cost!==null&&v?.cost!==undefined?reward-v.cost:null,missing:v?.missingPrices??[]}];});
   return {calculator,operations,readiness,bonuses,bonusCounts,economy:{tracked,production,coinRate,delivery:delivery.slice(0,12),infrastructure},world,otherInventory:otherInventory(f,now)};

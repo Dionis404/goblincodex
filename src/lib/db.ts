@@ -1145,3 +1145,16 @@ export async function getPoppyBoardHistory(){
   GROUP BY b.id,b.first_seen ORDER BY b.first_seen DESC
  `);return rows;
 }
+
+/** Anonymous score histogram from already cached farm data; capped scan,
+ * no per-player records returned and no upstream requests. */
+export async function getPoppyPotionHistogram(){
+ const {rows}=await getPool().query<{score:string;entries:number;farms:number}>(`
+  WITH recent AS (SELECT data->'farm'->'potionHouse'->'history' AS h FROM farm_cache
+    WHERE updated_at>=now()-interval '7 days' ORDER BY updated_at DESC LIMIT 1000)
+  SELECT e.key AS score, sum(CASE WHEN e.value ~ '^[0-9]{1,9}$' THEN e.value::numeric ELSE 0 END)::float8 AS entries,
+    count(*)::integer AS farms
+  FROM recent CROSS JOIN LATERAL jsonb_each_text(CASE WHEN jsonb_typeof(h)='object' THEN h ELSE '{}'::jsonb END) e
+  WHERE e.key ~ '^[0-9]{1,3}$' GROUP BY e.key
+ `);return rows;
+}

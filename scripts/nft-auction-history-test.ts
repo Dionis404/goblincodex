@@ -86,3 +86,5 @@ await import("./delivery-totals-test");
 await import("./poppy-board-test");
 
 // Poppy NPC coin values and recursive fish processing are covered above.
+
+// Potion House historical-score calibration regression included above.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {POTION_REFERENCE,potionAverage,potionCropCost} from '../src/lib/poppy-potion';
 import {poppyBoard,valuePoppy,poppyTotals,poppyHistoricalTicketCost,poppyWeek} from '../src/lib/poppy-board';
 const at=Date.UTC(2026,11,30),ticket='Duende Cap';
 const request=(id:string,name:string,n:number,extra={})=>({id,name,items:{[ticket]:n},...extra});
@@ -25,9 +26,13 @@ const exoticPrices={Sunflower:.00002,Potato:.00014,Carrot:.0008};
 const exoticV=valuePoppy(exotic,{buy:exoticPrices,offers:{}},at);
 assert.equal(exoticV.coinRate,1000);
 assert.deepEqual(exoticV.requests.map(r=>r.npcCoins),[800,2400,5000]);
-assert.deepEqual(exoticV.requests.map(r=>r.buy),[.8,2.4,5]);
+assert.ok(Math.abs(exoticV.requests[0].buy!-200*320/POTION_REFERENCE.mean/1000)<1e-8);
+assert.ok(Math.abs(exoticV.requests[1].buy!-600*320/POTION_REFERENCE.mean/1000)<1e-8);
+assert.equal(exoticV.requests[2].buy,5);
+assert.equal(exoticV.requests[0].potionTickets,200);
+assert.equal(exoticV.requests[1].potionTickets,600);
 assert.ok(Math.abs(poppyTotals(exoticV,'all','sell',.075).total!-8.2)<1e-8);
-assert.ok(Math.abs(poppyTotals(exoticV,'all','buy',.075).total!-8.2)<1e-8);
+assert.ok(Math.abs(poppyTotals(exoticV,'all','buy',.075).total!-(800*320/POTION_REFERENCE.mean/1000+5))<1e-8);
 const noRate=valuePoppy(exotic,{buy:{},offers:{}},at);assert.equal(poppyTotals(noRate,'all','sell',.15).total,null);
 // Known Sea Urchin recipe: Mariner Pot + 2 Fish Stick; each fish stick
 // consumes 6 Red Snapper and 4 season-specific fish, recursively priced.
@@ -36,3 +41,10 @@ const marketNames=['Sunflower','Potato','Carrot','Wood','Stone','Feather','Merin
 const prices=Object.fromEntries(marketNames.map(n=>[n,.01]));
 const seaV=valuePoppy(sea,{buy:prices,offers:prices},at);assert.ok(seaV.requests[0].buy!==null&&seaV.requests[0].buy>0);assert.match(seaV.requests[0].note??'',/2 Fish Stick/);
 console.log('Poppy NPC price and recursive Sea Urchin recipe checks passed');
+
+const histogram=potionAverage([{score:'100',entries:5343,farms:16},{score:'90',entries:4365,farms:15},{score:'80',entries:1737,farms:15},{score:'70',entries:684,farms:17},{score:'50',entries:36,farms:13},{score:'0',entries:89,farms:13},{score:'75',entries:468,farms:15}],at)!;
+assert.equal(histogram.mean,POTION_REFERENCE.mean);assert.equal(histogram.total,12722);assert.equal(histogram.known,12254);assert.equal(histogram.farms,17);
+assert.equal(potionAverage([{score:'100',entries:1,farms:1}],at),null);
+assert.equal(potionCropCost('White Carrot',1,1000,histogram,true)!.coins,potionCropCost('White Carrot',1,1000,histogram,false)!.coins/2);
+assert.equal(valuePoppy(exotic,{buy:exoticPrices,offers:{}},at,{},histogram,true).requests[0].buy,exoticV.requests[0].buy!/2);
+console.log('Poppy Potion House: measured score distribution, average cost and Apron discount passed');
