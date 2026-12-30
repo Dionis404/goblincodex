@@ -260,10 +260,15 @@
 .ctl-tools { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
 .ctl-search { flex:1 1 165px; min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); padding:7px 9px; font:inherit; font-size:12px; }
 .ctl-tools .ctl-changes-btn { margin:0; padding:7px 9px; }
-.ctl-table { --ctl-columns:60px minmax(0,1fr) 100px 85px; }
+.ctl-table { --ctl-columns:52px minmax(0,1fr) 95px 100px 85px; }
 .ctl-row-head,.ctl-table .ctl-row { display:grid; grid-template-columns:var(--ctl-columns); align-items:center; gap:6px; padding:5px 8px; }
 .ctl-row-head { color:var(--text-sec); font-size:11px; }
-.ctl-row-head span:nth-child(3),.ctl-row-head span:nth-child(4) { text-align:right; }
+.ctl-row-head > span:nth-child(4),.ctl-row-head > span:nth-child(5) { text-align:right; }
+.ctl-ascension-head { text-align:center; }
+.ctl-ascension-short { display:none; }
+.ctl-ascension { display:inline-flex; justify-content:center; align-items:center; gap:4px; font-weight:600; color:var(--text-sec); font-variant-numeric:tabular-nums; }
+.ctl-ascension--active { color:var(--text); font-weight:700; }
+.ctl-ascension img { flex:none; object-fit:contain; image-rendering:pixelated; }
 .ctl-table .ctl-row { background:none; min-height:36px; border-radius:0; }
 .ctl-player { border:1px solid var(--border); border-radius:8px; background:var(--bg); min-width:0; }
 .ctl-player--top { background:color-mix(in srgb,var(--amber-pale) 48%,var(--bg)); }
@@ -286,10 +291,14 @@
 @media (max-width:640px) {
   .ctl-header-icon { width:27px; height:27px; }
   .ctl-header { gap:7px; margin-bottom:8px; }
-  .ctl-table { --ctl-columns:38px minmax(0,1fr) 61px 63px; }
+  .ctl-table { --ctl-columns:32px minmax(0,1fr) 44px 65px 54px; }
   .ctl-row-head,.ctl-table .ctl-row { gap:4px; padding:4px 6px; font-size:11px; }
   .ctl-table .ctl-row { min-height:42px; font-size:12px; }
   .ctl-wins-btn { min-height:35px; }
+  .ctl-ascension-full { display:none; }
+  .ctl-ascension-short { display:inline; }
+  .ctl-ascension { gap:2px; }
+  .ctl-ascension img { width:12px; height:12px; }
 }
 
 .ctl-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }

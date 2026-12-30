@@ -2,14 +2,17 @@ import type { APIRoute } from 'astro';
 import { getCurrentChapter } from '../../lib/chapters';
 import { SFL_API_BASE, fetchSflJsonCached, fetchWithTimeout } from '../../lib/sflApi';
 import { fetchWinsByFarm } from '../../lib/ticketsLeaderboard';
-import { cachedJsonResponse, errorJsonResponse } from '../../lib/cache';
+import { cachedJsonResponse, errorJsonResponse, withTtlCache } from '../../lib/cache';
+import { getChapterLeaderboardProgress } from '../../lib/db';
+import { chapterAscensions } from '../../lib/chapter-leaderboard-progress';
 
 export const prerender = false;
 
 // Агрегатор для блока «Лидерборд билетов» на вкладке главы: топ-500 билетов
 // + пометки, кто уже выиграл предметы на аукционах текущей главы (и за что —
 // Flower или гемы), + кто вылетел/просел в топе за сутки. Три запроса к
-// sfl-api уходят параллельно; браузер кэширует ответ на 5 мин.
+// sfl-api уходят параллельно; возвышение берём из уже собранного почасового
+// снимка топа (одна кэшируемая выборка, без запросов к Community API).
 
 interface TopEntry {
   rank: number;
@@ -35,13 +38,16 @@ export const GET: APIRoute = async () => {
   };
 
   try {
-    const [top, winsByFarm, changes] = await Promise.all([
+    const [top, winsByFarm, changes, progress] = await Promise.all([
       fetchSflJsonCached('/api/tickets/top500'),
       fetchWinsByFarm(chapter).catch((err) => {
         console.error('[api/chapter-leaderboard] winners fetch error:', err);
         return new Map();
       }),
       fetchJson(`${SFL_API_BASE}/api/tickets/top500/changes?hours=24`, { dropped: [], fallen: [] }),
+      withTtlCache('chapter-leaderboard-progress:v1', 5 * 60_000, getChapterLeaderboardProgress, { swr:true })
+        .then(({data}) => chapterAscensions(data))
+        .catch(err => { console.error('[api/chapter-leaderboard] progression unavailable:', err); return chapterAscensions([]); }),
     ]);
 
     const leaderboard = ((top.leaderboard ?? []) as TopEntry[]).map((e) => ({
@@ -49,6 +55,7 @@ export const GET: APIRoute = async () => {
       farm_id: e.farm_id,
       username: e.game_username,
       tickets: e.tickets,
+      ...(progress.get(e.farm_id) ?? { ascension:null, ascension_updated_at:null }),
       wins: winsByFarm.get(e.farm_id) ?? [],
     }));
 

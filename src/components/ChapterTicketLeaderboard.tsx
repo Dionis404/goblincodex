@@ -7,6 +7,8 @@ interface LeaderboardEntry {
   farm_id: number;
   username: string | null;
   tickets: number;
+  ascension?: number | null;
+  ascension_updated_at?: string | null;
   wins: AuctionWin[];
 }
 
@@ -229,7 +231,7 @@ export default function ChapterTicketLeaderboard() {
       </div>
       <div className="ctl-table" aria-label="Места игроков">
         <div className="ctl-row-head" aria-hidden="true">
-          <span>Место</span><span>Игрок</span><span>Билеты</span><span>Выигрыши</span>
+          <span>Место</span><span>Игрок</span><span className="ctl-ascension-head" title="Уровень возвышения"><span className="ctl-ascension-full">Возвышение</span><span className="ctl-ascension-short">Возв.</span></span><span>Билеты</span><span>Выигрыши</span>
         </div>
         {visible.length === 0 && <p className="ctl-empty">В рейтинге нет игроков с таким ником или Farm ID.</p>}
         {visible.map((e) => {
@@ -240,6 +242,12 @@ export default function ChapterTicketLeaderboard() {
               <div className="ctl-row">
                 <span className="ctl-rank" aria-label={`Место ${e.rank}`}>#{e.rank}</span>
                 <span className="ctl-name" title={name}>{name}</span>
+                <span className={`ctl-ascension${(e.ascension ?? 0) > 0 ? ' ctl-ascension--active' : ''}`}
+                  aria-label={e.ascension == null ? 'Возвышение: нет данных' : `Возвышение: ${e.ascension}`}
+                  title={e.ascension == null ? 'Нет данных о возвышении' : `${e.ascension === 0 ? 'Без возвышения' : `Возвышение ${e.ascension}`}${e.ascension_updated_at ? ` · снимок ${new Date(e.ascension_updated_at).toLocaleString('ru-RU', {day:'numeric', month:'short',hour:'2-digit',minute:'2-digit'})}` : ''}`}>
+                  {e.ascension != null && e.ascension > 0 && <img src="/sprites/resources/ascension_crystal/ascension_shard.webp" alt="" width="15" height="15" />}
+                  {e.ascension ?? '–'}
+                </span>
                 <span className="ctl-tickets" aria-label={`Билетов: ${e.tickets}`}>
                   {e.tickets.toLocaleString('ru-RU')} <img src="/sprites/icons/ticket.png" alt="" width="15" height="15" />
                 </span>
