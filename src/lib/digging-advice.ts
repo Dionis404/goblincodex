@@ -2,7 +2,9 @@ import type {DigCell} from './sfl-digging';
 
 export type DigPlacement={mask:bigint;items:[number,string][]};
 export type DigWorld={occupied:bigint;items:Map<number,string>};
-export type ArtifactTarget={index:number;kind:'artifact'|'direct'|'scout';score:number;direct:number;coverage:number;uncertain:boolean;information?:number;share?:number;evidence?:{bone:number;nearby:number;total:number};outcomes?:number};
+type PlacementEvidence={bone:number;nearby:number;total:number};
+type AnchorEvidence=PlacementEvidence&{index:number;related?:number;direct:number;unrelated:number};
+export type ArtifactTarget={index:number;kind:'artifact'|'direct'|'scout';score:number;direct:number;coverage:number;uncertain:boolean;information?:number;share?:number;evidence?:PlacementEvidence;anchor?:AnchorEvidence;results?:{artifact:number;bone:number;crab:number;sand:number;other:number};outcomes?:number};
 export type ArtifactAdvice={targets:ArtifactTarget[];remaining:number|null;method:'exact'|'relaxed'|'clues';candidates:number;basis?:'combinations'|'individual'};
 const bits=Array.from({length:100},(_,i)=>1n<<BigInt(i));
 const near=(i:number)=>[i>=10?i-10:-1,i<90?i+10:-1,i%10>0?i-1:-1,i%10<9?i+1:-1].filter(j=>j>=0);
@@ -40,7 +42,7 @@ export function exactArtifactAdvice(cells:DigCell[],worlds:DigWorld[],artifact:s
    const information=Math.max(0,entropy(outcomes.values(),worlds.length)+stateEntropy-entropy(joint.values(),worlds.length));
    if(hit||information>1e-8){
     const share=hit/worlds.length;
-    targets.push({index:i,kind:hit?'direct':'scout',score:share*3+information/Math.max(1,stateEntropy),direct:hit,coverage:worlds.length,uncertain:true,information,share,outcomes:outcomes.size});
+    targets.push({index:i,kind:hit?'direct':'scout',score:share*3+information/Math.max(1,stateEntropy),direct:hit,coverage:worlds.length,uncertain:true,information,share,outcomes:outcomes.size,results:{artifact:hit,bone:outcomes.get('Camel Bone')??0,crab:outcomes.get('Crab')??0,sand:outcomes.get('Sand')??0,other:worlds.length-hit-(outcomes.get('Camel Bone')??0)-(outcomes.get('Crab')??0)-(outcomes.get('Sand')??0)}});
    }
  }
  return {targets:sorted(targets),remaining,method:'exact',candidates:countBits(union)};
@@ -56,7 +58,7 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
  const clueMask=cells.reduce((m,c,i)=>c.item===artifact||c.item==='Camel Bone'?m|bits[i]:m,0n);
  const suffix:bigint[]=Array(targetGroups.length+1).fill(0n);
  for(let i=targetGroups.length-1;i>=0;i--)suffix[i]=suffix[i+1]|targetGroups[i].reduce((m,p)=>m|p.mask,0n);
- type State={target:bigint;footprint:bigint};
+ type State={target:bigint;footprint:bigint;original?:bigint};
  const configurations=new Map<string,State>();let steps=0,limited=false;
  function visit(depth:number,occupied:bigint,target:bigint,footprint:bigint){
   if(limited)return;if(++steps>budget||configurations.size>=6000){limited=true;return;}
@@ -64,8 +66,8 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
   if(depth===targetGroups.length){const unknownTarget=target&~clueMask;configurations.set(footprint.toString()+':'+unknownTarget.toString(),{target:unknownTarget,footprint});return;}
   for(const p of targetGroups[depth]){
    if((p.mask&occupied)!==0n)continue;
-   const at=p.items.find(([,n])=>n===artifact)?.[0];if(at===undefined)continue;
-   visit(depth+1,occupied|p.mask,target|bits[at],cells[at].item?footprint:footprint|p.mask);if(limited)return;
+   const at=p.items.filter(([,n])=>n===artifact).reduce((m,[i])=>m|bits[i],0n);if(!at)continue;
+   visit(depth+1,occupied|p.mask,target|at,(at&~clueMask)===0n?footprint:footprint|p.mask);if(limited)return;
   }
  }
  if(targetGroups.length)visit(0,0n,0n,0n);
@@ -73,8 +75,31 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
  // Exclude placements with an already-open artifact tile from scouting.
  const basis=!limited&&configurations.size?'combinations':'individual';
  const samples:State[][]=basis==='combinations'?[[...configurations.values()]]:targetGroups.map(g=>g.flatMap(p=>{
-   const at=p.items.find(([,n])=>n===artifact)?.[0];return at===undefined||cells[at].item?[]:[{target:bits[at],footprint:p.mask}];
+   const target=p.items.filter(([i,n])=>n===artifact&&!cells[i].item).reduce((m,[i])=>m|bits[i],0n);return !target?[]:[{target,footprint:p.mask}];
  })).filter(g=>g.length>0);
+ // Once a bone has been uncovered, prioritize locating its own artifact
+ // rather than treating remote independent translations as equally relevant.
+ // All compatible local placements are retained, including ones whose
+ // artifact is already open (which do not offer a new target).
+ const anchors=cells.flatMap((c,index)=>{
+  if(c.item!=='Camel Bone')return [];
+  const placements=targetGroups.flatMap(g=>g.flatMap(p=>{
+   if((p.mask&bits[index])===0n)return [];
+   const target=p.items.filter(([i,n])=>n===artifact&&!cells[i].item).reduce((m,[i])=>m|bits[i],0n);
+   return [{target,footprint:target?p.mask:0n,original:p.mask}];
+  }));
+  // Equal geometries from duplicate instances aren't additional evidence.
+  const unique=[...new Map(placements.map(p=>[p.target+':'+p.original,p])).values()];
+  if(!unique.some(p=>p.target!==0n))return [];
+  const local:{index:number;related?:number;placements:State[]}[]=[{index,placements:unique}];
+  // An adjacent second bone often identifies the same shape. Explore this
+  // hypothesis explicitly, without ruling out two separate formations.
+  for(const related of near(index).filter(j=>j>index&&cells[j].item==='Camel Bone')){
+   const paired=unique.filter(p=>((p.original??p.footprint)&bits[related])!==0n);
+   if(paired.some(p=>p.target!==0n))local.push({index,related,placements:paired});
+  }
+  return local;
+ });
  const union=samples.flat().reduce((m,s)=>m|s.target,0n),targets:ArtifactTarget[]=[];
  for(let i=0;i<100;i++){
   const c=cells[i];if(!unknown(c))continue;
@@ -94,7 +119,21 @@ export function relaxedArtifactAdvice(cells:DigCell[],groups:DigPlacement[][],ar
    const split=1-parts.reduce((sum,v)=>sum+(v/n)**2,0);
    score+=parts[0]/n*3+split*(parts[0]+parts[1]+.5*parts[2]+.15*parts[3])/n;
   }
-  if(score>1e-8&&(direct||coverage))targets.push({index:i,kind:direct?'direct':'scout',score,direct,coverage,uncertain:true,evidence:{bone,nearby,total}});
+  let anchor:AnchorEvidence|undefined,anchorScore=0;
+  for(const a of anchors){
+   const parts=[0,0,0,0];
+   for(const p of a.placements){
+    parts[(p.target&bits[i])!==0n?0:(p.footprint&bits[i])!==0n?1:(p.footprint&adjacent[i])!==0n?2:3]++;
+   }
+   const n=a.placements.length;
+   // Direct findings and bones of this known formation are more useful
+   // than a crab, which may belong to a different formation. These are
+   // counts of candidate geometries, not generator probabilities.
+   const split=1-parts.reduce((sum,v)=>sum+(v/n)**2,0);
+   const local=(3*parts[0]/n+1.5*parts[1]/n+0.35*parts[2]/n*split)*(a.related===undefined?1:1.35);
+   if(local>anchorScore){anchorScore=local;anchor={index:a.index,related:a.related,total:n,direct:parts[0],bone:parts[1],nearby:parts[2],unrelated:parts[3]};}
+  }
+  if(score+anchorScore>1e-8&&(direct||coverage||anchor))targets.push({index:i,kind:direct?'direct':'scout',score:score+anchorScore,direct,coverage,uncertain:true,evidence:{bone,nearby,total},anchor});
  }
  return {targets:sorted(targets),remaining,method:'relaxed',candidates:countBits(union),basis};
 }

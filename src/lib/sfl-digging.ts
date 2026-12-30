@@ -49,7 +49,7 @@ const NEIGHBOR_MASKS=NEIGHBORS.map(mask);
 type Placement={mask:bigint;items:[number,string][]};
 export type DigSolution={cells:DigCell[];analysis:'clues'|'complete'|'limited'|'conflict';boards:number;artifactAdvice?:ArtifactAdvice};
 
-export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:string|null,budget=120_000):DigSolution {
+export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:string|null,budget=120_000,completedPatterns:string[]=[]):DigSolution {
  const known=new Map(holes.map(h=>[h.y*10+h.x,h.item]));
  const cells:DigCell[]=BITS.map((_,i)=>({x:i%10,y:Math.floor(i/10),item:known.get(i),status:known.has(i)?known.get(i)==='Sand'?'sand':known.get(i)==='Crab'?'crab':'found':'unknown'}));
  const sand=cells.flatMap((c,i)=>c.status==='sand'?[i]:[]),crabs=cells.flatMap((c,i)=>c.status==='crab'?[i]:[]),treasures=cells.flatMap((c,i)=>c.status==='found'?[i]:[]);
@@ -78,6 +78,10 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
  if(!patterns?.length||patterns.length>30||!artifact||patterns.some(p=>!Object.hasOwn(DIG_FORMATIONS,p)))return basic();
  // Enumerate all consistent non-overlapping translations of today's shapes.
  // At a search cutoff no exact conclusions are inferred from partial results.
+ // A completed formation is known to have every tile revealed. For
+ // duplicate instances, only restrict the reported number of copies.
+ const completedCounts=new Map<string,number>();
+ for(const p of completedPatterns)completedCounts.set(p,(completedCounts.get(p)??0)+1);
  const groups=patterns.map(p=>{
   const form=DIG_FORMATIONS[p],out:Placement[]=[];
   for(let y=-Math.min(...form.map(c=>c.y));y<10-Math.max(...form.map(c=>c.y));y++)
@@ -85,6 +89,13 @@ export function solveDigging(holes:DigHole[],patterns:string[]|null,artifact:str
     const items=form.map(c=>[(y+c.y)*10+x+c.x,c.item==='Seasonal Artefact'?artifact:c.item] as [number,string]);
     if(items.every(([i,item])=>!blocked.has(i)&&(!known.has(i)||known.get(i)===item)))out.push({mask:mask(items.map(([i])=>i)),items});
    }
+  const completed=completedCounts.get(p)??0;
+  if(completed>0){
+   completedCounts.set(p,completed-1);
+   const fullyRevealed=out.filter(c=>c.items.every(([i,item])=>known.get(i)===item));
+   // Ignore a stale completed marker rather than invent a contradiction.
+   if(fullyRevealed.length)return fullyRevealed;
+  }
   return out;
  });
  // Sound constraint propagation before the expensive global search.

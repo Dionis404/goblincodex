@@ -80,3 +80,37 @@ assert.equal(r.artifactAdvice!.targets.find(t=>t.index===23)?.score,first.score)
 assert.ok(first.share===undefined&&first.uncertain);
 r=solveDigging([],null,'Clover Coin');assert.equal(r.artifactAdvice?.targets[0].index,44);assert.equal(r.artifactAdvice?.targets[0].coverage,4);
 console.log('unopened board: justified centre tie-break, artifact evidence counts, no fake confidence passed');
+
+// Real board reported 30 Dec, before D8 was opened. E8 is a known
+// bone. C8 has one matching bone and only weak/absent local evidence.
+const reportedPatterns=['ARTEFACT_TWENTY_THREE','ARTEFACT_SEVENTEEN','ARTEFACT_SIXTEEN','HIEROGLYPH','OLD_BOTTLE','OLD_BOTTLE','CLAM_SHELLS'];
+const reported=[hole(7,7,'Crab'),hole(4,7,'Camel Bone'),hole(2,4,'Old Bottle'),hole(6,3,'Crab'),hole(5,3,'Crab')];
+r=solveDigging(reported,reportedPatterns,'Clover Coin');
+assert.equal(r.analysis,'limited');
+assert.equal(r.artifactAdvice?.targets[0].index,84); // E9
+const c8=r.artifactAdvice!.targets.find(t=>t.index===72)!;
+assert.equal(c8.anchor?.index,74);
+assert.equal(c8.anchor?.direct,0);
+assert.equal(c8.anchor?.bone,1);
+assert.equal(c8.anchor?.unrelated,4);
+assert.ok(!r.artifactAdvice!.targets.slice(0,3).some(t=>t.index===72));
+assert.equal(r.artifactAdvice?.targets[0].uncertain,true);
+// D8 was subsequently dug, yielding a second bone. Their joint local
+// hypothesis makes E9 the best next dig; this is NOT a guarantee.
+const afterD8=[...reported,hole(3,7,'Camel Bone')];
+r=solveDigging(afterD8,reportedPatterns,'Clover Coin');
+assert.equal(r.artifactAdvice?.targets[0].index,84);
+const e9=r.artifactAdvice!.targets[0];
+assert.equal(e9.anchor?.index,73);assert.equal(e9.anchor?.related,74);
+assert.equal(e9.anchor?.total,3);assert.equal(e9.anchor?.direct,2);
+assert.equal(e9.anchor?.bone,1);assert.equal(e9.uncertain,true);
+// E9 really contained the Clover Coin. The completed formation's
+// bones must not send the player on a new hunt around it.
+r=solveDigging([...afterD8,hole(4,8,'Clover Coin')],reportedPatterns,'Clover Coin',120_000,['ARTEFACT_SEVENTEEN']);
+assert.equal(r.artifactAdvice?.remaining,2);
+assert.ok(r.artifactAdvice?.targets.every(t=>!t.anchor));
+// With a fully known small board, count all outcomes, including Sand.
+r=solveDigging([hole(0,0,'Crab')],['ARTEFACT_THREE'],'Clover Coin');
+assert.ok(r.artifactAdvice!.targets.some(t=>t.results?.sand===1));
+assert.ok(r.artifactAdvice!.targets.every(t=>!t.results||Object.values(t.results).reduce((a,b)=>a+b,0)===r.boards));
+console.log('reported E8/D8/C8/E9 board: anchored search, no guarantee, completed shape, exact outcomes passed');
