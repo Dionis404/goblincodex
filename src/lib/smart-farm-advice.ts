@@ -129,9 +129,11 @@ export function buildSmartAdvice(f:Obj,now:number):SmartAdvice[]{
     }
    }
   }
-  // Independent animal bounties are NOT needed for the Poppy bonus.
-  if(current)for(const type of Object.keys(animals)){
-   const wanted=open.filter(r=>r.name===type&&num(r.level)!==null).map(r=>num(r.level)!).filter(l=>Number.isInteger(l)&&l>0).sort((a,b)=>b-a);
+  // Only cows rewarded with current-chapter tickets matter for this advice.
+  // Other animals still remain excluded from the independent Poppy bonus.
+  const ticket=chapter?.ticket;
+  if(current&&ticket)for(const type of ['Cow']){
+   const wanted=open.filter(r=>r.name===type&&(num(obj(r.items)[ticket])??0)>0&&num(r.level)!==null).map(r=>num(r.level)!).filter(l=>Number.isInteger(l)&&l>0).sort((a,b)=>b-a);
    if(!wanted.length)continue;
    const herd=Object.values(obj(obj(f[animals[type]]).animals)).map(obj).filter(a=>a.type===type&&a.state!=='sick').flatMap(a=>{
     const level=animalBountyLevel(a),xp=num(a.experience),start=stamp(a.asleepAt),work=stamp(a.baseDurationMs),awake=stamp(a.awakeAt);
