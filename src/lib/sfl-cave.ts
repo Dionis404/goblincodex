@@ -31,6 +31,27 @@ export function cavePatchStatus(batch:CaveBatch|null,now:number):'idle'|'growing
  if(batch.readyAt===null)return 'unknown';
  return batch.readyAt>now?'growing':'ready';
 }
+export function caveBatchKey(slot:number,batch:CaveBatch):string{
+ return [slot,batch.recipe,batch.startedAt??'?',batch.readyAt??'?',batch.extraMushroomTiles,batch.extraBeetleTiles].join(':');
+}
+/** Only locally marked cells absent from the actual snapshot are provisional.
+ * A new snapshot is authoritative even when it contradicts a local mark. */
+export function pendingCaveMarks(batch:CaveBatch,marks:CaveDugTile[]):CaveDugTile[]{
+ const confirmed=new Set(batch.dug.map(t=>t.y*5+t.x));
+ const pending=new Map<number,CaveDugTile>();
+ for(const t of marks){
+  if(!t||!Number.isInteger(t.x)||!Number.isInteger(t.y)||t.x<0||t.x>4||t.y<0||t.y>4)continue;
+  const validItem=t.kind==='Mud'?t.item==='Mud':t.kind==='Mushroom'?CAVE_MUSHROOMS.some(n=>n===t.item):t.kind==='Beetle'?CAVE_BEETLES.some(n=>n===t.item):false;
+  if(!validItem||t.clue!==null&&(!Number.isInteger(t.clue)||t.clue<0||t.clue>4)||t.kind==='Beetle'&&t.clue!==null)continue;
+  const i=t.y*5+t.x;
+  if(!confirmed.has(i)&&t.kind)pending.set(i,t);
+ }
+ return [...pending.values()];
+}
+export function mergeCaveMarks(batch:CaveBatch,marks:CaveDugTile[]):CaveBatch{
+ const local=pendingCaveMarks(batch,marks);
+ return local.length?{...batch,dug:[...batch.dug,...local]}:batch;
+}
 export type CaveOffer={slot:number;cost:{item:string;amount:number};reward:{item:string;amount:number};limit:number;left:number|null;owned:number|null};
 export type CaveVisit={index:number;opensAt:number;closesAt:number;nextOpensAt:number;generous:boolean;offers:CaveOffer[]|null};
 export type CaveSnapshot={tier:number;builtAt:number|null;buildingReadyAt:number|null;buildingPlaced:boolean;machines:CaveMachine[];construction:{tier:number;readyAt:number}|null;visit:CaveVisit|null;inventory:Record<string,number|null>;firstBatch:boolean|null};

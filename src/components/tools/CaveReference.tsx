@@ -7,7 +7,7 @@ import {useMarketFx} from '../../lib/useMarketFx';
 import {useCoinRate} from '../../lib/useCoinRate';
 import {isMarketResource,isCollectibleTradeable,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
 import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
-import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
+import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,caveBatchKey,pendingCaveMarks,mergeCaveMarks,CAVE_BEETLES,CAVE_MUSHROOMS,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
 import CaveRecipesEconomics from './CaveRecipesEconomics';
 import {availableCaveOffers} from '../../lib/cave-merchant';
 import './CaveReference.css';
@@ -21,13 +21,15 @@ const fmtTime=(ms:number)=>{const sec=Math.max(0,Math.ceil(ms/1000)),d=Math.floo
 const asDate=(n:number)=>new Date(n).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
 const coord=(x:number,y:number)=>String.fromCharCode(65+x)+(y+1);
 const patchItems:Record<string,string>={Mud:'Mud',Mushroom:'Wild Mushroom',Beetle:'Green Beetle'};
+const markItems=['Mud',...CAVE_MUSHROOMS,...CAVE_BEETLES];
+const markKind=(item:string):CaveDugTile['kind']=>item==='Mud'?'Mud':CAVE_MUSHROOMS.some(n=>n===item)?'Mushroom':CAVE_BEETLES.some(n=>n===item)?'Beetle':null;
 function Sprite({name,className=''}:{name:string;className?:string}){const src=sflItemIcon(name,'inventory');return src?<img className={'gc-cave-sprite '+className} src={src} alt="" />:<span aria-hidden="true" className={'gc-cave-fallback '+className}>?</span>;}
 function Item({name,amount}:{name:string;amount?:number|null}){return <span className="gc-cave-item"><Sprite name={name}/><span>{amount===undefined?'':amount===null?'— ':fmt(amount)+' '}{label(name)}</span></span>;}
 function Metric({name,value,item,sub}:{name:string;value:string|number;item?:string;sub?:string}){return <div className="gc-cave-metric">{item&&<Sprite name={item}/>}<div><small>{name}</small><strong>{value}</strong>{sub&&<small>{sub}</small>}</div></div>;}
 function rank(skills:Record<string,number>,name:string){return Math.min(3,Math.max(0,Math.floor(skills[name]??0)));}
 
-function BatchMap({batch,manual=false,onChange,now}:{batch:CaveBatch;manual?:boolean;onChange?:(d:CaveDugTile[])=>void;now:number}){
- const [selected,setSelected]=useState(0),[choice,setChoice]=useState<CaveDugTile['kind']>('Mud'),[clue,setClue]=useState('0'),[drill,setDrill]=useState(false);
+function BatchMap({batch,manual=false,onChange,pending=[],onClear,now}:{batch:CaveBatch;manual?:boolean;onChange?:(d:CaveDugTile[])=>void;pending?:CaveDugTile[];onClear?:()=>void;now:number}){
+ const [selected,setSelected]=useState(0),[choice,setChoice]=useState('Mud'),[clue,setClue]=useState(''),[drill,setDrill]=useState(false);
  const result=useMemo(()=>solveCave(batch),[batch]);
  const byIndex=new Map(batch.dug.map(t=>[t.y*5+t.x,t]));
  const comp=caveComposition(batch.recipe,batch.extraMushroomTiles,batch.extraBeetleTiles);
@@ -40,6 +42,14 @@ function BatchMap({batch,manual=false,onChange,now}:{batch:CaveBatch;manual?:boo
  const full=remainingBeetles!==null&&remainingMushrooms!==null?remainingBeetles+remainingMushrooms:0;
  const cells=Array.from({length:25},(_,i)=>({x:i%5,y:Math.floor(i/5),tile:byIndex.get(i),p:result.cells[i]}));
  const actual=cells[selected],prob=actual.p;
+ const localIndices=new Set(pending.map(t=>t.y*5+t.x));
+ const editable=!!onChange&&isReady;
+ const selectedEditable=editable&&(manual||!actual.tile||localIndices.has(selected));
+ const choiceKind=markKind(choice);
+ function selectCell(i:number){
+  const tile=cells[i]?.tile;
+  setSelected(i);setChoice(tile?.item&&markItems.includes(tile.item)?tile.item:'Mud');setClue(tile?.clue?.toString()??'');
+ }
  const topLeft={x:Math.min(actual.x,3),y:Math.min(actual.y,3)};
  const inSquare=(x:number,y:number)=>drill&&x>=topLeft.x&&x<=topLeft.x+1&&y>=topLeft.y&&y<=topLeft.y+1;
  const square=cells.filter(c=>inSquare(c.x,c.y)&&!c.tile);
@@ -47,8 +57,8 @@ function BatchMap({batch,manual=false,onChange,now}:{batch:CaveBatch;manual?:boo
  const candidates=cells.filter(c=>!c.tile&&c.p!==null).sort((a,b)=>b.p!-a.p!);
  const best=candidates[0]?.p??0;
  function edit(){
-  if(!onChange||!choice)return;
-  onChange([...batch.dug.filter(t=>t.y*5+t.x!==selected),{x:actual.x,y:actual.y,kind:choice,item:patchItems[choice],amount:choice==='Mud'?CAVE_RECIPES[batch.recipe].multiplier:1,clue:choice==='Beetle'||clue===''?null:Number(clue)}]);
+  if(!onChange||!selectedEditable||!choiceKind)return;
+  onChange([...batch.dug.filter(t=>t.y*5+t.x!==selected),{x:actual.x,y:actual.y,kind:choiceKind,item:choice,amount:choiceKind==='Mud'?CAVE_RECIPES[batch.recipe].multiplier:1,clue:choiceKind==='Beetle'||clue===''?null:Number(clue)}]);
  }
  return <div className="gc-cave-map-layout">
  <div className="gc-cave-map-block">
@@ -58,27 +68,60 @@ function BatchMap({batch,manual=false,onChange,now}:{batch:CaveBatch;manual?:boo
  <span/>{Array.from({length:5},(_,i)=><span className="gc-cave-axis" key={'col'+i}>{String.fromCharCode(65+i)}</span>)}
  {Array.from({length:5},(_,y)=><div className="gc-cave-row" key={y}><span className="gc-cave-axis">{y+1}</span>{cells.slice(y*5,y*5+5).map((c)=>{
    const i=c.y*5+c.x,p=c.p;const status=c.tile?'dug':!isReady||p===null?'unknown':p===1?'sure':p===0?'empty':'possible';
-   return <button key={i} type="button" className={'gc-cave-cell '+status+(selected===i?' selected':'')+(inSquare(c.x,c.y)?' drill-square':'')} aria-pressed={selected===i} aria-label={coord(c.x,c.y)+' · '+(c.tile?c.tile.item?label(c.tile.item):'раскопано, предмет неизвестен':!isReady||p===null?'неизвестно':probability(p)+' гриб или жук')} onClick={()=>{setSelected(i);setChoice(c.tile?.kind??'Mud');setClue(c.tile?.clue?.toString()??'');}}>
-    {c.tile?.item?<Sprite name={c.tile.item}/>:null}{c.tile?<span className="gc-cave-clue">{c.tile.clue??(c.tile.kind==='Beetle'?'':'?')}</span>:isReady&&p!==null?<strong>{probability(p)}</strong>:<strong>?</strong>}
+   return <button key={i} type="button" className={'gc-cave-cell '+status+(selected===i?' selected':'')+(inSquare(c.x,c.y)?' drill-square':'')+(localIndices.has(i)?' manual-entry':'')} aria-pressed={selected===i} aria-label={coord(c.x,c.y)+' · '+(c.tile?c.tile.item?label(c.tile.item):'раскопано, предмет неизвестен':!isReady||p===null?'неизвестно':probability(p)+' гриб или жук')+(localIndices.has(i)?' · вручную':'')} onClick={()=>selectCell(i)}>
+    {localIndices.has(i)&&<span className="gc-cave-manual-marker" title="Ручная отметка">✎</span>}{c.tile?.item?<Sprite name={c.tile.item}/>:null}{c.tile?<span className="gc-cave-clue">{c.tile.clue??(c.tile.kind==='Beetle'?'':'?')}</span>:isReady&&p!==null?<strong>{probability(p)}</strong>:<strong>?</strong>}
    </button>;
  })}</div>)}
  </div>
- <div className="gc-cave-legend"><span><i className="sure"/>Точно находка</span><span><i className="possible"/>Шанс находки</span><span><i className="empty"/>Точно грязь</span><span><i className="dug"/>Открыто</span></div>
- {manual&&<form className="gc-cave-editor" onSubmit={e=>{e.preventDefault();edit();}}><label>Что открыто в {coord(actual.x,actual.y)}<select value={choice??'Mud'} onChange={e=>setChoice(e.target.value as CaveDugTile['kind'])}>{Object.keys(patchItems).map(x=><option key={x} value={x}>{label(x)}</option>)}</select></label><label>Цифра рядом<select disabled={choice==='Beetle'} value={clue} onChange={e=>setClue(e.target.value)}><option value="">Не указана</option>{[0,1,2,3,4].map(x=><option key={x}>{x}</option>)}</select></label><button className="gc-btn-secondary">Отметить</button><button className="gc-btn-secondary" type="button" onClick={()=>onChange?.(batch.dug.filter(t=>t.y*5+t.x!==selected))}>Убрать</button></form>}
+ <div className="gc-cave-legend"><span><i className="sure"/>Точно находка</span><span><i className="possible"/>Шанс находки</span><span><i className="empty"/>Точно грязь</span><span><i className="dug"/>Открыто</span>{!manual&&pending.length>0&&<span><i className="manual-entry"/>Вручную</span>}</div>
+ {editable&&!manual&&<div className="gc-cave-local-info"><small>{pending.length?'Ручные отметки: '+pending.length+' · до подтверждения снимком':'Копайте в игре и отмечайте результаты здесь, не дожидаясь снимка.'}</small>{pending.length>0&&<button type="button" className="gc-btn-secondary" onClick={onClear}>Сбросить ручные отметки</button>}</div>}
+ {selectedEditable&&<form className="gc-cave-editor" onSubmit={e=>{e.preventDefault();edit();}}><label>Что открыто в {coord(actual.x,actual.y)}<select value={choice} onChange={e=>setChoice(e.target.value)}>{markItems.map(x=><option key={x} value={x}>{label(x)}</option>)}</select></label><label>Цифра рядом<select disabled={choiceKind==='Beetle'} value={clue} onChange={e=>setClue(e.target.value)}><option value="">Не указана</option>{[0,1,2,3,4].map(x=><option key={x}>{x}</option>)}</select></label><button className="gc-btn-secondary">{actual.tile?'Изменить':'Отметить'}</button>{actual.tile&&<button className="gc-btn-secondary" type="button" onClick={()=>onChange?.(batch.dug.filter(t=>t.y*5+t.x!==selected))}>Убрать отметку</button>}</form>}
+ {editable&&!manual&&!selectedEditable&&<small>Клетка {coord(actual.x,actual.y)} уже подтверждена снимком игры.</small>}
  </div>
  <div className="gc-cave-map-side">
  <div className="gc-cave-subcard"><h3>{coord(actual.x,actual.y)} {actual.tile?.item?'· '+label(actual.tile.item):''}</h3>
- {actual.tile?<p>Уже открыто. {actual.tile.clue!==null?'Цифра '+actual.tile.clue+' показывает находки по четырём сторонам.':''}</p>:!isReady?<p>Раскопки начнутся после готовности.</p>:prob===null?<p>Недостаточно достоверных данных.</p>:<><strong className="gc-cave-prob">{probability(prob)}</strong><small>Шанс гриба или жука</small>{full>0&&<div className="gc-cave-share"><span><Sprite name="Green Beetle"/>Жук: {fmt(prob*(remainingBeetles??0)/full*100)}%</span><span><Sprite name="Wild Mushroom"/>Гриб: {fmt(prob*(remainingMushrooms??0)/full*100)}%</span></div>}</>}
+ {actual.tile?<p>{localIndices.has(selected)?'Отмечено вручную. ':'Уже открыто. '}{actual.tile.clue!==null?'Цифра '+actual.tile.clue+' показывает находки по четырём сторонам.':''}</p>:!isReady?<p>Раскопки начнутся после готовности.</p>:prob===null?<p>Недостаточно достоверных данных.</p>:<><strong className="gc-cave-prob">{probability(prob)}</strong><small>Шанс гриба или жука</small>{full>0&&<div className="gc-cave-share"><span><Sprite name="Green Beetle"/>Жук: {fmt(prob*(remainingBeetles??0)/full*100)}%</span><span><Sprite name="Wild Mushroom"/>Гриб: {fmt(prob*(remainingMushrooms??0)/full*100)}%</span></div>}</>}
  {drill&&<p>Бур: квадрат 2 × 2, новых клеток {square.length}. {expected!==null&&isReady?'Ожидаемо находок: '+fmt(expected)+'.':''}</p>}</div>
  <div className="gc-cave-subcard"><h3>Осталось в участке</h3><div className="gc-cave-counts">{(['Mushroom','Beetle','Mud'] as const).map(kind=><div key={kind}><span className="gc-cave-item"><Sprite name={patchItems[kind]}/>{label(kind)}</span><b>{known?Math.max(0,comp[kind]-count(kind)):'—'} / {comp[kind]}</b></div>)}</div>{remainingBeetles===0&&<p className="gc-cave-success">Все жуки найдены. Можно начать новый замес; оставшиеся находки пропадут.</p>}</div>
- <div className="gc-cave-subcard"><h3>Куда копать</h3>{!isReady?<p>Подождите окончания роста.</p>:result.state==='missing'?<p>В старых записях нет части находок или цифр. Не определяем скрытые клетки.</p>:result.state==='conflict'?<p>Открытые клетки не согласуются с рецептом или указанными подсказками.</p>:best>0?<><div className="gc-cave-best">{candidates.filter(c=>c.p===best).slice(0,10).map(c=><button type="button" key={c.y*5+c.x} onClick={()=>setSelected(c.y*5+c.x)}>{coord(c.x,c.y)} · {probability(best)}</button>)}</div><small>Подсказки по {fmt(result.boards)} допустимым раскладкам.</small></>:<p>Среди закрытых клеток больше нет грибов или жуков.</p>}</div>
+ <div className="gc-cave-subcard"><h3>Куда копать</h3>{!isReady?<p>Подождите окончания роста.</p>:result.state==='missing'?<p>В старых записях нет части находок или цифр. Не определяем скрытые клетки.</p>:result.state==='conflict'?<p>Открытые клетки не согласуются с рецептом или указанными подсказками. {pending.length?'Проверьте ручные отметки.':''}</p>:best>0?<><div className="gc-cave-best">{candidates.filter(c=>c.p===best).slice(0,10).map(c=><button type="button" key={c.y*5+c.x} onClick={()=>selectCell(c.y*5+c.x)}>{coord(c.x,c.y)} · {probability(best)}</button>)}</div><small>Подсказки по {fmt(result.boards)} допустимым раскладкам.</small></>:<p>Среди закрытых клеток больше нет грибов или жуков.</p>}</div>
  </div>
  </div>;
 }
-function Patches({data,now,loading}:{data:CaveSnapshot|null;now:number;loading:boolean}){
+function Patches({data,now,loading,farmId}:{data:CaveSnapshot|null;now:number;loading:boolean;farmId?:string}){
  const [slot,setSlot]=useState(1),[manualRecipe,setManualRecipe]=useState<CaveRecipe>('Mushroom'),[manualDug,setManualDug]=useState<CaveDugTile[]>([]),[manualExtra,setManualExtra]=useState(0),[manualBeetles,setManualBeetles]=useState(0),[useManual,setUseManual]=useState(false);
  const manualBatch=useMemo<CaveBatch>(()=>({recipe:manualRecipe,startedAt:null,readyAt:null,extraMushroomTiles:manualExtra,extraBeetleTiles:manualRecipe==='Beetle'?manualBeetles:0,dug:manualDug,invalid:false}),[manualRecipe,manualExtra,manualBeetles,manualDug]);
  const current=data?.machines.find(m=>m.slot===slot)??data?.machines[0];
+ const storageKey=farmId?'gc-cave-markings:v1:'+farmId:null;
+ const [marks,setMarks]=useState<Record<string,CaveDugTile[]>>(()=>{
+  if(!storageKey||typeof window==='undefined')return {};
+  try{
+   const saved:unknown=JSON.parse(sessionStorage.getItem(storageKey)??'{}');
+   if(!saved||typeof saved!=='object'||Array.isArray(saved))return {};
+   return Object.fromEntries(Object.entries(saved).filter(([k,v])=>k.length<160&&Array.isArray(v)&&v.length<=25).slice(0,8));
+  }catch{return {};}
+ });
+ useEffect(()=>{if(storageKey)try{sessionStorage.setItem(storageKey,JSON.stringify(marks));}catch{/* local storage unavailable */}},[storageKey,marks]);
+ const batchKey=current?.batch?caveBatchKey(current.slot,current.batch):null;
+ const pending=useMemo(()=>current?.batch&&batchKey?pendingCaveMarks(current.batch,marks[batchKey]??[]):[],[current?.batch,batchKey,marks]);
+ // Reconcile all slots against new server data, not only the selected one.
+ useEffect(()=>{
+  if(!data)return;
+  setMarks(prev=>{
+   const next:Record<string,CaveDugTile[]>={};
+   for(const m of data.machines){
+    if(!m.batch||cavePatchStatus(m.batch,now)==='idle')continue;
+    const k=caveBatchKey(m.slot,m.batch),local=pendingCaveMarks(m.batch,prev[k]??[]);
+    if(local.length)next[k]=local;
+   }
+   return JSON.stringify(prev)===JSON.stringify(next)?prev:next;
+  });
+ },[data]);
+ const visibleBatch=useMemo(()=>current?.batch?mergeCaveMarks(current.batch,pending):null,[current?.batch,pending]);
+ function saveMarks(dug:CaveDugTile[]){
+  if(!current?.batch||!batchKey)return;
+  const local=pendingCaveMarks(current.batch,dug);
+  setMarks(prev=>({...prev,[batchKey]:local}));
+ }
  const growing=data?.machines.filter(m=>cavePatchStatus(m.batch,now)==='growing').length??0;
  const ready=data?.machines.filter(m=>cavePatchStatus(m.batch,now)==='ready').length??0;
  const manual=!data||useManual;
@@ -89,8 +132,8 @@ function Patches({data,now,loading}:{data:CaveSnapshot|null;now:number;loading:b
  <div className="gc-cave-metrics"><Metric name="Уровень пещеры" value={data.tier+' / 8'} item="Cave"/><Metric name="Готовы" value={ready} item="Sand Shovel"/><Metric name="Растут" value={growing} item="Wild Mushroom"/><Metric name="Инструменты" value={(data.inventory['Sand Shovel']??'—')+' / '+(data.inventory['Sand Drill']??'—')} item="Sand Drill" sub="Лопаты / буры"/></div>
  {!data.buildingPlaced&&<div className="gc-cave-note">Пещера не размещена на ферме либо данные здания недоступны.</div>}
  {data.buildingReadyAt!==null&&data.buildingReadyAt>now&&<div className="gc-cave-note">Пещера строится · {fmtTime(data.buildingReadyAt-now)}.</div>}
- <div className="gc-cave-machines">{data.machines.map(m=>{const b=m.batch,status=cavePatchStatus(b,now);return <button type="button" key={m.slot} aria-pressed={m.slot===current?.slot} onClick={()=>setSlot(m.slot)}><Sprite name={b&&status!=='idle'?patchItems[b.recipe]:'Cave'}/><span><strong>Участок {m.slot}</strong><small>{status==='idle'?'Не запущен':status==='growing'&&b?.readyAt!=null?'Рост · '+fmtTime(b.readyAt-now):status==='unknown'?'Статус неизвестен':b?label(b.recipe)+' · '+b.dug.length+'/25':'Не запущен'}</small></span></button>;})}</div>
- {current?.batch&&cavePatchStatus(current.batch,now)!=='idle'?<BatchMap key={current.slot+':'+current.batch.startedAt} batch={current.batch} now={now}/>:<div className="gc-cave-note">{current?'Участок свободен: активный замес не запущен. Выберите рецепт в игре.':'Данные об участках не получены.'}</div>}</>}
+ <div className="gc-cave-machines">{data.machines.map(m=>{const b=m.batch,status=cavePatchStatus(b,now);return <button type="button" key={m.slot} aria-pressed={m.slot===current?.slot} onClick={()=>setSlot(m.slot)}><Sprite name={b&&status!=='idle'?patchItems[b.recipe]:'Cave'}/><span><strong>Участок {m.slot}</strong><small>{status==='idle'?'Не запущен':status==='growing'&&b?.readyAt!=null?'Рост · '+fmtTime(b.readyAt-now):status==='unknown'?'Статус неизвестен':b?label(b.recipe)+' · '+mergeCaveMarks(b,marks[caveBatchKey(m.slot,b)]??[]).dug.length+'/25':'Не запущен'}</small></span></button>;})}</div>
+ {current?.batch&&visibleBatch&&batchKey&&cavePatchStatus(current.batch,now)!=='idle'?<BatchMap key={batchKey} batch={visibleBatch} now={now} pending={pending} onChange={saveMarks} onClear={()=>setMarks(prev=>({...prev,[batchKey]:[]}))}/>:<div className="gc-cave-note">{current?'Участок свободен: активный замес не запущен. Выберите рецепт в игре.':'Данные об участках не получены.'}</div>}</>}
  </div>;
 }
 
@@ -144,7 +187,7 @@ function Recipes({data,now}:{data:CaveSnapshot|null;now:number}){
  </div></details></div>;
 }
 export default function CaveReference(){
- const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'?ctx.snapshot:null;
+ const ctx=useFarmCalculator(),farm=ctx?.selection.mode==='farm'&&ctx.snapshot?.id===ctx.selection.id?ctx.snapshot:null;
  // Optional projection on older farm snapshots. No raw game state or seeds in UI.
  const data=farm?.cave??null;
  const [tab,setTab]=useState<'patches'|'trader'|'recipes'>('patches'),[now,setNow]=useState(Date.now);
@@ -157,7 +200,7 @@ export default function CaveReference(){
  {([{id:'patches',label:'Участки',icon:'Cave'},{id:'trader',label:'Торговец',icon:'Green Beetle'},{id:'recipes',label:'Рецепты и развитие',icon:'Mud'}] as const).map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}><Sprite name={t.icon}/>{t.label}</button>)}
  </nav>
  {farm&&<div className="gc-cave-subline"><span>Ферма #{farm.id}</span><span>Снимок: {asDate(Date.parse(farm.capturedAt))} · проверка каждые 30 с</span>{!data&&<span>Данные пещеры недоступны</span>}</div>}
- {tab==='patches'?<Patches key={farm?.id??'manual'} data={data} now={now} loading={!!ctx?.busy}/>:tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd} refresh={ctx?.refresh} refreshing={ctx?.refreshing}/>:<Recipes data={data} now={now}/>}
+ {tab==='patches'?<Patches key={farm?.id??'manual'} farmId={farm?.id} data={data} now={now} loading={!!ctx?.busy}/>:tab==='trader'?<Trader data={data} now={now} skills={skills} artist={farm?.badges.includes('Artist')??false} fee={fee} usd={usd} refresh={ctx?.refresh} refreshing={ctx?.refreshing}/>:<Recipes data={data} now={now}/>}
  <details className="gc-ref-explainer"><summary>Как это работает</summary><p>В пещере пять на пять клеток на каждый Myco Bin. Число у открытой клетки означает количество грибов и жуков в четырёх соседних клетках. Бур открывает квадрат 2 × 2. Скрытая раскладка пересэмплируется при каждом раскопе; подсказки основаны только на уже известных цифрах и составе замеса, а не на скрытых данных.</p><p>Предложения Gloomwick и его следующее посещение поступают от API игры. При устаревшем снимке новые цены не прогнозируются. Источник: <a href="https://github.com/sunflower-land/sunflower-land/tree/32a0a47af83610f2fe7ff142948ac9ec006d7183/src/features/game/types" target="_blank" rel="noreferrer">официальные исходники Sunflower Land</a>.</p></details>
  </section>;
 }

@@ -102,3 +102,4 @@ assert.equal(new Set(Object.values(NPC_PORTRAIT_RENDER_URLS)).size,Object.keys(N
 
 // Cave plot statuses and exact solver regressions.
 await import("./cave-test");
+await import("./cave-manual-marks-test");
