@@ -4,6 +4,9 @@
 // Or --anonymous once, subject to OpenSea's own daily key quota. Never rotate to evade limits.
 // Default: documented chapters 1..8; --include-unknown also checks chapter 0.
 // Safe to stop and resume; --max-requests=N allows bounded runs.
+// --list --pending shows the next unfinished NFTs; --report is offline and spends no API/key quota.
+// Documented auction NFTs (including old lots missing an origin entry) run before cosmetics;
+// --auction-only limits a backfill to that group. HTTP 429 stops without spending another request.
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
@@ -64,17 +67,60 @@ export function retryDelay(raw, fallback = 60000) {
   return Number.isFinite(timestamp) ? Math.max(1000, timestamp - Date.now()) : fallback;
 }
 
-export function buildCandidates(origins, maps, includeUnknown = false) {
-  return Object.entries(origins.data).flatMap(([key, entries]) => {
+export function buildCandidates(origins, maps, includeUnknown = false, legacy = []) {
+  const candidates = new Map();
+  const add = item => {
+    const prior = candidates.get(item.key);
+    candidates.set(item.key, prior ? {...prior, chapter: Math.min(prior.chapter,item.chapter), auction:prior.auction || item.auction} : item);
+  };
+  for (const [key, entries] of Object.entries(origins.data)) {
     const split = key.indexOf(':');
     const type = key.slice(0, split);
     const name = key.slice(split + 1);
     const id = maps[type]?.[name];
-    if (!Number.isSafeInteger(id) || id <= 0 || !CONTRACTS[type]) return [];
+    if (!Number.isSafeInteger(id) || id <= 0 || !CONTRACTS[type]) continue;
     const chapter = Math.min(...entries.filter(e => Number.isInteger(e.chapter) && e.chapter > 0).map(e => e.chapter));
-    if (!(chapter <= 8) && !(includeUnknown && entries.some(e => e.chapter === 0))) return [];
-    return [{type, name, id, key: type + ':' + id, chapter}];
-  }).sort((a, b) => a.chapter - b.chapter || a.name.localeCompare(b.name)).filter((item,i,all) => all.findIndex(x=>x.key===item.key)===i);
+    if (!(chapter <= 8) && !(includeUnknown && entries.some(e => e.chapter === 0))) continue;
+    const auction = entries.some(e=>e.method==='auctioneer' && (e.chapter===0 && includeUnknown || e.chapter>0 && e.chapter<=8));
+    add({type, name, id, key: type + ':' + id, chapter, auction});
+  }
+  // Old scheduled auction lots are independent evidence of availability, even
+  // when the game's origin catalog lacks the item or tags it chapter 0. Only use
+  // exact names/IDs verified against the game mapping; never guess aliases.
+  for (const lot of legacy) {
+    const {type,name,tokenId:id,chapter,startAt} = lot;
+    const t = Date.parse(startAt)/1000;
+    if (!CONTRACTS[type] || !Number.isSafeInteger(id) || id <= 0 || maps[type]?.[name]!==id ||
+        !Number.isSafeInteger(chapter) || chapter<1 || chapter>8 || !Number.isFinite(t) || t>=BEFORE) continue;
+    add({type,name,id,key:type+':'+id,chapter,auction:true});
+  }
+  return [...candidates.values()].sort((a,b)=>Number(b.auction)-Number(a.auction)||a.chapter-b.chapter||a.name.localeCompare(b.name));
+}
+
+// A partially collected NFT always takes precedence, so a one-request budget
+// can actually finish its history instead of opening a new item every time.
+export function pendingCandidates(items, archive, progress = {}, refresh = false) {
+  const finished = item => archive.items[item.key]?.complete || archive.items[item.key]?.unavailable;
+  if (refresh) return items;
+  const pending = items.filter(item=>!finished(item));
+  const score = item => progress[item.key]?.cursor ? 2 : archive.items[item.key]?.sales?.length ? 1 : 0;
+  return pending.map((item,index)=>({item,index})).sort((a,b)=>score(b.item)-score(a.item)||a.index-b.index).map(x=>x.item);
+}
+
+export function archiveCoverage(items, archive, progress={}) {
+  const pending = pendingCandidates(items,archive,progress);
+  let complete=0, empty=0, unavailable=0, partial=0, sales=0, excluded=0;
+  for (const item of items) {
+    const entry = archive.items[item.key];
+    if (!entry) continue;
+    sales += Array.isArray(entry.sales) ? entry.sales.length : 0;
+    excluded += Number.isSafeInteger(entry.excluded) && entry.excluded>=0 ? entry.excluded : 0;
+    if (entry.unavailable) unavailable++;
+    else if (entry.complete) { complete++; if (!entry.sales?.length) empty++; }
+    else partial++;
+  }
+  return {candidates:items.length,auctionCandidates:items.filter(i=>i.auction).length,complete,empty,unavailable,partial,sales,excluded,
+    unattempted:items.length-complete-unavailable-partial,pending:pending.length,next:pending[0]?.key??null};
 }
 
 async function readJson(path, fallback) {
@@ -97,21 +143,27 @@ async function main() {
   const readMap = key => JSON.parse(mapping.match(new RegExp('export const FARM_'+key+'_IDS: Record<string, number> = (\\{[^\\n]*\\});'))?.[1] ?? '{}');
   const maps = {collectible:readMap('COLLECTIBLE'),wearable:readMap('WEARABLE')};
   if (!Object.keys(maps.collectible).length || !Object.keys(maps.wearable).length) throw Error('Cannot read NFT mappings.');
-  let items = buildCandidates(origin, maps, argv.includes('--include-unknown'));
+  const legacy = await readJson('src/data/legacy-auctions.json',{items:[]});
+  let items = buildCandidates(origin, maps, argv.includes('--include-unknown'), legacy.items ?? []);
+  if (argv.includes('--auction-only')) items = items.filter(i=>i.auction);
   const wanted = arg('ids')?.split(',').filter(Boolean);
   if (wanted) {
     items = wanted.map(key => {
       const [type,idstr] = key.split(':'); const id = Number(idstr);
       const name = Object.keys(maps[type] ?? {}).find(n=>maps[type][n] === id);
       if (!name || !CONTRACTS[type] || !Number.isSafeInteger(id)) throw Error('Unknown NFT: '+key);
-      return {type,id,name,key};
+      return items.find(item=>item.key===key) ?? {type,id,name,key,auction:false};
     });
   }
   const data = await readJson(file,{version:1,source:'OpenSea',chain:'polygon',before:BEFORE,items:{}});
   if (data.version!==1 || data.before!==BEFORE || data.chain!=='polygon') throw Error('Incompatible historical archive.');
   const progress = await readJson(file+'.progress.json',{});
   if (!data.items || typeof data.items!=='object') throw Error('Archive items missing.');
+  if (argv.includes('--report')) { console.log(JSON.stringify(archiveCoverage(items,data,progress),null,2)); return; }
+  const refresh = argv.includes('--refresh');
+  items = argv.includes('--list') && !argv.includes('--pending') ? items : pendingCandidates(items,data,progress,refresh);
   if (argv.includes('--list')) { console.log(items.map(i => i.key+' '+i.name).join('\n')); return; }
+  if (!items.length) { console.log('No unfinished NFTs in this selection.'); return; }
   let key = process.env.OPENSEA_API_KEY;
   if (!key && argv.includes('--anonymous')) {
     const response = await fetch(API+'/auth/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(20000)});
@@ -122,7 +174,7 @@ async function main() {
   let requestCount = 0, last = 0;
   let completed = 0;
   for (const item of items) {
-    if((data.items[item.key]?.complete || data.items[item.key]?.unavailable) && !argv.includes('--refresh')) continue;
+
     const entry = data.items[item.key] ?? {name:item.name,complete:false,sales:[]};
     entry.name = item.name; entry.complete = false; delete entry.unavailable;
     data.items[item.key] = entry;
@@ -139,7 +191,13 @@ async function main() {
       if(cursor) url.searchParams.set('next',cursor);
       const response = await fetch(url,{headers:{'X-API-KEY':key,Accept:'application/json'},signal:AbortSignal.timeout(45000)});
       last=Date.now(); requestCount++;
-      if(response.status===429) { console.warn('Rate limited; waiting before next request.'); await sleep(retryDelay(response.headers.get('retry-after'))); continue; }
+      if(response.status===429) {
+        const delay = retryDelay(response.headers.get('retry-after'));
+        console.warn('OpenSea rate limited. Stopped safely; resume after '+new Date(Date.now()+delay).toISOString()+' (Retry-After or 60s fallback). Existing archive and checkpoint preserved.');
+        // A daily quota can outlast the job. Do not retry or obtain a new key.
+        process.exitCode = 75;
+        return;
+      }
       if(response.status===404) {
         // This token may never have been minted on Polygon. Preserve known rows
         // and mark missing separately from a successful empty history.
