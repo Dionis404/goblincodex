@@ -321,6 +321,7 @@ const farmParam = refParams.get('farm');
   import { topicSprites } from '../../lib/sfl-reference-topics';
   import { FARM_SELECTION_EVENT, readFarmSelection } from '../../lib/farm-calculator-data';
   import { initSflGlide } from "../../lib/sfl-glide";
+  import {chapterGroupKey,chapterPanelId} from "../../lib/chapter-navigation";
   initSflGlide();
   const sectionBtns    = document.querySelectorAll<HTMLAnchorElement>('.gc-section-tab[data-section]');
   const guidesPanel   = document.getElementById('sfl-guides-panel');
@@ -430,10 +431,10 @@ const farmParam = refParams.get('farm');
     const id = new URLSearchParams(location.search).get('farm');
     const saved = readFarmSelection();
     const activeId = id || (saved.mode === 'farm' ? saved.id : '');
-    for (const item of refNavItems) {
+    for (const item of [...refNavItems, ...document.querySelectorAll<HTMLAnchorElement>('[data-chapter-target]')]) {
       const url = new URL(item.href);
       if (activeId) url.searchParams.set('farm',activeId); else url.searchParams.delete('farm');
-      item.href = url.pathname + url.search;
+      item.href = url.pathname + url.search + url.hash;
     }
     const overview = document.querySelector<HTMLAnchorElement>('[data-farm-overview]');
     if (overview) overview.href = '/codex/farms' + (activeId ? '?id='+encodeURIComponent(activeId) : '');
@@ -571,7 +572,10 @@ const farmParam = refParams.get('farm');
 
       const url = new URL(window.location.href);
       url.searchParams.set('tab', activeSection);
-      if (activeSection !== 'chapter' && /^#chapter-(overview|auctions|rewards|ranking)$/.test(url.hash)) url.hash = '';
+      if (activeSection !== 'chapter') {
+        if (chapterGroupKey(url.hash.slice(1))) url.hash = '';
+        url.searchParams.delete('auktab');
+      }
       if (activeSection !== 'mechanics') {
         url.searchParams.delete('mech');
         url.searchParams.delete('ref');
@@ -610,17 +614,23 @@ const farmParam = refParams.get('farm');
   }
 
   const chapterViews = [...document.querySelectorAll<HTMLElement>('[data-chapter-view]')];
-  const chapterNav = [...document.querySelectorAll<HTMLAnchorElement>('.gc-chapter-nav [data-chapter-target]')];
+  const chapterNav = [...document.querySelectorAll<HTMLAnchorElement>('.gc-chapter-nav [data-chapter-target], .gc-chapter-subnav [data-chapter-target]')];
+  const chapterSubnav = [...document.querySelectorAll<HTMLElement>('[data-chapter-subnav]')];
   function selectChapterView(target: string) {
     if (target === 'chapter-holdings') {
       const holdings = document.querySelector<HTMLDetailsElement>('#chapter-holdings');
       if (holdings) holdings.open = true;
-      target = 'chapter-rewards';
+      target = chapterPanelId(target);
     }
     if (!chapterViews.some(panel => panel.id === target)) return false;
     chapterViews.forEach(panel => { panel.hidden = panel.id !== target; });
+    const group = chapterGroupKey(target);
+    chapterSubnav.forEach(nav => { nav.hidden = nav.dataset.chapterSubnav !== group; });
     chapterNav.forEach(link => {
-      if (link.dataset.chapterTarget === target) link.setAttribute('aria-current', 'page');
+      const current = link.dataset.chapterGroup
+        ? link.dataset.chapterGroup === group
+        : link.dataset.chapterTarget === target;
+      if (current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
     return true;
@@ -642,9 +652,13 @@ const farmParam = refParams.get('farm');
       url.searchParams.set('tab', 'chapter');
       url.hash = target === 'chapter-overview' ? '' : target;
       if (target !== 'chapter-auctions') url.searchParams.delete('auktab');
-      history.replaceState(null, '', url);
+      if (url.href !== location.href) history[event.isTrusted ? 'pushState' : 'replaceState'](null, '', url);
       if (target === 'chapter-holdings') document.querySelector<HTMLElement>('#chapter-holdings summary')?.focus();
-      else if (!link.closest('.gc-chapter-nav')) chapterNav.find(tab => tab.dataset.chapterTarget === target)?.focus();
+      else if (!link.closest('.gc-chapter-nav, .gc-chapter-subnav')) {
+        const activeTab = chapterNav.find(tab => !tab.dataset.chapterGroup && tab.dataset.chapterTarget === target)
+          ?? chapterNav.find(tab => tab.dataset.chapterTarget === target);
+        activeTab?.focus({preventScroll:true});
+      }
     });
   });
   document.querySelector<HTMLAnchorElement>('#sectionTabs [data-section="chapter"]')?.addEventListener('click', (event) => {

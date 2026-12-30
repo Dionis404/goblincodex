@@ -13,6 +13,7 @@ import { passes } from '../data/chapter-passes.json';
 import chapterWatchlists from '../data/chapter-watchlist.json';
 import ChapterTicketLeaderboard from './ChapterTicketLeaderboard.tsx';
 import { getCurrentChapter, getUpcomingChapter } from '../lib/chapters';
+import { chapterNavigation, chapterHref } from '../lib/chapter-navigation';
 import { chapterItemGroups as categories } from '../lib/chapterItemGroups';
 import { getOrigins } from '../lib/item-origins';
 import { fetchAuctionsInRange } from '../lib/auctionsApi';
@@ -162,16 +163,7 @@ const MECHANIC_CARDS = [
   { id: 'chapter-pass', icon: '🎫', title: 'Чаптерпасс' },
 ];
 const hasPass = currentChapter && Object.hasOwn(passes, currentChapter.slug);
-const chapterTabs = [
-  { id: 'chapter-overview', label: 'Обзор', icon: 'icons/chapter_icon_3.webp' },
-  { id: 'chapter-auctions', label: 'Аукционы', icon: 'tools/hammer.png' },
-  { id: 'chapter-deliveries', label: 'Доставки', icon: 'icons/scroll.webp' },
-  { id: 'chapter-poppy', label: 'Мега-борд', icon: 'sfts/poppy.png' },
-  { id: 'chapter-chores', label: 'Chore', icon: 'icons/scroll.webp' },
-  { id: 'chapter-rewards', label: 'Предметы', icon: 'icons/gem.webp' },
-  ...(hasPass ? [{ id: 'chapter-pass', label: 'Пропуск', icon: 'icons/gold-pass.png' }] : []),
-  { id: 'chapter-ranking', label: 'Рейтинг', icon: 'icons/trophy.png' },
-];
+const chapterGroups = chapterNavigation(Boolean(hasPass));
 const now = Date.now();
 const shownLotItems = new Set<string>();
 const nextLots = chapterAuctionList
@@ -193,17 +185,22 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 <div class="gc-chapter-dashboard">
   <div class="gc-chapter-nav-row">
     <nav class="gc-chapter-nav" data-sfl-glide aria-label="Разделы главы">
-      {chapterTabs.map((tab, index) => (
-        <a href={index === 0 ? '/codex?tab=chapter' : `/codex?tab=chapter#${tab.id}`}
-          data-chapter-target={tab.id} aria-current={index === 0 ? 'page' : undefined}>
-          <img src={`/sprites/${tab.icon}`} alt="" width="20" height="20" /><span>{tab.label}</span>
+      {chapterGroups.map(group => (
+        <a href={chapterHref(group.id)} data-chapter-target={group.id} data-chapter-group={group.key}
+          aria-current={group.key === 'overview' ? 'page' : undefined}>
+          <img src={`/sprites/${group.icon}`} alt="" width="20" height="20" /><span>{group.label}</span>
         </a>
       ))}
     </nav>
-    <a class="gc-chapter-archive" href="/codex/chapter/past">
-      <img src="/sprites/icons/scroll.webp" alt="" width="20" height="20" />
-      Архив глав
-    </a>
+    {chapterGroups.filter(group=>group.children && group.children.length>1).map(group=>(
+      <nav class="gc-chapter-subnav" data-chapter-subnav={group.key} data-sfl-glide aria-label={group.label+' главы'} hidden>
+        {group.children!.map(tab=>(
+          <a href={chapterHref(tab.id)} data-chapter-target={tab.id}>
+            <img src={`/sprites/${tab.icon}`} alt="" width="20" height="20" /><span>{tab.label}</span>
+          </a>
+        ))}
+      </nav>
+    ))}
   </div>
 
 <section class="gc-chapter-overview gc-chapter-section" id="chapter-overview" data-chapter-view>
@@ -240,7 +237,12 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
   <div class="gc-chapter-overview-grid">
 {currentChapter && (
   <aside class="gc-chapter-passport" aria-label="Данные главы">
-    <h3>О главе</h3>
+    <div class="gc-chapter-passport-head">
+      <h3>О главе</h3>
+      <a class="gc-chapter-archive" href="/codex/chapter/past">
+        <img src="/sprites/icons/scroll.webp" alt="" width="17" height="17" />Архив глав
+      </a>
+    </div>
     <dl>
       <div><dt><img src={currentChapter.slug === 'cave-dwellers' ? '/sprites/icons/beetle_wing.webp' : '/sprites/icons/ticket.png'} alt="" /> Валюта</dt><dd>{currentChapter.ticket}</dd></div>
       <div><dt><img src={currentChapter.slug === 'cave-dwellers' ? '/sprites/icons/clover_coin.webp' : '/sprites/icons/gem.webp'} alt="" /> Артефакт</dt><dd>{currentChapter.artifact}</dd></div>
@@ -467,7 +469,11 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 .gc-chapter-dashboard > * { min-width:0; }
 .gc-chapter-dashboard [data-chapter-view][hidden] { display:none !important; }
 .gc-chapter-section { margin:0; scroll-margin-top:94px; }
-.gc-chapter-nav-row { display:flex; align-items:center; justify-content:space-between; gap:9px; }
+.gc-chapter-nav-row { display:grid; gap:7px; scroll-margin-top:94px; }
+.gc-chapter-nav-row [hidden] { display:none !important; }
+.gc-chapter-subnav { display:flex; justify-self:start; width:max-content; max-width:100%; }
+.gc-chapter-subnav a { flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:0 12px; font-size:12px; white-space:nowrap; text-decoration:none; }
+.gc-chapter-subnav img { object-fit:contain; image-rendering:pixelated; flex:none; width:17px; height:17px; }
 .gc-chapter-nav { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); min-width:0; }
 .gc-chapter-nav a { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; min-height:42px; white-space:nowrap; font-size:13px; font-weight:700; text-decoration:none; }
 .gc-chapter-nav img { object-fit:contain; image-rendering:pixelated; flex:none; }
@@ -513,6 +519,9 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 .gc-chapter-overview-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); }
 .gc-chapter-passport,.gc-chapter-nearby { padding:14px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; min-width:0; }
 .gc-chapter-passport h3,.gc-chapter-nearby h3 { margin:0 0 8px; font:700 15px/1.35 var(--font-head); }
+.gc-chapter-passport-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:9px; }
+.gc-chapter-passport-head h3 { margin:0; }
+.gc-chapter-passport-head .gc-chapter-archive { min-height:32px; padding:0 8px; gap:5px; font-size:12px; white-space:nowrap; }
 .gc-chapter-passport dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px; }
 .gc-chapter-passport dl div { display:grid; gap:3px; min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
 .gc-chapter-passport dt { display:flex; gap:5px; align-items:center; color:var(--text-sec); font-size:12px; }
@@ -527,13 +536,15 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 .gc-chapter-help-slot .gc-chapter-section { padding:4px 5px 8px; }
 .gc-chapter-help-slot .gc-chapter-section h2 { margin:0 14px 8px; font-size:14px; }
 @media(max-width:800px) {
-  .gc-chapter-nav-row { flex-direction:column; align-items:stretch; }
-  .gc-chapter-archive { align-self:flex-end; min-height:37px; }
+  .gc-chapter-subnav { justify-self:stretch; width:100%; }
+  .gc-chapter-subnav a { padding:0 5px; gap:5px; min-height:38px; }
   .gc-chapter-nav a { flex-direction:column; gap:3px; min-height:49px; padding:2px; font-size:11px; }
   .gc-chapter-nav img { width:17px; height:17px; }
 }
 @media(max-width:390px) {
   .gc-chapter-nav a { font-size:10px; padding-inline:0; }
+  .gc-chapter-subnav a { font-size:11px; gap:3px; padding-inline:3px; }
+  .gc-chapter-subnav img { width:15px; height:15px; }
 }
 @media(max-width:650px) {
   .gc-chapter-overview-grid { grid-template-columns:minmax(0,1fr); }

@@ -32,3 +32,24 @@ for(const invalid of ['https://evil.example/0_4','0_4?farm=1','0_0','0_4/100','1
 assert.deepEqual(asFarmIdentity({...id,avatarToken:token,wallet:'must not leak'}),{...id,avatarToken:token});
 assert.deepEqual(asFarmIdentity({...id,avatarToken:'https://evil.example'}),id);
 console.log('Anonymous Bumpkin outfit rendering tests passed');
+
+import {chapterNavigation,chapterGroupKey,chapterPanelId,chapterHref} from '../src/lib/chapter-navigation';
+const groups=chapterNavigation(true);
+assert.deepEqual(groups.map(g=>g.key),['overview','tasks','auctions','rewards','ranking']);
+assert.deepEqual(groups.find(g=>g.key==='tasks')?.children?.map(c=>c.id),['chapter-deliveries','chapter-poppy','chapter-chores']);
+assert.deepEqual(groups.find(g=>g.key==='rewards')?.children?.map(c=>c.id),['chapter-rewards','chapter-pass']);
+assert.deepEqual(chapterNavigation(false).find(g=>g.key==='rewards')?.children?.map(c=>c.id),['chapter-rewards']);
+for(const g of groups){
+ for(const child of g.children??[g]) {
+  assert.equal(chapterGroupKey(child.id),g.key);
+  const direct=new URL(chapterHref(child.id),'https://dev.goblincodex.fun');
+  assert.equal(direct.searchParams.get('tab'),'chapter');
+  assert.equal(farmContextUrl(direct,selected).hash,direct.hash);
+  assert.equal(farmContextUrl(direct,selected).searchParams.get('farm'),'62559');
+ }
+}
+assert.equal(chapterGroupKey('chapter-holdings'),'rewards');
+assert.equal(chapterPanelId('chapter-holdings'),'chapter-rewards');
+assert.equal(chapterGroupKey('chapter-unknown'),undefined);
+assert.equal(chapterHref('chapter-overview'),'/codex?tab=chapter');
+console.log('Chapter navigation groups, legacy deep links and farm context passed');
