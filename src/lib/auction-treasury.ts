@@ -11,8 +11,11 @@ export const TREASURY_CONTRACTS = {
 type ItemType = keyof typeof TREASURY_CONTRACTS;
 type Item = { type: string; name: string };
 type Token = { type: ItemType; id: number; key: string };
-export type TreasurySnapshot = { wallet:string; chainId:number; block:number; timestamp:string; balances:Record<string,number> };
-export type TreasurySummary = { block:number; timestamp:string; checked:number; positive:number; copies:number; unknown:number };
+export type TreasurySnapshot = { wallet:string; chainId:number; block:number; timestamp:string; balances:Record<string,number>; supplies:Record<string,number> };
+// Canonical Multicall3 on Polygon mainnet. Each read is totalSupply(uint256) on
+// the same game ERC-1155 contracts and pinned to the same block as balanceOfBatch.
+export const POLYGON_MULTICALL3='0xcA11bde05977b3631167028862bE2a173976CA11';
+export type TreasurySummary = { block:number; timestamp:string; checked:number; positive:number; copies:number; unknown:number; supplyChecked:number; supplyAtLimit:number; supplyOverLimit:number };
 type Rpc = (method:string,params:unknown[])=>Promise<unknown>;
 const TTL=6*3600_000, RETRY=30*60_000;
 
@@ -36,6 +39,27 @@ export function decodeTreasuryBatch(x:unknown,n:number):number[] {
   const body=x.slice(2);if(body.length!==(n+2)*64||hexInt('0x'+body.slice(0,64))!==32||hexInt('0x'+body.slice(64,128))!==n)throw Error('Invalid ABI balance array');
   return Array.from({length:n},(_,i)=>hexInt('0x'+body.slice(128+i*64,192+i*64)));
 }
+// ABI aggregate3((address,bool,bytes)[]) with allowFailure=true; this batches
+// dozens of read-only totalSupply calls into one bounded eth_call.
+export function supplyBatchData(tokens:readonly Token[]) {
+  if(!tokens.length||tokens.length>100)throw Error('Invalid supply batch size');
+  const tuples=tokens.map(t=>{const data='bd85b039'+word(t.id);return TREASURY_CONTRACTS[t.type].slice(2).toLowerCase().padStart(64,'0')+word(1)+word(96)+word(data.length/2)+data.padEnd(Math.ceil(data.length/64)*64,'0');});
+  let offset=tokens.length*32;const offsets=tuples.map(t=>{const current=word(offset);offset+=t.length/2;return current;});
+  return '0x82ad56cb'+word(32)+word(tokens.length)+offsets.join('')+tuples.join('');
+}
+export function decodeSupplyBatch(x:unknown,n:number):(number|null)[] {
+  if(typeof x!=='string'||!/^0x[0-9a-f]+$/i.test(x)||x.length%2!==0)throw Error('Invalid aggregate3 result');
+  const body=x.slice(2);const read=(byte:number)=>{if(!Number.isSafeInteger(byte)||byte<0||byte*2+64>body.length)throw Error('Invalid tuple offset');return hexInt('0x'+body.slice(byte*2,byte*2+64));};
+  if(read(0)!==32||read(32)!==n)throw Error('Unexpected aggregate3 array');
+  return Array.from({length:n},(_,i)=>{
+    const offset=read(64+i*32);if(offset<n*32||offset%32!==0)throw Error('Invalid aggregate3 tuple');
+    const tuple=64+offset,status=read(tuple),dataOffset=read(tuple+32);
+    if((status!==0&&status!==1)||dataOffset!==64)throw Error('Unexpected aggregate3 tuple');
+    const size=read(tuple+dataOffset);if(size*2+2*(tuple+dataOffset+32)>body.length)throw Error('Invalid return data size');
+    if(status!==1||size!==32)return null;
+    try{return read(tuple+dataOffset+32);}catch{return null;}
+  });
+}
 async function polygonRpc(method:string,params:unknown[]) {
   const response=await fetch(process.env.POLYGON_TREASURY_RPC_URL || 'https://polygon-bor-rpc.publicnode.com',{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(7000),
@@ -54,7 +78,7 @@ export async function fetchTreasurySnapshot(items:readonly Item[],rpc:Rpc=polygo
   const timestamp=new Date(hexInt(blockInfo.timestamp)*1000).toISOString();
   if(Date.parse(timestamp)>Date.now()+5*60_000)throw Error('Treasury block timestamp is in future');
   const groups=(Object.keys(TREASURY_CONTRACTS) as ItemType[]).map(type=>({type,tokens:tokens.filter(t=>t.type===type)}));
-  const balances:Record<string,number>={};
+  const balances:Record<string,number>={},supplies:Record<string,number>={};
   // At most two parallel contract reads, each bounded to 100 IDs per call.
   // All chunks use the same verified block and no game API quota.
   await Promise.all(groups.map(async group=>{
@@ -64,17 +88,37 @@ export async function fetchTreasurySnapshot(items:readonly Item[],rpc:Rpc=polygo
       decodeTreasuryBatch(result,batch.length).forEach((value,j)=>{balances[batch[j].key]=value;});
     }
   }));
-  return {wallet:TREASURY,chainId:137,block,timestamp,balances};
+  // One aggregate call per <=100 tokens. The response is per-token and a
+  // failed subcall remains unknown. Reject a completely failed refresh rather
+  // than discarding an earlier confirmed complete snapshot.
+  for(let i=0;i<tokens.length;i+=100){
+    const batch=tokens.slice(i,i+100);
+    const result=await rpc('eth_call',[{to:POLYGON_MULTICALL3,data:supplyBatchData(batch)},blockHex]);
+    decodeSupplyBatch(result,batch.length).forEach((value,j)=>{if(value!==null&&value>=balances[batch[j].key])supplies[batch[j].key]=value;});
+  }
+  if(!Object.keys(supplies).length)throw Error('No verified token supplies');
+  return {wallet:TREASURY,chainId:137,block,timestamp,balances,supplies};
 }
 export const seededTreasurySnapshot:TreasurySnapshot=seed;
 export function treasuryBalance(item:Item,snapshot:TreasurySnapshot):number|null {
   const token=treasuryToken(item);if(!token||!Object.hasOwn(snapshot.balances,token.key))return null;
   const count=snapshot.balances[token.key];return Number.isSafeInteger(count)&&count>=0?count:null;
 }
-export function summarizeTreasury(items:readonly Item[],snapshot:TreasurySnapshot):TreasurySummary {
-  let checked=0,positive=0,copies=0;
-  for(const item of items){const balance=treasuryBalance(item,snapshot);if(balance===null)continue;checked++;if(balance>0){positive++;copies+=balance;}}
-  return {block:snapshot.block,timestamp:snapshot.timestamp,checked,positive,copies,unknown:items.length-checked};
+export function polygonSupply(item:Item,snapshot:TreasurySnapshot):number|null {
+  const token=treasuryToken(item);if(!token||!Object.hasOwn(snapshot.supplies,token.key))return null;
+  const count=snapshot.supplies[token.key];return Number.isSafeInteger(count)&&count>=0&&(treasuryBalance(item,snapshot)??0)<=count?count:null;
+}
+export function polygonMintHeadroom(item:Item&{total:number},snapshot:TreasurySnapshot):number|null {
+  const supply=polygonSupply(item,snapshot);
+  return supply!==null&&Number.isSafeInteger(item.total)&&item.total>=supply?item.total-supply:null;
+}
+export function summarizeTreasury(items:readonly (Item&{total?:number})[],snapshot:TreasurySnapshot):TreasurySummary {
+  let checked=0,positive=0,copies=0,supplyChecked=0,supplyAtLimit=0,supplyOverLimit=0;
+  for(const item of items){
+    const balance=treasuryBalance(item,snapshot);if(balance!==null){checked++;if(balance>0){positive++;copies+=balance;}}
+    const supply=polygonSupply(item,snapshot);if(supply!==null){supplyChecked++;if(item.total!==undefined){if(supply===item.total)supplyAtLimit++;else if(supply>item.total)supplyOverLimit++;}}
+  }
+  return {block:snapshot.block,timestamp:snapshot.timestamp,checked,positive,copies,unknown:items.length-checked,supplyChecked,supplyAtLimit,supplyOverLimit};
 }
 // Retain the last complete verified block (or shipped evidence on cold start).
 // A failed refresh never substitutes zero or overwrites the last good snapshot.

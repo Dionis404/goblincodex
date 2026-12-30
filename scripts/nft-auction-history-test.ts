@@ -62,3 +62,12 @@ assert.ok(legacySnapshot.items.every(a=>a.minimum===null || a.minimum>0));
 assert.ok(legacySnapshot.items.filter(a=>a.historicalUsd!==null).every(a=>a.currency==='SFL' && a.fxTimestamp!==null && Math.abs(a.fxTimestamp-Date.parse(a.startAt)/1000)<86400));
 
 await import('./auction-treasury-test');
+// A fully issued collectible can still have treasury stock after historical
+// auctions: never treat on-chain issuance as an auction sale or subtract it
+// from verified historical lots.
+const { polygonSupply, polygonMintHeadroom, treasuryBalance, seededTreasurySnapshot } = await import('../src/lib/auction-treasury');
+const cattlegrimSupply = { type:'wearable', name:'Cattlegrim', total:210 };
+assert.equal(polygonSupply(cattlegrimSupply,seededTreasurySnapshot),210);
+assert.equal(polygonMintHeadroom(cattlegrimSupply,seededTreasurySnapshot),0);
+assert.equal(treasuryBalance(cattlegrimSupply,seededTreasurySnapshot),1);
+assert.equal(legacySnapshot.items.filter(a=>a.type==='wearable'&&a.name==='Cattlegrim').reduce((n,a)=>n+a.supply,0),200);
