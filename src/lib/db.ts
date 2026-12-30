@@ -1022,3 +1022,13 @@ export async function getAuctionForecastInputs() {
   if (!result?.caps.length || !result?.lots.length) throw Error('auction collector data unavailable');
   return result;
 }
+
+// The hourly ticket collector already stores ascension for its top 500.
+// Fetch only these public progression fields, never individual farm snapshots.
+export async function getChapterLeaderboardProgress() {
+  const { rows } = await getPool().query<import('./chapter-leaderboard-progress').TopPlayerProgress>(`
+    SELECT farm_id, ascension, experience IS NOT NULL AS experience_known, updated_at
+    FROM top_player_latest ORDER BY rank LIMIT 500
+  `);
+  return rows;
+}
