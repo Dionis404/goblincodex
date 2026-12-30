@@ -975,3 +975,26 @@ export async function getChapterLeaderboardProgress() {
   `);
   return rows;
 }
+
+// One read-only snapshot of the collector's public auction metadata. No
+// leaderboard/farm data and no extra calls to the game's Community API.
+export async function getAuctionForecastInputs() {
+  const { rows } = await getPool().query<{
+    caps: import('./auction-forecast').SupplyCap[];
+    lots: import('./auction-forecast').ForecastLot[];
+  }>(`
+    SELECT
+      (SELECT coalesce(json_agg(json_build_object(
+        'name',item_name,'total',total_supply,'updatedAt',updated_at
+      ) ORDER BY item_name), '[]'::json) FROM item_total_supply) AS caps,
+      (SELECT coalesce(json_agg(json_build_object(
+        'id',auction_id,'name',item_name,'type',item_type,'supply',supply,
+        'startAt',extract(epoch FROM start_at)*1000,
+        'endAt',extract(epoch FROM end_at)*1000
+      ) ORDER BY start_at,auction_id), '[]'::json) FROM auctions
+      WHERE EXISTS (SELECT 1 FROM item_total_supply t WHERE t.item_name=auctions.item_name)) AS lots
+  `);
+  const result = rows[0];
+  if (!result?.caps.length || !result?.lots.length) throw Error('auction collector data unavailable');
+  return result;
+}

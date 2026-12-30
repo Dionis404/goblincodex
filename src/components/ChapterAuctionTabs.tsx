@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import ChapterAuctions from './ChapterAuctions';
 import AuctionTiers from './AuctionTiers';
+import AuctionForecast from './AuctionForecast';
 import './ChapterAuctionTabs.css';
 
-type Tab = 'schedule' | 'history' | 'tiers';
+type Tab = 'schedule' | 'history' | 'tiers' | 'forecast';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'schedule', label: 'Расписание' },
   { id: 'tiers', label: 'Тиры' },
   { id: 'history', label: 'История' },
+  { id: 'forecast', label: 'Аналитика' },
 ];
 
 const VALID = new Set<Tab>(TABS.map((t) => t.id));
 
 /**
- * Центр аукционов главы: расписание, история и тиры — три вкладки в одном
+ * Центр аукционов главы: расписание, история, тиры и аналитика — четыре вкладки в одном
  * блоке. Каждая вкладка тянет свои данные клиентом только при открытии
  * (ChapterAuctions самозагружается, AuctionTiers тоже), поэтому неактивные
  * вкладки ничего не весят и не грузят API. Выбранная вкладка отражается в
@@ -71,6 +73,7 @@ export default function ChapterAuctionTabs({ chapterName }: { chapterName: strin
         />
       )}
       {tab === 'tiers' && <AuctionTiers />}
+      {tab === 'forecast' && <AuctionForecast />}
     </div>
   );
 }
