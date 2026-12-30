@@ -6,6 +6,7 @@
 import { getCollection } from 'astro:content';
 import ChapterAuctionTabs from './ChapterAuctionTabs.tsx';
 import DeliveryAnalytics from './DeliveryAnalytics.tsx';
+import PoppyBoard from './PoppyBoard.tsx';
 import ChapterPass from './ChapterPass.astro';
 import { passes } from '../data/chapter-passes.json';
 import chapterWatchlists from '../data/chapter-watchlist.json';
@@ -164,6 +165,7 @@ const chapterTabs = [
   { id: 'chapter-overview', label: 'Обзор', icon: 'icons/chapter_icon_3.webp' },
   { id: 'chapter-auctions', label: 'Аукционы', icon: 'tools/hammer.png' },
   { id: 'chapter-deliveries', label: 'Доставки', icon: 'icons/scroll.webp' },
+  { id: 'chapter-poppy', label: 'Мега-борд', icon: 'sfts/poppy.png' },
   { id: 'chapter-rewards', label: 'Предметы', icon: 'icons/gem.webp' },
   ...(hasPass ? [{ id: 'chapter-pass', label: 'Пропуск', icon: 'icons/gold-pass.png' }] : []),
   { id: 'chapter-ranking', label: 'Рейтинг', icon: 'icons/trophy.png' },
@@ -325,6 +327,9 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
 
 <section class="gc-chapter-section" id="chapter-deliveries" data-chapter-view hidden>
   <div class="gc-auctions-card"><DeliveryAnalytics client:visible mode="chapter" /></div>
+</section>
+<section class="gc-chapter-section" id="chapter-poppy" data-chapter-view hidden>
+  <div class="gc-auctions-card"><PoppyBoard client:visible /></div>
 </section>
 <!-- ── Центр аукционов: расписание / история / тиры в одном блоке ── -->
 <section class="gc-chapter-section" id="chapter-auctions" data-chapter-view hidden>

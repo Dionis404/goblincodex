@@ -134,5 +134,5 @@ export function buildFarmProfile(input: {
   return {id:input.id,name:cleanText(farm.username,`Ферма #${input.id}`),capturedAt:input.capturedAt,marketAt,marketAvailable:input.marketAvailable,flowerRate:input.flowerRate??null,
     island:cleanText(island.type,'unknown'),xp,level,ascension,balance:numeric(farm.balance),coins:numeric(farm.coins),ticketName:input.ticketName??null,
     tickets:input.ticketName?numeric(inv[input.ticketName])??0:null,vip,resourceFee:fee,skills,
-    avatarToken:bumpkinAvatarToken(bumpkin.equipped),equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,routine:buildRoutineAlerts(farm,Date.parse(input.capturedAt)),catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now,Number(input.id))};
+    avatarToken:bumpkinAvatarToken(bumpkin.equipped),equipped:[...new Set(Object.values(asObject(bumpkin.equipped)).filter((v):v is string=>typeof v==='string'))],counts,excluded,assets,totals:totalsFor(assets),groups,routine:buildRoutineAlerts(farm,Date.parse(input.capturedAt)),catalogAvailable:!!input.catalog?.length,analysis:buildFarmAnalysis(farm,input.quotes,input.catalog??[],fee,now,Number(input.id),Date.parse(input.capturedAt))};
 }

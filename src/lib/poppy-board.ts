@@ -1,0 +1,70 @@
+/** Mega Board: official game v3.2.3-nye claimBountyBonus.ts and sellBounty.ts.
+ * Animals never count toward the mega bonus. VIP/Double Delivery do not apply. */
+import {getCurrentChapter} from './chapters';
+import {deliveryUnits,saleTotal,type DeliveryMarket,type ProductionRecipe,type SaleAmounts} from './delivery-production';
+import {coinRateRows,coinRateSummary,NO_COIN_SELL_BOOSTS} from './coinRate';
+import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from './farm-market-ids.generated';
+import type {MarketQuote} from './farm-valuation';
+import {FISH_RECORDS,CRUSTACEAN_LOOKUP} from './fishData.generated';
+import {FLOWER_RECIPES} from './flowerData.generated';
+const WEEK=7*86400000,ANCHOR=Date.UTC(2024,5,24);
+export const poppyWeek=(at:number)=>ANCHOR+Math.floor((at-ANCHOR)/WEEK)*WEEK;
+const NO_BONUS=new Set(['2025-04-28','2025-06-23','2025-07-28','2025-08-04','2025-10-06','2025-11-03','2026-01-05','2026-02-02','2026-04-06','2026-05-04','2026-07-06','2026-08-03','2026-10-05','2026-11-02','2027-01-04']);
+const ANIMALS=new Set(['Chicken','Cow','Sheep','Pig']);
+const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};
+const num=(x:unknown):number|null=>typeof x==='number'||typeof x==='string'&&x.trim()?Number.isFinite(Number(x))&&Number(x)>=0?Number(x):null:null;
+export type PoppyRequest={name:string;quantity:number|null;ticket:number;coins:number;flower:number|null;other:{name:string;count:number}[];done:boolean;available:number|null};
+export type PoppyBoard={at:number;week:number;ticketName:string;bonus:number;claimed:boolean|null;requests:PoppyRequest[]};
+export type PoppyValue=PoppyRequest&{buy:number|null;sale:SaleAmounts|null;note:string|null;category:string};
+export type PoppyValued=Omit<PoppyBoard,'requests'>&{requests:PoppyValue[];coinRate:number|null;pricedAt:number};
+export function poppyBoard(raw:unknown,at:number,available?:(name:string)=>number|null,personalItems=0,historical=false):PoppyBoard|null{
+ const b=obj(raw),chapter=getCurrentChapter(new Date(at)),week=poppyWeek(at);if(!chapter||!Array.isArray(b.requests)||!b.requests.length)return null;
+ const completed=Array.isArray(b.completed)?b.completed.map(obj):null;
+ if(completed?.some(c=>{const t=num(c.soldAt);return t!==null&&t>0&&t<week;}))return null;
+ const done=new Set(completed?.map(c=>c.id)),seen=new Set<unknown>(),requests:PoppyRequest[]=[];
+ for(const row of b.requests){const r=obj(row),name=typeof r.name==='string'?r.name:'';if(!name||name.length>100||ANIMALS.has(name)||!r.id||seen.has(r.id))continue;seen.add(r.id);
+  const base=num(obj(r.items)[chapter.ticket])??0,wasDone=done.has(r.id);
+  const quantity=name==='Mark'?num(r.quantity):1;
+  requests.push({name,quantity:quantity!==null&&quantity>0?quantity:null,ticket:base+(base>0&&!wasDone?personalItems:0),coins:num(r.coins)??0,flower:name==='Obsidian'?(historical?null:num(r.sfl)??0):0,other:Object.entries(obj(r.items)).flatMap(([name,value])=>{const count=num(value);return name!==chapter.ticket&&count&&count>0?[{name,count}]:[]}),done:wasDone,available:available?available(name):null});
+ }
+ if(!requests.length)return null;
+ const claimedAt=num(b.bonusClaimedAt)??0;
+ return {at,week,ticketName:chapter.ticket,bonus:NO_BONUS.has(new Date(week).toISOString().slice(0,10))?0:chapter.order>=15?100:50,claimed:completed?claimedAt>=week&&claimedAt<week+WEEK:null,requests};
+}
+export function poppyMarket(quotes:MarketQuote[]):DeliveryMarket{
+ const byKey=new Map(quotes.map(q=>[q.item_key,q])),buy:DeliveryMarket['buy']={},offers:DeliveryMarket['offers']={};
+ for(const [collection,ids] of [['collectibles',FARM_COLLECTIBLE_IDS],['wearables',FARM_WEARABLE_IDS]] as const)for(const [name,id] of Object.entries(ids)){const q=byKey.get(collection+'-'+id);if(!q)continue;buy[name]=q.listing_count===0?null:num(q.floor);offers[name]=q.offer_count===0?null:num(q.best_offer);}
+ return {buy,offers};
+}
+function category(name:string){return name==='Obsidian'?'Обсидиан':name==='Mark'?'Марки':name==='Doll'||name.endsWith(' Doll')?'Куклы':['Giant Apple','Giant Orange','Giant Banana'].includes(name)?'Гигантские фрукты':Object.hasOwn(FLOWER_RECIPES,name)?'Цветы':FISH_RECORDS.some(f=>f.name===name)?'Рыба':Object.values(CRUSTACEAN_LOOKUP).some(m=>Object.values(m).includes(name))?'Морские находки':'Другие находки';}
+export function valuePoppy(board:PoppyBoard,market:DeliveryMarket,pricedAt:number,craft:Record<string,ProductionRecipe>={}):PoppyValued{
+ const rate=coinRateSummary(coinRateRows(market.buy,NO_COIN_SELL_BOOSTS)),coinRate=rate.top.length===3?rate.rate:null;
+ const unit=deliveryUnits(market,coinRate,pricedAt,craft);
+ return {...board,pricedAt,coinRate,requests:board.requests.map(r=>{let u=unit(r.name);
+  const fish=FISH_RECORDS.find(f=>f.name===r.name);
+  if(fish&&u.buy===null){
+   const rod=unit('Rod'),baits=fish.baits.map(name=>({name,u:unit(name)})).filter(b=>b.u.buy!==null).sort((a,b)=>a.u.buy!-b.u.buy!);
+   const bait=baits[0];if(rod.buy!==null&&bait){const s=bait.u.sale;u={buy:rod.buy+bait.u.buy!,sale:{bulk:rod.sale.bulk+s.bulk,fixed:rod.sale.fixed+s.fixed,excluded:[...rod.sale.excluded,...s.excluded],missing:[...rod.sale.missing,...s.missing]},note:'Ориентир: 1 обычный заброс + '+bait.name+' без бонусов. Шанс именно этой рыбы и дополнительные забросы не учтены.'};}
+  }
+  return {...r,category:category(r.name),buy:u.buy!==null&&r.quantity!==null?u.buy*r.quantity:null,sale:r.quantity===null?null:{...u.sale,bulk:u.sale.bulk*r.quantity,fixed:u.sale.fixed*r.quantity},note:u.note};})};
+}
+export function poppyTotals(board:PoppyValued,scope:'all'|'remaining',mode:'buy'|'sell',fee:number,manualBonus=0){
+ const rows=board.requests.filter(r=>scope==='all'||!r.done).sort((a,b)=>a.name.localeCompare(b.name)||Number(a.done)-Number(b.done)||b.ticket-a.ticket),stock=new Map<string,number|null>();
+ let known=0,priced=0,tickets=0,cash=0,cashKnown=true,ready=0,missingKnown=0,missingPriced=true,unknownStock=false,obsidianUsed=false;
+ const details=rows.map(r=>{
+  const reward=r.ticket+(r.ticket>0&&!r.done?manualBonus:0);tickets+=reward;
+  if(r.flower===null||r.coins>0&&!board.coinRate)cashKnown=false;else cash+=(r.flower??0)+(r.coins>0?r.coins/board.coinRate!:0);
+  const sell=r.sale?saleTotal(r.sale,fee):null;
+  // Only one Obsidian may be sold per week. The second/third have no
+  // additional immediate market-sale proceeds; this is a maximum scenario.
+  let cost=mode==='buy'?r.buy:sell;
+  if(mode==='sell'&&r.name==='Obsidian'){if(obsidianUsed)cost=0;obsidianUsed=true;}
+  if(cost!==null){known+=cost;priced++;}
+  let deficit:number|null=null;
+  if(!r.done){const have=stock.has(r.name)?stock.get(r.name)!:r.available;if(have===null||r.quantity===null){unknownStock=true;missingPriced=false;stock.set(r.name,null);}else{deficit=Math.max(0,r.quantity-have);stock.set(r.name,Math.max(0,have-r.quantity));if(!deficit)ready++;else if(r.buy===null)missingPriced=false;else missingKnown+=r.buy*deficit/r.quantity;}}
+  return {...r,reward,cost,deficit};
+ });
+ const bonus=scope==='all'?board.bonus:board.claimed===false?board.bonus:0;
+ const totalTickets=tickets+bonus,total=priced===rows.length?known:null,net=total!==null&&cashKnown?total-cash:null;
+ return {details,known,priced,total,net,baseTickets:tickets,bonus,totalTickets,perTicket:net!==null&&totalTickets>0?net/totalTickets:null,cash:cashKnown?cash:null,ready,missingKnown,missingPriced,unknownStock};
+}

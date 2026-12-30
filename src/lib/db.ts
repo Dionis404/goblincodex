@@ -1126,3 +1126,22 @@ export async function getDeliveryCraftLayouts(names:string[]){
   GROUP BY name,ingredients
  `,[names]);return rows;
 }
+
+/** Current consensus candidates from recent cached public board snapshots.
+ * Only bounty request lists are read; personal submission state never leaves server. */
+export async function getCachedPoppyBoards(week:string){
+ const {rows}=await getPool().query<{at:Date;bounties:unknown}>(`
+  SELECT updated_at AS at,data->'farm'->'bounties' AS bounties FROM farm_cache
+  WHERE updated_at >= $1::timestamptz AND updated_at >= now()-interval '24 hours'
+   AND jsonb_typeof(data->'farm'->'bounties'->'requests')='array'
+  ORDER BY updated_at DESC LIMIT 100
+ `,[week]);return rows;
+}
+export async function getPoppyBoardHistory(){
+ const {rows}=await getPool().query<{at:Date;requests:unknown}>(`
+  SELECT b.first_seen AS at,jsonb_agg(jsonb_build_object('id',r.id,'name',r.name,'coins',r.coins,'items',r.items) ORDER BY r.name,r.id) AS requests
+  FROM (SELECT * FROM bounty_board_snapshots WHERE first_seen>=now()-interval '84 days' ORDER BY first_seen DESC LIMIT 24) b
+  JOIN bounty_requests r ON r.id=ANY(b.request_ids) WHERE r.category='poppy'
+  GROUP BY b.id,b.first_seen ORDER BY b.first_seen DESC
+ `);return rows;
+}

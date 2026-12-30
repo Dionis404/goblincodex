@@ -1,5 +1,6 @@
 import {sflItemIcon} from './item-icons';
 import {rewardContext,deliveryBonusSnapshot,parseReward,projectOrder,projectTicketReward,projectBounty,choreDefinition,activityProgress,projectedKingdomMarks,animalBountyLevel,type FarmReward,type RewardBoost} from './farm-order-mechanics';
+import {poppyBoard,type PoppyBoard,type PoppyValued} from './poppy-board';
 import type {DeliveryBonuses} from './delivery-bonuses';
 export type {FarmReward,RewardBoost} from './farm-order-mechanics';
 /** Public, sanitized operational snapshot: never expose raw challenge codes,
@@ -17,7 +18,7 @@ export type FarmOperationValuer={price:(name:string)=>number|null;coinRate:numbe
 export type FarmOrder={npc:string;status:'completed'|'skipped'|'open';readyAt:number|null;items:FarmRequirement[];reward:FarmReward;projectedReward?:FarmReward;boosts?:RewardBoost[];note?:string;blocked?:boolean;value?:FarmTaskValuation};
 export type FarmChore={kind:'npc'|'faction';npc:string;name:string;status:'open'|'completed'|'skipped'|'pending';progress:number|null;requirement:number|null;resetsAt:number|null;reward:FarmReward;boosts:RewardBoost[];icon?:string;note?:string};
 export type FarmBounty={name:string;status:'open'|'completed';items:FarmRequirement[];reward:FarmReward;boosts:RewardBoost[];level?:number;eligibleHealthy?:number|null;eligibleSick?:number|null;sickReward?:FarmReward;note?:string;value?:FarmTaskValuation};
-export type FarmOperations={stock:{name:string;count:number;category:'seeds'|'tools'|'other'}[];resources:{name:string;label:string;icon?:string;count:number|null}[];orders:FarmOrder[];daily:{chestCollectedAt:number|null;streak:number|null;fishingAttempts:number|null;fishingDate:string};chores?:FarmChore[];bounties?:FarmBounty[];chapterTicket?:string;deliveryBonuses?:DeliveryBonuses;};
+export type FarmOperations={stock:{name:string;count:number;category:'seeds'|'tools'|'other'}[];resources:{name:string;label:string;icon?:string;count:number|null}[];orders:FarmOrder[];daily:{chestCollectedAt:number|null;streak:number|null;fishingAttempts:number|null;fishingDate:string};chores?:FarmChore[];bounties?:FarmBounty[];chapterTicket?:string;deliveryBonuses?:DeliveryBonuses;poppy?:PoppyBoard|PoppyValued|null;};
 export function valueOperation(items:FarmRequirement[],reward:FarmReward,valuation:FarmOperationValuer):FarmTaskValuation {
  const price=(name:string)=>name.toLowerCase()==='sfl'||name.toLowerCase()==='flower'?1:name.toLowerCase()==='coins'?valuation.coinRate&&valuation.coinRate>0?1/valuation.coinRate:null:valuation.price(name);
  let knownCost=0,replacementCost:number|null=0;const missingPrices:string[]=[];
@@ -91,5 +92,5 @@ export function buildFarmOperations(f:Obj,readiness:FarmReadiness,now:number,val
   }
  }
  const day=new Date(now).toISOString().slice(0,10),daily=obj(f.dailyRewards),chest=obj(daily.chest);
- return {stock,resources,orders,chores:f.choreBoard||f.kingdomChores?chores.slice(0,100):undefined,bounties:f.bounties?bounties.slice(0,100):undefined,chapterTicket:ctx.chapter?.ticket,deliveryBonuses:deliveryBonusSnapshot(f,ctx,now),daily:{chestCollectedAt:n(chest.collectedAt),streak:n(daily.streaks),fishingAttempts:n(obj(obj(f.fishing).dailyAttempts)[day]),fishingDate:day}};
+ return {stock,resources,orders,chores:f.choreBoard||f.kingdomChores?chores.slice(0,100):undefined,bounties:f.bounties?bounties.slice(0,100):undefined,chapterTicket:ctx.chapter?.ticket,poppy:poppyBoard(f.bounties,now,available,ctx.chapterItems.length),deliveryBonuses:deliveryBonusSnapshot(f,ctx,now),daily:{chestCollectedAt:n(chest.collectedAt),streak:n(daily.streaks),fishingAttempts:n(obj(obj(f.fishing).dailyAttempts)[day]),fishingDate:day}};
 }

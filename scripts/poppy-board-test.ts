@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {poppyBoard,valuePoppy,poppyTotals,poppyWeek} from '../src/lib/poppy-board';
+const at=Date.UTC(2026,11,30),ticket='Duende Cap';
+const request=(id:string,name:string,n:number,extra={})=>({id,name,items:{[ticket]:n},...extra});
+const raw={requests:[request('cow','Cow',8),request('1','Obsidian',38),request('2','Obsidian',48),request('3','Obsidian',33),request('4','Mark',10,{quantity:3}),request('5','Blue Crab',15)],completed:[{id:'5',soldAt:at-3600000}]};
+const b=poppyBoard(raw,at,n=>n==='Obsidian'?1:n==='Mark'?2:0,3)!;
+assert.equal(b.requests.length,5);assert.equal(b.bonus,100);assert.equal(b.claimed,false);assert.equal(b.requests[4].ticket,15);assert.equal(b.requests[1].ticket,51);
+const v=valuePoppy(b,{buy:{Obsidian:10},offers:{Obsidian:8}},at);
+const buy=poppyTotals(v,'remaining','buy',.075);
+assert.equal(buy.ready,1);assert.equal(buy.details.find(r=>r.name==='Obsidian'&&r.ticket===51)?.deficit,0);assert.equal(buy.details.filter(r=>r.name==='Obsidian').map(r=>r.deficit!).reduce((a,b)=>a+b,0),2);
+assert.equal(buy.totalTickets,38+48+33+10+12+100);assert.equal(buy.total,null);assert.equal(buy.known,30);assert.equal(buy.missingKnown,20);
+const sell=poppyTotals(v,'remaining','sell',.075);assert.ok(Math.abs(sell.known-7.2)<1e-8);
+assert.equal(poppyBoard({...raw,bonusClaimedAt:at},at)!.claimed,true);
+assert.equal(poppyBoard({...raw,completed:[{id:'5',soldAt:poppyWeek(at)-1}]},at),null);
+assert.equal(poppyBoard({requests:raw.requests},Date.UTC(2027,0,5))!.bonus,0);
+const legacy=poppyBoard({requests:[request('x','Mark',4),request('y','Obsidian',20)]},at,undefined,0,true)!;assert.equal(legacy.requests[0].quantity,null);assert.equal(legacy.requests[1].flower,null);
+const done=poppyBoard({requests:[request('x','Obsidian',20)],completed:[{id:'x',soldAt:at}]},at,()=>0,3)!;const t=poppyTotals(valuePoppy(done,{buy:{Obsidian:10},offers:{Obsidian:8}},at),'remaining','buy',.075);assert.equal(t.totalTickets,100);assert.equal(t.total,0);assert.equal(t.perTicket,0);
+console.log('Poppy board: eligibility, bonus, repeated stock, fee, unknowns, history checks passed');

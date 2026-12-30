@@ -81,3 +81,5 @@ await import("./delivery-crafting-fallback-test");
 await import("./delivery-pet-energy-test");
 await import("./farm-operations-test");
 await import("./delivery-totals-test");
+
+await import("./poppy-board-test");
