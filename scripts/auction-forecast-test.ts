@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { analyzeAuctionForecast, legacyForecastLots, type SupplyCap, type ForecastLot } from '../src/lib/auction-forecast';
+import { analyzeAuctionForecast, legacyForecastLots, availabilityAfterReserve, type SupplyCap, type ForecastLot } from '../src/lib/auction-forecast';
 import { CHAPTERS } from '../src/lib/chapters';
 const now=Date.parse('2026-12-30T06:00:00Z');
 const cap=(name:string,total:number):SupplyCap=>({name,total,updatedAt:'2026-12-29T11:29:00Z'});
@@ -29,6 +29,11 @@ assert.deepEqual(repeat.rows[0].window,{from:19,to:19});
 assert.deepEqual(repeat.rows[0].gaps,[4]);
 const old=analyzeAuctionForecast([cap('Cattlegrim',210)],[],legacyForecastLots(),now);
 assert.equal(old.rows[0].remaining,10);
+assert.deepEqual(old.rows[0].likelyAvailable,{min:0,max:5});
+assert.equal(old.rows[0].possibleTeamReserve,true);
+assert.deepEqual(availabilityAfterReserve(50,'wearable'),{min:40,max:45});
+assert.deepEqual(availabilityAfterReserve(4,'collectible'),{min:0,max:0});
+assert.deepEqual(availabilityAfterReserve(750,'nft'),{min:750,max:750});
 assert.equal(old.rows[0].legacyOnly,true);
 assert.equal(old.rows[0].knownLots,8);
 const mismatch=analyzeAuctionForecast([cap('Shared',50)],[lot('1','Shared',11,5),lot('2','Shared',15,10,1,'wearable')],[],now);

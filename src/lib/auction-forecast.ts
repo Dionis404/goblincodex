@@ -9,11 +9,17 @@ export interface ForecastLot {
 export interface ChapterDrop { order: number; name: string; lots: number; supply: number; upcoming: number }
 export interface ForecastRow {
   name: string; type: ForecastItemType; total: number; ended: number; upcoming: number;
-  remaining: number; chapters: ChapterDrop[]; pastChapters: number[]; lastChapter: number | null;
+  remaining: number; likelyAvailable: { min: number; max: number }; possibleTeamReserve: boolean; chapters: ChapterDrop[]; pastChapters: number[]; lastChapter: number | null;
   gaps: number[]; window: { from: number; to: number } | null;
   legacyOnly: boolean; knownLots: number;
 }
 const isType = (type: string): type is ForecastItemType => ['collectible','wearable','nft'].includes(type);
+export const TEAM_RESERVE_RANGE = { min:5, max:10 } as const;
+export function availabilityAfterReserve(remaining:number,type:ForecastItemType) {
+  // The customary reserve is a player-observed heuristic, not official data.
+  // NFT eggs have a separate issuance schedule; do not assume the same reserve.
+  return type==='nft' ? {min:remaining,max:remaining} : {min:Math.max(0,remaining-TEAM_RESERVE_RANGE.max),max:Math.max(0,remaining-TEAM_RESERVE_RANGE.min)};
+}
 const int = (v: number) => Number.isSafeInteger(v) && v > 0;
 const chapterAt = (time: number) => CHAPTERS.find(c => time >= Date.parse(c.startDate) && time < Date.parse(c.endDate));
 const lotValid = (a: ForecastLot) => !!a.id && !!a.name && isType(a.type) && int(a.supply) &&
@@ -87,7 +93,9 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
     const latestAnnounced = chapters.at(-1)?.order ?? lastChapter;
     const window = gaps.length && latestAnnounced !== null
       ? { from: latestAnnounced + Math.min(...gaps), to: latestAnnounced + Math.max(...gaps) } : null;
-    rows.push({ name, type, total:cap.total, ended, upcoming, remaining, chapters, pastChapters, lastChapter,
+    rows.push({ name, type, total:cap.total, ended, upcoming, remaining,
+      likelyAvailable:availabilityAfterReserve(remaining,type), possibleTeamReserve:type!=='nft'&&remaining<=TEAM_RESERVE_RANGE.max,
+      chapters, pastChapters, lastChapter,
       gaps, window, legacyOnly: !lots.some(a=>liveById.has(a.id)), knownLots: lots.length });
   }
   const frequency = Object.entries(allGaps.reduce<Record<number,number>>((acc,gap)=>{
@@ -96,7 +104,7 @@ export function analyzeAuctionForecast(caps: SupplyCap[], live: ForecastLot[], a
   const sorted = [...allGaps].sort((a,b)=>a-b);
   const mid = Math.floor(sorted.length/2);
   const medianGap = sorted.length ? (sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2) : null;
-  rows.sort((a,b)=>Number(b.gaps.length>0)-Number(a.gaps.length>0) ||
+  rows.sort((a,b)=>Number(a.possibleTeamReserve)-Number(b.possibleTeamReserve) || Number(b.gaps.length>0)-Number(a.gaps.length>0) ||
     b.gaps.length-a.gaps.length || b.remaining-a.remaining || a.name.localeCompare(b.name));
   return { rows, current, caps:capByName.size, exhausted, inconsistent, unmatched, nonLimited,
     stats:{ recurring, repeats:allGaps.length, medianGap, frequency },

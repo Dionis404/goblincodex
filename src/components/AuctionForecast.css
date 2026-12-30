@@ -44,3 +44,5 @@
 .af-warning{color:#bc8b35;font-size:13px}
 .af-root :is(button,input,select,summary):focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
 @media(max-width:520px){.af-stats{grid-template-columns:1fr 1fr}.af-stats>div:last-child{grid-column:1/-1}.af-stats strong{font-size:22px}.af-heading h3{font-size:22px}.af-card{padding:12px}.af-controls select{flex-basis:40%}}
+
+.af-remaining.af-reserve b{color:#bc8b35}
