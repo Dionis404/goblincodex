@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { analyzeAuctionForecast } from '../lib/auction-forecast';
+import type { raffleArchiveMeta } from '../lib/auction-raffles';
 import type { TreasurySummary } from '../lib/auction-treasury';
 import './AuctionForecast.css';
 
 import AuctionForecastCard, { type AuctionForecastRow as Row } from './AuctionForecastCard';
 
-type Data = Omit<ReturnType<typeof analyzeAuctionForecast>,'rows'> & { rows:Row[]; treasury?:TreasurySummary };
+type Data = Omit<ReturnType<typeof analyzeAuctionForecast>,'rows'> & { rows:Row[]; treasury?:TreasurySummary; raffleArchive?:ReturnType<typeof raffleArchiveMeta> };
 const num = new Intl.NumberFormat('ru-RU');
 const fmt = (n:number)=>num.format(n);
 export default function AuctionForecast() {
@@ -30,7 +31,7 @@ export default function AuctionForecast() {
     const rows=(data?.rows??[]).filter(r=>
       (!q||r.name.toLowerCase().includes(q)||r.boosts.some(b=>b.toLowerCase().includes(q))) &&
       (filter==='all'||(filter==='potential'&&!r.lowReturnLikelihood)||(filter==='reserve'&&r.lowReturnLikelihood)||(filter==='repeat'&&r.gaps.length>0&&!r.lowReturnLikelihood)||(filter==='first'&&!r.gaps.length&&!r.lowReturnLikelihood)||
-        (filter==='old'&&r.legacyOnly)||(filter==='mintroom'&&typeof r.mintHeadroom==='number'&&r.mintHeadroom>0)||(filter==='atlimit'&&r.polygonSupply===r.total)||(filter==='treasury'&&typeof r.treasuryBalance==='number'&&r.treasuryBalance>0)||r.type===filter));
+        (filter==='old'&&r.legacyOnly)||(filter==='raffle'&&!!r.raffleHistory?.events.length)||(filter==='mintroom'&&typeof r.mintHeadroom==='number'&&r.mintHeadroom>0)||(filter==='atlimit'&&r.polygonSupply===r.total)||(filter==='treasury'&&typeof r.treasuryBalance==='number'&&r.treasuryBalance>0)||r.type===filter));
     if(sort==='mintroom') rows.sort((a,b)=>(b.mintHeadroom??-1)-(a.mintHeadroom??-1)||b.remaining-a.remaining||a.name.localeCompare(b.name));
     if(sort==='treasury') rows.sort((a,b)=>(b.treasuryBalance??-1)-(a.treasuryBalance??-1)||b.remaining-a.remaining||a.name.localeCompare(b.name));
     if(sort==='remaining') rows.sort((a,b)=>b.remaining-a.remaining||a.name.localeCompare(b.name));
@@ -49,7 +50,7 @@ export default function AuctionForecast() {
   return <section className="af-root" aria-label="Будущие аукционы">
     <div className="af-heading">
       <div><small>ПРОГНОЗ АУКЦИОНОВ</small><h3>Что ещё может вернуться</h3>
-        <p>Только предметы с игровыми бонусами. Сравниваем тираж, известные лоты и фактический запас казны. При малом остатке по лотам (до 25 экземпляров) возврат маловероятен.</p></div>
+        <p>Только предметы с игровыми бонусами. Фактический тираж и запас казны отдельно от истории аукционов и розыгрышей.</p></div>
       {updated&&<span className="af-stamp">Тиражи: {updated.toLocaleDateString('ru-RU',{timeZone:'UTC'})} UTC</span>}
     </div>
     {stale&&<p className="af-warning">Снимок тиражей старше трёх суток. Данные могут измениться.</p>}
@@ -63,11 +64,13 @@ export default function AuctionForecast() {
       <div><small>КАЗНА ИГРЫ · POLYGON</small><strong>{fmt(treasury.copies)} экз.</strong><span>на официальном кошельке · {fmt(treasury.positive)} из {fmt(treasury.checked)} проверенных предметов{treasury.unknown>0?` · ${fmt(treasury.unknown)} без данных`:''}</span>{typeof treasury.supplyChecked==='number'&&<span>Тираж достиг лимита: {fmt(treasury.supplyAtLimit)} из {fmt(treasury.supplyChecked)}{treasury.supplyOverLimit>0?` · ${fmt(treasury.supplyOverLimit)} выше лимита`:''}</span>}</div>
       <div><small>{treasuryStale?'Устаревший снимок':'Снимок блокчейна'}</small><span>{treasuryAt?.toLocaleString('ru-RU',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'})} UTC</span><a href={'https://polygonscan.com/block/'+treasury.block} target="_blank" rel="noreferrer">Блок #{fmt(treasury.block)}</a></div>
     </div>}
+    {data.raffleArchive&&<p className="af-raffle-summary">🎟 Розыгрыши: {fmt(data.raffleArchive.totalRaffles)} в официальном списке · {fmt(data.raffleArchive.matchedItems)} предметов прогноза в призах · снимок {new Date(data.raffleArchive.capturedAt).toLocaleDateString('ru-RU',{timeZone:'UTC'})} UTC</p>}
     <details className="af-explain"><summary>Как устроен прогноз и что показывает остаток</summary>
-      <p>Остаток = общий тираж − все известные лоты (включая будущие). Считаем выставленные экземпляры, а не количество предметов у игроков. Неразыгранные или невостребованные лоты могут учитываться игрой иначе; старые записи неполны. Поэтому это ориентир, а не гарантированное число для следующих глав.</p>
-      <p>Позиции с остатком по известным лотам не более 25 экземпляров вынесены в «Маловероятный возврат» ({fmt(data.rows.filter(r=>r.lowReturnLikelihood).length)} предметов). Это ориентир по поведению прошлых аукционов, а не официальный порог. Для NFT-яиц действует отдельная схема тиражей.</p>
+      <p>Фактический баланс Polygon: выпущено = в казне + вне казны. Разница между игровым лимитом и выпущенным тиражом показывается отдельно. История аукционов и розыгрышей не равна распределению: лоты и призы могли не забрать, а другие способы получения могут отсутствовать в архиве.</p>
+      <p>Если лимит минус известные аукционные лоты (включая будущие) составляет не более 25 экземпляров, позиции вынесены в «Маловероятный возврат» ({fmt(data.rows.filter(r=>r.lowReturnLikelihood).length)} предметов). Это ориентир по прошлым аукционам, а не официальный порог и не доступный остаток. Для NFT-яиц действует отдельная схема тиражей.</p>
       <p>«В казне игры» показывает фактический баланс NFT официального Goblin Treasury в Polygon на одном блоке. Это отдельная величина, не вычитаем её из остатка тиража: предметы могут быть предназначены для призов, наград или будущих аукционов. Нулевой баланс не запрещает новые выпуски; «—» означает, что баланс не подтверждён.</p>
       <p>«Выпущено в Polygon» = текущий totalSupply конкретного NFT из контракта (не историческое число чеканок при возможных сжиганиях). «До лимита выпуска» = игровой лимит − текущий on-chain тираж. Это не обещание новых NFT, а разница двух величин; они могут учитывать другие сети, резервы и изменения правил по-разному. Если тираж достиг лимита, повторный аукцион всё ещё может использовать запас казны. Случай превышения лимита показываем явно, без отрицательного остатка.</p>
+      <p>Розыгрыши взяты из официального списка призов. Завершившийся розыгрыш означает, что наступила дата окончания; число объявленных призов не подтверждает их получение победителями. Призы не суммируем с аукционными лотами для расчёта выпущенного тиража.</p>
       <p>Повторы в одной главе считаются одним появлением. Окно следующей главы ориентируется на фактические интервалы и уже объявленные лоты. При одном повторе это лишь сценарий с малым количеством данных; даже несколько повторов не гарантируют новый выпуск. Для предметов без повторов дату не выдумываем.</p>
       <p>Учтено {fmt(data.liveLots)} лотов из базы и {fmt(data.archiveLots)} записей старого архива (совпадения удаляются). Показываем только позиции с подтверждёнными активными бонусами: {fmt(data.noConfirmedBonus)} позиций без такого бонуса исключено, {fmt(data.exhausted)} полностью покрыты известными лотами; {fmt(data.unmatched+data.inconsistent+data.nonLimited)} исключено из прогноза из-за отсутствия надёжного сопоставления, конфликта или неограниченного тиража.</p>
       {!!data.stats.frequency.length&&<div className="af-distribution" aria-label="Исторические интервалы появления">{data.stats.frequency.map(({gap,count})=><span key={gap}>{gap} гл. · {count} повторов</span>)}</div>}
@@ -76,7 +79,7 @@ export default function AuctionForecast() {
       <input type="search" aria-label="Поиск предметов" placeholder="Название или бонус…" value={search} onChange={e=>setSearch(e.target.value)}/>
       <select aria-label="Фильтр" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="potential">Возможны на аукционах</option><option value="reserve">Маловероятный возврат</option><option value="all">Все остатки с бонусами</option><option value="repeat">Уже возвращались</option><option value="first">Без повторов</option><option value="old">Старый архив</option>
-        <option value="treasury">Есть в казне игры</option><option value="mintroom">Есть запас до лимита</option><option value="atlimit">Тираж достиг лимита</option><option value="collectible">Коллекционные</option><option value="wearable">Одежда</option>{data.rows.some(r=>r.type==='nft')&&<option value="nft">NFT</option>}
+        <option value="treasury">Есть в казне игры</option><option value="raffle">Есть в розыгрышах</option><option value="mintroom">Есть запас до лимита</option><option value="atlimit">Тираж достиг лимита</option><option value="collectible">Коллекционные</option><option value="wearable">Одежда</option>{data.rows.some(r=>r.type==='nft')&&<option value="nft">NFT</option>}
       </select>
       <select aria-label="Сортировка" value={sort} onChange={e=>setSort(e.target.value)}>
         <option value="return">Сначала повторявшиеся</option><option value="remaining">По остатку</option><option value="treasury">По запасу в казне</option><option value="mintroom">По запасу до лимита</option><option value="last">Давно не появлялись</option><option value="name">По названию</option>

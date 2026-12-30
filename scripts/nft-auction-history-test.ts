@@ -74,3 +74,5 @@ assert.equal(legacySnapshot.items.filter(a=>a.type==='wearable'&&a.name==='Cattl
 
 // Run the compact card regression in CI, including removal of the speculative reserve estimate.
 await import("./auction-forecast-card-test");
+
+await import("./auction-raffles-test");
