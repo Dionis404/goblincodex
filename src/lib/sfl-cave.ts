@@ -24,6 +24,13 @@ export type CaveTileKind='Mushroom'|'Beetle'|'Mud';
 export type CaveDugTile={x:number;y:number;kind:CaveTileKind|null;item:string|null;amount:number|null;clue:number|null};
 export type CaveBatch={recipe:CaveRecipe;startedAt:number|null;readyAt:number|null;extraMushroomTiles:number;extraBeetleTiles:number;dug:CaveDugTile[];invalid:boolean};
 export type CaveMachine={slot:number;batch:CaveBatch|null};
+// The game may keep a fully revealed placeholder/previous batch on an idle
+// machine. A 25/25 record does not mean the player has dug the current plot.
+export function cavePatchStatus(batch:CaveBatch|null,now:number):'idle'|'growing'|'ready'|'unknown'{
+ if(!batch||batch.dug.length>=25)return 'idle';
+ if(batch.readyAt===null)return 'unknown';
+ return batch.readyAt>now?'growing':'ready';
+}
 export type CaveOffer={slot:number;cost:{item:string;amount:number};reward:{item:string;amount:number};limit:number;left:number|null;owned:number|null};
 export type CaveVisit={index:number;opensAt:number;closesAt:number;nextOpensAt:number;generous:boolean;offers:CaveOffer[]|null};
 export type CaveSnapshot={tier:number;builtAt:number|null;buildingReadyAt:number|null;buildingPlaced:boolean;machines:CaveMachine[];construction:{tier:number;readyAt:number}|null;visit:CaveVisit|null;inventory:Record<string,number|null>;firstBatch:boolean|null};

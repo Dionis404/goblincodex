@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {projectCave,caveComposition,solveCave,caveVisitStatus,type CaveBatch,type CaveDugTile} from '../src/lib/sfl-cave';
+import {projectCave,caveComposition,solveCave,caveVisitStatus,cavePatchStatus,type CaveBatch,type CaveDugTile} from '../src/lib/sfl-cave';
 const now=1_798_380_000_000;
 const cave={tier:2,builtAt:now-1000,machines:{'1':{batch:{recipe:'Beetle',startedAt:now-10000,readyAt:now-100,seed:'a'.repeat(32),skills:{extraMushroomTiles:1,extraBeetleTiles:3},dug:{'0,0':{dugAt:now-11,tile:{type:'Mud',amount:1},clue:0},'2,2':{dugAt:now-10,tile:{type:'Beetle',beetle:'Pink Beetle'}}}}},'2':{}},merchantVisit:{index:7,opensAt:now-5000,closesAt:now+5000,nextOpensAt:now+10000,generous:true,offers:[{slot:1,cost:{item:'Green Beetle',amount:2},reward:{item:'Wood',amount:5},limit:3}]},merchant:{purchases:{'7':{'1':1}}}};
 const f={cave,buildings:{Cave:[{coordinates:{x:1,y:2},readyAt:now-1}]},inventory:{'Green Beetle':'7','Sand Shovel':12},farmActivity:{'Cave Tile Dug':5}};
@@ -36,3 +36,12 @@ for(let mask=0;mask<2**open.length;mask++){
 }
 r=solveCave(fixture);assert(boards>1);assert.equal(r.boards,boards);r.cells.forEach((p,i)=>assert.equal(p,sums[i]/boards));
 console.log('cave projection, offers and exact board solver tests passed');
+
+// An empty plot may have a retained 25-cell placeholder from the game.
+assert.equal(cavePatchStatus(null,now),'idle');
+const placeholder={...b(Array.from({length:25},(_,i)=>tile(i%5,Math.floor(i/5),'Mud',null)),'Mud'),readyAt:now-1000};
+assert.equal(cavePatchStatus(placeholder,now),'idle');
+assert.equal(cavePatchStatus({...b(),readyAt:now+1000},now),'growing');
+assert.equal(cavePatchStatus({...b(),readyAt:now-1000},now),'ready');
+assert.equal(cavePatchStatus(b(),now),'unknown');
+console.log('cave machine state: never started, retained full batch, growing, ready and unknown passed');

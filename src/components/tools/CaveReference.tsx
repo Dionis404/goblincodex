@@ -7,7 +7,7 @@ import {useMarketFx} from '../../lib/useMarketFx';
 import {useCoinRate} from '../../lib/useCoinRate';
 import {isMarketResource,isCollectibleTradeable,isLimitedTradeResource,LIMITED_MARKETPLACE_FEE} from '../../lib/tradeable';
 import {TOOLS,toolUnitPrice,NO_TOOL_BOOSTS} from '../../lib/toolCosts';
-import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
+import {CAVE_RECIPES,CAVE_TIERS,caveComposition,caveVisitStatus,cavePatchStatus,solveCave,type CaveSnapshot,type CaveBatch,type CaveRecipe,type CaveDugTile,type CaveOffer} from '../../lib/sfl-cave';
 import CaveRecipesEconomics from './CaveRecipesEconomics';
 import {availableCaveOffers} from '../../lib/cave-merchant';
 import './CaveReference.css';
@@ -79,8 +79,8 @@ function Patches({data,now,loading}:{data:CaveSnapshot|null;now:number;loading:b
  const [slot,setSlot]=useState(1),[manualRecipe,setManualRecipe]=useState<CaveRecipe>('Mushroom'),[manualDug,setManualDug]=useState<CaveDugTile[]>([]),[manualExtra,setManualExtra]=useState(0),[manualBeetles,setManualBeetles]=useState(0),[useManual,setUseManual]=useState(false);
  const manualBatch=useMemo<CaveBatch>(()=>({recipe:manualRecipe,startedAt:null,readyAt:null,extraMushroomTiles:manualExtra,extraBeetleTiles:manualRecipe==='Beetle'?manualBeetles:0,dug:manualDug,invalid:false}),[manualRecipe,manualExtra,manualBeetles,manualDug]);
  const current=data?.machines.find(m=>m.slot===slot)??data?.machines[0];
- const growing=data?.machines.filter(m=>m.batch&&m.batch.readyAt!==null&&m.batch.readyAt>now).length??0;
- const ready=data?.machines.filter(m=>m.batch&&m.batch.readyAt!==null&&m.batch.readyAt<=now&&m.batch.dug.length<25).length??0;
+ const growing=data?.machines.filter(m=>cavePatchStatus(m.batch,now)==='growing').length??0;
+ const ready=data?.machines.filter(m=>cavePatchStatus(m.batch,now)==='ready').length??0;
  const manual=!data||useManual;
  return <div className="gc-cave-panel">
  <div className="gc-cave-panel-head"><div><h2>{manual?'Ручная карта пещеры':'Участки фермы'}</h2><small>{manual?'Укажите открытые клетки и цифры, чтобы рассчитать шансы.':'По сохранённому состоянию фермы'}</small></div>{data&&<button className="gc-btn-secondary" onClick={()=>setUseManual(x=>!x)}>{manual?'Вернуться к ферме':'Ручная карта'}</button>}</div>
@@ -89,8 +89,8 @@ function Patches({data,now,loading}:{data:CaveSnapshot|null;now:number;loading:b
  <div className="gc-cave-metrics"><Metric name="Уровень пещеры" value={data.tier+' / 8'} item="Cave"/><Metric name="Готовы" value={ready} item="Sand Shovel"/><Metric name="Растут" value={growing} item="Wild Mushroom"/><Metric name="Инструменты" value={(data.inventory['Sand Shovel']??'—')+' / '+(data.inventory['Sand Drill']??'—')} item="Sand Drill" sub="Лопаты / буры"/></div>
  {!data.buildingPlaced&&<div className="gc-cave-note">Пещера не размещена на ферме либо данные здания недоступны.</div>}
  {data.buildingReadyAt!==null&&data.buildingReadyAt>now&&<div className="gc-cave-note">Пещера строится · {fmtTime(data.buildingReadyAt-now)}.</div>}
- <div className="gc-cave-machines">{data.machines.map(m=>{const b=m.batch;return <button type="button" key={m.slot} aria-pressed={m.slot===current?.slot} onClick={()=>setSlot(m.slot)}><Sprite name={b?patchItems[b.recipe]:'Cave'}/><span><strong>Участок {m.slot}</strong><small>{!b?'Свободен':b.readyAt!==null&&b.readyAt>now?'Рост · '+fmtTime(b.readyAt-now):b.dug.length===25?'Раскопан':label(b.recipe)+' · '+b.dug.length+'/25'}</small></span></button>;})}</div>
- {current?.batch?<BatchMap key={current.slot+':'+current.batch.startedAt} batch={current.batch} now={now}/>:<div className="gc-cave-note">{current?'Участок свободен. Выберите рецепт нового замеса в игре.':'Данные об участках не получены.'}</div>}</>}
+ <div className="gc-cave-machines">{data.machines.map(m=>{const b=m.batch,status=cavePatchStatus(b,now);return <button type="button" key={m.slot} aria-pressed={m.slot===current?.slot} onClick={()=>setSlot(m.slot)}><Sprite name={b&&status!=='idle'?patchItems[b.recipe]:'Cave'}/><span><strong>Участок {m.slot}</strong><small>{status==='idle'?'Не запущен':status==='growing'&&b?.readyAt!=null?'Рост · '+fmtTime(b.readyAt-now):status==='unknown'?'Статус неизвестен':b?label(b.recipe)+' · '+b.dug.length+'/25':'Не запущен'}</small></span></button>;})}</div>
+ {current?.batch&&cavePatchStatus(current.batch,now)!=='idle'?<BatchMap key={current.slot+':'+current.batch.startedAt} batch={current.batch} now={now}/>:<div className="gc-cave-note">{current?'Участок свободен: активный замес не запущен. Выберите рецепт в игре.':'Данные об участках не получены.'}</div>}</>}
  </div>;
 }
 
