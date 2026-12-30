@@ -5,18 +5,12 @@ import type { ForecastRow } from '../lib/auction-forecast';
 export type AuctionForecastRow = ForecastRow & { sprite:string|null; boosts:string[]; treasuryBalance:number|null; polygonSupply:number|null; mintHeadroom:number|null; outsideTreasury?:number|null; raffleHistory?:RaffleItemHistory|null };
 const fmt=(n:number)=>new Intl.NumberFormat('ru-RU').format(n);
 const types={wearable:'Одежда',collectible:'Коллекционный',nft:'NFT'};
-function forecast(row:AuctionForecastRow,current:number|null) {
-  if (row.lowReturnLikelihood) return 'Малый остаток; возврат на аукцион маловероятен';
-  if (!row.pastChapters.length) return 'История возвращений ещё не сформирована';
-  if (!row.gaps.length) return 'Повтор пока не зафиксирован';
-  if (!row.window) return 'Есть повтор, недостаточно данных о сроке';
-  const {from,to}=row.window;
-  if (current!==null && to < current) return `Историческое окно до главы ${to} уже прошло`;
-  if (current!==null && to === current) return `Исторический ориентир: текущая глава ${to}`;
-  const next = current === null ? from : Math.max(current+1,from);
-  return `${row.gaps.length===1?'Если повторится интервал':'По прошлым интервалам'}: гл. ${next===to ? to : next+'–'+to}${row.gaps.length===1?' (мало данных)':''}`;
+function historicalInterval(row:AuctionForecastRow) {
+  if (!row.gaps.length) return 'В доступной истории повторных появлений нет.';
+  const from=Math.min(...row.gaps), to=Math.max(...row.gaps);
+  return `Между прошлыми появлениями: ${from===to?from:from+'–'+to} гл.${row.gaps.length===1?' (один наблюдаемый интервал).':'.'} Это не срок следующего появления.`;
 }
-export default function AuctionForecastCard({row:r,current}:{row:AuctionForecastRow;current:number|null}) {
+export default function AuctionForecastCard({row:r}:{row:AuctionForecastRow}) {
   const headroom=typeof r.polygonSupply==='number'&&r.polygonSupply>r.total?'Выше лимита':typeof r.mintHeadroom==='number'?fmt(r.mintHeadroom):'—';
   const outside=typeof r.outsideTreasury==='number'?fmt(r.outsideTreasury):'—';
   const raffle=r.raffleHistory;
@@ -31,8 +25,8 @@ export default function AuctionForecastCard({row:r,current}:{row:AuctionForecast
       <div className={r.mintHeadroom===0?'af-metric-muted':''}><span>До лимита выпуска</span><strong>{headroom}</strong></div>
       <div className={typeof r.treasuryBalance==='number'&&r.treasuryBalance>0?'af-metric-treasury':''}><span>В казне игры</span><strong>{treasury}</strong></div>
     </div>
-    <p className={'af-card-status'+(r.lowReturnLikelihood?' af-status-low':r.gaps.length?' af-status-repeat':'')}>
-      {r.lowReturnLikelihood?'Возврат маловероятен':r.gaps.length?'Уже возвращался':'Повторы не найдены'}{raffle?.events.length?' · Есть в розыгрышах':''}
+    <p className={'af-card-status'+(r.gaps.length?' af-status-repeat':'')}>
+      {r.gaps.length?'Уже возвращался':'Повторы не найдены'}{raffle?.events.length?' · Есть в розыгрышах':''}
     </p>
     <details className="af-card-details"><summary>Тираж и история</summary>
       <div className="af-detail-body">
@@ -42,8 +36,8 @@ export default function AuctionForecastCard({row:r,current}:{row:AuctionForecast
           <div><dt>Вне казны</dt><dd>{outside}</dd></div>
         </dl>
         <p className="af-detail-label">Аукционы</p>
-        <dl className="af-detail-grid"><div><dt>Выставлено раньше</dt><dd>{fmt(r.ended)} шт.</dd></div><div><dt>Лоты в планах</dt><dd>{fmt(r.upcoming)} шт.</dd></div></dl>
-        <div className={'af-forecast'+(r.gaps.length&&!r.lowReturnLikelihood?' af-repeat':'')}><strong>{r.lowReturnLikelihood?'Низкая вероятность':r.gaps.length?`Повтор: ${r.gaps.length} раз`:'Пока без повторов'}</strong><span>{forecast(r,current)}</span></div>
+        <dl className="af-detail-grid"><div><dt>Выставлено раньше</dt><dd>{fmt(r.ended)} шт.</dd></div><div><dt>Текущие и будущие лоты</dt><dd>{fmt(r.upcoming)} шт.</dd></div></dl>
+        <div className={'af-forecast'+(r.gaps.length?' af-repeat':'')}><strong>{r.gaps.length?`Повторов в истории: ${r.gaps.length}`:'Повторы не найдены'}</strong><span>{historicalInterval(r)}</span></div>
         <p className="af-detail-label">Аукционы по главам</p>
         <ul className="af-history">{r.chapters.map(c=><li key={c.order}><span>Гл. {c.order} · {c.name}</span><b>{fmt(c.supply)} шт.</b>{c.upcoming>0&&<small>в планах {fmt(c.upcoming)}</small>}</li>)}</ul>{!r.chapters.length&&<p>Даты вне известного расписания глав.</p>}
         <section className="af-raffles" aria-label="Розыгрыши"><p className="af-detail-label">Розыгрыши</p>
