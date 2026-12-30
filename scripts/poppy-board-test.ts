@@ -18,3 +18,21 @@ const done=poppyBoard({requests:[request('x','Obsidian',20)],completed:[{id:'x',
 assert.equal(poppyHistoricalTicketCost(buy),30/buy.totalTickets);
 assert.equal(poppyHistoricalTicketCost({...buy,total:null,priced:0}),null);
 console.log('Poppy board: eligibility, bonus, repeated stock, fee, unknowns, history checks passed');
+// Rare crop/fruit values are NPC coin proceeds at the average of three best
+// known crop conversions, no marketplace commission or false market quote.
+const exotic=poppyBoard({requests:[request('a','White Carrot',3),request('b','Adirondack Potato',6),request('c','Giant Banana',30)]},at)!;
+const exoticPrices={Sunflower:.00002,Potato:.00014,Carrot:.0008};
+const exoticV=valuePoppy(exotic,{buy:exoticPrices,offers:{}},at);
+assert.equal(exoticV.coinRate,1000);
+assert.deepEqual(exoticV.requests.map(r=>r.npcCoins),[800,2400,5000]);
+assert.deepEqual(exoticV.requests.map(r=>r.buy),[.8,2.4,5]);
+assert.ok(Math.abs(poppyTotals(exoticV,'all','sell',.075).total!-8.2)<1e-8);
+assert.ok(Math.abs(poppyTotals(exoticV,'all','buy',.075).total!-8.2)<1e-8);
+const noRate=valuePoppy(exotic,{buy:{},offers:{}},at);assert.equal(poppyTotals(noRate,'all','sell',.15).total,null);
+// Known Sea Urchin recipe: Mariner Pot + 2 Fish Stick; each fish stick
+// consumes 6 Red Snapper and 4 season-specific fish, recursively priced.
+const sea=poppyBoard({requests:[request('a','Sea Urchin',8)]},at)!;
+const marketNames=['Sunflower','Potato','Carrot','Wood','Stone','Feather','Merino Wool','Iron','Gold','Wool','Leather','Egg','Milk','Honey','Cabbage','Kale','Broccoli','Wheat','Corn','Pumpkin','Beetroot','Cauliflower','Parsnip','Radish','Orange','Apple','Banana','Rice','Olive','Grape','Soybean','Barley','Yam','Onion','Turnip','Artichoke','Zucchini','Pepper','Lemon','Blueberry','Tomato','Oil'];
+const prices=Object.fromEntries(marketNames.map(n=>[n,.01]));
+const seaV=valuePoppy(sea,{buy:prices,offers:prices},at);assert.ok(seaV.requests[0].buy!==null&&seaV.requests[0].buy>0);assert.match(seaV.requests[0].note??'',/2 Fish Stick/);
+console.log('Poppy NPC price and recursive Sea Urchin recipe checks passed');

@@ -29,4 +29,4 @@ async function load(){
  for(const q of historyQuotes){const name=namesByKey.get(q.item_key);if(!name)continue;const at=q.at.getTime(),m=markets.get(at)??{buy:{},offers:{}};m.buy[name]=q.floor;m.offers[name]=q.offer;markets.set(at,m);}
  return {current,history:boards.map(b=>valuePoppy(b,markets.get(b.at)??{buy:{},offers:{}},b.at))};
 }
-export const GET:APIRoute=async()=>{try{const {data,cached}=await withTtlCache('poppy-board:v1',15*60_000,load,{swr:true});return cachedJsonResponse(data,cached,600);}catch(e){return errorJsonResponse(e,'[poppy-board]');}};
+export const GET:APIRoute=async()=>{try{const {data,cached}=await withTtlCache('poppy-board:v2',15*60_000,load,{swr:true});return cachedJsonResponse(data,cached,600);}catch(e){return errorJsonResponse(e,'[poppy-board]');}};

@@ -84,3 +84,5 @@ await import("./delivery-totals-test");
 
 // Includes historical gross cost per ticket when old cash rewards are incomplete.
 await import("./poppy-board-test");
+
+// Poppy NPC coin values and recursive fish processing are covered above.
