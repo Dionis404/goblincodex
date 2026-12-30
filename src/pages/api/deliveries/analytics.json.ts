@@ -2,6 +2,7 @@ import type {APIRoute} from 'astro';
 import {cachedJsonResponse,errorJsonResponse,withTtlCache} from '../../../lib/cache';
 import {getTicketDeliveryRows,getCachedMoneyDeliveryRows,getLegacyMoneyDeliveryRows,getDetailedMoneyDeliveryRows,getDeliveryObservedPrices,getDeliveryCraftLayouts} from '../../../lib/db';
 import {aggregateMoneySample,normalizeBasket,makeDeliveryValuer,dailyDeliveryHistory,DELIVERY_PRICE_NAMES,DELIVERY_DAYS,type DeliveryKind,type DeliveryObservation} from '../../../lib/delivery-analytics';
+import {summarizeDeliveryRows,summarizeDailyDeliveries} from '../../../lib/delivery-totals';
 import {discoveredCraftRecipes} from '../../../lib/delivery-production';
 import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from '../../../lib/farm-market-ids.generated';
 import {getCurrentChapter} from '../../../lib/chapters';
@@ -43,13 +44,14 @@ async function load(kind:DeliveryKind){
  const valuer=new Map([...new Set([...times,...legacy.map(o=>o.at)])].map(at=>[at,makeDeliveryValuer(maps.get(at)??{},offers.get(at)??{},Date.parse(at),at.slice(0,10)===now.slice(0,10)?discovered:{})]));
  const value=(r:DeliveryObservation)=>valuer.get(r.at)!.value(r);
  const valued=current.map(value).sort((a,b)=>kind==='tickets'?(a.perTicket??Infinity)-(b.perTicket??Infinity):b.count-a.count);
- const historical=dailyDeliveryHistory([...history,...legacy].map(value));
+ const historicValues=[...history,...legacy].map(value);
+ const historical=dailyDeliveryHistory(historicValues);
  return {kind,source,detailActive,days:DELIVERY_DAYS,chapter:getCurrentChapter()?.name??null,ticketName:getCurrentChapter()?.ticket??null,
-   capturedAt:current[0]?.at??null,observations:current.reduce((s,r)=>s+r.count,0),current:valued,history:historical};
+   capturedAt:current[0]?.at??null,observations:current.reduce((s,r)=>s+r.count,0),current:valued,history:historical,currentTotals:summarizeDeliveryRows(valued),dailyTotals:summarizeDailyDeliveries(historicValues)};
 }
 export const GET:APIRoute=async({url})=>{
  const kind=url.searchParams.get('kind')??'tickets';
  if(kind!=='tickets'&&kind!=='coins'&&kind!=='flower')return new Response('Invalid delivery type',{status:400});
- try{const {data,cached}=await withTtlCache('delivery-analytics:v4:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
+ try{const {data,cached}=await withTtlCache('delivery-analytics:v5:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
  catch(e){return errorJsonResponse(e,'[delivery-analytics]');}
 };

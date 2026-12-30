@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {aggregateMoneySample,makeDeliveryValuer,type DeliveryObservation} from '../src/lib/delivery-analytics';
+const at='2026-12-30T12:00:00.000Z';
+const observations=aggregateMoneySample([
+ {npc:'blacksmith',items:{Wood:25},coins:100,flower:null,count:2},
+ {npc:'blacksmith',items:{Wood:25},coins:200,flower:null,count:1},
+ {npc:'blacksmith',items:{Wood:30},coins:400,flower:null,count:1},
+],at);
+const valuer=makeDeliveryValuer({Wood:0.02,Sunflower:.001,Potato:.002,Carrot:.01});
+const ticket:DeliveryObservation={kind:'tickets',npc:'tywin',items:{Wood:25},at,count:10,reward:10,minReward:10,maxReward:10};
+const missing=valuer.value({...ticket,items:{Iron:1}});
+const legacy=valuer.value({...observations[0],items:null});
+// A daily total is one order per NPC, not the sum of all farm observations.
+// Counts influence variants within one NPC, never weight one NPC over another.
+import {summarizeDeliveryRows,summarizeDailyDeliveries,evaluateDeliveryTotal} from '../src/lib/delivery-totals';
+const tywin=valuer.value(ticket);
+const finley=valuer.value({...ticket,npc:'finley',count:200,reward:2,items:{Wood:10}});
+const total=summarizeDeliveryRows([tywin,finley]);
+assert.equal(total.npcs,2);assert.equal(total.observations,210);
+assert.equal(total.reward,12);assert.ok(Math.abs(total.buyCost!-.7)<1e-8);
+assert.ok(Math.abs(evaluateDeliveryTotal(total,'tickets','buy').pricePerTicket!-.7/12)<1e-8);
+const boosts=summarizeDeliveryRows([tywin,finley],r=>({reward:r.reward+5,rewardFlower:null}));
+assert.equal(boosts.reward,22);assert.equal(boosts.buyCost,total.buyCost);
+const buyPartial=summarizeDeliveryRows([tywin,{...missing,npc:'finley'}]);
+assert.equal(buyPartial.buyCost,null);assert.equal(buyPartial.buyKnownCost,.5);assert.equal(buyPartial.buyPricedNpcs,1);
+assert.equal(evaluateDeliveryTotal(buyPartial,'tickets','buy').pricePerTicket,null);
+const onlyLegacy=summarizeDeliveryRows([legacy]);
+assert.equal(onlyLegacy.buyCost,null);assert.equal(onlyLegacy.buyKnownCost,null);assert.ok(onlyLegacy.reward!>0);
+const coins=observations.filter(o=>o.kind==='coins').map(valuer.value);
+const monetary=summarizeDeliveryRows(coins);
+assert.equal(monetary.npcs,1);assert.equal(monetary.reward,200);assert.ok(Math.abs(monetary.buyCost!-.525)<1e-8);
+const monetaryOther=summarizeDeliveryRows([...coins,{...coins[0],npc:'betty',count:50}]);
+assert.equal(monetaryOther.npcs,2);assert.ok(Math.abs(monetaryOther.reward!-(200+400/3))<1e-8);
+const later={...tywin,at:'2026-12-31T12:00:00Z'};
+assert.deepEqual(summarizeDailyDeliveries([tywin,finley,later]).map(r=>[r.day,r.reward,r.npcs]),[['2026-12-31',10,1],['2026-12-30',12,2]]);
+const sales={...tywin,sellValue:1.75,sale:{bulk:1,fixed:1,excluded:[],missing:[]}};
+assert.ok(Math.abs(evaluateDeliveryTotal(summarizeDeliveryRows([sales]),'tickets','sell',.075).cost!-1.825)<1e-8);
+console.log('daily totals: one order per NPC, weighted variants, personal rewards, fee, partial/legacy and days passed');

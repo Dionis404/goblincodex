@@ -38,3 +38,10 @@
 .da-bonus-chips{display:flex;flex-wrap:wrap;gap:5px}.da-bonus-chips span{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--green-mid) 9%,var(--card-bg));border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-size:12px;color:var(--text)}
 .da-order-bonuses span{font-size:11px;color:var(--text-sec);padding:3px 6px}
 .da-farm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.da-farm-foot .da-more{font-size:12px;min-height:32px;padding:5px 9px}
+.da-total-panel{display:grid;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--green-mid) 60%,var(--border));background:var(--card-bg);border-radius:12px}
+.da-total-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.da-total-head>strong{font-size:15px}.da-total-panel small{color:var(--text-sec);font-size:12px;line-height:1.45}
+.da-total-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.da-total-grid>div{display:grid;gap:5px;align-content:start;padding:9px;border:1px solid var(--border);border-radius:8px;background:color-mix(in srgb,var(--green-mid) 7%,var(--card-bg));min-width:0}.da-total-grid>div>span{font-size:12px;color:var(--text-sec)}.da-total-grid strong{font-size:clamp(16px,2.4vw,21px);line-height:1.25}
+.da-total-reward{display:inline-flex!important;gap:5px;align-items:center;flex-wrap:wrap;color:inherit!important;font-size:inherit!important}
+.da-daily-table tbody th{color:var(--text);font-weight:600;background:transparent}
+@media(max-width:520px){.da-total-panel{padding:10px}.da-total-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.da-total-grid>div:last-child{grid-column:1/-1}.da-total-grid strong{font-size:17px}}

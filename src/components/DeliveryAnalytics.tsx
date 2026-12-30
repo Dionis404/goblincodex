@@ -2,11 +2,12 @@ import {useEffect,useMemo,useState} from 'react';
 import type {DeliveryHistory,DeliveryKind,DeliveryValue} from '../lib/delivery-analytics';
 import SflItemIcon from './SflItemIcon';
 import {FarmCalculatorProvider,useFarmCalculator,FarmRefreshStatus} from './FarmCalculatorContext';
+import {summarizeDeliveryRows,evaluateDeliveryTotal,type DeliveryDayTotal} from '../lib/delivery-totals';
 import {deliveryRewardBonus} from '../lib/delivery-bonuses';
 import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import './DeliveryAnalytics.css';
 
-type Result={kind:DeliveryKind;source:string;detailActive:boolean;days:number;chapter:string|null;ticketName:string|null;capturedAt:string|null;observations:number;current:DeliveryValue[];history:DeliveryHistory[]};
+type Result={kind:DeliveryKind;source:string;detailActive:boolean;days:number;chapter:string|null;ticketName:string|null;capturedAt:string|null;observations:number;current:DeliveryValue[];history:DeliveryHistory[];dailyTotals:DeliveryDayTotal[]};
 const fmt=(n:number|null,digits=4)=>n===null||!Number.isFinite(n)?'—':Math.abs(n)>0&&Math.abs(n)<10**(-digits)?n.toLocaleString('ru-RU',{maximumSignificantDigits:3}):n.toLocaleString('ru-RU',{maximumFractionDigits:digits});
 const day=(v:string)=>new Date(v.length===10?v+'T00:00:00Z':v).toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'});
 const npcName=(npc:string)=>npc==="pumpkin' pete"?'Pumpkin Pete':npc.split(/\s+/).map(s=>s.slice(0,1).toUpperCase()+s.slice(1)).join(' ');
@@ -38,7 +39,7 @@ function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const personal=kind==='tickets'&&data?.chapter!==collected?.chapter?undefined:collected;
  const [now,setNow]=useState(Date.now);
  useEffect(()=>{if(!ctx?.refreshNotice?.retryAt)return;setNow(Date.now());const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[ctx?.refreshNotice?.retryAt]);
- const [npc,setNpc]=useState('all'),[view,setView]=useState<'current'|'history'>('current'),[limit,setLimit]=useState(24);
+ const [npc,setNpc]=useState('all'),[view,setView]=useState<'current'|'history'>('current'),[historyMode,setHistoryMode]=useState<'daily'|'npc'>('daily'),[limit,setLimit]=useState(24);
  const [vip,setVip]=useState(false),[bonus,setBonus]=useState(0),[double,setDouble]=useState(false);
  const [cashSort,setCashSort]=useState<'profit'|'cost'>('profit');
  const [scenario,setScenario]=useState<'buy'|'sell'>('buy'),[manualFee,setResourceFee]=useState(.15);
@@ -46,11 +47,11 @@ function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const feeChoices=[...new Set([.05,.075,.10,.125,.15,.225,.25,.275,.475,.5,.525,.55,.975,1,resourceFee])].sort((a,b)=>a-b);
  useEffect(()=>{
   const controller=new AbortController();setData(null);setError(false);
-  fetch('/api/deliveries/analytics.json?kind='+kind,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('fetch');return r.json();}).then((r:Result)=>{if(!Array.isArray(r.current)||!Array.isArray(r.history))throw Error('shape');setData(r);}).catch(()=>{if(!controller.signal.aborted)setError(true)});
+  fetch('/api/deliveries/analytics.json?v=5&kind='+kind,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('fetch');return r.json();}).then((r:Result)=>{if(!Array.isArray(r.current)||!Array.isArray(r.history)||!Array.isArray(r.dailyTotals))throw Error('shape');setData(r);}).catch(()=>{if(!controller.signal.aborted)setError(true)});
   return()=>controller.abort();
  },[kind,reload]);
  useEffect(()=>{setNpc('all');setLimit(24)},[kind,view]);
- useEffect(()=>setLimit(24),[npc]);
+ useEffect(()=>setLimit(24),[npc,historyMode]);
  const names=useMemo(()=>[...new Set([...(data?.current??[]),...(data?.history??[])].map(r=>r.npc))].sort(),[data]);
  const rows=(data?.current??[]).filter(r=>npc==='all'||npc===r.npc);
  const history=(data?.history??[]).filter(r=>npc==='all'||npc===r.npc);
@@ -74,8 +75,15 @@ function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const currentReward=(r:DeliveryValue)=>r.kind==='tickets'?ticketReward(r):r.reward*multiplier(r);
  const orderRows=[...rows].sort((a,b)=>kind==='tickets'?((ticketPrice(a)??Infinity)-(ticketPrice(b)??Infinity)||a.npc.localeCompare(b.npc)):cashSort==='cost'?(cost(a)??Infinity)-(cost(b)??Infinity)||b.count-a.count:(profit(b)??-Infinity)-(profit(a)??-Infinity)||b.count-a.count);
  const cheapest=kind==='tickets'&&orderRows[0]&&ticketPrice(orderRows[0])!==null?orderRows[0]:null;
- const priced=rows.filter(r=>cost(r)!==null).reduce((n,r)=>n+r.count,0);
- const total=rows.reduce((n,r)=>n+r.count,0);
+ const dailyTotals=data?.dailyTotals??[];
+ // The daily summary is independent of NPC filter and pagination. Current
+ // personal modifiers are applied per variant before taking the NPC mean.
+ const currentTotal=summarizeDeliveryRows(data?.current??[],r=>({reward:currentReward(r),rewardFlower:r.rewardFlower===null?null:r.rewardFlower*multiplier(r)}));
+ const totalEval=evaluateDeliveryTotal(currentTotal,kind,scenario,resourceFee);
+ const renderCount=view==='current'?rows.length:historyMode==='daily'?dailyTotals.length:history.length;
+ const fullCost=(cost:number|null,known:number|null)=><FlowerAmount value={cost??known} lower={cost===null&&known!==null}/>;
+ const rewardAmount=(value:number|null)=>value===null?<>—</>:kind==='flower'?<FlowerAmount value={value}/>:<span className="da-total-reward"><CurrencyIcon kind={kind} ticket={data?.ticketName}/>{fmt(value,kind==='coins'?1:2)} {currency}</span>;
+ const totalLabel=kind==='tickets'?'Средняя цена билета':'Итоговая прибыль';
  return <section className="da-root" aria-label="Экономика доставок">
   <header className="da-head"><div><small>{mode==='chapter'?'БИЛЕТЫ ГЛАВЫ':'ЭКОНОМИКА NPC'}</small><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><p>{mode==='chapter'?'Сравнивайте стоимость заказов и цену одного билета главы.':'Сколько стоят ресурсы, сколько даёт NPC и что остаётся после сдачи.'}</p></div>
   {mode==='reference'&&<div className="da-tabs" role="group" aria-label="Валюта доставки">{(['coins','flower'] as const).map(k=><button type="button" aria-pressed={kind===k} key={k} onClick={()=>setKind(k)}><CurrencyIcon kind={k}/>{k==='coins'?'Монеты':'FLOWER'}</button>)}</div>}</header>
@@ -94,8 +102,17 @@ function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
    </div>}
    {kind==='tickets'&&view==='current'&&!farmMode&&<details className="da-method"><summary>Рассчитать с бонусами</summary><div className="da-bonuses"><label><input type="checkbox" checked={vip} onChange={e=>setVip(e.target.checked)}/> VIP (+2)</label><label>Предметы главы (+1 каждый) <select value={bonus} onChange={e=>setBonus(Number(e.target.value))}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={double} onChange={e=>setDouble(e.target.checked)}/> Double Delivery (×2)</label></div><p>Ручной сценарий; удвоение действует только на первую сдачу NPC за UTC-день. История остаётся базовой.</p></details>}
    {kind==='tickets'&&view==='current'&&cheapest&&<div className="da-highlight"><span>{scenario==='buy'?'Самый дешёвый билет среди оценённых заказов':'Минимум упущенной выручки за билет среди оценённых заказов'}</span><strong>{npcName(cheapest.npc)} · <FlowerAmount value={ticketPrice(cheapest)}/></strong></div>}
-   {kind!=='tickets'&&view==='current'&&<div className="da-summary"><div><span>Заказов в выборке</span><strong>{fmt(total,0)}</strong></div><div><span>Оценено по стоимости</span><strong>{fmt(priced,0)} / {fmt(total,0)}</strong></div></div>}
-   <div className="da-controls"><label>NPC <select value={npc} onChange={e=>setNpc(e.target.value)}><option value="all">Все NPC</option>{names.map(n=><option key={n} value={n}>{npcName(n)}</option>)}</select></label>{kind!=='tickets'&&view==='current'&&<label>Сортировка <select value={cashSort} onChange={e=>{setCashSort(e.target.value as typeof cashSort);setLimit(24)}}><option value="profit">Сначала выгодные</option><option value="cost">Самые дешёвые</option></select></label>}<span>{view==='current'?rows.length+' вариантов':history.length+' дней / NPC'}</span></div>
+   {view==='current'&&currentTotal.npcs>0&&<section className="da-total-panel" aria-label="Общая сумма доставок">
+    <div className="da-total-head"><strong>Итого по всем NPC</strong><small>{currentTotal.npcs} {kind==='tickets'?'доставок':'NPC'}</small></div>
+    <div className="da-total-grid">
+      <div><span>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'}</span><strong>{fullCost(totalEval.cost,totalEval.knownCost)}</strong></div>
+      <div><span>Общая награда</span><strong>{rewardAmount(currentTotal.reward)}</strong></div>
+      <div><span>{totalLabel}</span><strong className={kind==='tickets'?'':totalEval.profit===null?'':totalEval.profit>=0?'da-good':'da-bad'}><FlowerAmount value={kind==='tickets'?totalEval.pricePerTicket:totalEval.profit}/></strong></div>
+    </div>
+    <small>{kind==='tickets'?'По одному типичному заказу каждого NPC. Цена билета = общая стоимость / все билеты.':'Сумма средних заказов каждого NPC (по одному на NPC), не сумма наблюдений разных ферм.'}{kind==='tickets'&&farmMode&&personal?' Учтены бонусы выбранной фермы.':''} {totalEval.pricedNpcs<currentTotal.npcs?('Полностью оценены '+totalEval.pricedNpcs+' из '+currentTotal.npcs+' NPC. ≥ — известный минимум; полный итог пока неизвестен.'):''}</small>
+   </section>}
+   {view==='history'&&<div className="da-tabs" role="group" aria-label="Вид истории"><button type="button" aria-pressed={historyMode==='daily'} onClick={()=>setHistoryMode('daily')}>Итоги по дням</button><button type="button" aria-pressed={historyMode==='npc'} onClick={()=>setHistoryMode('npc')}>По NPC</button></div>}
+   {(view==='current'||historyMode==='npc')&&<div className="da-controls"><label>NPC <select value={npc} onChange={e=>setNpc(e.target.value)}><option value="all">Все NPC</option>{names.map(n=><option key={n} value={n}>{npcName(n)}</option>)}</select></label>{kind!=='tickets'&&view==='current'&&<label>Сортировка <select value={cashSort} onChange={e=>{setCashSort(e.target.value as typeof cashSort);setLimit(24)}}><option value="profit">Сначала выгодные</option><option value="cost">Самые дешёвые</option></select></label>}<span>{view==='current'?rows.length+' вариантов':history.length+' дней / NPC'}</span></div>}
    {view==='current'?(!rows.length?<div className="da-empty">В доступном снимке нет таких открытых заказов.</div>:<div className="da-grid">{orderRows.slice(0,limit).map((r,i)=><article className="da-card" key={r.npc+JSON.stringify(r.items)+i}>
     <div className="da-card-title"><div className="da-npc-name"><Portrait npc={r.npc}/><strong>{npcName(r.npc)}</strong></div></div>
     <Items items={r.items}/>
@@ -104,9 +121,9 @@ function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
     {scenario==='buy'&&r.missing.length>0&&<small className="da-muted">{r.knownCost!==null?'Частичная оценка — нет цены: ':'Нет цены: '}{r.missing.join(', ')}</small>}{r.estimates.length>0&&<details className="da-ingredients-note"><summary>{scenario==='buy'?'Расчётная себестоимость':'Основание оценки'}</summary><small>{r.estimates.join(' · ')}</small></details>}{scenario==='sell'&&r.sale&&r.sale.excluded.length>0&&<small className="da-muted">Не входит в выручку: {r.sale.excluded.join(', ')}</small>}{scenario==='sell'&&r.sale&&r.sale.missing.length>0&&<small className="da-muted">Нет данных о рынке: {r.sale.missing.join(', ')}</small>}
    </article>)}</div>):<>
     <p className="da-note">Последние {data.days} дней, даты UTC. {kind==='tickets'?'Последний доступный снимок каждого дня; базовая награда, цена по рынку на момент снимка.':'Точные исторические цены доступны только за дни с записанным составом и количеством ресурсов. В старом архиве сохранялись награды открытых и завершённых заказов без количества ресурсов; их стоимость не восстанавливаем из текущих цен.'}</p>
-    {history.length?<div className="da-table-wrap"><table className="da-table"><thead><tr><th>Дата</th><th>NPC</th>{kind==='tickets'&&<th>Ресурсы</th>}<th>Награда в среднем ({currency})</th><th>{costLabel} <CurrencyIcon kind="flower"/></th><th>{label} <CurrencyIcon kind="flower"/></th><th title="Число наблюдавшихся заказов с полной оценкой стоимости / всего заказов в выборке">Оценено заказов</th></tr></thead><tbody>{history.slice(0,limit).map(r=><tr key={r.day+r.npc}><td>{day(r.day)}</td><td><span className="da-npc-name"><Portrait npc={r.npc} small/>{npcName(r.npc)}</span>{r.legacy&&<small className="da-muted"> · архив</small>}</td>{kind==='tickets'&&<td><Items items={r.items}/></td>}<td>{kind==='flower'?<FlowerAmount value={r.avgReward}/>:fmt(r.avgReward)}</td><td><FlowerAmount value={histCost(r)}/></td><td className={kind==='tickets'?'':histProfit(r)===null?'':histProfit(r)!>=0?'da-good':'da-bad'}><FlowerAmount value={kind==='tickets'?histTicket(r):histProfit(r)}/></td><td>{scenario==='buy'?r.priced:r.sellPriced}/{r.count}</td></tr>)}</tbody></table></div>:<div className="da-empty">История пока недоступна.</div>}
+    {historyMode==='daily'?dailyTotals.length?<><p className="da-note">Итог за день по одному типичному заказу каждого NPC; исторические награды базовые, текущие личные бонусы не применяются задним числом. Суммы восстановлены из сохранённых заказов и цен на дату снимка. Если стоимость не известна полностью, указываем минимум или прочерк. {scenario==='sell'?'Выбранная комиссия применяется к историческим ценам продажи.':''}</p><div className="da-table-wrap"><table className="da-table da-daily-table"><thead><tr><th>Дата, UTC</th><th>NPC</th><th>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'} <CurrencyIcon kind="flower"/></th><th>Общая награда</th><th>{totalLabel} <CurrencyIcon kind="flower"/></th><th>Оценено NPC</th></tr></thead><tbody>{dailyTotals.slice(0,limit).map(r=>{const t=evaluateDeliveryTotal(r,kind,scenario,resourceFee);return <tr key={r.day}><th>{day(r.day)}</th><td>{r.npcs}</td><td>{fullCost(t.cost,t.knownCost)}</td><td>{rewardAmount(r.reward)}</td><td className={kind==='tickets'?'':t.profit===null?'':t.profit>=0?'da-good':'da-bad'}><FlowerAmount value={kind==='tickets'?t.pricePerTicket:t.profit}/></td><td>{t.pricedNpcs}/{r.npcs}</td></tr>;})}</tbody></table></div></>:<div className="da-empty">Дневная история пока недоступна.</div>:history.length?<div className="da-table-wrap"><table className="da-table"><thead><tr><th>Дата</th><th>NPC</th>{kind==='tickets'&&<th>Ресурсы</th>}<th>Награда в среднем ({currency})</th><th>{costLabel} <CurrencyIcon kind="flower"/></th><th>{label} <CurrencyIcon kind="flower"/></th><th title="Число наблюдавшихся заказов с полной оценкой стоимости / всего заказов в выборке">Оценено заказов</th></tr></thead><tbody>{history.slice(0,limit).map(r=><tr key={r.day+r.npc}><td>{day(r.day)}</td><td><span className="da-npc-name"><Portrait npc={r.npc} small/>{npcName(r.npc)}</span>{r.legacy&&<small className="da-muted"> · архив</small>}</td>{kind==='tickets'&&<td><Items items={r.items}/></td>}<td>{kind==='flower'?<FlowerAmount value={r.avgReward}/>:fmt(r.avgReward)}</td><td><FlowerAmount value={histCost(r)}/></td><td className={kind==='tickets'?'':histProfit(r)===null?'':histProfit(r)!>=0?'da-good':'da-bad'}><FlowerAmount value={kind==='tickets'?histTicket(r):histProfit(r)}/></td><td>{scenario==='buy'?r.priced:r.sellPriced}/{r.count}</td></tr>)}</tbody></table></div>:<div className="da-empty">История пока недоступна.</div>}
    </>}
-   {limit<(view==='current'?rows.length:history.length)&&<button type="button" className="da-more" onClick={()=>setLimit(n=>n+24)}>Показать ещё {Math.min(24,(view==='current'?rows.length:history.length)-limit)}</button>}
+   {limit<renderCount&&<button type="button" className="da-more" onClick={()=>setLimit(n=>n+24)}>Показать ещё {Math.min(24,renderCount-limit)}</button>}
    <details className="da-method"><summary>Как считаем стоимость</summary><p>Покупка: рыночный floor на момент снимка; предметы, которые нельзя купить, оцениваем по известным рецептам без бустов; для сокровищ без рынка используем отмеченный ориентир цены продажи NPC в монетах. Рецепты сообщества отмечены отдельно. Для червей — полный расход компостера на средний выход червей, без вычета компоста. Продажа: учитываем только продаваемые ресурсы (или ингредиенты до изготовления непродаваемого предмета), по лучшим заявкам покупателей, за вычетом выбранной комиссии для ресурсов и 10% для коллекционных. Объём заявок не проверяется. Монеты и непродаваемые ингредиенты не дают прямой выручки в FLOWER. Acorn оцениваем через энергию: при покупке — средняя цена кормления обычного питомца 20 уровня, при продаже — альтернативные продаваемые ресурсы за эту энергию. Если нет нужной цены, показываем прочерк, а не ноль. Награду в монетах переводим в расчётный FLOWER по курсу трёх самых выгодных товаров для продажи NPC. История отражает наблюдения, а не выполненные доставки.</p></details>
   </>)}
  </section>;
