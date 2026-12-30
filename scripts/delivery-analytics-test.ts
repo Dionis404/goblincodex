@@ -22,7 +22,7 @@ console.log('delivery analytics regression: OK');
 
 import fs from 'node:fs';
 import {NPC_PORTRAITS,NPC_PORTRAIT_RENDER_URLS} from '../src/lib/npc-portraits.generated';
-assert.equal(Object.keys(NPC_PORTRAITS).length,24);
+for(const npc of ['bert','betty','blacksmith','corale','cornwell','finley','finn','gambit','gordo','grimbly','grimtooth','grubnuk','guria','jester','miranda','old salty','peggy','pharaoh',"pumpkin' pete",'raven','tango','timmy','tywin','victoria']) assert.ok(NPC_PORTRAITS[npc],npc);
 for(const [npc,stem] of Object.entries(NPC_PORTRAITS)){const url=NPC_PORTRAIT_RENDER_URLS[npc];assert.match(url,/^https:\/\/animations\.sunflower-land\.com\/bumpkin_image\/0_v1_0_[0-9_]+\/100$/);const file=fs.readFileSync(new URL('../public/sprites/npcs/'+stem+'.webp',import.meta.url));assert.equal(file.subarray(8,12).toString(),'WEBP');}
 console.log('delivery NPC portrait assets: OK');
 import {deliveryUnits,discoveredCraftRecipes,saleTotal} from '../src/lib/delivery-production';

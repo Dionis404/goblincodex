@@ -20,3 +20,14 @@ console.log('Chore: action counts, crop/food costs, sale output, duplicate actio
 
 const digging=valueChoreBoard([task('dig','Dig 50 times',40)],market,at,at)!;
 assert.equal(digging.rows[0].rest!.proceeds,0);assert.equal(choreTotals(digging,'remaining','net').cost,choreTotals(digging,'remaining','gross').cost);
+
+// Every NPC observed on the current and archived Chore boards must have a
+// genuine local portrait, rather than the task's resource icon.
+import {existsSync} from 'node:fs';
+import {NPC_PORTRAITS,NPC_PORTRAIT_RENDER_URLS} from '../src/lib/npc-portraits.generated';
+const choreNpcs=['bert','betty','birdie','blacksmith','chase','corale','cornwell','eldric','finley','finn','garth','gordo','grimbly','grimtooth','guria','miranda','old salty','peggy','petro','pharaoh',"pumpkin' pete",'raven','tango','timmy','tywin','victoria'];
+for(const name of choreNpcs){
+ assert.ok(NPC_PORTRAITS[name],`Missing NPC portrait: ${name}`);
+ assert.ok(NPC_PORTRAIT_RENDER_URLS[name],`Missing portrait origin: ${name}`);
+ assert.ok(existsSync(new URL('../public/sprites/npcs/'+NPC_PORTRAITS[name]+'.webp',import.meta.url)),`Missing local portrait asset: ${name}`);
+}

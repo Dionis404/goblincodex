@@ -2,6 +2,11 @@
 // commit 0b2cb3869876e25f51b6908191b374b5fe3c461b; rendered by animations.sunflower-land.com.
 // Local transparent 100x100 WebP copies: no game API or portrait-rendering calls at page view.
 export const NPC_PORTRAITS: Record<string,string> = {
+  "birdie": "birdie",
+  "chase": "chase",
+  "eldric": "eldric",
+  "garth": "garth",
+  "petro": "petro",
   "bert": "bert",
   "betty": "betty",
   "blacksmith": "blacksmith",
@@ -28,6 +33,11 @@ export const NPC_PORTRAITS: Record<string,string> = {
   "victoria": "victoria"
 };
 export const NPC_PORTRAIT_RENDER_URLS: Record<string,string> = {
+  "birdie": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_1_50_405_404_22_409_0_406_0_408_0_0_410/100",
+  "chase": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_3_203_397_398_399_400_396_0_0_0_0_0_0_0_177/100",
+  "eldric": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_2_42_325_333_339_324_341_0_0_312_0_0_0_0_177/100",
+  "garth": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_158_203_144_35_22_64_0_0_0_0_0_0_0_0_0_0_0_551/100",
+  "petro": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_1_5_40_360_22_354_358/100",
   "pharaoh": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_3_51_0_0_362_318_349_0_0_0_0_0_0_363/100",
   "peggy": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_1_346_13_20_22_56_0_0_0_16/100",
   "gambit": "https://animations.sunflower-land.com/bumpkin_image/0_v1_0_4_51_66_20_34_103_341_0_0_0_0_0_0_0_0_0_539_551/100",
