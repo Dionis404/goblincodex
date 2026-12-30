@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {poppyBoard,valuePoppy,poppyTotals,poppyWeek} from '../src/lib/poppy-board';
+import {poppyBoard,valuePoppy,poppyTotals,poppyHistoricalTicketCost,poppyWeek} from '../src/lib/poppy-board';
 const at=Date.UTC(2026,11,30),ticket='Duende Cap';
 const request=(id:string,name:string,n:number,extra={})=>({id,name,items:{[ticket]:n},...extra});
 const raw={requests:[request('cow','Cow',8),request('1','Obsidian',38),request('2','Obsidian',48),request('3','Obsidian',33),request('4','Mark',10,{quantity:3}),request('5','Blue Crab',15)],completed:[{id:'5',soldAt:at-3600000}]};
@@ -15,4 +15,6 @@ assert.equal(poppyBoard({...raw,completed:[{id:'5',soldAt:poppyWeek(at)-1}]},at)
 assert.equal(poppyBoard({requests:raw.requests},Date.UTC(2027,0,5))!.bonus,0);
 const legacy=poppyBoard({requests:[request('x','Mark',4),request('y','Obsidian',20)]},at,undefined,0,true)!;assert.equal(legacy.requests[0].quantity,null);assert.equal(legacy.requests[1].flower,null);
 const done=poppyBoard({requests:[request('x','Obsidian',20)],completed:[{id:'x',soldAt:at}]},at,()=>0,3)!;const t=poppyTotals(valuePoppy(done,{buy:{Obsidian:10},offers:{Obsidian:8}},at),'remaining','buy',.075);assert.equal(t.totalTickets,100);assert.equal(t.total,0);assert.equal(t.perTicket,0);
+assert.equal(poppyHistoricalTicketCost(buy),30/buy.totalTickets);
+assert.equal(poppyHistoricalTicketCost({...buy,total:null,priced:0}),null);
 console.log('Poppy board: eligibility, bonus, repeated stock, fee, unknowns, history checks passed');

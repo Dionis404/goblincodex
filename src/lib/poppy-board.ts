@@ -68,3 +68,8 @@ export function poppyTotals(board:PoppyValued,scope:'all'|'remaining',mode:'buy'
  const totalTickets=tickets+bonus,total=priced===rows.length?known:null,net=total!==null&&cashKnown?total-cash:null;
  return {details,known,priced,total,net,baseTickets:tickets,bonus,totalTickets,perTicket:net!==null&&totalTickets>0?net/totalTickets:null,cash:cashKnown?cash:null,ready,missingKnown,missingPriced,unknownStock};
 }
+/** Legacy snapshots omit some cash rewards. Gross cost per ticket remains
+ * useful, but must be labeled before cash rewards and lower-bound if partial. */
+export function poppyHistoricalTicketCost(t:ReturnType<typeof poppyTotals>):number|null{
+ return t.totalTickets>0&&(t.total!==null||t.priced>0)?(t.total??t.known)/t.totalTickets:null;
+}

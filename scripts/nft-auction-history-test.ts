@@ -82,4 +82,5 @@ await import("./delivery-pet-energy-test");
 await import("./farm-operations-test");
 await import("./delivery-totals-test");
 
+// Includes historical gross cost per ticket when old cash rewards are incomplete.
 await import("./poppy-board-test");
