@@ -19,6 +19,11 @@ on:
       - 'src/lib/miniapp-model.ts'
       - 'src/lib/profitable-deliveries.ts'
       - 'src/lib/farm-optimizer-market-server.ts'
+      - 'src/lib/farm-optimizer.ts'
+      - 'src/lib/farm-economy.ts'
+      - 'src/components/tools/FarmOptimizer.tsx'
+      - 'scripts/farm-animal-levels-test.ts'
+      - 'scripts/farm-optimizer-test.ts'
       - 'src/pages/api/farm-profile.json.ts'
       - 'src/pages/api/farm-optimizer-market.json.ts'
       - 'src/pages/miniapp.astro'
@@ -105,6 +110,8 @@ jobs:
       - run: node --import tsx scripts/nft-auction-history-test.ts
       - run: node scripts/opensea-legacy-history-test.mjs
       - run: node --import tsx scripts/codex-context-test.ts
+      - run: node --import tsx scripts/farm-animal-levels-test.ts
+      - run: node --import tsx scripts/farm-optimizer-test.ts
       - run: node --import tsx scripts/digging-test.ts
       - run: node --import tsx scripts/yakkamon-farm-optimal-test.mts
       - run: node --import tsx scripts/yakkamon-work-test.ts

@@ -181,7 +181,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
     const a=obj(raw),type=str(a.type),xp=n(a.experience);
     if(!Object.hasOwn(ANIMAL_LEVELS,type)||xp===null)continue;
     const levels=ANIMAL_LEVELS[type as keyof typeof ANIMAL_LEVELS];
-    const level=Math.max(1,...Object.entries(levels).filter(([_,threshold])=>xp>=Number(threshold)).map(([level])=>Number(level)));
+    const level=Math.max(0,...Object.entries(levels).filter(([_,threshold])=>xp>=Number(threshold)).map(([level])=>Number(level)));
     const counts=animalLevels[type]??(animalLevels[type]={});counts[String(level)]=(counts[String(level)]??0)+1;
   }
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
