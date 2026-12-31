@@ -1,5 +1,9 @@
 import PigStockEconomics from './PigStockEconomics';
 import {pigStockPlan} from '../../lib/pig-feed-stock';
+import {pigFishingEconomics,type FishCostRange} from '../../lib/pig-fishing-economics';
+import {NO_FISHING_BOOSTS} from '../../lib/fishYield';
+import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
+import type {SeasonName} from '../../lib/baitCosts';
 import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import {useResourceEconomics} from './ResourceEconomics';
@@ -9,7 +13,7 @@ import {scheduledAnimalLoves} from '../../lib/farm-schedule';
 import BoostScopePicker from './BoostScopePicker';
 import {booleanOrRankChanges,isInBoostScope,type BoostScope} from '../../lib/mechanic-relevance';
 import { useFarmSetting,useFarmCalculator } from '../FarmCalculatorContext';
-import { animalsFromFarm } from '../../lib/farm-presets';
+import { animalsFromFarm, fishingFromFarm, compostFromFarm } from '../../lib/farm-presets';
 import { Fragment, useId, useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishCatalog.css';
@@ -73,6 +77,11 @@ const fmtRanks = (vals: number[], prefix = '') => vals.map((v) => `${prefix}${nu
 function Price({ value, loading }: { value: number | null; loading?: boolean }) {
   if (loading) return <span className="ref-price-hint">…</span>;
   return value == null ? <span className="ref-price-hint">нет цены</span> : <FlowerAmount compact value={value} />;
+}
+
+function RangePrice({value,loading}:{value:FishCostRange|null;loading?:boolean}){
+  if(!value||Math.abs(value.max-value.min)<1e-8)return <Price value={value?.min??null} loading={loading}/>;
+  return <span><FlowerAmount compact value={value.min} /> – <FlowerAmount compact value={value.max}/></span>;
 }
 
 /** Подпись буста-предмета: что именно он делает. */
@@ -200,6 +209,8 @@ export default function AnimalsCalculator() {
   const [animal, setAnimal] = useState<AnimalType>('Chicken');
   const [rawBoosts, setBoosts] = useFarmSetting('animals',NO_ANIMAL_BOOSTS,animalsFromFarm);
   const econ=useResourceEconomics();
+  const [fishing]=useFarmSetting('fishing',NO_FISHING_BOOSTS,fishingFromFarm);
+  const [compost]=useFarmSetting('compost',NO_COMPOSTER_BOOSTS,compostFromFarm);
   const boosts=useMemo(()=>({...rawBoosts,loves:econ.options.animalLoves as 0|1|2}),[rawBoosts,econ.options.animalLoves]);
   const prices=useMemo(()=>Object.keys(econ.market).length?Object.fromEntries(Object.entries(econ.market).map(([n])=>[n,optimizerBuyPrice(econ.market,n,econ.options.saleMode)])):null,[econ.market,econ.options.saleMode]);
   const rate=econ.options.coinRate;
@@ -251,6 +262,12 @@ export default function AnimalsCalculator() {
   const stockRow=stockCycle?.rows[0]?.row;
   const stockCost=stockCycle?.cost??null;
   const stockProfit=stockCost===null||treatCost===null||maxRevenue===null||boosts.mud?null:maxRevenue-stockCost-treatCost;
+
+  const fishBudget=maxRevenue===null||treatCost===null||boosts.mud?null:maxRevenue-treatCost;
+  const fishScenario=animal==='Pig'?pigFishingEconomics(favorite,econ.options.season as SeasonName,prices??{},rate,fishing,compost,fishBudget):null;
+  const fishNet=(cost:FishCostRange|null):FishCostRange|null=>cost===null||fishBudget===null?null:{min:fishBudget-cost.max,max:fishBudget-cost.min};
+  const fishingNet=fishNet(fishScenario?.ownWorms??null);
+  const numberRange=(value:FishCostRange)=>Math.abs(value.max-value.min)<1e-8?num(value.min,2):num(value.min,2)+' – '+num(value.max,2);
 
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
@@ -307,22 +324,13 @@ export default function AnimalsCalculator() {
             </span>
           </div>
         </div>
-        <div className="ac-summary-grid">
-          <div>
+        <div className={'ac-summary-grid'+(animal==='Pig'?' ac-pig-summary-grid':'')}>
+          <div className={animal==='Pig'?'ac-pig-production':undefined}>
             <span className="ac-summary-label">Продукция</span>
             <ProduceChips row={max} />
             <Price value={maxRevenue} loading={loading} />
           </div>
           {animal==='Pig'?<>
-            <div className="ac-pig-market">
-              <strong>Покупное сырьё</strong>
-              <FoodCell row={max} loading={loading} />
-              <span className="ac-summary-label">Затраты на корм</span>
-              <Price value={max.feedCost} loading={loading} />
-              <span className="ac-summary-label">Итог за цикл</span>
-              <strong className={maxProfit!=null&&maxProfit<0?'ac-neg':'ac-pos'}><Price value={maxProfit} loading={loading}/></strong>
-              {maxProfit!=null&&summaryLevel===MAX_LEVEL&&<span className="ref-price-hint">за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit*perDay*econ.period/24}/></span>}
-            </div>
             <div className="ac-pig-stock">
               <strong>Из запасов рыбы</strong>
               {stockCycle&&stockRow?<>
@@ -336,13 +344,36 @@ export default function AnimalsCalculator() {
                 <strong className={stockProfit!=null&&stockProfit<0?'ac-neg':'ac-pos'}><Price value={stockProfit} loading={loading}/></strong>
               </>:<span className="ref-price-hint">{econ.snapshot?'Запасы рыбы неизвестны. Обнови данные фермы.':'Выбери ферму, чтобы учесть запасы.'}</span>}
             </div>
+            <div className="ac-pig-fishing">
+              <strong>Поймать рыбу</strong>
+              {fishScenario?<>
+                <span><Icon name={fishScenario.food}/>{num(fishScenario.fish,2)}× {fishScenario.food}</span>
+                {fishScenario.fish===0?<span className="ref-price-hint">Корм не требуется</span>:<>
+                  <span className="ref-price-hint">Черви уже есть · без прикормки</span>
+                  {fishScenario.casts&&<span className="ref-price-hint">≈ {numberRange(fishScenario.casts)} успешных заброса</span>}
+                  <span className="ac-summary-label">Затраты на удочки</span>
+                  {fishScenario.yieldRange?<RangePrice value={fishScenario.ownWorms} loading={loading}/>:<span className="ref-price-hint">Доля подходящей рыбы неизвестна</span>}
+                  <span className="ac-summary-label">Итог за цикл (оценка)</span>
+                  <strong className={fishingNet&&fishingNet.max<0?'ac-neg':'ac-pos'}><RangePrice value={fishingNet} loading={loading}/></strong>
+                </>}
+              </>:<span className="ref-price-hint">Любимый корм этого уровня не готовится из рыбы.</span>}
+            </div>
+            <div className="ac-pig-market">
+              <strong>Покупное сырьё</strong>
+              <FoodCell row={max} loading={loading} />
+              <span className="ac-summary-label">Затраты на корм</span>
+              <Price value={max.feedCost} loading={loading} />
+              <span className="ac-summary-label">Итог за цикл</span>
+              <strong className={maxProfit!=null&&maxProfit<0?'ac-neg':'ac-pos'}><Price value={maxProfit} loading={loading}/></strong>
+              {maxProfit!=null&&summaryLevel===MAX_LEVEL&&<span className="ref-price-hint">за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit*perDay*econ.period/24}/></span>}
+            </div>
           </>:<div>
             <span className="ac-summary-label">Корм</span>
             <FoodCell row={max} loading={loading} />
             <Price value={max.feedCost} loading={loading} />
           </div>}
           {boosts.feedBuff !== 'none' && (
-            <div>
+            <div className={animal==='Pig'?'ac-pig-treat':undefined}>
               <span className="ac-summary-label">Лакомство</span>
               <span>
                 <Icon name={boosts.feedBuff} />
@@ -364,7 +395,24 @@ export default function AnimalsCalculator() {
             )}
           </div>}
         </div>
-        {animal==='Pig'&&<p className="ref-price-hint ac-stock-note">Рыба из инвентаря уменьшает расходы только ближайшего цикла. Себестоимость будущего улова и альтернативная ценность рыбы не учтены. Лакомства учтены в обоих итогах; грязь не оценена.</p>}
+        {animal==='Pig'&&<>
+          {fishScenario&&fishScenario.fish>0&&<div className="ac-pig-fishing-details">
+            {fishScenario.rodBreakEven!==null&&fishScenario.rodBreakEven>0&&
+              <div className="ac-pig-break-even"><span>Для окупаемости рыбалки</span><strong>≈ {num(fishScenario.rodBreakEven,2)} подходящей рыбы за заброс</strong><small>Даже если черви уже есть</small></div>}
+            {fishScenario.rod===0&&<p className="ref-price-hint">Ancient Rod: удочки не расходуются, наживка всё равно нужна.</p>}
+            {fishBudget!==null&&fishBudget<=0&&<p className="ref-price-hint">Учтённые расходы на уход уже превышают или равны доходу.</p>}
+            <details className="ac-fish-details">
+              <summary>Подробно: если ещё и производить наживку</summary>
+              <div className="ac-fish-bait-grid">
+                {fishScenario.baits.map(b=><div key={b.name}><strong><Icon name={b.name}/>{b.name}</strong><span>Червь <Price value={b.perWorm} loading={loading}/></span><span>Расходы на цикл <RangePrice value={b.withWormProduction} loading={loading}/></span><span>Итог <b className={fishNet(b.withWormProduction)&&fishNet(b.withWormProduction)!.max<0?'ac-neg':'ac-pos'}><RangePrice value={fishNet(b.withWormProduction)} loading={loading}/></b></span></div>)}
+              </div>
+              <p className="ref-price-hint">Если весь компостер запускается ради червей. Если компост нужен сам по себе, черви считаются попутным продуктом.</p>
+              <p className="ref-price-hint">Удочка: <Price value={fishScenario.rod} loading={loading}/> за заброс (ресурсы и монеты в эквиваленте FLOWER). {fishScenario.yieldRange?<>Средний улов за успешный заброс: {numberRange(fishScenario.yieldRange)} подходящей рыбы по постоянным бонусам.</>:'Точные шансы поймать нужный ранг рыбы неизвестны.'} Без прикормки, случайных дополнительных рыб, временных событий, пропусков и платных повторов.</p>
+              {fishScenario.fishBreakEven!==null&&<p className="ref-price-hint">Предельная цена одной подходящей рыбы: <FlowerAmount value={fishScenario.fishBreakEven} compact digits={4}/> (после учтённых расходов на уход).</p>}
+            </details>
+          </div>}
+          <p className="ref-price-hint ac-stock-note">Рыба из запасов не требует новой покупки, но её будущий улов и другие способы использования не оценены. Рыбалка — оценка при успешных забросах, не гарантированный улов. Лакомства учтены во всех итогах; грязь не оценена.</p>
+        </>}
       </div>
 
       <BoostPanel title="Корм и уход">

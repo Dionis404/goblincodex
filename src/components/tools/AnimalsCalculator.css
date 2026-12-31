@@ -153,3 +153,53 @@
   background: var(--bg);
 }
 .ac-stock-note { margin: 8px 0 0; line-height: 1.5; }
+/* Three comparable choices, with production shared above them. */
+#mechanicsPanel .ac-summary-grid.ac-pig-summary-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(185px,100%),1fr));
+  gap: 8px;
+}
+#mechanicsPanel .ac-pig-summary-grid > .ac-pig-production {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#mechanicsPanel .ac-pig-summary-grid > .ac-pig-treat {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#mechanicsPanel .ac-pig-summary-grid > .ac-pig-market,
+#mechanicsPanel .ac-pig-summary-grid > .ac-pig-fishing { background:var(--bg); }
+.ac-pig-summary-grid > :is(.ac-pig-stock,.ac-pig-fishing,.ac-pig-market) > strong:first-child {
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.ac-pig-summary-grid > :is(.ac-pig-stock,.ac-pig-fishing,.ac-pig-market) > strong:last-of-type {
+  font-size: 18px;
+}
+.ac-pig-break-even {
+  display:flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  margin: 8px 0 5px;
+  font-size: 13px;
+}
+.ac-pig-break-even small { color:var(--text-sec); }
+.ac-fish-details { margin-top: 6px; border: 1px solid var(--border); padding: 7px 9px; border-radius: 8px; }
+.ac-fish-details summary { font-size: 12px; font-weight: 650; cursor:pointer; }
+.ac-fish-bait-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr)); gap:7px; margin:7px 0; }
+.ac-fish-bait-grid > div { display:grid; gap:4px; background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:7px; font-size:12px; }
+.ac-fish-bait-grid > div > span { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px; }
+.ac-fish-details p { margin:5px 0; }
+@media (max-width:520px) {
+  #mechanicsPanel .ac-summary-grid.ac-pig-summary-grid { grid-template-columns:1fr; }
+}
