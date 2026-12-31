@@ -7,6 +7,9 @@ on:
     branches: ['feature/telegram-miniapp']
     paths:
       - '.github/workflows/miniapp-dev.yml'
+      - 'src/layouts/BaseLayout.astro'
+      - 'src/components/NewYearDecor.astro'
+      - 'public/images/brand/newyear-*.svg'
       - 'src/components/yakkamon/**'
       - 'src/pages/yakkamon/**'
       - 'src/lib/yakkamon-ideal.ts'
