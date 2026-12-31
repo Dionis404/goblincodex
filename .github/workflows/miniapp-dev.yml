@@ -153,11 +153,35 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/feature/telegram-miniapp
           test "$(git ls-remote origin "$GITHUB_REF" | awk '{print $1}')" = "$GITHUB_SHA"
-          curl -fsS -X POST https://panel.belitser.ru/execute \
+          update=$(curl -fsS -X POST https://panel.belitser.ru/execute \
             -H "X-Api-Key: $KOMODO_API_KEY" \
             -H "X-Api-Secret: $KOMODO_API_SECRET" \
             -H "Content-Type: application/json" \
-            -d '{"type":"DeployStack","params":{"stack":"goblincodexdev"}}'
+            -d '{"type":"DeployStack","params":{"stack":"goblincodexdev"}}')
+          update_id=$(jq -er '._id["$oid"] // .id' <<< "$update")
+          # Execute is asynchronous. The existing healthy page could belong
+          # to the previous image; wait for this specific deployment.
+          for i in $(seq 1 36); do
+            update=$(curl -fsS --max-time 15 -X POST https://panel.belitser.ru/read \
+              -H "X-Api-Key: $KOMODO_API_KEY" \
+              -H "X-Api-Secret: $KOMODO_API_SECRET" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -nc --arg id "$update_id" '{type:"GetUpdate",params:{id:$id}}')")
+            status=$(jq -r '.status' <<< "$update")
+            echo "Dev stack update status: $status"
+            if [[ "$status" == Complete ]]; then
+              # Never print raw deploy logs: they may include environment values.
+              if ! jq -e '.success == true' <<< "$update" >/dev/null; then
+                jq -r '.logs[]? | select(.success == false) | "Failed stage: " + (.stage // "unknown")' <<< "$update"
+                if jq -er '[.logs[]?.stderr // "", .logs[]?.stdout // ""] | join(" ") | test("no space left|disk full"; "i")' <<< "$update" >/dev/null; then echo "Dev stack failure: disk space"; fi
+                if jq -er '[.logs[]?.stderr // "", .logs[]?.stdout // ""] | join(" ") | test("unauthorized|authentication required|denied"; "i")' <<< "$update" >/dev/null; then echo "Dev stack failure: registry authorization"; fi
+                exit 1
+              fi
+              break
+            fi
+            sleep 5
+          done
+          test "$status" = Complete
           for i in $(seq 1 36); do
             if html=$(curl -fsS --max-time 10 'https://dev.goblincodex.fun/miniapp?demo=1') && [[ "$html" == *'Моя ферма · GoblinCodex'* ]]; then
               echo 'Mini App available on dev'
