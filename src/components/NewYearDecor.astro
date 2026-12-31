@@ -1,0 +1,212 @@
+---
+// Seasonal decoration, intentionally independent of all game data and navigation.
+// One-time 2027 celebration; local dates make the greeting match each visitor.
+const flakes = [
+  [1, 0, 3, 17], [5, 6, 2, 22], [8, 2, 3, 19], [12, 12, 2, 25],
+  [17, 4, 2, 21], [24, 10, 3, 26], [31, 8, 2, 24], [43, 16, 2, 28],
+  [57, 14, 2, 26], [69, 6, 2, 27], [78, 3, 3, 25], [84, 15, 2, 20],
+  [91, 8, 3, 23], [95, 4, 2, 18], [98, 11, 3, 21], [99, 17, 2, 24],
+];
+---
+
+<div class="gc-newyear-banner" data-gc-newyear-banner>
+  <div class="gc-newyear-inner">
+    <img class="gc-newyear-tree" src="/sprites/sfts/christmas_tree.png" width="23" height="33" alt="" />
+    <div class="gc-newyear-copy">
+      <strong data-gc-newyear-greeting>С наступающим 2027 годом!</strong>
+      <span>Щедрых урожаев и редких находок в новом году!</span>
+    </div>
+    <img class="gc-newyear-snowman" src="/sprites/sfts/snowman.webp" width="16" height="24" alt="" />
+    <button class="gc-newyear-toggle" type="button" aria-label="Падающий снег" aria-pressed="true" data-gc-newyear-toggle>
+      <span aria-hidden="true">❄</span>
+      <span data-gc-newyear-toggle-label>Снег вкл.</span>
+    </button>
+  </div>
+</div>
+
+<div class="gc-newyear-snow" aria-hidden="true">
+  {flakes.map(([x, delay, size, duration]) => (
+    <i style={`--x:${x}%;--delay:-${delay}s;--size:${size}px;--duration:${duration}s`}></i>
+  ))}
+</div>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const greeting = document.querySelector('[data-gc-newyear-greeting]');
+    const toggle = document.querySelector('[data-gc-newyear-toggle]');
+    const label = document.querySelector('[data-gc-newyear-toggle-label]');
+    const storageKey = 'gc_newyear_2027_snow';
+    let snow = true;
+    try { snow = localStorage.getItem(storageKey) !== 'off'; } catch {}
+
+    function updateSnow() {
+      root.toggleAttribute('data-newyear-snow-off', !snow);
+      toggle?.setAttribute('aria-pressed', String(snow));
+      if (label) label.textContent = snow ? 'Снег вкл.' : 'Снег выкл.';
+    }
+
+    function updateSeason() {
+      const now = new Date();
+      const start = new Date(2026, 11, 31);
+      const newYear = new Date(2027, 0, 1);
+      const end = new Date(2027, 0, 9);
+      const active = now >= start && now < end;
+      root.toggleAttribute('data-newyear-2027', active);
+      if (greeting) greeting.textContent = now < newYear
+        ? 'С наступающим 2027 годом!'
+        : 'С Новым 2027 годом!';
+    }
+
+    updateSnow();
+    updateSeason();
+    toggle?.addEventListener('click', () => {
+      snow = !snow;
+      try { localStorage.setItem(storageKey, snow ? 'on' : 'off'); } catch {}
+      updateSnow();
+    });
+    // Refresh on return to a tab left open over midnight, and at most once/minute.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) updateSeason();
+    });
+    const timer = setInterval(() => {
+      updateSeason();
+      if (new Date() >= new Date(2027, 0, 9)) clearInterval(timer);
+    }, 60_000);
+    if (new Date() >= new Date(2027, 0, 9)) clearInterval(timer);
+  })();
+</script>
+
+<style is:global>
+  .gc-newyear-banner, .gc-newyear-snow { display: none; }
+
+  html[data-newyear-2027] .gc-logo { position: relative; }
+  /* Pixel Santa hat on the existing brand mark, not a replacement logo. */
+  html[data-newyear-2027] .gc-logo::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 1px;
+    top: -5px;
+    width: 25px;
+    height: 15px;
+    pointer-events: none;
+    background: url("/images/brand/newyear-hat.svg") center/contain no-repeat;
+  }
+  /* A single, static, compact light strand; nothing covers navigation. */
+  html[data-newyear-2027] .gc-header::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    right: 0;
+    height: 9px;
+    pointer-events: none;
+    background: url("/images/brand/newyear-lights.svg") repeat-x center top/80px 10px;
+  }
+
+  html[data-newyear-2027] .gc-newyear-banner {
+    display: block;
+    flex: none;
+    color: #fff2d6;
+    background: linear-gradient(90deg, #173129, #203b32 44%, #28382f 70%, #23302d);
+    border-bottom: 1px solid #6b6549;
+  }
+  .gc-newyear-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 5px 16px;
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+  .gc-newyear-tree, .gc-newyear-snowman {
+    flex: 0 0 auto;
+    image-rendering: pixelated;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px #091a13);
+  }
+  .gc-newyear-copy {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 3px 12px;
+    min-width: 0;
+    text-align: center;
+  }
+  .gc-newyear-copy strong {
+    color: #ffdda0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .gc-newyear-copy > span { color: #deeadf; font-size: 12px; }
+  .gc-newyear-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid #94b9b7;
+    background: #19332f;
+    color: #e7f4f3;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .gc-newyear-toggle:hover { background: #2f5049; }
+  .gc-newyear-toggle:focus-visible { outline: 2px solid #ffdda0; outline-offset: 3px; }
+  .gc-newyear-toggle[aria-pressed="false"] { background: #2c3430; color: #d7dddb; }
+
+  html[data-newyear-2027]:not([data-newyear-snow-off]) .gc-newyear-snow {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: .44;
+    contain: layout paint;
+  }
+  .gc-newyear-snow i {
+    position: absolute;
+    top: -10px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    background: #d6f2ff;
+    box-shadow: 0 -1px #effaff88, 1px 0 #effaff88;
+    animation: gc-newyear-fall var(--duration) linear var(--delay) infinite;
+  }
+  html:not([data-theme="dark"]) .gc-newyear-snow i {
+    background: #7aa4b6;
+    box-shadow: 0 -1px #b1c8cc88, 1px 0 #b1c8cc88;
+  }
+  @keyframes gc-newyear-fall {
+    from { transform: translate3d(0, -12px, 0); }
+    to { transform: translate3d(14px, calc(100dvh + 24px), 0); }
+  }
+  @media (max-width: 640px) {
+    .gc-newyear-inner { padding: 4px 10px; min-height: 42px; gap: 8px; }
+    .gc-newyear-copy { gap: 2px; }
+    .gc-newyear-copy strong { font-size: 12px; }
+    .gc-newyear-copy > span { display: none; }
+    .gc-newyear-tree { width: 17px; height: 25px; }
+    .gc-newyear-snowman { display: none; }
+    .gc-newyear-toggle { padding: 4px 7px; }
+    .gc-newyear-snow i:nth-child(even) { display: none; }
+  }
+  @media (max-width: 355px) {
+    html[data-newyear-2027] .gc-logo::before { width: 20px; height: 12px; top: -3px; }
+    .gc-newyear-inner { gap: 5px; padding-inline: 5px; }
+    .gc-newyear-toggle { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-newyear-2027]:not([data-newyear-snow-off]) .gc-newyear-snow,
+    .gc-newyear-toggle { display: none; }
+    .gc-newyear-snow i { animation: none; }
+  }
+</style>
