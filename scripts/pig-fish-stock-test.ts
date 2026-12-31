@@ -3,6 +3,8 @@ import {buildFarmAnalysis} from '../src/lib/farm-economy';
 import {NO_ANIMAL_BOOSTS,cycleRow} from '../src/lib/animals';
 import {FISH_INVENTORY_NAMES,fishStock,projectFishingObserved,observedFishingDelta,stockBySlop,PIG_FISH_NAMES} from '../src/lib/fishing-observed';
 import {pigStockPlan} from '../src/lib/pig-feed-stock';
+import {pigDisposition} from '../src/lib/pig-disposition';
+import type {FarmBounty} from '../src/lib/farm-operations';
 import {pigFishingEconomics} from '../src/lib/pig-fishing-economics';
 import {NO_FISHING_BOOSTS} from '../src/lib/fishYield';
 import {NO_COMPOSTER_BOOSTS} from '../src/lib/composter';
@@ -46,3 +48,16 @@ assert.equal(pigFishingEconomics(rich,'autumn',fishingPrices,1300,NO_FISHING_BOO
 assert.ok(pigFishingEconomics(rich,'winter',fishingPrices,1300,NO_FISHING_BOOSTS,NO_COMPOSTER_BOOSTS,.18)!.ownWorms);
 assert.equal(pigFishingEconomics(row,'winter',fishingPrices,1300,NO_FISHING_BOOSTS,NO_COMPOSTER_BOOSTS,0)!.rodBreakEven,null);
 console.log('Targeted fish: mixed tiers, no invented probabilities, free rod, missing prices, break-even passed');
+
+const deal=(level:number,coins:number|null,status:'open'|'completed'='open',name='Pig'):FarmBounty=>({name,status,level,items:[],reward:{coins,flower:null,items:[]},boosts:[]});
+const offers=[deal(12,8610),deal(15,13530),deal(15,99999,'completed'),deal(13,99999,'open','Cow'),deal(5,null)];
+const disposal=pigDisposition(15,NO_ANIMAL_BOOSTS,.1,.075,offers);
+assert.equal(disposal.bristles,12);assert.equal(disposal.sickBristles,9);
+assert.ok(Math.abs(disposal.bristleValue!-1.11)<1e-8);
+assert.equal(disposal.best?.reward.coins,13530);
+assert.equal(disposal.offers?.length,2);
+assert.equal(pigDisposition(13,NO_ANIMAL_BOOSTS,.1,.075,offers).best?.reward.coins,8610);
+assert.equal(pigDisposition(2,NO_ANIMAL_BOOSTS,null,null,[]).bristleValue,0);
+assert.equal(pigDisposition(15,NO_ANIMAL_BOOSTS,null,.075,undefined).bristleValue,null);
+assert.equal(pigDisposition(15,NO_ANIMAL_BOOSTS,null,.075,undefined).offers,null);
+console.log('Pig disposition: actual level, healthy/sick bristles, after-fee value, qualifying open coin orders passed');

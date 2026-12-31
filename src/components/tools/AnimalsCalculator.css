@@ -203,3 +203,25 @@
 @media (max-width:850px) {
   #mechanicsPanel .ac-summary-grid.ac-pig-summary-grid { grid-template-columns:1fr; }
 }
+
+.ac-pig-disposition { margin: 10px 0; padding: 12px; }
+.ac-pig-disposition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr));
+  gap: 8px;
+}
+.ac-pig-disposition-option {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  min-width:0;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:10px;
+}
+.ac-pig-disposition-amount { display:flex; align-items:center; gap:5px; font-size:19px; font-weight:750; }
+.ac-pig-disposition-extra { display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:13px; }
+.ac-pig-bounty-details { margin-top:4px; padding-top:5px; border-top:1px solid var(--border); }
+.ac-pig-bounty-details summary { font-size:12px; font-weight:650; cursor:pointer; }
+.ac-pig-bounty-details > div { display:flex; align-items:center; justify-content:space-between; padding-top:5px; gap:6px; font-size:12px; }

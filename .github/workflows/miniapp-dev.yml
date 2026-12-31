@@ -26,6 +26,7 @@ on:
       - 'scripts/pig-fish-stock-test.ts'
       - 'src/lib/fishing-observed.ts'
       - 'src/lib/pig-feed-stock.ts'
+      - 'src/lib/pig-disposition.ts'
       - 'src/lib/pig-fishing-economics.ts'
       - 'src/components/tools/PigStockEconomics.tsx'
       - 'src/components/tools/AnimalsCalculator.tsx'

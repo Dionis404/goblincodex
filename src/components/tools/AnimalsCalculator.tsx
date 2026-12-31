@@ -1,5 +1,6 @@
 import PigStockEconomics from './PigStockEconomics';
 import {pigStockPlan} from '../../lib/pig-feed-stock';
+import {pigDisposition} from '../../lib/pig-disposition';
 import {pigFishingEconomics,type FishCostRange} from '../../lib/pig-fishing-economics';
 import {NO_FISHING_BOOSTS} from '../../lib/fishYield';
 import {NO_COMPOSTER_BOOSTS} from '../../lib/composter';
@@ -18,7 +19,7 @@ import { Fragment, useId, useMemo, useState } from 'react';
 import '../SortableTable.css';
 import './FishCatalog.css';
 import './AnimalsCalculator.css';
-import { FlowerAmount } from '../ResourceIcon';
+import { FlowerAmount, CoinsIcon } from '../ResourceIcon';
 import BoostPanel from '../BoostPanel';
 import { NO_AGING_BOOSTS, createPricer } from '../../lib/fermentation';
 import {DEFAULT_RESTOCK} from '../../lib/farm-restock';
@@ -269,6 +270,7 @@ export default function AnimalsCalculator() {
   const fishingNet=fishNet(fishScenario?.ownWorms??null);
   const numberRange=(value:FishCostRange)=>Math.abs(value.max-value.min)<1e-8?num(value.min,2):num(value.min,2)+' – '+num(value.max,2);
 
+  const pigSale=animal==='Pig'?pigDisposition(summaryLevel,boosts,optimizerSalePrice(econ.market,'Pig Bristles',econ.options.saleMode),econ.options.fee,econ.snapshot?.operations?.bounties):null;
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
     const selectedLevels=level==='all'?Array.from({length:MAX_LEVEL+1},(_,i)=>i):[summaryLevel];
@@ -414,6 +416,34 @@ export default function AnimalsCalculator() {
           <p className="ref-price-hint ac-stock-note">Рыба из запасов не требует новой покупки, но её будущий улов и другие способы использования не оценены. Рыбалка — оценка при успешных забросах, не гарантированный улов. Лакомства учтены во всех итогах; грязь не оценена.</p>
         </>}
       </div>
+
+      {pigSale&&<section className="ac-pig-disposition gc-card" aria-label="Разовая сдача свинки">
+        <div className="ac-summary-head"><Icon name="Pig Bristles" size={30}/><div>
+          <strong>Сдать свинку · уровень {summaryLevel}</strong>
+          <span className="ref-price-hint">Разовая награда, не входит в доход за цикл</span>
+        </div></div>
+        <div className="ac-pig-disposition-grid">
+          <div className="ac-pig-disposition-option">
+            <strong>Обменять на щетину</strong>
+            <span className="ref-price-hint">В свинарнике, без заказа</span>
+            {pigSale.bristles>0?<><span className="ac-pig-disposition-amount"><Icon name="Pig Bristles" size={24}/>{num(pigSale.bristles,2)} щетины</span>
+              <span className="ac-summary-label">При продаже щетины после комиссии</span>
+              <strong><Price value={pigSale.bristleValue} loading={loading}/></strong></>:<span className="ref-price-hint">Доступно с 3-го уровня</span>}
+          </div>
+          <div className="ac-pig-disposition-option">
+            <strong>Продать по заказу за монеты</strong>
+            {pigSale.best?<><span className="ref-price-hint">Лучший открытый заказ · от ур. {pigSale.best.level}</span>
+              <span className="ac-pig-disposition-amount"><CoinsIcon/>{num(pigSale.best.reward.coins!,0)} монет</span>
+              {pigSale.bristles>0&&<span className="ac-pig-disposition-extra"><Icon name="Pig Bristles"/>{num(pigSale.bristles,2)} щетины дополнительно · <Price value={pigSale.bristleValue} loading={loading}/></span>}
+              <span className="ref-price-hint">{pigSale.best.eligibleHealthy==null?'Готовность проверь в игре':pigSale.best.eligibleHealthy>0?'Подходящих здоровых животных по снимку: '+pigSale.best.eligibleHealthy:pigSale.best.eligibleSick?'Есть больные животные; награда будет меньше':'По снимку подходящие свинки пока не готовы'}</span>
+              {(pigSale.offers?.length??0)>1&&<details className="ac-pig-bounty-details"><summary>Все заказы за монеты для этого уровня ({pigSale.offers!.length})</summary>
+                {pigSale.offers!.map((offer,i)=><div key={i}><span>от ур. {offer.level}</span><b><CoinsIcon/> {num(offer.reward.coins!,0)}</b></div>)}
+              </details>}
+            </>:<span className="ref-price-hint">{pigSale.offers===null?'Выбери ферму с данными заказов, чтобы увидеть награду.':'Нет открытого заказа за монеты для этого уровня.'}</span>}
+          </div>
+        </div>
+        <p className="ref-price-hint ac-stock-note">Расчёт для здоровой свинки по выбранным бонусам. При болезни щетина и награда уменьшаются на 25%; сон и несобранная продукция могут влиять на сдачу. Свинка исчезает; покупка новой стоит {ANIMAL_COINS.Pig} монет, выращивание заново не учтено. Монеты не складываются с FLOWER.</p>
+      </section>}
 
       <BoostPanel title="Корм и уход">
       <div className="ac-settings">
