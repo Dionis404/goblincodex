@@ -244,6 +244,14 @@ export default function AnimalsCalculator() {
   const herd=Object.entries(econ.snapshot?.animalLevels[animal]??{}).flatMap(([l,count])=>rows[Number(l)]?[{row:rows[Number(l)],count}]:[]);
   const pigStock=animal==='Pig'&&econ.snapshot&&(!econ.snapshot.animalCounts.Pig||herd.reduce((a,g)=>a+g.count,0)===econ.snapshot.animalCounts.Pig)?pigStockPlan(herd.length?herd.map(({row,count})=>({level:row.level,count})):[{level:summaryLevel,count:1}],regularBoosts,prices??{},econ.snapshot.stocks,actualLoves(regularBoosts),econ.options.animalFeedMode):null;
 
+  // Compare exactly the single animal/level shown above. The separate herd
+  // plan below allocates the same inventory across all pigs, without duplication.
+  const stockCycle=animal==='Pig'&&econ.snapshot
+    ?pigStockPlan([{level:summaryLevel,count:1}],regularBoosts,prices??{},econ.snapshot.stocks,actualLoves(regularBoosts),econ.options.animalFeedMode):null;
+  const stockRow=stockCycle?.rows[0]?.row;
+  const stockCost=stockCycle?.cost??null;
+  const stockProfit=stockCost===null||treatCost===null||maxRevenue===null||boosts.mud?null:maxRevenue-stockCost-treatCost;
+
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
     const selectedLevels=level==='all'?Array.from({length:MAX_LEVEL+1},(_,i)=>i):[summaryLevel];
@@ -305,11 +313,34 @@ export default function AnimalsCalculator() {
             <ProduceChips row={max} />
             <Price value={maxRevenue} loading={loading} />
           </div>
-          <div>
+          {animal==='Pig'?<>
+            <div className="ac-pig-market">
+              <strong>Покупное сырьё</strong>
+              <FoodCell row={max} loading={loading} />
+              <span className="ac-summary-label">Затраты на корм</span>
+              <Price value={max.feedCost} loading={loading} />
+              <span className="ac-summary-label">Итог за цикл</span>
+              <strong className={maxProfit!=null&&maxProfit<0?'ac-neg':'ac-pos'}><Price value={maxProfit} loading={loading}/></strong>
+              {maxProfit!=null&&summaryLevel===MAX_LEVEL&&<span className="ref-price-hint">за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit*perDay*econ.period/24}/></span>}
+            </div>
+            <div className="ac-pig-stock">
+              <strong>Из запасов рыбы</strong>
+              {stockCycle&&stockRow?<>
+                <FoodCell row={stockRow} loading={false} compact/>
+                <span className="ref-price-hint">{stockCycle.fishUsed>0?<>Из инвентаря: {num(stockCycle.fishUsed,2)} рыбы</>:<>Рыба для этого корма не использована</>}</span>
+                {Object.keys(stockCycle.buy).length>0&&<span className="ref-price-hint">Докупить: {Object.entries(stockCycle.buy).map(([name,q])=>num(q,2)+'× '+name).join(', ')}</span>}
+                {stockCycle.unpriced>0&&<span className="ref-price-hint">Не оценено {num(stockCycle.unpriced,2)} ед. корма</span>}
+                <span className="ac-summary-label">Доп. затраты на корм</span>
+                <Price value={stockCost} loading={stockCost===null&&loading}/>
+                <span className="ac-summary-label">Итог за ближайший цикл</span>
+                <strong className={stockProfit!=null&&stockProfit<0?'ac-neg':'ac-pos'}><Price value={stockProfit} loading={loading}/></strong>
+              </>:<span className="ref-price-hint">{econ.snapshot?'Запасы рыбы неизвестны. Обнови данные фермы.':'Выбери ферму, чтобы учесть запасы.'}</span>}
+            </div>
+          </>:<div>
             <span className="ac-summary-label">Корм</span>
             <FoodCell row={max} loading={loading} />
             <Price value={max.feedCost} loading={loading} />
-          </div>
+          </div>}
           {boosts.feedBuff !== 'none' && (
             <div>
               <span className="ac-summary-label">Лакомство</span>
@@ -321,7 +352,7 @@ export default function AnimalsCalculator() {
               <Price value={treat?.perCycle ?? null} loading={loading} />
             </div>
           )}
-          <div>
+          {animal!=='Pig'&&<div>
             <span className="ac-summary-label">Итог за цикл</span>
             <strong className={maxProfit != null && maxProfit < 0 ? 'ac-neg' : 'ac-pos'}>
               <Price value={maxProfit} loading={loading} />
@@ -331,8 +362,9 @@ export default function AnimalsCalculator() {
                 за {econ.period} ч ≈ <FlowerAmount compact value={maxProfit * perDay*econ.period/24} />
               </span>
             )}
-          </div>
+          </div>}
         </div>
+        {animal==='Pig'&&<p className="ref-price-hint ac-stock-note">Рыба из инвентаря уменьшает расходы только ближайшего цикла. Себестоимость будущего улова и альтернативная ценность рыбы не учтены. Лакомства учтены в обоих итогах; грязь не оценена.</p>}
       </div>
 
       <BoostPanel title="Корм и уход">

@@ -144,3 +144,12 @@
   .ac-compare-table .ac-compare-detail-row, .ac-compare-table .ac-compare-detail-row td { display: block; border: 0; border-radius: 8px; }
   .ac-compare-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#mechanicsPanel .ac-summary-grid > .ac-pig-stock {
+  background: var(--green-pale);
+  border-color: var(--green-mid);
+}
+#mechanicsPanel .ac-summary-grid > .ac-pig-market {
+  background: var(--bg);
+}
+.ac-stock-note { margin: 8px 0 0; line-height: 1.5; }
