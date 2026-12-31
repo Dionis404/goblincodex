@@ -1,3 +1,5 @@
+import PigStockEconomics from './PigStockEconomics';
+import {pigStockPlan} from '../../lib/pig-feed-stock';
 import {sflItemIcon} from '../../lib/item-icons';
 import {optimizerBuyPrice} from '../../lib/farm-optimizer';
 import {useResourceEconomics} from './ResourceEconomics';
@@ -240,6 +242,7 @@ export default function AnimalsCalculator() {
   const favorite=cycleRow(animal,summaryLevel,regularBoosts,prices??{},null,undefined,actualLoves(regularBoosts));
   const cheapest=cheapestAnimalCycle(animal,summaryLevel,regularBoosts,prices??{},actualLoves(regularBoosts));
   const herd=Object.entries(econ.snapshot?.animalLevels[animal]??{}).flatMap(([l,count])=>rows[Number(l)]?[{row:rows[Number(l)],count}]:[]);
+  const pigStock=animal==='Pig'&&econ.snapshot&&(!econ.snapshot.animalCounts.Pig||herd.reduce((a,g)=>a+g.count,0)===econ.snapshot.animalCounts.Pig)?pigStockPlan(herd.length?herd.map(({row,count})=>({level:row.level,count})):[{level:summaryLevel,count:1}],regularBoosts,prices??{},econ.snapshot.stocks,actualLoves(regularBoosts),econ.options.animalFeedMode):null;
 
   const [scope,setScope]=useState<BoostScope>('relevant');
   const measure=(b:AnimalBoosts)=>{
@@ -485,6 +488,7 @@ export default function AnimalsCalculator() {
       </BoostPanel>
 
       <AnimalFeedEconomics state={econ} selected={max} favorite={favorite} cheapest={cheapest} herd={herd} treat={boosts.feedBuff} treatCost={treatCost} treatPerCycle={boosts.feedBuff==='none'?0:1/buffHarvests(boosts.feedBuff,boosts)} mudPerCycle={animal==='Pig'&&boosts.mud?MUD_PER_APPLICATION/buffHarvests('Mud',boosts):0}/>
+      {pigStock&&<PigStockEconomics plan={pigStock}/>}
       <h3 className="ac-compare-title">Сравнение уровней</h3>
       <p className="ac-compare-hint">Нажми на уровень, чтобы посмотреть детали цикла.</p>
       <div className="ref-table-wrap ac-compare-wrap">

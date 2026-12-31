@@ -1,3 +1,4 @@
+import {FISHING_STOCK_NAMES,projectFishingObserved} from './fishing-observed';
 import {projectFarmFriendship} from './farm-friendship';
 import {projectCave} from './sfl-cave';
 import {projectDigging} from './sfl-digging';
@@ -174,7 +175,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
 
   const badges=['Artist','Green Thumb','Bale Economy','Buckaroo','Coder','Seed Specialist','Discord Mod','Lumberjack','Prospector','Gold Rush','Logger','Barn Manager','Wrangler'].filter(name=>(n(inv[name])??0)>0);
   const buds=Object.values(obj(f.buds)).flatMap(raw=>{const b=obj(raw);return b.coordinates?[{type:str(b.type),stem:str(b.stem),aura:str(b.aura)}]:[];}).slice(0,100);
-  const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,...TOOLS.map(t=>t.name),'Gem','Salt','Honey',...PRODUCE.flatMap(x=>[x.name,x.seed])])];
+  const stockNames=[...new Set([...RESOURCE_ORDER,...TOOL_RESOURCE_ORDER,...TOOLS.map(t=>t.name),'Gem','Salt','Honey',...FISHING_STOCK_NAMES,...PRODUCE.flatMap(x=>[x.name,x.seed])])];
   const stocks=Object.fromEntries(stockNames.map(name=>[name,n(inv[name])??(f.inventory?0:null)]));
   const animalLevels:Record<string,Record<string,number>>={};
   for(const building of ['barn','henHouse','pigpen'])for(const raw of Object.values(obj(obj(f[building]).animals))){
@@ -187,7 +188,7 @@ function calculatorData(f:Obj,now:number,world:FarmWorld):FarmCalculatorData {
   const buildingLevels=Object.fromEntries(['barn','henHouse','pigpen','agingShed','saltFarm','petHouse'].flatMap(key=>{const level=n(obj(f[key]).level);return level===null?[]:[[key,level]];}));
   const chapter=getCurrentChapter(new Date(now));
   const chapterState=chapter?{name:chapter.name,ticket:chapter.ticket,balance:n(inv[chapter.ticket])??(f.inventory?0:null),points:n(obj(f.farmActivity)[chapter.name+' Points Earned'])}:undefined;
-  return {friendship:projectFarmFriendship(f),pets:projectPetEconomy(f,placed,now),chapter:chapterState,mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),cave:projectCave(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
+  return {friendship:projectFarmFriendship(f),pets:projectPetEconomy(f,placed,now),chapter:chapterState,mechanics:mechanicSnapshot(f),digging:projectDigging(f,placed,equipped),cave:projectCave(f),skills,placed,equipped,badges,ownedBoosts,equipmentSets,prngCounters:projectPrngCounters(f),fishingObserved:projectFishingObserved(f.farmActivity),stocks,animalLevels,buildingLevels,temporary:[...activePeriods(f,now).keys()],buds,land:world.land,season:world.season,faction:world.faction,saltSculptureLevel:Math.min(6,Math.floor(n(obj(obj(f.sculptures)['Salt Sculpture']).level)??0)),
     animalCounts:Object.fromEntries(world.animals.map(a=>[a.name,a.count])),
     buildingCounts:Object.fromEntries(world.buildings.map(a=>[a.name,a.count]))};
 }

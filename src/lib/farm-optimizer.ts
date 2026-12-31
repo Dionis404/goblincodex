@@ -1,3 +1,4 @@
+import {pigStockPlan} from './pig-feed-stock';
 import {isMarketResource,limitedSaleAmount,LIMITED_MARKETPLACE_FEE} from './tradeable';
 import {applyRestocks,dailyShopStock,DEFAULT_RESTOCK,type RestockOptions,type RestockReport} from './farm-restock';
 import {lavaPitModel,obsidianOwnUse} from './sfl-lava-pit';
@@ -89,6 +90,15 @@ function animalBoosts(s:MechanicSetup,o:OptimizerOptions):AnimalBoosts{
  const skills=Object.fromEntries(Object.keys(ANIMAL_SKILL_EFFECTS).map(n=>[n,rank(s,n)])) as Partial<Record<SkillName,SkillRank>>;
  const budYield=(egg:boolean)=>Math.max(0,...s.buds.map(b=>(BUD_AURA[b.aura as BudAura]??1)*((b.type==='Retreat'?.2:0)+(egg&&b.stem==='Egg Head'?.2:0))));
  return {...NO_ANIMAL_BOOSTS,items,skills,loves:Math.max(0,Math.min(2,Math.floor(o.animalLoves))) as 0|1|2,baleEconomy:rank(s,'Bale Economy')>0,importedBudYields:{egg:budYield(true),other:budYield(false)}};
+}
+/** One-time alternative using inventory; never included in recurring net. */
+export function optimizerPigStockPlan(entries:PlanEntry[],s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,stocks:FarmCalculatorSnapshot['stocks']|undefined){
+ const pigs=entries.filter(e=>e.group==='animal'&&e.name==='Pig'&&positive(e.count));
+ if(!pigs.length||pigs.some(e=>e.animalLevels&&e.animalLevels.reduce((a,g)=>a+g.count,0)!==e.count))return null;
+ const groups=pigs.flatMap(e=>e.animalLevels??[{level:e.animalLevel??MAX_LEVEL,count:e.count}]);
+ const boosts=animalBoosts(s,o),hours=sleepHours('Pig',boosts),loves=o.schedule||o.visits===READY_VISITS?scheduledAnimalLoves(hours,o.visits,o.schedule??DEFAULT_SCHEDULE,o.animalLoves):o.animalLoves;
+ const prices=Object.fromEntries(Object.keys(m).map(n=>[n,buy(m,n,o.saleMode)]));
+ return pigStockPlan(groups,boosts,prices,stocks,loves,o.animalFeedMode);
 }
 const composterBoosts=(s:MechanicSetup)=>({turdTopper:has(s,'Turd Topper'),bucketOWorms:has(s,"Bucket O' Worms"),sawFish:has(s,'Saw Fish'),deepSeaSlug:has(s,'Deep Sea Slug'),soilKrabby:has(s,'Soil Krabby'),strawHouse:has(s,'Straw House'),efficientBin:rank(s,'Efficient Bin'),turboCharged:rank(s,'Turbo Charged'),premiumWorms:rank(s,'Premium Worms'),compostingRevamp:rank(s,'Composting Revamp'),wormyTreat:rank(s,'Wormy Treat'),compostingOverhaul:rank(s,'Composting Overhaul'),swiftDecomposer:rank(s,'Swift Decomposer'),featheryBusiness:rank(s,'Feathery Business'),compostingBonanza:rank(s,'Composting Bonanza')});
 function evaluateEntry(e:PlanEntry,s:MechanicSetup,m:OptimizerMarket,o:OptimizerOptions,oil:number|null):OptRow|null{

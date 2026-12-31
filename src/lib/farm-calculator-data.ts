@@ -1,3 +1,4 @@
+import type {FishingObserved} from './fishing-observed';
 import {isBumpkinAvatarToken} from './bumpkin-avatar-token';
 import type {FarmFriendship} from './farm-friendship';
 import type {CaveSnapshot} from './sfl-cave';
@@ -13,7 +14,7 @@ import type { FarmOperations } from './farm-operations';
 import type { FarmEconomy } from './farm-economy';
 import type {PetSnapshot} from './pet-economics';
 export type FarmCalculatorData={friendship?:Record<string,FarmFriendship>;pets?:PetSnapshot[];chapter?:{name:string;ticket:string;balance:number|null;points:number|null};mechanics:MechanicSnapshot;digging?:DigSnapshot|null;cave?:CaveSnapshot|null;
- skills:Record<string,number>;placed:string[];equipped:string[];badges:string[];prngCounters?:PrngCounters|null;ownedBoosts?:string[];equipmentSets?:Record<string,string>[];
+ skills:Record<string,number>;placed:string[];equipped:string[];badges:string[];prngCounters?:PrngCounters|null;fishingObserved?:FishingObserved|null;ownedBoosts?:string[];equipmentSets?:Record<string,string>[];
  temporary:string[];buds:{type:string;stem:string;aura:string}[];
  land:number|null;season:string;faction:string;saltSculptureLevel:number;animalCounts:Record<string,number>;animalLevels:Record<string,Record<string,number>>;buildingCounts:Record<string,number>;buildingLevels:Record<string,number>;stocks:Record<string,number|null>;
 };
