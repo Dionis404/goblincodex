@@ -16,7 +16,6 @@ import '@fontsource/golos-text/400.css';
 import '@fontsource/golos-text/500.css';
 import '@fontsource/golos-text/600.css';
 import Header from '../components/Header.astro';
-import NewYearDecor from '../components/NewYearDecor.astro';
 import Footer from '../components/Footer.astro';
 import SEO from '../components/SEO.astro';
 import CookieBanner from '../components/CookieBanner.astro';
@@ -94,7 +93,6 @@ const cookieTheme = Astro.request.headers.get('cookie')?.match(/(?:^|; )gc_theme
   </head>
   <body>
     <Header currentPage={currentPage} />
-    <NewYearDecor />
     <main>
       <slot />
     </main>
