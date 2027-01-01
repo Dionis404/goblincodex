@@ -32,12 +32,13 @@ function Items({items,available}:{items:DeliveryValue['items'];available?:Record
 const costOf=(r:DeliveryValue,scenario:'buy'|'sell',fee:number)=>scenario==='buy'?r.cost:r.sale&&!r.sale.missing.length?r.sale.bulk*(1-fee)+r.sale.fixed*.9:null;
 const knownCostOf=(r:DeliveryValue,scenario:'buy'|'sell',fee:number)=>scenario==='buy'?r.knownCost:r.sale&&(r.sale.bulk>0||r.sale.fixed>0)?r.sale.bulk*(1-fee)+r.sale.fixed*.9:null;
 const ready=(r:FarmDeliveryCurrent,at:number)=>!r.blocked&&r.readyAt!==null&&r.readyAt<=at&&Object.entries(r.items??{}).every(([name,n])=>r.available[name]!==null&&r.available[name]!==undefined&&r.available[name]!+1e-8>=n);
+type OrderFilter='all'|'available'|'open'|'completed';
 const ratio=(r:DeliveryValue,cost:number|null)=>cost===null?null:r.kind==='tickets'?r.reward>0?cost/r.reward:null:r.rewardFlower===null?null:r.rewardFlower-cost;
 export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}:{mode:'chapter'|'reference';selectedView?:'current'|'history';navigation?:ReactNode}){
  const ctx=useFarmCalculator(),farm=ctx?.snapshot?.id===ctx?.selection.id?ctx?.snapshot:null,id=ctx?.selection.id??'';
  const [kind,setKind]=useState<DeliveryKind>(mode==='chapter'?'tickets':'coins'),[localView,setView]=useState<'current'|'history'>('current'),[scenario,setScenario]=useState<'buy'|'sell'>('buy');
  const view=selectedView??localView,compactChapter=mode==='chapter'&&!!navigation;
- const [data,setData]=useState<PersonalDeliveryResult|null>(null),[error,setError]=useState(false),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[onlyReady,setOnlyReady]=useState(false),[limit,setLimit]=useState(24);
+ const [data,setData]=useState<PersonalDeliveryResult|null>(null),[error,setError]=useState(false),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[orderFilter,setOrderFilter]=useState<OrderFilter>('all'),[limit,setLimit]=useState(24);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[]);
  useEffect(()=>{
   setData(null);setError(false);setLimit(24);if(!id||!farm?.capturedAt)return;
@@ -45,16 +46,26 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   fetch('/api/farm-profile.json?'+new URLSearchParams({id,view:'personal-deliveries',kind,history:view==='history'?'1':'0'}),{signal:c.signal,cache:'no-store'}).then(async r=>{if(!r.ok||r.status===202)throw Error('fetch');const d=await r.json();if(d.id!==id||d.kind!==kind||!Array.isArray(d.current)||!Array.isArray(d.history)||!Array.isArray(d.unmatched))throw Error('shape');return d as PersonalDeliveryResult;}).then(d=>{if(!c.signal.aborted)setData(d)}).catch(()=>{if(!c.signal.aborted)setError(true)});
   return()=>c.abort();
  },[id,kind,view,farm?.capturedAt,reload]);
- useEffect(()=>setLimit(24),[view,onlyReady,scenario]);
+ useEffect(()=>setLimit(24),[view,scenario]);
  const result=data?.id===id&&data.kind===kind?data:null;
  const at=result?Date.parse(result.capturedAt):now,fee=farm?.resourceFee??.15;
  const orders=result?.current??[],available=orders.filter(r=>ready(r,now)),active=orders.filter(r=>!r.blocked);
  const evalRow=(r:DeliveryValue)=>ratio(r,costOf(r,scenario,fee));
- const sorted=(onlyReady?available:orders).slice().sort((a,b)=>Number(ready(b,now))-Number(ready(a,now))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
+ const sorted=(orderFilter==='completed'?[]:orderFilter==='available'?available:orders).slice().sort((a,b)=>Number(ready(b,now))-Number(ready(a,now))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
  const total=summarizeDeliveryRows(active,undefined,true),evaluated=evaluateDeliveryTotal(total,kind,scenario,fee);
  const label=kind==='tickets'?'Цена билета':'Прибыль (экв.)',costLabel=scenario==='buy'?'Стоимость':'Вместо сдачи';
  const hist=result?.history??[];
  const completed=result?.completedCurrent??[];
+ const visibleCompleted=orderFilter==='all'||orderFilter==='completed'?completed:[];
+ const completedTotal=summarizeCompletedDeliveryCosts(completed.map(r=>r.value??null),kind,scenario,fee);
+ const filters:{key:OrderFilter;label:string;count:number}[]=[
+  {key:'all',label:'Все',count:orders.length+completed.length},
+  {key:'available',label:'Доступные',count:available.length},
+  {key:'open',label:'Не сданные',count:orders.length},
+  {key:'completed',label:'Сданные',count:completed.length}
+ ];
+ const emptyLabel=orderFilter==='available'?'доступных':orderFilter==='open'?'несданных':orderFilter==='completed'?'сданных':'';
+
  return <section className={"da-root da-personal"+(compactChapter?" pd-chapter":"")} aria-label="Персональные доставки">
   <header className="pd-header">
    <div><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><div className="pd-farm"><strong>{farm?farm.name+' #'+farm.id:'Ферма #'+id}</strong><small>{result?'Снимок: '+when(result.capturedAt):farm?'Снимок: '+when(farm.capturedAt):'Загружаем данные…'}</small></div></div>
@@ -72,16 +83,19 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
     <section className="da-total-panel pd-total"><div className="da-total-head"><strong>Итого по открытым заказам</strong>{!compactChapter&&<small><b className="da-good">{available.length} из {orders.length}</b> доступны по ресурсам</small>}</div>
      <div className="da-total-grid"><div><span>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'}</span><strong><Money value={evaluated.cost??evaluated.knownCost} lower={evaluated.cost===null&&evaluated.knownCost!==null}/></strong></div><div><span>Общая награда</span><strong><Reward kind={kind} ticket={result.ticketName} count={total.reward}/></strong></div><div><span>{kind==='tickets'?'Средняя цена билета':'Итоговая прибыль (экв.)'}</span><strong className={kind==='tickets'||evaluated.profit===null?'':evaluated.profit>=0?'da-good':'da-bad'}><Money value={kind==='tickets'?(evaluated.pricePerTicket??evaluated.knownPricePerTicket):evaluated.profit} lower={kind==='tickets'&&evaluated.pricePerTicket===null&&evaluated.knownPricePerTicket!==null}/></strong></div></div>
      {evaluated.pricedNpcs<active.length&&<small className="pd-partial">Нет полной цены у {active.length-evaluated.pricedNpcs} из {active.length} заказов. ≥ — известная часть стоимости.</small>}
-     <details className="pd-help"><summary>Как считаем итог</summary><p>Все открытые заказы, кроме заблокированных. Награда уже с бонусами фермы. Ресурсы из снимка проверены отдельно для каждого заказа, без резервирования между заказами. Время открытия проверяется по текущему времени. Сортировка: сначала доступные, затем {kind==='tickets'?'дешевле билет':'выше прибыль'}. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки, оценка производства или эквивалент продажи NPC за монеты. Неизвестные цены не подменяем нулём.'}</p></details>
+     <details className="pd-help"><summary>Как считаем итог</summary><p>Все открытые заказы, кроме заблокированных. Награда уже с бонусами фермы. Ресурсы из снимка проверены отдельно для каждого заказа, без резервирования между заказами. Время открытия проверяется по текущему времени. Сортировка: сначала доступные, затем {kind==='tickets'?'дешевле билет':'выше прибыль'}, сданные в конце. Сданные оценены по ценам на момент сдачи, награда показана базовая (прошлые бонусы API не хранит). ≥ — известный минимум. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки, оценка производства или эквивалент продажи NPC за монеты. Неизвестные цены не подменяем нулём.'}</p></details>
     </section>
-    <div className="pd-list-head">{compactChapter?<><label className="pd-ready-filter"><input type="checkbox" checked={onlyReady} onChange={e=>setOnlyReady(e.target.checked)}/> Только доступные <b>{available.length}/{orders.length}</b></label><small>По каждому заказу, без резерва</small></>:<><div className="da-tabs pd-filter" role="group" aria-label="Фильтр заказов"><button type="button" aria-pressed={!onlyReady} onClick={()=>setOnlyReady(false)}>Все <b>{orders.length}</b></button><button type="button" aria-pressed={onlyReady} onClick={()=>setOnlyReady(true)}>Есть ресурсы <b>{available.length}</b></button></div><small>Сначала доступные · {kind==='tickets'?'дешевле билет':'выше прибыль'}</small></>}</div>
-    {!sorted.length?<div className="da-empty">Нет {onlyReady?'доступных':'открытых'} заказов этого типа в снимке.</div>:<div className="pd-grid">{sorted.map((r,i)=>{
+    <div className="pd-list-head">
+     <div className="da-tabs pd-order-filter" role="group" aria-label="Фильтр заказов">{filters.map(f=><button type="button" key={f.key} aria-pressed={orderFilter===f.key} onClick={()=>setOrderFilter(f.key)}><span>{f.label}</span><b>{f.count}</b></button>)}</div>
+     {completed.length>0&&(orderFilter==='all'||orderFilter==='completed')&&<div className="pd-completed-inline" title={(scenario==='buy'?'Стоимость':'Упущенная выручка')+' сданных заказов по ценам на момент сдачи'+(completedTotal.priced<completedTotal.count?'. Нет полной цены у '+(completedTotal.count-completedTotal.priced)+' из '+completedTotal.count:'')}><small>{scenario==='buy'?'Стоимость сданных':'Выручка вместо сдачи'}</small><strong><Money value={completedTotal.cost??completedTotal.knownCost} lower={completedTotal.cost===null&&completedTotal.knownCost!==null}/></strong></div>}
+    </div>
+    {!sorted.length&&!visibleCompleted.length?<div className="da-empty">Нет {emptyLabel?emptyLabel+' ':''}заказов этого типа в снимке.</div>:<div className="pd-grid">{sorted.map((r,i)=>{
      const cost=costOf(r,scenario,fee),known=knownCostOf(r,scenario,fee),value=evalRow(r),isReady=ready(r,now);
      const knownTicket=kind==='tickets'&&!r.blocked&&cost===null&&known!==null&&r.reward>0?known/r.reward:null;
      const state=r.blocked?'Закрыто':r.readyAt===null?'Время неизвестно':r.readyAt>now?'Ожидает':isReady?'Ресурсы есть':Object.values(r.available).some(n=>n==null)?'Остатки неизвестны':'Не хватает ресурсов';
      const missing=scenario==='buy'?r.missing:r.sale?.missing??[];
      const excluded=scenario==='sell'?r.sale?.excluded??[]:[];
-     return <article className={'da-card pd-card'+(isReady?' pd-card-ready':'')} key={r.npc+JSON.stringify(r.items)+i}>
+     return <article className={'da-card pd-card'+(isReady?' pd-card-ready':'')} data-order-status={isReady?'available':'open'} key={r.npc+JSON.stringify(r.items)+i}>
       <div className="da-card-title"><Npc npc={r.npc}/><span className={'pd-status'+(isReady?' pd-status-ready':'')}>{state}</span></div>
       <Items items={r.items} available={r.available}/>
       <dl className="pd-metrics"><Metric label={costLabel}><Money value={cost??known} lower={cost===null&&known!==null}/></Metric><Metric label="Награда">{r.blocked?'Закрыто':<Reward kind={kind} ticket={r.ticket} count={r.reward} compact/>}</Metric><Metric label={label} featured tone={kind==='tickets'||value===null?'':value>=0?'da-good':'da-bad'}><Money value={value??knownTicket} lower={value===null&&knownTicket!==null}/></Metric></dl>
@@ -95,8 +109,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
        {r.estimates.length>0&&<p>{r.estimates.join(' · ')}</p>}
       </details>}
      </article>;
-    })}</div>}
-    <CompletedOrders rows={completed} now={now} kind={kind} scenario={scenario} fee={fee}/>
+    })}{visibleCompleted.map(r=><HistoryCard key={'completed:'+r.key} r={r} scenario={scenario} fee={fee} onBoard/>)}</div>}
    </>:<>
     <section className={'pd-history-intro '+(result.archive==='ready'?'':'da-warning')}>
      <div><strong>{result.archive==='ready'?'История сохраняется автоматически':'Архив недоступен'}</strong></div>
@@ -110,28 +123,11 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   </>}
  </section>;
 }
-function CompletedOrders({rows,now,kind,scenario,fee}:{rows:FarmDeliveryHistory[];now:number;kind:DeliveryKind;scenario:'buy'|'sell';fee:number}){
- const time=(at:string)=>Math.floor(Date.parse(at)/86400000)===Math.floor(now/86400000)?new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':when(at);
- const total=summarizeCompletedDeliveryCosts(rows.map(r=>r.value??null),kind,scenario,fee);
- return <details className="pd-completed" open>
-  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сданные заказы <b>{rows.length}</b></span>{rows.length>0&&<span className="pd-completed-total"><small>Итого</small><strong><Money value={total.cost??total.knownCost} lower={total.cost===null&&total.knownCost!==null}/></strong></span>}</summary>
-  {!rows.length?<p className="pd-completed-note">В текущем списке фермы нет сданных заказов.</p>:<div className="pd-completed-list">{rows.map(r=>{
-   const value=r.value,cost=value?costOf(value,scenario,fee):null,known=value?knownCostOf(value,scenario,fee):null;
-   const missing=value?(scenario==='buy'?value.missing:value.sale?.missing??[]):[];
-   return <article key={r.key} className="pd-completed-row">
-    <Npc npc={r.npc}/><Items items={r.items}/>
-    <span className="pd-completed-value" title={cost===null?(missing.length?'Нет цены: '+missing.join(', '):'Нет полной исторической оценки'):scenario==='buy'?'Оценка стоимости на дату сдачи':'Оценка продажи на дату сдачи'}><Money value={cost??known} lower={cost===null&&known!==null}/></span>
-    <span className="pd-completed-time" title={when(r.at)}><span>Сдано</span><small>{time(r.at)}</small></span>
-   </article>;
-  })}</div>}
-  {rows.length>0&&<p className="pd-completed-note">{scenario==='buy'?'Оценка стоимости':'Упущенная выручка с учётом комиссии'} по ценам на момент сдачи. {total.priced<total.count&&<>Нет полной цены у {total.count-total.priced} из {total.count}. ≥ — известный минимум. </>}Сданные не входят в итог по открытым.</p>}
- </details>;
-}
 function Metric({label,children,featured=false,tone=''}:{label:string;children:ReactNode;featured?:boolean;tone?:string}){
  return <div className={featured?'pd-metric-featured':''}><dt>{label}</dt><dd className={tone}>{children}</dd></div>;
 }
-function HistoryCard({r,scenario,fee}:{r:FarmDeliveryHistory;scenario:'buy'|'sell';fee:number}){
+function HistoryCard({r,scenario,fee,onBoard=false}:{r:FarmDeliveryHistory;scenario:'buy'|'sell';fee:number;onBoard?:boolean}){
  const value=r.value,cost=value?costOf(value,scenario,fee):null,known=value?knownCostOf(value,scenario,fee):null,estimate=value?ratio(value,cost):null;
  const knownTicket=value?.kind==='tickets'&&cost===null&&known!==null&&value.reward>0?known/value.reward:null;
- return <article className="da-card pd-card"><div className="da-card-title"><Npc npc={r.npc}/><span className="pd-status pd-status-ready">Сдано</span></div><small className="da-muted">{r.from?when(r.from)+' — ':''}{when(r.at)}</small><Items items={r.items}/><dl className="pd-metrics"><Metric label={scenario==='buy'?'Стоимость на дату':'Продажа на дату'}><Money value={cost??known} lower={cost===null&&known!==null}/></Metric><Metric label="Базовая награда">{r.kind?<Reward kind={r.kind} ticket={r.ticket} count={r.base} compact/>:<>—</>}</Metric><Metric label={r.kind==='tickets'?'Цена базового билета':'Прибыль без бонусов'} featured><Money value={estimate??knownTicket} lower={estimate===null&&knownTicket!==null}/></Metric></dl></article>;
+ return <article className={'da-card pd-card'+(onBoard?' pd-card-completed':'')} data-order-status={onBoard?'completed':undefined}><div className="da-card-title"><Npc npc={r.npc}/><span className="pd-status pd-status-ready">{onBoard&&<span aria-hidden="true">✓ </span>}Сдано</span></div><small className="da-muted">{r.from?when(r.from)+' — ':''}{when(r.at)}</small><Items items={r.items}/><dl className="pd-metrics"><Metric label={scenario==='buy'?'Стоимость на дату':'Продажа на дату'}><Money value={cost??known} lower={cost===null&&known!==null}/></Metric><Metric label="Базовая награда"><span title="Бонусы в момент сдачи неизвестны">{r.kind?<Reward kind={r.kind} ticket={r.ticket} count={r.base} compact/>:<>—</>}</span></Metric><Metric label={r.kind==='tickets'?'Цена базового билета':'Прибыль без бонусов'} featured><Money value={estimate??knownTicket} lower={estimate===null&&knownTicket!==null}/></Metric></dl>{onBoard&&cost===null&&<small className="pd-partial">{value&&(scenario==='buy'?value.missing:value.sale?.missing??[]).length>0?'Нет цены: '+(scenario==='buy'?value.missing:value.sale?.missing??[]).join(', '):'Нет полной исторической оценки'}</small>}</article>;
 }

@@ -57,16 +57,6 @@
 .pd-chapter-nav.da-tabs{gap:3px;padding:3px;max-width:100%}
 .pd-chapter-nav.da-tabs button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap;justify-content:center}
 .pd-chapter .pd-total{gap:7px;padding:10px 12px}
-.pd-chapter .pd-ready-filter{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;cursor:pointer}
-.pd-chapter .pd-ready-filter input{appearance:none;display:grid;place-items:center;flex:none;width:18px;height:18px;margin:0;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--text-sec) 60%,var(--border));border-radius:5px;background:color-mix(in srgb,var(--green-mid) 7%,var(--card-bg));box-shadow:inset 0 1px 2px #0002;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
-.pd-chapter .pd-ready-filter input::before{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;box-sizing:border-box;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .15s ease}
-.pd-chapter .pd-ready-filter input:checked{background:var(--green-mid);border-color:var(--green-mid);box-shadow:0 0 0 2px color-mix(in srgb,var(--green-mid) 19%,transparent)}
-.pd-chapter .pd-ready-filter input:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
-.pd-chapter .pd-ready-filter:hover input{border-color:var(--green-mid)}
-.pd-chapter .pd-ready-filter input:focus-visible{outline:2px solid var(--green-mid);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.pd-chapter .pd-ready-filter input,.pd-chapter .pd-ready-filter input::before{transition:none}}
-@media(forced-colors:active){.pd-chapter .pd-ready-filter input{appearance:auto;accent-color:auto;box-shadow:none}.pd-chapter .pd-ready-filter input::before{display:none}}
-.pd-chapter .pd-ready-filter b{color:var(--text-sec);font-size:12px;font-variant-numeric:tabular-nums}
 .pd-chapter .pd-list-head{gap:2px 10px}
 @media(max-width:600px){
  .pd-chapter .pd-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -78,41 +68,26 @@
  .pd-chapter-nav.da-tabs button{white-space:normal;min-height:40px;line-height:1.15;padding:4px;font-size:12px;gap:3px;flex-wrap:wrap}
  .pd-chapter-nav .da-wip-badge{font-size:10px;padding:1px 3px}
  .pd-chapter .pd-scenario{width:100%}
- .pd-chapter .pd-ready-filter{min-height:44px}
  .pd-chapter .pd-total{padding:9px;gap:6px}
  .pd-chapter .pd-total .da-total-grid>div{padding:6px 7px}
 }
 
-/* Completed orders stay separate from the open-order estimates and filter. */
-.pd-completed{min-width:0;border:1px solid var(--border);border-radius:11px;background:var(--card-bg)}
-.pd-completed>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:11px 12px}
-.pd-completed>summary::-webkit-details-marker{display:none}
-.pd-completed>summary::after{content:"";flex:none;width:7px;height:7px;border:solid var(--text-sec);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:2px}
-.pd-completed[open]>summary::after{transform:rotate(225deg)}
-.pd-completed-title{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700}
-.pd-completed-title b{font-size:12px;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--green-mid) 15%,var(--card-bg))}
-.pd-completed-check{color:var(--green-mid);font-size:16px;font-weight:800}
-.pd-completed>summary small{margin-left:auto;color:var(--text-sec);font-size:11px}
-.pd-completed-row{display:grid;grid-template-columns:minmax(100px,.65fr) minmax(0,2fr) minmax(86px,auto) minmax(90px,auto);align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
-.pd-completed-row .da-items{gap:4px}
-.pd-completed-row .da-items>span{padding:3px 5px;font-size:12px;max-width:100%;overflow-wrap:anywhere;flex-wrap:wrap}
-.pd-completed-row .da-npc-name{font-size:13px}
-.pd-completed-time{display:grid;text-align:right;font-size:11px;color:var(--text-sec);gap:2px}
-.pd-completed-time span{font-weight:650}
-.pd-completed-time small{font-size:10px;white-space:nowrap}
-.pd-completed-note{margin:0;padding:8px 12px;font-size:11px;color:var(--text-sec);line-height:1.45}
-@media(max-width:600px){
- .pd-completed>summary{padding:10px}
- .pd-completed-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:7px 10px}
- .pd-completed-row .da-items{grid-row:2;grid-column:1}
- .pd-completed-time{grid-column:2;grid-row:2}
- .pd-completed-value{grid-column:2;grid-row:1}
-}
-.pd-completed-time small{white-space:normal;overflow-wrap:anywhere}
 
-.pd-completed-total{margin-left:auto;display:flex;align-items:baseline;gap:6px;min-width:0}
-.pd-completed-total small{font-size:11px;color:var(--text-sec)}
-.pd-completed-total strong,.pd-completed-value{font-size:13px;font-weight:700;white-space:nowrap}
-.pd-completed-value{text-align:right}
-.pd-completed-value .da-flower-amount,.pd-completed-total .da-flower-amount{justify-content:flex-end;gap:3px}
-@media(max-width:360px){.pd-completed-total{display:grid;gap:1px;text-align:right}.pd-completed-title{font-size:13px;gap:4px}}
+/* One board, four mutually exclusive filters. Only open orders affect the
+   open-order total; completed cards use historical estimates. */
+.pd-order-filter.da-tabs{display:grid;grid-template-columns:repeat(4,auto);gap:3px;padding:3px;max-width:100%;box-sizing:border-box}
+.pd-order-filter.da-tabs button{min-width:0;min-height:36px;font-size:13px;font-weight:650;gap:5px;padding:5px 10px;justify-content:center;white-space:nowrap;line-height:1.15}
+.pd-order-filter b{font-size:11px;font-variant-numeric:tabular-nums;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--text-sec) 9%,transparent);color:var(--text-sec)}
+.pd-order-filter [aria-pressed=true] b{color:inherit;background:color-mix(in srgb,var(--green-mid) 15%,transparent)}
+.pd-order-filter button:focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
+.pd-completed-inline{display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}
+.pd-completed-inline small{font-size:11px;color:var(--text-sec)}
+.pd-completed-inline strong{font-size:13px;white-space:nowrap}
+.pd-card-completed{border-color:color-mix(in srgb,#81b65c 43%,var(--border));background:color-mix(in srgb,#81b65c 4%,var(--card-bg))}
+.pd-card-completed .pd-status{white-space:nowrap}
+@media(max-width:600px){
+ .pd-order-filter.da-tabs{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ .pd-order-filter.da-tabs button{flex-wrap:wrap;white-space:normal;min-height:44px;font-size:11px;padding:4px 2px;gap:3px;align-content:center}
+ .pd-order-filter b{font-size:10px;padding:1px 4px;line-height:1.2}
+ .pd-completed-inline{margin-left:0;justify-content:flex-end;width:100%;padding:2px 0}
+}
