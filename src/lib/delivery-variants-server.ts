@@ -1,15 +1,15 @@
 import {getTicketVariantRows,getDeliveryObservedPrices,getDeliveryCraftLayouts} from './db';
 import {getCurrentChapter} from './chapters';
-import {ticketVariantDays,ticketNpcCosts,type TicketVariantStats,type TicketVariant} from './delivery-variants';
+import {ticketVariantDays,ticketCostSummaries,type TicketVariantStats,type TicketVariant} from './delivery-variants';
 import {makeDeliveryValuer,DELIVERY_PRICE_NAMES} from './delivery-analytics';
 import {discoveredCraftRecipes} from './delivery-production';
 import {deliveryQuoteKey} from './market-item-identity';
 const WINDOW=30;
 
-async function historicalNpcCosts(variants:TicketVariant[]){
+async function historicalCosts(variants:TicketVariant[]){
  const primary=variants.filter(v=>v.dates.some(d=>d.typical));
  const times=[...new Set(primary.flatMap(v=>v.dates.flatMap(d=>d.typical&&d.observedAt?[d.observedAt]:[])))];
- if(!times.length)return {};
+ if(!times.length)return ticketCostSummaries(variants,()=>null);
  const orderNames=[...new Set(primary.flatMap(v=>Object.keys(v.items)))];
  const dollNames=orderNames.filter(n=>n==='Doll'||n.endsWith(' Doll'));
  const craft=discoveredCraftRecipes(await getDeliveryCraftLayouts(dollNames.length?[...new Set(['Doll',...dollNames])]:[]));
@@ -25,7 +25,7 @@ async function historicalNpcCosts(variants:TicketVariant[]){
  }
  const today=new Date().toISOString().slice(0,10);
  const valuers=new Map(times.filter(t=>maps.has(t)).map(t=>[t,makeDeliveryValuer(maps.get(t)??{},offers.get(t)??{},Date.parse(t),t.slice(0,10)===today?craft:{})]));
- return ticketNpcCosts(variants,(v,d)=>{
+ return ticketCostSummaries(variants,(v,d)=>{
   if(!d.observedAt)return null;
   const valuer=valuers.get(d.observedAt);if(!valuer)return null;
   return valuer.value({npc:v.npc,kind:'tickets',at:d.observedAt,items:v.items,count:1,reward:v.base,minReward:v.base,maxReward:v.base}).cost;
@@ -37,6 +37,6 @@ export async function ticketVariantStats():Promise<TicketVariantStats>{
  const rows=(await getTicketVariantRows()).filter(r=>r.at.getTime()>=Date.parse(chapter!.startDate));
  const variants=ticketVariantDays(rows),dates=[...new Set(variants.flatMap(r=>r.dates.map(d=>d.day)))].sort();
  // The variant archive stays available even if historical quotes are temporarily unavailable.
- const npcCosts=await historicalNpcCosts(variants).catch(()=>ticketNpcCosts(variants,()=>null));
- return {ticket,days:WINDOW,since:dates[0]??null,latest:dates.at(-1)??null,daysCovered:dates.length,variants,npcCosts};
+ const costs=await historicalCosts(variants).catch(()=>ticketCostSummaries(variants,()=>null));
+ return {ticket,days:WINDOW,since:dates[0]??null,latest:dates.at(-1)??null,daysCovered:dates.length,...costs};
 }

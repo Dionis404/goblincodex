@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {deliverySeason,ticketVariantDays,ticketVariantFrequency,ticketNpcCosts} from '../src/lib/delivery-variants';
+import {deliverySeason,ticketVariantDays,ticketVariantFrequency,ticketNpcCosts,ticketCostSummaries} from '../src/lib/delivery-variants';
 const a={Stone:25,Axe:20,Acorn:3},b={Wood:4};
 const row=(at:string,items:typeof a|typeof b,variants:unknown)=>({npc:'bert',items,variants,reward:2,at:new Date(at)});
 const variants=ticketVariantDays([
@@ -28,3 +28,15 @@ assert.equal(ticketNpcCosts(variants,()=>0).bert.avgCost,0);
 assert.equal(variants[0].dates.find(d=>d.day==='2026-12-28')?.observedAt,'2026-12-28T22:00:00.000Z');
 assert.equal(variants[1].dates.find(d=>d.day==='2026-12-28')?.observedAt,undefined);
 console.log('Historical delivery cost: daily primary order weight and missing price coverage passed');
+
+let calls=0;
+const priced=ticketCostSummaries(variants,(_v,d)=>{calls++;return d.day==='2026-12-27'?3:d.day==='2026-12-28'?9:null;});
+assert.equal(calls,3);
+assert.deepEqual(priced.variants[0].cost,{avgCost:9,pricedDays:1,coveredDays:2});
+assert.deepEqual(priced.variants[1].cost,{avgCost:3,pricedDays:1,coveredDays:1});
+assert.deepEqual(priced.npcCosts.bert,{avgCost:6,pricedDays:2,coveredDays:3});
+const weighted=ticketCostSummaries(variants,(_v,d)=>d.day==='2026-12-27'?3:9);
+assert.equal(weighted.npcCosts.bert.avgCost,7);
+assert.equal(weighted.variants[0].cost.avgCost,9);
+assert.deepEqual(ticketCostSummaries(variants,()=>null).variants[0].cost,{avgCost:null,pricedDays:0,coveredDays:2});
+console.log('Per-variant costs match daily-weighted NPC average and count unknown prices correctly');

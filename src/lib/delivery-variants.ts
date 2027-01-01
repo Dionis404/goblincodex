@@ -3,7 +3,7 @@ import type {SeasonName} from './baitCosts';
 
 export type TicketConsensusRow={npc:string;items:unknown;variants:unknown;reward:number;at:Date};
 export type TicketVariantDay={day:string;season:SeasonName;typical:boolean;observedAt?:string};
-export type TicketVariant={npc:string;items:BasketItems;base:number;dates:TicketVariantDay[]};
+export type TicketVariant={npc:string;items:BasketItems;base:number;dates:TicketVariantDay[];cost?:TicketNpcCost};
 export type TicketNpcCost={avgCost:number|null;pricedDays:number;coveredDays:number};
 export type TicketVariantStats={ticket:string|null;days:number;since:string|null;latest:string|null;daysCovered:number;variants:TicketVariant[];npcCosts:Record<string,TicketNpcCost>};
 export const GAME_SEASONS=['spring','summer','autumn','winter'] as const;
@@ -44,16 +44,25 @@ export function ticketVariantFrequency(dates:TicketVariantDay[],coveredDays:numb
 
 /** One representative cost per NPC/day. Missing costs are not zero and do
  * not contribute to the average. Coverage distinguishes partial estimates. */
-export function ticketNpcCosts(variants:TicketVariant[],value:(variant:TicketVariant,day:TicketVariantDay)=>number|null):Record<string,TicketNpcCost>{
+export function ticketCostSummaries(variants:TicketVariant[],value:(variant:TicketVariant,day:TicketVariantDay)=>number|null){
  const sums=new Map<string,{sum:number;pricedDays:number;days:Set<string>}>();
- for(const variant of variants)for(const d of variant.dates){
-  if(!d.typical)continue;
+ const withCosts=variants.map(variant=>{
   const entry=sums.get(variant.npc)??{sum:0,pricedDays:0,days:new Set<string>()};
-  if(entry.days.has(d.day))continue;
-  entry.days.add(d.day);
-  const cost=value(variant,d);
-  if(cost!==null&&Number.isFinite(cost)&&cost>=0){entry.sum+=cost;entry.pricedDays++;}
-  sums.set(variant.npc,entry);
- }
- return Object.fromEntries([...sums].map(([npc,e])=>[npc,{avgCost:e.pricedDays?e.sum/e.pricedDays:null,pricedDays:e.pricedDays,coveredDays:e.days.size}]));
+  let sum=0,pricedDays=0,coveredDays=0;
+  for(const d of variant.dates){
+   if(!d.typical||entry.days.has(d.day))continue;
+   entry.days.add(d.day);coveredDays++;
+   const cost=value(variant,d);
+   if(cost!==null&&Number.isFinite(cost)&&cost>=0){
+    entry.sum+=cost;entry.pricedDays++;sum+=cost;pricedDays++;
+   }
+  }
+  if(coveredDays)sums.set(variant.npc,entry);
+  return {...variant,cost:{avgCost:pricedDays?sum/pricedDays:null,pricedDays,coveredDays}};
+ });
+ const npcCosts:Record<string,TicketNpcCost>=Object.fromEntries([...sums].map(([npc,e])=>[npc,{avgCost:e.pricedDays?e.sum/e.pricedDays:null,pricedDays:e.pricedDays,coveredDays:e.days.size}]));
+ return {variants:withCosts,npcCosts};
+}
+export function ticketNpcCosts(variants:TicketVariant[],value:(variant:TicketVariant,day:TicketVariantDay)=>number|null):Record<string,TicketNpcCost>{
+ return ticketCostSummaries(variants,value).npcCosts;
 }
