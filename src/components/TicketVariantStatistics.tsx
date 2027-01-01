@@ -35,11 +35,13 @@ function VariantGroup({npc,rows,cost}:{npc:string;rows:TicketVariant[];cost:Tick
    const f=ticketVariantFrequency(r.dates,covered);
    return <article className="tv-variant" key={JSON.stringify([r.items,r.base])}>
     <div className="da-items">{Object.entries(r.items).map(([name,n])=><span key={name}><SflItemIcon name={name} size={19}/><b>{fmt(n)}</b> {name}</span>)}</div>
-    <AverageCost cost={r.cost} variant/>
-    <div className="tv-metrics"><small>Частота</small><strong className="tv-primary-percent">{percent(f.mainPercent)}</strong><small>{f.main} из {covered} дн.</small></div>
-    <div className="tv-season-shares" aria-label="Частота по сезонам"><span>По сезонам:</span>{GAME_SEASONS.filter(s=>seasonCoverage[s]>0).map(s=>{
+    <div className="tv-variant-metrics">
+     <AverageCost cost={r.cost} variant/>
+     <div className="tv-metrics" title={f.main+' из '+covered+' дн.'}><small>Частота<span className="tv-frequency-compact"> · {f.main}/{covered}</span></small><strong className="tv-primary-percent">{percent(f.mainPercent)}</strong><small className="tv-frequency-detail">{f.main} из {covered} дн.</small></div>
+    </div>
+    <div className="tv-season-shares" aria-label="Частота по сезонам"><span className="tv-season-heading">По сезонам:</span>{GAME_SEASONS.filter(s=>seasonCoverage[s]>0).map(s=>{
      const x=ticketVariantFrequency(r.dates.filter(d=>d.season===s),seasonCoverage[s]);
-     return <span className={'tv-season-chip tv-season-'+s} key={s} title={x.main+' из '+x.coveredDays+' дн.'}><img src={'/sprites/icons/'+s+'.webp'} alt="" width={16} height={16} loading="lazy"/>{seasonLabels[s]} <b>{percent(x.mainPercent)}</b></span>;
+     return <span className={'tv-season-chip tv-season-'+s} key={s} title={x.main+' из '+x.coveredDays+' дн.'}><img src={'/sprites/icons/'+s+'.webp'} alt="" width={16} height={16} loading="lazy"/><span className="tv-season-label">{seasonLabels[s]}</span><b>{percent(x.mainPercent)}</b></span>;
     })}</div>
    </article>;
   })}</div>
@@ -55,7 +57,7 @@ export default function TicketVariantStatistics({navigation,onEconomy}:{navigati
   <header className="tv-head"><div><h3>Доставки за билеты</h3><span>Варианты заказов NPC по сезонам</span></div><button type="button" className="da-more" onClick={onEconomy}>Экономика</button></header>
   {navigation}
   {error?<div className="da-empty">Не удалось загрузить варианты. <button onClick={()=>reloadData(n=>n+1)}>Повторить</button></div>:!data?<div className="da-empty" role="status">Загружаем варианты доставок…</div>:<>
-   <small className="tv-note">Архив текущей главы{data.since&&data.latest?' · '+date(data.since)+' – '+date(data.latest):''}. Частота по дням с данными NPC.</small>
+   <small className="tv-note">Архив текущей главы{data.since&&data.latest?' · '+date(data.since)+' – '+date(data.latest):''}</small>
    <details className="pd-help"><summary>Как считаем частоту и стоимость</summary><p>Частота = число дней, когда набор ресурсов был самым распространённым открытым заказом NPC на последнем снимке дня, / число дней с данными NPC за соответствующий сезон или весь период. Один день — один основной заказ. Это историческая частота, а не вероятность будущей доставки. Сезоны определяются по недельному игровому циклу UTC.</p><p>Средняя стоимость — оценка покупки или производства основного заказа за каждый день по историческим ценам на момент снимка, без личных бонусов. Каждый день имеет одинаковый вес. Цена варианта — средняя стоимость только за дни, когда этот вариант был основным. Дни без полной оценки пропускаем и помечаем среднее как «по оценённым»; неизвестные цены не считаем нулевыми.</p></details>
    {groups.length?<div className="tv-groups">{groups.map(([name,rows])=><VariantGroup key={name} npc={name} rows={rows} cost={data.npcCosts?.[name]}/>)}</div>:<div className="da-empty">Пока нет сохранённых вариантов.</div>}
   </>}
