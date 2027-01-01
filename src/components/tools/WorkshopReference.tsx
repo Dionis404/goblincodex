@@ -34,7 +34,7 @@ export default function WorkshopReference(){
  useEffect(()=>{setVariant(0);setQty(1)},[active?.name]);
  const v=active?.variants[variant]??active?.variants[0],plan=v?workshopPlan(v,qty):null;
  return <section className="workshop-root" aria-label="Мастерская">
-  <header className="workshop-header"><div><h3><SflItemIcon name="Crafting Box" size={32}/> Мастерская</h3><p>Куклы, материалы, кровати и игрушки. Точный рецепт из открытых игровых схем.</p></div>{data&&<div className="workshop-count"><strong>{data.known}/{recipes.length}</strong><span>Известные рецепты</span>{id&&<small>Схемы в снимке: {recipes.filter(r=>r.discovered).length}</small>}</div>}</header>
+  <header className="workshop-header"><div><h3>Рецепты Crafting Box</h3><p>Выбери предмет, чтобы посмотреть схему и расходы.</p></div>{data&&<div className="workshop-count"><strong>{data.known}/{recipes.length}</strong><span>Известные рецепты</span>{id&&<small>Схемы в снимке: {recipes.filter(r=>r.discovered).length}</small>}</div>}</header>
   {id&&data&&<div className="workshop-farm"><strong>{ctx?.snapshot?.name??'Ферма'} #{id}</strong> · <span>Снимок {data.capturedAt?dateLabel(data.capturedAt):'—'}</span>{data.built===false&&<span className="workshop-warning">Crafting Box не установлен.</span>}</div>}
   {error?<div className="workshop-empty">Не удалось загрузить рецепты. <button type="button" onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!data?<div className="workshop-empty" role="status">{ctx?.message||'Загружаем рецепты и цены…'}</div>:<>
    {!data.communityAvailable&&<p className="workshop-warning">Схемы сообщества временно недоступны. Показываем только доступные данные.</p>}
