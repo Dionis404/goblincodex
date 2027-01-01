@@ -59,3 +59,20 @@
  .poppy-board .poppy-progress strong{font-size:14px}
  .poppy-board .poppy-progress small{font-size:11px}
 }
+
+/* Poppy's mobile metrics: one compact strip instead of three nested cards. */
+@media(max-width:600px){
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values){grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:stretch;border:1px solid var(--border);border-radius:8px;background:color-mix(in srgb,var(--green-mid) 5%,var(--card-bg))}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values)>div{padding:7px 5px;gap:4px;align-content:start;border:0;border-radius:0;background:transparent;min-width:0}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values)>div+div{border-inline-start:1px solid var(--border)}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values)>div:last-child{grid-column:auto}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values)>div>span{font-size:11px;line-height:1.2}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values) strong{font-size:clamp(12px,3.3vw,15px);line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values) .da-flower-amount{display:inline!important;white-space:normal}
+ .poppy-board:not(.chore-board) :is(.da-total-grid,.da-values) .da-flower-amount img{width:13px;height:13px;vertical-align:-2px;margin-inline:2px}
+ .poppy-board:not(.chore-board) .da-total-grid small{font-size:10px;line-height:1.25;margin-top:1px}
+ @supports(grid-template-rows:subgrid){
+  .poppy-board:not(.chore-board) .da-total-grid>div{grid-row:span 3;grid-template-rows:subgrid}
+  .poppy-board:not(.chore-board) .da-values>div{grid-row:span 2;grid-template-rows:subgrid}
+ }
+}
