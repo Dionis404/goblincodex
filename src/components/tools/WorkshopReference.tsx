@@ -18,7 +18,7 @@ export default function WorkshopReference(){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm'&&!!ctx.selection.id,id=farmMode?ctx?.selection.id:null;
  const stamp=ctx?.snapshot?.id===id?ctx.snapshot?.capturedAt:null;
  const [result,setResult]=useState<WorkshopResult|null>(null),[error,setError]=useState(false),[reload,setReload]=useState(0);
- const [search,setSearch]=useState(''),[category,setCategory]=useState<WorkshopCategory|'all'>('all'),[knownOnly,setKnownOnly]=useState(false);
+ const [search,setSearch]=useState(''),[category,setCategory]=useState<WorkshopCategory|'all'>('all');
  const [selected,setSelected]=useState('Doll'),[variant,setVariant]=useState(0),[qty,setQty]=useState(1);
  useEffect(()=>{
   setResult(null);setError(false);if(id&&!stamp)return;
@@ -29,7 +29,7 @@ export default function WorkshopReference(){
  },[id,stamp,reload]);
  const data=result?.id===(id??null)?result:null;
  const recipes=data?.recipes??[];
- const filtered=useMemo(()=>recipes.filter(r=>(category==='all'||r.category===category)&&(!knownOnly||r.variants.length>0)&&r.name.toLowerCase().includes(search.trim().toLowerCase())),[recipes,category,knownOnly,search]);
+ const filtered=useMemo(()=>recipes.filter(r=>(category==='all'||r.category===category)&&r.name.toLowerCase().includes(search.trim().toLowerCase())),[recipes,category,search]);
  const active=filtered.find(r=>r.name===selected)??filtered[0];
  useEffect(()=>{setVariant(0);setQty(1)},[active?.name]);
  const v=active?.variants[variant]??active?.variants[0],plan=v?workshopPlan(v,qty):null;
@@ -39,7 +39,7 @@ export default function WorkshopReference(){
   {error?<div className="workshop-empty">Не удалось загрузить рецепты. <button type="button" onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!data?<div className="workshop-empty" role="status">{ctx?.message||'Загружаем рецепты и цены…'}</div>:<>
    {!data.communityAvailable&&<p className="workshop-warning">Схемы сообщества временно недоступны. Показываем только доступные данные.</p>}
    <div className="workshop-toolbar"><div className="workshop-tabs" role="group" aria-label="Вид предметов">{groups.map(([k,label])=><button key={k} type="button" aria-pressed={category===k} onClick={()=>setCategory(k)}>{label}</button>)}</div><input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Поиск рецепта" placeholder="Например, Pig Doll"/></div>
-   <div className="workshop-filters"><label><input type="checkbox" checked={knownOnly} onChange={e=>setKnownOnly(e.target.checked)}/> Только известные</label><span>{filtered.length} предметов</span></div>
+   <div className="workshop-filters"><span>{filtered.length} предметов</span></div>
    <div className="workshop-layout">
     <div className="workshop-list" role="group" aria-label="Рецепты">{filtered.map(r=><button type="button" key={r.name} aria-pressed={active?.name===r.name} onClick={()=>{setSelected(r.name);setVariant(0);setQty(1)}} className="workshop-list-item"><SflItemIcon name={r.name} kind="inventory" size={31}/><span><b>{r.name}</b><small className={r.discovered?'workshop-good':''}>{recipeStatus(r)}{!r.available?' · другая глава':''}</small></span></button>)}</div>
     {!active?<div className="workshop-empty">Ничего не найдено.</div>:<article className="workshop-detail">
