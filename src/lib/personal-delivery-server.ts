@@ -1,5 +1,4 @@
 import {createHash} from 'node:crypto';
-import {startTicketVariantArchive} from './delivery-variants-server';
 import {getDeliveryObservedPrices,getDeliveryCraftLayouts,recordPersonalDeliveryCapture,readPersonalDeliveryArchive,getPendingPersonalDeliveryCaptures} from './db';
 import {captureDeliveries,personalOpenOrders,observation,type DeliveryCapture,type DeliveryEvent,type PersonalDeliveryResult} from './personal-deliveries';
 import {makeDeliveryValuer,DELIVERY_PRICE_NAMES,type DeliveryKind} from './delivery-analytics';
@@ -16,7 +15,6 @@ export function rememberPersonalDeliveries(profile:FarmProfile,raw:unknown,quote
 }
 let timer:ReturnType<typeof setInterval>|null=null,busy=false;
 export function startPersonalDeliveryArchive(){
- startTicketVariantArchive();
  if(process.env.DEV_STAND!=='true'||timer)return;
  async function tick(){
   if(busy)return;busy=true;

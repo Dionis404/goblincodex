@@ -6,7 +6,7 @@ const { Pool } = pg;
 
 let pool: InstanceType<typeof Pool> | null = null;
 
-export function getPool(): InstanceType<typeof Pool> {
+function getPool(): InstanceType<typeof Pool> {
   if (!pool) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
@@ -1239,6 +1239,18 @@ export async function getPendingPersonalDeliveryCaptures(){
   WHERE c.last_viewed>=now()-interval '30 days' AND fc.updated_at>c.captured_at
     AND jsonb_typeof(fc.data->'farm'->'delivery'->'orders')='array'
   ORDER BY c.captured_at LIMIT 20
+ `);
+ return rows;
+}
+
+/** Collector stores every observed basket, not just its most common one.
+ * One row per hourly NPC consensus, without individual player data. */
+export async function getTicketVariantRows(){
+ const {rows}=await getPool().query<{npc:string;items:unknown;variants:unknown;reward:number;at:Date}>(`
+  SELECT npc,items,variants,base_tickets::float8 AS reward,taken_at AS at
+  FROM ticket_delivery_consensus
+  WHERE taken_at>=now()-interval '30 days' AND base_tickets>0
+  ORDER BY taken_at ASC,npc
  `);
  return rows;
 }

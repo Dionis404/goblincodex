@@ -43,3 +43,7 @@
  .tv-metrics>div{padding:5px}
  .tv-metrics>div+div{border-inline-start:1px solid var(--border)}
 }
+.tv-filters{display:flex;flex-wrap:wrap;gap:8px 14px}
+.tv-dates{grid-column:1/-1;display:grid;gap:3px;color:var(--text-sec);font-size:11px;line-height:1.35}
+.tv-dates>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tv-dates b{color:var(--text);min-width:40px}
