@@ -12,7 +12,7 @@ const missing=valuer.value({...ticket,items:{Iron:1}});
 const legacy=valuer.value({...observations[0],items:null});
 // A daily total is one order per NPC, not the sum of all farm observations.
 // Counts influence variants within one NPC, never weight one NPC over another.
-import {summarizeDeliveryRows,summarizeDailyDeliveries,evaluateDeliveryTotal} from '../src/lib/delivery-totals';
+import {summarizeDeliveryRows,summarizeDailyDeliveries,evaluateDeliveryTotal,summarizeCompletedDeliveryCosts} from '../src/lib/delivery-totals';
 const tywin=valuer.value(ticket);
 const finley=valuer.value({...ticket,npc:'finley',count:200,reward:2,items:{Wood:10}});
 const total=summarizeDeliveryRows([tywin,finley]);
@@ -41,3 +41,13 @@ assert.equal(evaluateDeliveryTotal(onlyLegacy,'tickets','buy').knownPricePerTick
 assert.equal(evaluateDeliveryTotal({...buyPartial,reward:0},'tickets','buy').knownPricePerTicket,null);
 assert.equal(evaluateDeliveryTotal(total,'tickets','buy').knownPricePerTicket,evaluateDeliveryTotal(total,'tickets','buy').pricePerTicket);
 console.log('Known minimum ticket price: full reward denominator, never divide by zero');
+
+// Actual completed orders should sum, not average, even for the same NPC.
+const repeated=summarizeCompletedDeliveryCosts([tywin,tywin],'tickets','buy');
+assert.equal(repeated.cost,1);assert.equal(repeated.priced,2);assert.equal(repeated.count,2);
+const completedPartial=summarizeCompletedDeliveryCosts([tywin,missing,null],'tickets','buy');
+assert.equal(completedPartial.cost,null);assert.equal(completedPartial.knownCost,.5);assert.equal(completedPartial.priced,1);assert.equal(completedPartial.count,3);
+assert.equal(summarizeCompletedDeliveryCosts([null],'tickets','buy').knownCost,null);
+assert.equal(summarizeCompletedDeliveryCosts([],'tickets','buy').cost,null);
+assert.ok(Math.abs(summarizeCompletedDeliveryCosts([sales,sales],'tickets','sell',.075).cost!-3.65)<1e-8);
+console.log('Completed delivery costs: repeated NPCs, actual row count, partial coverage and commission passed');

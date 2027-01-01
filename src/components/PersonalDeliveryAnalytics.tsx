@@ -1,8 +1,8 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {useFarmCalculator,FarmRefreshStatus} from './FarmCalculatorContext';
-import {summarizeDeliveryRows,evaluateDeliveryTotal} from '../lib/delivery-totals';
+import {summarizeDeliveryRows,evaluateDeliveryTotal,summarizeCompletedDeliveryCosts} from '../lib/delivery-totals';
 import type {DeliveryKind,DeliveryValue} from '../lib/delivery-analytics';
-import type {DeliveryEvent,FarmDeliveryCurrent,FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
+import type {FarmDeliveryCurrent,FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
 import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import SflItemIcon from './SflItemIcon';
 import './DeliveryAnalytics.css';
@@ -96,7 +96,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
       </details>}
      </article>;
     })}</div>}
-    <CompletedOrders rows={completed} now={now}/>
+    <CompletedOrders rows={completed} now={now} kind={kind} scenario={scenario} fee={fee}/>
    </>:<>
     <section className={'pd-history-intro '+(result.archive==='ready'?'':'da-warning')}>
      <div><strong>{result.archive==='ready'?'История сохраняется автоматически':'Архив недоступен'}</strong></div>
@@ -110,15 +110,21 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   </>}
  </section>;
 }
-function CompletedOrders({rows,now}:{rows:DeliveryEvent[];now:number}){
+function CompletedOrders({rows,now,kind,scenario,fee}:{rows:FarmDeliveryHistory[];now:number;kind:DeliveryKind;scenario:'buy'|'sell';fee:number}){
  const time=(at:string)=>Math.floor(Date.parse(at)/86400000)===Math.floor(now/86400000)?new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':when(at);
+ const total=summarizeCompletedDeliveryCosts(rows.map(r=>r.value??null),kind,scenario,fee);
  return <details className="pd-completed" open>
-  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сданные заказы <b>{rows.length}</b></span><small>По снимку фермы</small></summary>
-  {!rows.length?<p className="pd-completed-note">В текущем списке фермы нет сданных заказов.</p>:<div className="pd-completed-list">{rows.map(r=><article key={r.key} className="pd-completed-row">
-   <Npc npc={r.npc}/><Items items={r.items}/>
-   <span className="pd-completed-time" title={when(r.at)}><span>Сдано</span><small>{time(r.at)}</small></span>
-  </article>)}</div>}
-  <p className="pd-completed-note">Сданные заказы не входят в итог по открытым. Подробные оценки и награды — в истории сдач (бета).</p>
+  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сданные заказы <b>{rows.length}</b></span>{rows.length>0&&<span className="pd-completed-total"><small>Итого</small><strong><Money value={total.cost??total.knownCost} lower={total.cost===null&&total.knownCost!==null}/></strong></span>}</summary>
+  {!rows.length?<p className="pd-completed-note">В текущем списке фермы нет сданных заказов.</p>:<div className="pd-completed-list">{rows.map(r=>{
+   const value=r.value,cost=value?costOf(value,scenario,fee):null,known=value?knownCostOf(value,scenario,fee):null;
+   const missing=value?(scenario==='buy'?value.missing:value.sale?.missing??[]):[];
+   return <article key={r.key} className="pd-completed-row">
+    <Npc npc={r.npc}/><Items items={r.items}/>
+    <span className="pd-completed-value" title={cost===null?(missing.length?'Нет цены: '+missing.join(', '):'Нет полной исторической оценки'):scenario==='buy'?'Оценка стоимости на дату сдачи':'Оценка продажи на дату сдачи'}><Money value={cost??known} lower={cost===null&&known!==null}/></span>
+    <span className="pd-completed-time" title={when(r.at)}><span>Сдано</span><small>{time(r.at)}</small></span>
+   </article>;
+  })}</div>}
+  {rows.length>0&&<p className="pd-completed-note">{scenario==='buy'?'Оценка стоимости':'Упущенная выручка с учётом комиссии'} по ценам на момент сдачи. {total.priced<total.count&&<>Нет полной цены у {total.count-total.priced} из {total.count}. ≥ — известный минимум. </>}Сданные не входят в итог по открытым.</p>}
  </details>;
 }
 function Metric({label,children,featured=false,tone=''}:{label:string;children:ReactNode;featured?:boolean;tone?:string}){

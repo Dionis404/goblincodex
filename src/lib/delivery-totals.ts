@@ -54,3 +54,10 @@ export function evaluateDeliveryTotal(total:DeliveryTotals,kind:DeliveryKind,sce
  const profit=kind!=='tickets'&&cost!==null&&total.rewardFlower!==null?total.rewardFlower-cost:null;
  return {cost,knownCost:known,pricedNpcs,pricePerTicket,knownPricePerTicket,profit};
 }
+
+/** Each completed basket is one actual delivery, including repeated NPCs.
+ * Missing valuations count toward coverage and cannot masquerade as zero. */
+export function summarizeCompletedDeliveryCosts(values:(DeliveryValue|null)[],kind:DeliveryKind,scenario:'buy'|'sell',fee=.15){
+ const total=evaluateDeliveryTotal(summarizeDeliveryRows(values.filter((v):v is DeliveryValue=>v!==null),undefined,true),kind,scenario,fee);
+ return {cost:total.pricedNpcs===values.length?total.cost:null,knownCost:total.knownCost,priced:total.pricedNpcs,count:values.length};
+}

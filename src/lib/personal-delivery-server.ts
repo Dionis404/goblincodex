@@ -45,7 +45,9 @@ export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKi
  // is unavailable. Historical counter-only associations are not confirmed.
  const completedCurrent=completedCurrentDeliveries(data.capture,kind);
  const open=data.open.filter(o=>o.observation.kind===kind);
- events=includeHistory?verifiedDeliveryArchive(events,completedCurrent):[];
+ // Value current completed orders using the exact same historical quotes as
+ // the history tab. Never substitute today's market for a missing old quote.
+ events=includeHistory?verifiedDeliveryArchive(events,completedCurrent):completedCurrent;
  const orderNames=[...new Set([...open.flatMap(o=>Object.keys(o.observation.items??{})),...events.flatMap(e=>Object.keys(e.items??{}))])];
  const names=[...new Set([...DELIVERY_PRICE_NAMES,...orderNames])];
  const dolls=orderNames.filter(n=>n==='Doll'||n.endsWith(' Doll'));
@@ -65,5 +67,6 @@ export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKi
   const value=e.kind&&e.items&&e.base!==null?makeDeliveryValuer(maps.get(e.at)??{},bids.get(e.at)??{},Date.parse(e.at)).value(observation({npc:e.npc,kind:e.kind,items:e.items},e.base,e.at)):null;
   return {...e,value};
  });
- return {id:profile.id,name:profile.name,capturedAt:profile.capturedAt,ticketName:profile.ticketName,kind,current:open.map(({observation:o,...meta})=>({...currentValuer.value(o),...meta})),completedCurrent,history:valued.filter(e=>e.kind===kind),unmatched:valued.filter(e=>e.kind===null),archive,since};
+ const valuedByKey=new Map(valued.map(e=>[e.key,e]));
+ return {id:profile.id,name:profile.name,capturedAt:profile.capturedAt,ticketName:profile.ticketName,kind,current:open.map(({observation:o,...meta})=>({...currentValuer.value(o),...meta})),completedCurrent:completedCurrent.map(e=>valuedByKey.get(e.key)??{...e,value:null}),history:includeHistory?valued.filter(e=>e.kind===kind):[],unmatched:includeHistory?valued.filter(e=>e.kind===null):[],archive,since};
 }

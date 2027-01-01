@@ -10,7 +10,7 @@ export type DeliveryCapture={valid:boolean;at:string;orders:TrackedDelivery[];co
 export type DeliveryEvent={key:string;npc:string;kind:DeliveryKind|null;items:BasketItems|null;base:number|null;ticket:string|null;from:string|null;at:string;source:'completed'|'counter'|'unmatched';count:number};
 export type FarmDeliveryCurrent=DeliveryValue&{available:Record<string,number|null>;readyAt:number|null;blocked:boolean;note?:string;boosts:RewardBoost[];ticket:string|null};
 export type FarmDeliveryHistory=DeliveryEvent&{value:DeliveryValue|null};
-export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];completedCurrent:DeliveryEvent[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
+export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];completedCurrent:FarmDeliveryHistory[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
 
 export function deliveryKind(npc:string,r:FarmReward):{kind:DeliveryKind;base:number}|null{
  if((r.flower??0)>0&&(r.coins??0)>0)return null;
