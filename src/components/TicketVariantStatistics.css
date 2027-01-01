@@ -19,12 +19,11 @@
 .tv-npc-count{margin-left:auto;font-size:12px;color:var(--text-sec);text-align:right}
 .tv-npc-count b{color:var(--text);font-size:15px}
 .tv-list{display:grid;gap:0;border-top:1px solid var(--border)}
-.tv-variant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);align-items:center;gap:10px;padding:9px 12px;min-width:0}
+.tv-variant{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,130px);align-items:center;gap:10px;padding:9px 12px;min-width:0}
 .tv-variant+.tv-variant{border-top:1px solid var(--border)}
 .tv-variant .da-items{gap:4px}
 .tv-variant .da-items>span{padding:3px 5px}
-.tv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.tv-metrics>div{display:grid;align-content:start;gap:3px;min-width:0}
+.tv-metrics{display:grid;justify-items:end;align-content:start;gap:3px;min-width:0;text-align:right}
 .tv-metrics strong{font-size:14px;overflow-wrap:anywhere}
 .tv-primary-percent{color:var(--text);font-size:17px!important;font-variant-numeric:tabular-nums}
 .tv-more{display:block;margin:8px auto;font-size:13px}
@@ -38,10 +37,8 @@
  .tv-npc>summary{padding:8px}
  .tv-npc-count{font-size:11px;line-height:1.2}
  .tv-npc-count span{display:block}
- .tv-variant{padding:8px;grid-template-columns:minmax(0,1fr);gap:7px}
- .tv-metrics{border:1px solid var(--border);border-radius:7px;gap:0}
- .tv-metrics>div{padding:5px}
- .tv-metrics>div+div{border-inline-start:1px solid var(--border)}
+ .tv-variant{padding:8px;grid-template-columns:minmax(0,1fr) minmax(76px,100px);gap:7px}
+ .tv-metrics{gap:2px}
 }
 .tv-filters{display:flex;flex-wrap:wrap;gap:8px 14px}
 .tv-season-shares{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:11px;color:var(--text-sec)}
