@@ -85,6 +85,7 @@ on:
       - 'src/lib/personal-delivery-server.ts'
       - 'src/lib/personal-deliveries.ts'
       - 'src/components/PersonalDeliveryAnalytics.tsx'
+      - 'src/components/PersonalDeliveryAnalytics.css'
       - 'src/components/DeliveryAnalytics.tsx'
       - 'src/components/DeliveryAnalytics.css'
       - 'src/components/PoppyBoard.tsx'

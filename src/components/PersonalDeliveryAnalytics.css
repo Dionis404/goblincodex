@@ -48,3 +48,32 @@
 @media(max-width:600px){.pd-toolbar{align-items:flex-start}.pd-scenario{margin-left:0}.pd-header .pd-refresh{margin-left:0}.pd-metrics{gap:4px}.pd-metrics>div{padding:6px}.pd-metrics .pd-metric-featured{padding:5px}.pd-metrics dd{font-size:13px}}
 @media(max-width:360px){.pd-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-metrics .pd-metric-featured{grid-column:1/-1}.pd-header{padding:10px}.pd-scenario{width:100%}}
 .pd-scenario label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Ticket deliveries: one navigation level; keep the farm header and filters light. */
+.pd-chapter{gap:9px}
+.pd-chapter .pd-header{padding:0;border:0;background:transparent;gap:6px 10px}
+.pd-chapter .pd-header h3{margin:0 0 3px}
+.pd-chapter .pd-refresh{min-height:40px;padding:7px 10px}
+.pd-chapter .pd-toolbar{gap:6px 12px}
+.pd-chapter-nav.da-tabs{gap:3px;padding:3px;max-width:100%}
+.pd-chapter-nav.da-tabs button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap;justify-content:center}
+.pd-chapter .pd-total{gap:7px;padding:10px 12px}
+.pd-chapter .pd-ready-filter{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;cursor:pointer}
+.pd-chapter .pd-ready-filter input{accent-color:var(--green-mid);width:16px;height:16px;margin:0}
+.pd-chapter .pd-ready-filter b{color:var(--text-sec);font-size:12px;font-variant-numeric:tabular-nums}
+.pd-chapter .pd-list-head{gap:2px 10px}
+@media(max-width:600px){
+ .pd-chapter .pd-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .pd-chapter .pd-header .gcf-refresh-notice{grid-column:1/-1}
+ .pd-chapter .pd-header h3{font-size:18px}
+ .pd-chapter .pd-farm{display:grid;gap:2px}
+ .pd-chapter .pd-farm small{font-size:11px}
+ .pd-chapter-nav.da-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));box-sizing:border-box}
+ .pd-chapter-nav.da-tabs button{white-space:normal;min-height:40px;line-height:1.15;padding:4px;font-size:12px;gap:3px;flex-wrap:wrap}
+ .pd-chapter-nav .da-wip-badge{font-size:10px;padding:1px 3px}
+ .pd-chapter .pd-scenario{width:100%}
+ .pd-chapter .pd-scenario label{flex:1}
+ .pd-chapter .pd-scenario select{flex:1;min-width:0}
+ .pd-chapter .pd-total{padding:9px;gap:6px}
+ .pd-chapter .pd-total .da-total-grid>div{padding:6px 7px}
+}

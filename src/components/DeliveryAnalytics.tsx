@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import type {DeliveryNpcHistory,DeliveryKind,DeliveryValue} from '../lib/delivery-analytics';
 import SflItemIcon from './SflItemIcon';
 import {FarmCalculatorProvider,useFarmCalculator,FarmRefreshStatus} from './FarmCalculatorContext';
@@ -33,11 +33,15 @@ export default function DeliveryAnalytics({mode}:{mode:'chapter'|'reference'}){
 }
 function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm'&&!!ctx.selection.id;
- const [community,setCommunity]=useState(false);
+ const [community,setCommunity]=useState(false),[chapterView,setChapterView]=useState<'current'|'history'|'community'>('current');
  if(!farmMode)return <CommunityDeliveryContent mode={mode}/>;
+ if(mode==='chapter'){
+  const navigation=<div className="da-tabs pd-chapter-nav" role="group" aria-label="Разделы доставок"><button type="button" aria-pressed={chapterView==='current'} onClick={()=>setChapterView('current')}>Мои заказы</button><button type="button" aria-pressed={chapterView==='history'} onClick={()=>setChapterView('history')}>История сдач <span className="da-wip-badge">Бета</span></button><button type="button" aria-pressed={chapterView==='community'} onClick={()=>setChapterView('community')}>Статистика</button></div>;
+  return chapterView==='community'?<CommunityDeliveryContent mode={mode} navigation={navigation}/>:<PersonalDeliveryAnalytics mode={mode} selectedView={chapterView} navigation={navigation}/>;
+ }
  return <><div className="da-tabs" role="group" aria-label="Источник доставок"><button type="button" aria-pressed={!community} onClick={()=>setCommunity(false)}>Заказы фермы</button><button type="button" aria-pressed={community} onClick={()=>setCommunity(true)}>Статистика всех ферм</button></div>{community?<CommunityDeliveryContent mode={mode}/>:<PersonalDeliveryAnalytics mode={mode}/>}</>;
 }
-function CommunityDeliveryContent({mode}:{mode:'chapter'|'reference'}){
+function CommunityDeliveryContent({mode,navigation}:{mode:'chapter'|'reference';navigation?:ReactNode}){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm';
  const farm=farmMode&&ctx?.snapshot?.id===ctx.selection.id?ctx.snapshot:null;
  const collected=farm?.operations?.deliveryBonuses;
@@ -94,6 +98,7 @@ function CommunityDeliveryContent({mode}:{mode:'chapter'|'reference'}){
  return <section className="da-root" aria-label="Экономика доставок">
   <header className="da-head"><div><small>{mode==='chapter'?'БИЛЕТЫ ГЛАВЫ':'ЭКОНОМИКА NPC'}</small><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><p>{mode==='chapter'?'Сравнивайте стоимость заказов и цену одного билета главы.':'Сколько стоят ресурсы, сколько даёт NPC и что остаётся после сдачи.'}</p></div>
   {mode==='reference'&&<div className="da-tabs" role="group" aria-label="Валюта доставки">{(['coins','flower'] as const).map(k=><button type="button" aria-pressed={kind===k} key={k} onClick={()=>setKind(k)}><CurrencyIcon kind={k}/>{k==='coins'?'Монеты':'FLOWER'}</button>)}</div>}</header>
+  {navigation}
   <div className="da-scenario"><div className="da-tabs" role="group" aria-label="Способ оценки"><button type="button" aria-pressed={scenario==='buy'} onClick={()=>setScenario('buy')}>🛒 Купить / произвести</button><button type="button" aria-pressed={scenario==='sell'} onClick={()=>setScenario('sell')}>💰 Продать вместо сдачи</button></div>{scenario==='sell'&&<label>Комиссия ресурсов {farmMode&&farm?.resourceFee!=null?<strong>{fmt(resourceFee*100,2)}% · по ферме</strong>:<select value={resourceFee} onChange={e=>setResourceFee(Number(e.target.value))}>{feeChoices.map(v=><option key={v} value={v}>{fmt(v*100,2)}%</option>)}</select>}</label>}</div>
   <div className="da-tabs" role="group" aria-label="Период"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Сейчас</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История <span className="da-wip-badge">В работе</span></button></div>
   {error?<div className="da-empty">Не удалось загрузить доставки. <button onClick={()=>setReload(r=>r+1)}>Повторить</button></div>:(!data?<div className="da-empty" role="status">Загружаем заказы и цены…</div>:<>

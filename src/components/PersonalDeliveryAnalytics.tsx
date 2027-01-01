@@ -31,9 +31,10 @@ function Items({items,available}:{items:DeliveryValue['items'];available?:Record
 const costOf=(r:DeliveryValue,scenario:'buy'|'sell',fee:number)=>scenario==='buy'?r.cost:r.sale&&!r.sale.missing.length?r.sale.bulk*(1-fee)+r.sale.fixed*.9:null;
 const ready=(r:FarmDeliveryCurrent,at:number)=>!r.blocked&&r.readyAt!==null&&r.readyAt<=at&&Object.entries(r.items??{}).every(([name,n])=>r.available[name]!==null&&r.available[name]!==undefined&&r.available[name]!+1e-8>=n);
 const ratio=(r:DeliveryValue,cost:number|null)=>cost===null?null:r.kind==='tickets'?r.reward>0?cost/r.reward:null:r.rewardFlower===null?null:r.rewardFlower-cost;
-export default function PersonalDeliveryAnalytics({mode}:{mode:'chapter'|'reference'}){
+export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}:{mode:'chapter'|'reference';selectedView?:'current'|'history';navigation?:ReactNode}){
  const ctx=useFarmCalculator(),farm=ctx?.snapshot?.id===ctx?.selection.id?ctx?.snapshot:null,id=ctx?.selection.id??'';
- const [kind,setKind]=useState<DeliveryKind>(mode==='chapter'?'tickets':'coins'),[view,setView]=useState<'current'|'history'>('current'),[scenario,setScenario]=useState<'buy'|'sell'>('buy');
+ const [kind,setKind]=useState<DeliveryKind>(mode==='chapter'?'tickets':'coins'),[localView,setView]=useState<'current'|'history'>('current'),[scenario,setScenario]=useState<'buy'|'sell'>('buy');
+ const view=selectedView??localView,compactChapter=mode==='chapter'&&!!navigation;
  const [data,setData]=useState<PersonalDeliveryResult|null>(null),[error,setError]=useState(false),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[onlyReady,setOnlyReady]=useState(false),[limit,setLimit]=useState(24);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[]);
  useEffect(()=>{
@@ -45,35 +46,35 @@ export default function PersonalDeliveryAnalytics({mode}:{mode:'chapter'|'refere
  useEffect(()=>setLimit(24),[view,onlyReady,scenario]);
  const result=data?.id===id&&data.kind===kind?data:null;
  const at=result?Date.parse(result.capturedAt):now,fee=farm?.resourceFee??.15;
- const orders=result?.current??[],available=orders.filter(r=>ready(r,at)),active=orders.filter(r=>!r.blocked);
+ const orders=result?.current??[],available=orders.filter(r=>ready(r,now)),active=orders.filter(r=>!r.blocked);
  const evalRow=(r:DeliveryValue)=>ratio(r,costOf(r,scenario,fee));
- const sorted=(onlyReady?available:orders).slice().sort((a,b)=>Number(ready(b,at))-Number(ready(a,at))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
+ const sorted=(onlyReady?available:orders).slice().sort((a,b)=>Number(ready(b,now))-Number(ready(a,now))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
  const total=summarizeDeliveryRows(active,undefined,true),evaluated=evaluateDeliveryTotal(total,kind,scenario,fee);
  const label=kind==='tickets'?'Цена билета':'Прибыль (экв.)',costLabel=scenario==='buy'?'Стоимость':'Вместо сдачи';
  const hist=result?.history??[];
- return <section className="da-root da-personal" aria-label="Персональные доставки">
+ return <section className={"da-root da-personal"+(compactChapter?" pd-chapter":"")} aria-label="Персональные доставки">
   <header className="pd-header">
    <div><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><div className="pd-farm"><strong>{farm?farm.name+' #'+farm.id:'Ферма #'+id}</strong><small>{result?'Снимок: '+when(result.capturedAt):farm?'Снимок: '+when(farm.capturedAt):'Загружаем данные…'}</small></div></div>
-   <button type="button" className="da-more pd-refresh" onClick={()=>ctx?.refresh()} disabled={!farm||ctx?.busy||ctx?.refreshing||!!ctx?.refreshNotice?.retryAt&&ctx.refreshNotice.retryAt>now}>{ctx?.refreshing?'Обновляем…':'Обновить ферму'}</button>
+   <button type="button" className="da-more pd-refresh" aria-label="Обновить ферму" onClick={()=>ctx?.refresh()} disabled={!farm||ctx?.busy||ctx?.refreshing||!!ctx?.refreshNotice?.retryAt&&ctx.refreshNotice.retryAt>now}>{ctx?.refreshing?'Обновляем…':compactChapter?'Обновить':'Обновить ферму'}</button>
    <FarmRefreshStatus notice={ctx?.refreshNotice??null} now={now}/>
   </header>
   <div className="pd-toolbar">
-   <div className="da-tabs" role="group" aria-label="Персональная история"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Мои заказы</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История сдач <span className="da-wip-badge">Бета</span></button></div>
+   {navigation??<div className="da-tabs" role="group" aria-label="Персональная история"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Мои заказы</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История сдач <span className="da-wip-badge">Бета</span></button></div>}
    {mode==='reference'&&<div className="da-tabs" role="group" aria-label="Награда">{(['coins','flower'] as const).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}><img className="da-currency-icon" src={k==='coins'?coin:flower} alt="" width="19" height="19"/>{k==='coins'?'Монеты':'FLOWER'}</button>)}</div>}
    <div className="pd-scenario"><label>Расчёт <select value={scenario} onChange={e=>setScenario(e.target.value as 'buy'|'sell')}><option value="buy">Купить / произвести</option><option value="sell">Продать вместо сдачи</option></select></label>{scenario==='sell'&&<small>Комиссия {fmt(fee*100,2)}%</small>}</div>
   </div>
   {error?<div className="da-empty">Не удалось загрузить заказы. <button onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!result?<div className="da-empty" role="status">{ctx?.message||'Загружаем реальные заказы…'}</div>:<>
    {now-at>24*3600000&&<div className="da-note da-warning">Снимок старше суток. Обновите ферму, чтобы проверить актуальность заказов.</div>}
    {view==='current'?<>
-    <section className="da-total-panel pd-total"><div className="da-total-head"><strong>Итого по открытым заказам</strong><small><b className="da-good">{available.length} из {orders.length}</b> доступны по ресурсам</small></div>
+    <section className="da-total-panel pd-total"><div className="da-total-head"><strong>Итого по открытым заказам</strong>{!compactChapter&&<small><b className="da-good">{available.length} из {orders.length}</b> доступны по ресурсам</small>}</div>
      <div className="da-total-grid"><div><span>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'}</span><strong><Money value={evaluated.cost??evaluated.knownCost} lower={evaluated.cost===null&&evaluated.knownCost!==null}/></strong></div><div><span>Общая награда</span><strong><Reward kind={kind} ticket={result.ticketName} count={total.reward}/></strong></div><div><span>{kind==='tickets'?'Средняя цена билета':'Итоговая прибыль (экв.)'}</span><strong className={kind==='tickets'||evaluated.profit===null?'':evaluated.profit>=0?'da-good':'da-bad'}><Money value={kind==='tickets'?evaluated.pricePerTicket:evaluated.profit}/></strong></div></div>
      {evaluated.pricedNpcs<active.length&&<small className="pd-partial">Нет полной цены у {active.length-evaluated.pricedNpcs} из {active.length} заказов. ≥ — известный минимум.</small>}
-     <details className="pd-help"><summary>Как считаем итог</summary><p>Все открытые заказы, кроме заблокированных. Награда уже с бонусами фермы. Ресурсы проверены отдельно для каждого заказа, без резервирования между заказами. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки или оценка производства.'}</p></details>
+     <details className="pd-help"><summary>Как считаем итог</summary><p>Все открытые заказы, кроме заблокированных. Награда уже с бонусами фермы. Ресурсы из снимка проверены отдельно для каждого заказа, без резервирования между заказами. Время открытия проверяется по текущему времени. Сортировка: сначала доступные, затем {kind==='tickets'?'дешевле билет':'выше прибыль'}. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки или оценка производства.'}</p></details>
     </section>
-    <div className="pd-list-head"><div className="da-tabs pd-filter" role="group" aria-label="Фильтр заказов"><button type="button" aria-pressed={!onlyReady} onClick={()=>setOnlyReady(false)}>Все <b>{orders.length}</b></button><button type="button" aria-pressed={onlyReady} onClick={()=>setOnlyReady(true)}>Есть ресурсы <b>{available.length}</b></button></div><small>Сначала доступные · {kind==='tickets'?'дешевле билет':'выше прибыль'}</small></div>
+    <div className="pd-list-head">{compactChapter?<><label className="pd-ready-filter"><input type="checkbox" checked={onlyReady} onChange={e=>setOnlyReady(e.target.checked)}/> Только доступные <b>{available.length}/{orders.length}</b></label><small>По каждому заказу, без резерва</small></>:<><div className="da-tabs pd-filter" role="group" aria-label="Фильтр заказов"><button type="button" aria-pressed={!onlyReady} onClick={()=>setOnlyReady(false)}>Все <b>{orders.length}</b></button><button type="button" aria-pressed={onlyReady} onClick={()=>setOnlyReady(true)}>Есть ресурсы <b>{available.length}</b></button></div><small>Сначала доступные · {kind==='tickets'?'дешевле билет':'выше прибыль'}</small></>}</div>
     {!sorted.length?<div className="da-empty">Нет {onlyReady?'доступных':'открытых'} заказов этого типа в снимке.</div>:<div className="pd-grid">{sorted.map((r,i)=>{
-     const cost=costOf(r,scenario,fee),value=evalRow(r),isReady=ready(r,at);
-     const state=r.blocked?'Закрыто':r.readyAt===null?'Время неизвестно':r.readyAt>at?'Ожидает':isReady?'Ресурсы есть':Object.values(r.available).some(n=>n==null)?'Остатки неизвестны':'Не хватает ресурсов';
+     const cost=costOf(r,scenario,fee),value=evalRow(r),isReady=ready(r,now);
+     const state=r.blocked?'Закрыто':r.readyAt===null?'Время неизвестно':r.readyAt>now?'Ожидает':isReady?'Ресурсы есть':Object.values(r.available).some(n=>n==null)?'Остатки неизвестны':'Не хватает ресурсов';
      const missing=scenario==='buy'?r.missing:r.sale?.missing??[];
      const excluded=scenario==='sell'?r.sale?.excluded??[]:[];
      return <article className={'da-card pd-card'+(isReady?' pd-card-ready':'')} key={r.npc+JSON.stringify(r.items)+i}>
@@ -81,7 +82,7 @@ export default function PersonalDeliveryAnalytics({mode}:{mode:'chapter'|'refere
       <Items items={r.items} available={r.available}/>
       <dl className="pd-metrics"><Metric label={costLabel}><Money value={scenario==='buy'&&cost===null?r.knownCost:cost} lower={scenario==='buy'&&cost===null&&r.knownCost!==null}/></Metric><Metric label="Награда">{r.blocked?'Закрыто':<Reward kind={kind} ticket={r.ticket} count={r.reward} compact/>}</Metric><Metric label={label} featured tone={kind==='tickets'||value===null?'':value>=0?'da-good':'da-bad'}><Money value={value}/></Metric></dl>
       {cost===null&&!r.blocked&&<small className="pd-partial">{r.knownCost!==null&&scenario==='buy'?'Частичная оценка':'Нет полной цены'}</small>}
-      {r.readyAt!==null&&r.readyAt>at&&<small className="da-muted">Откроется: {when(r.readyAt)}</small>}
+      {r.readyAt!==null&&r.readyAt>now&&<small className="da-muted">Откроется: {when(r.readyAt)}</small>}
       {(r.note||r.boosts.length>0||missing.length>0||excluded.length>0||r.estimates.length>0)&&<details className="pd-details"><summary>Детали расчёта{r.boosts.length>0&&<span className="pd-details-label"> · бонусы учтены</span>}</summary>
        {r.note&&<p>{r.note}</p>}
        {r.boosts.length>0&&<div className="da-bonus-chips da-order-bonuses">{r.boosts.map(b=><span key={b.name}>{b.name} {b.value}</span>)}</div>}
