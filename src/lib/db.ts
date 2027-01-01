@@ -1167,3 +1167,78 @@ export async function getWeeklyChoreHistory(){
   WHERE started_at>=now()-interval '84 days' ORDER BY started_at DESC,npc
  `);return rows;
 }
+
+// Isolated dev ledger. No trigger or mutation of the collector's shared cache.
+// Production remains untouched until the feature is explicitly promoted.
+export const PERSONAL_DELIVERY_SCHEMA=`
+CREATE TABLE IF NOT EXISTS gc_dev_delivery_cursor (
+ farm_id bigint PRIMARY KEY, captured_at timestamptz NOT NULL,
+ first_seen timestamptz NOT NULL, last_viewed timestamptz NOT NULL,
+ capture jsonb NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gc_dev_delivery_events (
+ farm_id bigint NOT NULL, event_key text NOT NULL, occurred_at timestamptz NOT NULL,
+ source text NOT NULL, kind text, event jsonb NOT NULL,
+ PRIMARY KEY(farm_id,event_key)
+);
+CREATE INDEX IF NOT EXISTS gc_dev_delivery_events_recent ON gc_dev_delivery_events(farm_id,occurred_at DESC);
+`;
+let personalDeliverySchema:Promise<unknown>|null=null;
+async function ensurePersonalDeliverySchema(){
+ if(!personalDeliverySchema)personalDeliverySchema=getPool().query(PERSONAL_DELIVERY_SCHEMA).catch(e=>{personalDeliverySchema=null;throw e;});
+ await personalDeliverySchema;
+}
+export async function recordPersonalDeliveryCapture(id:string,capture:import('./personal-deliveries').DeliveryCapture,viewed:boolean){
+ if(process.env.DEV_STAND!=='true')throw Error('dev delivery archive disabled');
+ if(!capture.valid)throw Error('missing delivery orders in snapshot');
+ await ensurePersonalDeliverySchema();
+ const {deliveryEvents}=await import('./personal-deliveries');
+ const client=await getPool().connect();
+ try{
+  await client.query('BEGIN');
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended('gc_dev_delivery:' || $1::text,0))",[id]);
+  const prior=await client.query<{capture:import('./personal-deliveries').DeliveryCapture}>('SELECT capture FROM gc_dev_delivery_cursor WHERE farm_id=$1',[id]);
+  const previous=prior.rows[0]?.capture??null;
+  if(!previous&&!viewed){await client.query('ROLLBACK');return;}
+  if(!previous||Date.parse(capture.at)>Date.parse(previous.at)){
+   const events=deliveryEvents(previous,capture);
+   for(const event of events)await client.query(`
+    INSERT INTO gc_dev_delivery_events(farm_id,event_key,occurred_at,source,kind,event)
+    VALUES($1,$2,$3,$4,$5,$6::jsonb)
+    ON CONFLICT(farm_id,event_key) DO UPDATE SET occurred_at=EXCLUDED.occurred_at,source=EXCLUDED.source,kind=EXCLUDED.kind,event=EXCLUDED.event
+    WHERE gc_dev_delivery_events.source='counter' AND EXCLUDED.source='completed'
+   `,[id,event.key,event.at,event.source,event.kind,JSON.stringify(event)]);
+   await client.query(`
+    INSERT INTO gc_dev_delivery_cursor(farm_id,captured_at,first_seen,last_viewed,capture)
+    VALUES($1,$2,$2,now(),$3::jsonb)
+    ON CONFLICT(farm_id) DO UPDATE SET captured_at=EXCLUDED.captured_at,capture=EXCLUDED.capture,
+      last_viewed=CASE WHEN $4::boolean THEN now() ELSE gc_dev_delivery_cursor.last_viewed END
+   `,[id,capture.at,JSON.stringify(capture),viewed]);
+  }else if(viewed)await client.query('UPDATE gc_dev_delivery_cursor SET last_viewed=now() WHERE farm_id=$1',[id]);
+  await client.query('COMMIT');
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+}
+export async function readPersonalDeliveryArchive(id:string,kind:import('./delivery-analytics').DeliveryKind){
+ await ensurePersonalDeliverySchema();
+ const [start,rows]=await Promise.all([
+  getPool().query<{first_seen:Date}>('SELECT first_seen FROM gc_dev_delivery_cursor WHERE farm_id=$1',[id]),
+  getPool().query<{event:import('./personal-deliveries').DeliveryEvent}>(`
+   (SELECT event,occurred_at FROM gc_dev_delivery_events WHERE farm_id=$1 AND kind=$2 ORDER BY occurred_at DESC LIMIT 100)
+   UNION ALL
+   (SELECT event,occurred_at FROM gc_dev_delivery_events WHERE farm_id=$1 AND kind IS NULL ORDER BY occurred_at DESC LIMIT 30)
+   ORDER BY occurred_at DESC
+  `,[id,kind])
+ ]);
+ return {since:start.rows[0]?.first_seen?.toISOString()??null,events:rows.rows.map(r=>r.event)};
+}
+export async function getPendingPersonalDeliveryCaptures(){
+ await ensurePersonalDeliverySchema();
+ const {rows}=await getPool().query<{farm_id:string;at:Date;delivery:unknown;npcs:unknown}>(`
+  SELECT c.farm_id::text,fc.updated_at AS at,fc.data->'farm'->'delivery' AS delivery,fc.data->'farm'->'npcs' AS npcs
+  FROM gc_dev_delivery_cursor c JOIN farm_cache fc ON fc.farm_id=c.farm_id
+  WHERE c.last_viewed>=now()-interval '30 days' AND fc.updated_at>c.captured_at
+    AND jsonb_typeof(fc.data->'farm'->'delivery'->'orders')='array'
+  ORDER BY c.captured_at LIMIT 20
+ `);
+ return rows;
+}

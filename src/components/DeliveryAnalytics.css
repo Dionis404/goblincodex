@@ -47,3 +47,8 @@
 @media(max-width:520px){.da-total-panel{padding:10px}.da-total-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.da-total-grid>div:last-child{grid-column:1/-1}.da-total-grid strong{font-size:17px}}
 
 .da-wip-badge{display:inline-flex;align-items:center;white-space:nowrap;padding:2px 6px;border:1px solid #b98636;border-radius:6px;background:color-mix(in srgb,#b98636 16%,var(--card-bg));font-size:10px;font-weight:700;color:var(--text);line-height:1.35}
+
+.da-items .da-item-enough{border-color:color-mix(in srgb,#81b65c 55%,var(--border))}
+.da-items .da-item-short{border-color:color-mix(in srgb,#e88477 55%,var(--border))}
+.da-item-short small{color:#e88477;font-size:11px}
+.da-card-title>.da-muted,.da-card-title>.da-good{font-size:12px;text-align:right}

@@ -82,6 +82,13 @@ on:
       - 'src/pages/api/auctions/item-history.json.ts'
       - 'src/lib/chapters.ts'
       - 'src/lib/db.ts'
+      - 'src/lib/personal-delivery-server.ts'
+      - 'src/lib/personal-deliveries.ts'
+      - 'src/components/PersonalDeliveryAnalytics.tsx'
+      - 'src/components/DeliveryAnalytics.tsx'
+      - 'src/components/DeliveryAnalytics.css'
+      - 'src/lib/delivery-totals.ts'
+      - 'scripts/personal-deliveries-test.ts'
       - 'src/pages/codex/chapter/**'
       - 'scripts/nft-auction-history-test.ts'
       - 'scripts/opensea-legacy-history-test.mjs'
@@ -123,6 +130,9 @@ jobs:
       - run: node --import tsx scripts/pig-fish-stock-test.ts
       - run: node --import tsx scripts/farm-optimizer-test.ts
       - run: node --import tsx scripts/digging-test.ts
+      - run: node --import tsx scripts/personal-deliveries-test.ts
+        env:
+          TEST_DELIVERY_DB: postgresql://goblin:test@127.0.0.1:5432/sfl_test
       - run: node --import tsx scripts/yakkamon-farm-optimal-test.mts
       - run: node --import tsx scripts/yakkamon-work-test.ts
       - run: node --import tsx scripts/yakkamon-ideal-test.ts

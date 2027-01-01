@@ -12,9 +12,9 @@ export type DeliveryDayTotal=DeliveryTotals&{day:string};
 type RewardProjection=(r:DeliveryValue)=>{reward:number;rewardFlower:number|null};
 const finite=(v:number|null):v is number=>v!==null&&Number.isFinite(v);
 const defaultReward:RewardProjection=r=>({reward:r.reward,rewardFlower:r.rewardFlower});
-export function summarizeDeliveryRows(rows:DeliveryValue[],project:RewardProjection=defaultReward):DeliveryTotals {
+export function summarizeDeliveryRows(rows:DeliveryValue[],project:RewardProjection=defaultReward,perOrder=false):DeliveryTotals {
  const grouped=new Map<string,DeliveryValue[]>();
- for(const r of rows)if(r.npc&&Number.isFinite(r.count)&&r.count>0){const g=grouped.get(r.npc)??[];g.push(r);grouped.set(r.npc,g);}
+ for(const r of rows)if(r.npc&&Number.isFinite(r.count)&&r.count>0){const key=perOrder?String(grouped.size):r.npc;const g=grouped.get(key)??[];g.push(r);grouped.set(key,g);}
  let reward=0,rewardFlower=0,rfCovered=true,buy=0,sellBulk=0,sellFixed=0,buyHasKnown=false,sellHasKnown=false,buyPricedNpcs=0,sellPricedNpcs=0,observations=0;
  for(const list of grouped.values()){
   const count=list.reduce((n,r)=>n+r.count,0);observations+=count;

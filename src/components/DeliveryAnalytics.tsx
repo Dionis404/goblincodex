@@ -6,6 +6,7 @@ import {summarizeDeliveryRows,evaluateDeliveryTotal,type DeliveryDayTotal} from 
 import {deliveryRewardBonus} from '../lib/delivery-bonuses';
 import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import './DeliveryAnalytics.css';
+import PersonalDeliveryAnalytics from './PersonalDeliveryAnalytics';
 
 type Result={kind:DeliveryKind;source:string;detailActive:boolean;days:number;chapter:string|null;ticketName:string|null;capturedAt:string|null;observations:number;current:DeliveryValue[];npcHistory:DeliveryNpcHistory[];dailyTotals:DeliveryDayTotal[]};
 const fmt=(n:number|null,digits=4)=>n===null||!Number.isFinite(n)?'—':Math.abs(n)>0&&Math.abs(n)<10**(-digits)?n.toLocaleString('ru-RU',{maximumSignificantDigits:3}):n.toLocaleString('ru-RU',{maximumFractionDigits:digits});
@@ -31,6 +32,12 @@ export default function DeliveryAnalytics({mode}:{mode:'chapter'|'reference'}){
  return mode==='chapter'?<FarmCalculatorProvider><DeliveryContent mode={mode}/></FarmCalculatorProvider>:<DeliveryContent mode={mode}/>;
 }
 function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
+ const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm'&&!!ctx.selection.id;
+ const [community,setCommunity]=useState(false);
+ if(!farmMode)return <CommunityDeliveryContent mode={mode}/>;
+ return <><div className="da-tabs" role="group" aria-label="Источник доставок"><button type="button" aria-pressed={!community} onClick={()=>setCommunity(false)}>Заказы фермы</button><button type="button" aria-pressed={community} onClick={()=>setCommunity(true)}>Статистика всех ферм</button></div>{community?<CommunityDeliveryContent mode={mode}/>:<PersonalDeliveryAnalytics mode={mode}/>}</>;
+}
+function CommunityDeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm';
  const farm=farmMode&&ctx?.snapshot?.id===ctx.selection.id?ctx.snapshot:null;
  const collected=farm?.operations?.deliveryBonuses;
