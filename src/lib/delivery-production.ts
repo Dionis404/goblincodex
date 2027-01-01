@@ -69,12 +69,12 @@ function mergeItems(entries:Iterable<[string,number]>):Record<string,number>{
  const m=new Map<string,number>();for(const [n,q] of entries)m.set(n,(m.get(n)??0)+q);
  return Object.fromEntries([...m].sort(([a],[b])=>a.localeCompare(b)));
 }
-/** A discovered recipe has nine grid slots. Empty slots are allowed; never
+/** A discovered recipe has up to nine grid slots (the game pads the tail). Empty slots are allowed; never
  * infer a recipe from an undiscovered or incomplete layout. Normalize order. */
 export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,ProductionRecipe>{
  const groups=new Map<string,Map<string,{items:Record<string,number>;count:number}>>();
  for(const row of rows){
-  if(typeof row.name!=='string'||!row.name||!Array.isArray(row.ingredients)||row.ingredients.length!==9||!Number.isInteger(row.count)||row.count<=0)continue;
+  if(typeof row.name!=='string'||!row.name||!Array.isArray(row.ingredients)||!row.ingredients.length||row.ingredients.length>9||!Number.isInteger(row.count)||row.count<=0)continue;
   const entries:[string,number][]=[];let invalid=false;
   for(const slot of row.ingredients){
    if(slot===null)continue;
@@ -92,9 +92,12 @@ export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,Product
  for(const [name,variants] of groups)if(variants.size===1){const v=[...variants.values()][0];result[name]={items:v.items,output:1,note:'Найденный рецепт мастерской'};}
  return result;
 }
+export function publishedCraftRecipe(name:string,at:number):ProductionRecipe|null {
+ return at>=COMMUNITY_CRAFT_AT&&Object.hasOwn(COMMUNITY_BASKETS,name)?{items:COMMUNITY_BASKETS[name],output:1,note:'Рецепт сообщества от 09.12.2026'}:null;
+}
 function choices(name:string,at:number,craft:Record<string,ProductionRecipe>):ProductionRecipe[]{
  if(Object.hasOwn(craft,name))return [craft[name]];
- if(at>=COMMUNITY_CRAFT_AT&&Object.hasOwn(COMMUNITY_BASKETS,name))return [{items:COMMUNITY_BASKETS[name],output:1,note:'Рецепт сообщества от 09.12.2026'}];
+ const published=publishedCraftRecipe(name,at);if(published)return [published];
  if(name==='Oil'){const oil=oilUnitCost(NO_TOOL_BOOSTS,NO_OIL_BOOSTS);return [{items:{...(oil.resources as Record<string,number>),coins:oil.coins},output:1,note:'Нефть: средний выход бура'}];}
  if(Object.hasOwn(BAIT_RECIPES,name)){const r=BAIT_RECIPES[name];return [{items:{...r.base,...r.seasonal[season(at)]},output:1,note:'Рецепт приманки'}];}
  const tool=TOOLS.find(t=>t.name===name);

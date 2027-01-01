@@ -14,6 +14,7 @@ import {peteRewardPrices} from '../../lib/pete-quest-prices';
 import {profitableDeliveries} from '../../lib/profitable-deliveries';
 import {FARM_REFRESH_REQUEST_WINDOW_MS,FARM_REFRESH_PENDING_MS,cooldownSeconds,newerSnapshot,retrySeconds,refreshCooldownMs,refreshAdmissionSeconds,type FarmRefreshPurpose,type RefreshAttempt} from '../../lib/farm-refresh';
 import {queueDiggingRefresh} from '../../lib/db';
+import {rememberWorkshop,workshopResult} from '../../lib/workshop-server';
 import {rememberPersonalDeliveries,personalDeliveryResult,startPersonalDeliveryArchive} from '../../lib/personal-delivery-server';
 export const prerender=false;
 
@@ -64,6 +65,7 @@ async function compute(id:string):Promise<FarmProfile|null> {
     quotes:quoted.status==='fulfilled'?quoted.value:[],marketAvailable:quoted.status==='fulfilled',
     ticketName:getCurrentChapter()?.ticket,spriteByName:sprites,flowerRate:exchange.status==='fulfilled'?exchange.value:null,catalog:catalog.status==='fulfilled'?catalog.value.data:undefined,potionAverage:potion.status==='fulfilled'?potion.value:undefined});
   rememberPersonalDeliveries(profile,snapshot.data.farm,quoted.status==='fulfilled'?quoted.value:[]);
+  rememberWorkshop(profile,snapshot.data.farm,quoted.status==='fulfilled'?quoted.value:[]);
   startPersonalDeliveryArchive();
   return profile;
 }
@@ -103,6 +105,7 @@ export const GET:APIRoute=async context=>{
     }
     const profile=await profileFor(id);
     if(!profile)return json({status:'pending'},202);
+    if(url.searchParams.get('view')==='workshop')return json(await workshopResult(profile));
     if(url.searchParams.get('view')==='personal-deliveries'){
       const kind=url.searchParams.get('kind')??'tickets';
       if(kind!=='tickets'&&kind!=='coins'&&kind!=='flower')return json({status:'invalid'},400);

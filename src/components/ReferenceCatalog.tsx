@@ -23,6 +23,7 @@ import DiggingReference from './tools/DiggingReference';
 import FishCatalog from './tools/FishCatalog';
 import ComposterCosts from './tools/ComposterCosts';
 import FermentationRecipes from './tools/FermentationRecipes';
+import WorkshopReference from './tools/WorkshopReference';
 import AnimalsCalculator from './tools/AnimalsCalculator';
 import FlowerRecipes from './tools/FlowerRecipes';
 import NpcGifts from './tools/NpcGifts';
@@ -1600,6 +1601,7 @@ const REF_SECTIONS: RefSection[] = [
   { id: 'digging', icon: '⛏️', label: 'Раскопки', Content: DiggingReference },
   { id: 'crustaceans', icon: '🦀', label: 'Раки', Content: CrustaceanSection },
   { id: 'compost', icon: '🪱', label: 'Компостер', Content: CompostSection },
+  { id: 'workshop', icon: '🧵', label: 'Мастерская', Content: WorkshopReference },
   { id: 'fermentation', icon: '🫙', label: 'Ферментация и специи', Content: FermentationSection },
   { id: 'crops', icon: '🌾', label: 'Урожай и посадка', Content: CropsReference },
   { id: 'fruits', icon: '🍎', label: 'Фруктовые участки', Content: FruitsReference },
@@ -1673,7 +1675,7 @@ export default function ReferenceCatalog({ initialRef }: ReferenceCatalogProps) 
 
   return (
     <div className="ref-content">
-      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"} refreshPurpose={activeId==="digging"||activeId==="cave"?"digging":"normal"} refreshMap={activeId==="cave"?"cave":"digging"}>{activeId!=="prices"&&<FarmSettingsBar centralized localRefreshStatus={activeId==="digging"||activeId==="cave"} supported={["optimizer","skills","levels","upgrades","deliveries","operations","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian","pet-calculator","chapter-race","layout"].includes(activeId)} statusOnly={activeId==="operations"||activeId==="chapter-race"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave","operations","food","pet-calculator"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
+      {mounted ? <FarmCalculatorProvider live={activeId==="digging"||activeId==="cave"} refreshPurpose={activeId==="digging"||activeId==="cave"?"digging":"normal"} refreshMap={activeId==="cave"?"cave":"digging"}>{activeId!=="prices"&&<FarmSettingsBar centralized localRefreshStatus={activeId==="digging"||activeId==="cave"} supported={["optimizer","skills","levels","upgrades","deliveries","operations","expansions","tools","coins","bait","digging","cave","crustaceans","compost","fermentation","workshop","animals","flowers","npcgifts","marvels","food","crops","fruits","greenhouse","mining","salt","honey","cropmachine","obsidian","pet-calculator","chapter-race","layout"].includes(activeId)} statusOnly={activeId==="operations"||activeId==="chapter-race"}/>} {["optimizer","crops","fruits","greenhouse","mining","salt","honey","cropmachine","animals","compost","fermentation","bait","crustaceans","obsidian","cave","operations","food","pet-calculator"].includes(activeId)&&<CalculationConditions modalOnly={activeId==="cave"}/>}<CompactReference.Provider value><ActiveContent /></CompactReference.Provider></FarmCalculatorProvider> : <p className="ref-section-desc" role="status">Загружаем справочник…</p>}
     </div>
   );
 }

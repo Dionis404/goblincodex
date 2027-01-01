@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {WORKSHOP_ITEMS,workshopSlots,readWorkshopFarm,buildWorkshop,workshopPlan} from '../src/lib/workshop';
+import {discoveredCraftRecipes} from '../src/lib/delivery-production';
+const at=Date.UTC(2027,0,1);
+assert.equal(WORKSHOP_ITEMS.length,48);
+assert.equal(WORKSHOP_ITEMS.find(r=>r.name==='Basic Bear')?.time,600000);
+assert.equal(WORKSHOP_ITEMS.find(r=>r.name==='Doll')?.time,7200000);
+assert.equal(WORKSHOP_ITEMS.find(r=>r.name==='Timber')?.time,0);
+// Synthetic layout: preserve exact positions, distinguish namesake wardrobe
+// entries and pad only the trailing nulls, matching upstream game code.
+const layout=[{collectible:'Wood'},null,{wearable:'Axe'},{collectible:'Wood'}];
+const grid=workshopSlots(layout)!;
+assert.equal(grid.length,9);assert.equal(grid[1],null);assert.deepEqual(grid[2],{name:'Axe',kind:'wearable'});assert.equal(grid[8],null);
+assert.equal(workshopSlots([]),null);assert.equal(workshopSlots(Array(9).fill(null)),null);
+assert.equal(workshopSlots([{collectible:'Wood',wearable:'Axe'}]),null);
+assert.equal(workshopSlots([{collectible:'Not a known item'}]),null);
+assert.deepEqual(discoveredCraftRecipes([{name:'Timber',ingredients:layout,count:1}]).Timber.items,{'wearable:Axe':1,Wood:2});
+const farm=readWorkshopFarm({inventory:{Wood:'10',Timber:2,'Basic Bear':3},wardrobe:{Axe:3},bumpkin:{equipped:{tool:'Axe'}},farmHands:{bumpkins:{a:{equipped:{tool:'Axe'}}}},collectibles:{'Basic Bear':[{coordinates:{x:1,y:2}}]},buildings:{'Crafting Box':[{coordinates:{x:1,y:1}}]},craftingBox:{recipes:{Timber:{ingredients:layout},'Pig Doll':{ingredients:[]}}}});
+assert.equal(farm.built,true);
+const community=[{name:'Timber',ingredients:layout,count:3},{name:'Timber',ingredients:[{collectible:'Wood'}],count:5},{name:'Basic Bear',ingredients:[{collectible:'Wood'}],count:1}];
+const result=buildWorkshop(community,{buy:{Wood:.1,'wearable:Axe':2},offers:{}},at,farm,'62559','2027-01-01T00:00:00Z');
+const timber=result.recipes.find(r=>r.name==='Timber')!;
+assert.equal(timber.discovered,true);assert.equal(timber.variants.length,2);assert.equal(timber.variants[0].source,'farm');assert.equal(timber.variants[0].count,3);
+assert.equal(timber.stock,2);assert.equal(timber.variants[0].cost,2.2);assert.equal(timber.variants[0].parts.find(p=>p.kind==='wearable')?.available,1);
+const plan=workshopPlan(timber.variants[0],3);assert.equal(plan.max,1);assert.equal(plan.missingCost,4);assert.ok(Math.abs(plan.cost!-6.6)<1e-8);
+assert.equal(result.recipes.find(r=>r.name==='Basic Bear')?.stock,2);
+assert.equal(result.recipes.find(r=>r.name==='Pig Doll')?.available,true);assert.equal(result.recipes.find(r=>r.name==='Pig Doll')?.variants.length,0);
+assert.equal(result.recipes.find(r=>r.name==='Salt Doll')?.available,false);
+const doll=result.recipes.find(r=>r.name==='Doll')!;
+assert.equal(doll.variants[0].source,'published');assert.equal(doll.variants[0].slots,null);assert.equal(doll.variants[0].cost,null);
+const global=buildWorkshop(community,{buy:{Wood:.1},offers:{}},at);
+assert.equal(global.id,null);assert.equal(global.recipes.find(r=>r.name==='Basic Bear')?.stock,null);
+assert.equal(global.recipes.find(r=>r.name==='Timber')?.variants[0].source,'community');
+console.log('Workshop: official list, padded grid, identity, anonymous variants, own stock, unknowns, quantity and costs passed');
