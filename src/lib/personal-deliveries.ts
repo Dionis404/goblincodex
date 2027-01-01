@@ -10,7 +10,7 @@ export type DeliveryCapture={valid:boolean;at:string;orders:TrackedDelivery[];co
 export type DeliveryEvent={key:string;npc:string;kind:DeliveryKind|null;items:BasketItems|null;base:number|null;ticket:string|null;from:string|null;at:string;source:'completed'|'counter'|'unmatched';count:number};
 export type FarmDeliveryCurrent=DeliveryValue&{available:Record<string,number|null>;readyAt:number|null;blocked:boolean;note?:string;boosts:RewardBoost[];ticket:string|null};
 export type FarmDeliveryHistory=DeliveryEvent&{value:DeliveryValue|null};
-export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];completedToday:DeliveryEvent[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
+export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];completedCurrent:DeliveryEvent[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
 
 export function deliveryKind(npc:string,r:FarmReward):{kind:DeliveryKind;base:number}|null{
  if((r.flower??0)>0&&(r.coins??0)>0)return null;
@@ -37,43 +37,43 @@ export function captureDeliveries(raw:unknown,at:string,keyFor:(id:string)=>stri
  if(f.npcs&&typeof f.npcs==='object'&&!Array.isArray(f.npcs))for(const order of orders)if(!Object.hasOwn(obj(f.npcs),order.npc))counters[order.npc]={delivered:0,skipped:0};
  return {valid,at:new Date(at).toISOString(),orders,counters};
 }
-function event(o:TrackedDelivery,at:string,source:'completed'|'counter',from:string|null):DeliveryEvent{
- return {key:o.key,npc:o.npc,kind:o.kind,items:o.items,base:o.base,ticket:o.kind==='tickets'?getCurrentChapter(new Date(at))?.ticket??null:null,at,source,from,count:1};
+function event(o:TrackedDelivery):DeliveryEvent{
+ const at=new Date(o.completedAt!).toISOString();
+ return {key:o.key,npc:o.npc,kind:o.kind,items:o.items,base:o.base,ticket:o.kind==='tickets'?getCurrentChapter(new Date(at))?.ticket??null:null,at,source:'completed',from:null,count:1};
 }
-/** A disappearing order is NOT evidence on its own. A counter confirms a
- * delivery, but the basket is only attributed if exactly one previous open
- * order vanished, the delivered counter advanced once, and no skip advanced.
- * Retain the observation interval and distinguish it from completedAt. */
+/** The game marks an actual order with completedAt. The NPC deliveryCount
+ * is cumulative and may advance while old orders are regenerated or skipped.
+ * Even one disappearing order + one increment does not prove which basket
+ * was delivered. Keep just the unexplained counter change, never its basket. */
 export function deliveryEvents(previous:DeliveryCapture|null,next:DeliveryCapture):DeliveryEvent[]{
  if(!next.valid)return [];
- const events=next.orders.filter(o=>!o.skipped&&o.completedAt!==null).map(o=>event(o,new Date(o.completedAt!).toISOString(),'completed',null));
+ const events=next.orders.filter(o=>!o.skipped&&o.completedAt!==null).map(event);
  if(!previous?.valid||Date.parse(previous.at)>=Date.parse(next.at))return events;
- const still=new Set(next.orders.map(o=>o.key)),prior=new Set(previous.orders.filter(o=>o.completedAt!==null).map(o=>o.key));
+ const prior=new Set(previous.orders.filter(o=>o.completedAt!==null).map(o=>o.key));
  for(const [npc,before] of Object.entries(previous.counters)){
   const after=next.counters[npc];if(!after||after.delivered<=before.delivered||after.skipped<before.skipped)continue;
   const delta=after.delivered-before.delivered;
   const explicit=events.filter(e=>e.npc===npc&&!prior.has(e.key)&&Date.parse(e.at)>Date.parse(previous.at)).length;
-  let missing=Math.max(0,delta-explicit);
-  if(!missing)continue;
-  const vanished=previous.orders.filter(o=>o.npc===npc&&!o.skipped&&o.completedAt===null&&!still.has(o.key)&&o.readyAt!==null&&o.readyAt<=Date.parse(next.at));
-  if(delta===1&&explicit===0&&after.skipped===before.skipped&&vanished.length===1){
-   events.push(event(vanished[0],next.at,'counter',previous.at));missing--;
-  }
+  const missing=Math.max(0,delta-explicit);
   if(missing>0)events.push({key:'gap:'+npc+':'+next.at,npc,kind:null,items:null,base:null,ticket:null,at:next.at,from:previous.at,source:'unmatched',count:missing});
  }
  return events;
 }
-/** Current UTC game day only. Do not assign a counter interval crossing reset
- * to either day, or report a later archive event against an older snapshot. */
-export function completedDeliveriesToday(capture:DeliveryCapture,saved:DeliveryEvent[],kind:DeliveryKind,now:number):DeliveryEvent[]{
- const start=Math.floor(now/86400000)*86400000,end=Math.min(now,Date.parse(capture.at));
- const open=new Set(capture.orders.filter(o=>!o.skipped&&o.completedAt===null).map(o=>o.key));
+/** Match the selected farm's actual board, not the historic archive or a UTC
+ * date boundary. An already completed order may remain on the game board
+ * overnight. Only show orders that have their own completion marker. */
+export function completedCurrentDeliveries(capture:DeliveryCapture,kind:DeliveryKind):DeliveryEvent[]{
+ return deliveryEvents(null,capture).filter(e=>e.kind===kind).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+/** Existing beta archives may contain inferred baskets. Never value or show
+ * them as historical deliveries. Preserve counter evidence separately, and
+ * prefer explicit evidence from the current snapshot when available. */
+export function verifiedDeliveryArchive(saved:DeliveryEvent[],exact:DeliveryEvent[]):DeliveryEvent[]{
  const byKey=new Map<string,DeliveryEvent>();
- for(const e of [...saved,...deliveryEvents(null,capture)]){
-  const at=Date.parse(e.at);
-  if(e.kind!==kind||!e.items||e.source==='unmatched'||!(at>=start&&at<=end)||open.has(e.key))continue;
-  if(e.source==='counter'&&(!e.from||!(Date.parse(e.from)>=start)))continue;
-  if(!byKey.has(e.key)||e.source==='completed')byKey.set(e.key,e);
+ for(const e of [...saved,...exact]){
+  const prior=byKey.get(e.key);
+  if(prior?.source==='completed'&&e.source!=='completed')continue;
+  byKey.set(e.key,e.source==='counter'?{...e,source:'unmatched',kind:null,items:null,base:null,ticket:null}:e);
  }
  return [...byKey.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }

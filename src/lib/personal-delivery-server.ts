@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {getDeliveryObservedPrices,getDeliveryCraftLayouts,recordPersonalDeliveryCapture,readPersonalDeliveryArchive,getPendingPersonalDeliveryCaptures} from './db';
-import {captureDeliveries,personalOpenOrders,completedDeliveriesToday,observation,type DeliveryCapture,type DeliveryEvent,type PersonalDeliveryResult} from './personal-deliveries';
+import {captureDeliveries,personalOpenOrders,completedCurrentDeliveries,verifiedDeliveryArchive,observation,type DeliveryCapture,type DeliveryEvent,type PersonalDeliveryResult} from './personal-deliveries';
 import {makeDeliveryValuer,DELIVERY_PRICE_NAMES,type DeliveryKind} from './delivery-analytics';
 import {discoveredCraftRecipes} from './delivery-production';
 import {deliveryQuoteKey} from './market-item-identity';
@@ -41,12 +41,11 @@ export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKi
    const saved=await readPersonalDeliveryArchive(profile.id,kind);since=saved.since;events=saved.events;archive='ready';
   }
  }catch(e){console.warn('[personal-deliveries]',e instanceof Error?e.message:'archive unavailable');}
- // Even if persistence is unavailable, show explicitly completed orders from
- // this snapshot, clearly distinguishing the non-durable result.
- if(archive!=='ready')events=data.capture.orders.filter(o=>o.kind===kind&&!o.skipped&&o.completedAt!==null).map(o=>({key:o.key,npc:o.npc,kind:o.kind,items:o.items,base:o.base,ticket:o.ticket,at:new Date(o.completedAt!).toISOString(),from:null,source:'completed',count:1}));
+ // The current board is the authoritative list, even if archive persistence
+ // is unavailable. Historical counter-only associations are not confirmed.
+ const completedCurrent=completedCurrentDeliveries(data.capture,kind);
  const open=data.open.filter(o=>o.observation.kind===kind);
- const completedToday=completedDeliveriesToday(data.capture,events,kind,Date.now());
- if(!includeHistory)events=[];
+ events=includeHistory?verifiedDeliveryArchive(events,completedCurrent):[];
  const orderNames=[...new Set([...open.flatMap(o=>Object.keys(o.observation.items??{})),...events.flatMap(e=>Object.keys(e.items??{}))])];
  const names=[...new Set([...DELIVERY_PRICE_NAMES,...orderNames])];
  const dolls=orderNames.filter(n=>n==='Doll'||n.endsWith(' Doll'));
@@ -66,5 +65,5 @@ export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKi
   const value=e.kind&&e.items&&e.base!==null?makeDeliveryValuer(maps.get(e.at)??{},bids.get(e.at)??{},Date.parse(e.at)).value(observation({npc:e.npc,kind:e.kind,items:e.items},e.base,e.at)):null;
   return {...e,value};
  });
- return {id:profile.id,name:profile.name,capturedAt:profile.capturedAt,ticketName:profile.ticketName,kind,current:open.map(({observation:o,...meta})=>({...currentValuer.value(o),...meta})),completedToday,history:valued.filter(e=>e.kind===kind),unmatched:valued.filter(e=>e.kind===null),archive,since};
+ return {id:profile.id,name:profile.name,capturedAt:profile.capturedAt,ticketName:profile.ticketName,kind,current:open.map(({observation:o,...meta})=>({...currentValuer.value(o),...meta})),completedCurrent,history:valued.filter(e=>e.kind===kind),unmatched:valued.filter(e=>e.kind===null),archive,since};
 }

@@ -54,8 +54,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
  const total=summarizeDeliveryRows(active,undefined,true),evaluated=evaluateDeliveryTotal(total,kind,scenario,fee);
  const label=kind==='tickets'?'Цена билета':'Прибыль (экв.)',costLabel=scenario==='buy'?'Стоимость':'Вместо сдачи';
  const hist=result?.history??[];
- // The page can remain open over midnight without a new farm snapshot.
- const today=(result?.completedToday??[]).filter(r=>Math.floor(Date.parse(r.at)/86400000)===Math.floor(now/86400000));
+ const completed=result?.completedCurrent??[];
  return <section className={"da-root da-personal"+(compactChapter?" pd-chapter":"")} aria-label="Персональные доставки">
   <header className="pd-header">
    <div><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><div className="pd-farm"><strong>{farm?farm.name+' #'+farm.id:'Ферма #'+id}</strong><small>{result?'Снимок: '+when(result.capturedAt):farm?'Снимок: '+when(farm.capturedAt):'Загружаем данные…'}</small></div></div>
@@ -97,29 +96,29 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
       </details>}
      </article>;
     })}</div>}
-    <CompletedToday rows={today} archiveReady={result.archive==='ready'}/>
+    <CompletedOrders rows={completed} now={now}/>
    </>:<>
     <section className={'pd-history-intro '+(result.archive==='ready'?'':'da-warning')}>
      <div><strong>{result.archive==='ready'?'История сохраняется автоматически':'Архив недоступен'}</strong></div>
      <small>{result.archive==='ready'?(result.since?'Сбор с '+when(result.since):'С первого снимка')+' · '+hist.length+' записей':'Сохранение пока не подтверждено.'}</small>
-     <details className="pd-help"><summary>О данных и точности</summary><p>{result.archive==='ready'?'Архив учитывает обновления кэша фермы; старые заказы, которых не было в снимках, не восстановить.':'Показаны только завершённые заказы текущего снимка.'} Бета: проверяем историю на реальных сдачах. Награда в истории базовая: бонусы в момент сдачи API не хранит. Стоимость оценена по историческим ценам, если они доступны. По счётчику сдача подтверждается, но состав исчезнувшего заказа предполагаемый.</p></details>
+     <details className="pd-help"><summary>О данных и точности</summary><p>{result.archive==='ready'?'Архив учитывает обновления кэша фермы; старые заказы, которых не было в снимках, не восстановить.':'Показаны только завершённые заказы текущего снимка.'} Бета: проверяем историю на реальных сдачах. Награда в истории базовая: бонусы в момент сдачи API не хранит. Стоимость оценена по историческим ценам, если они доступны. В историю входят только заказы с собственной отметкой о сдаче. Изменения счётчиков без такой отметки не оцениваем.</p></details>
     </section>
     {!hist.length?<div className="da-empty pd-empty-history"><strong>Сдач пока нет в истории</strong><span>Выполните заказ в игре. После обновления снимка подтверждённые сдачи появятся здесь автоматически.</span></div>:<div className="pd-grid">{hist.slice(0,limit).map(r=><HistoryCard key={r.key} r={r} scenario={scenario} fee={fee}/>)}</div>}
     {limit<hist.length&&<button type="button" className="da-more" onClick={()=>setLimit(n=>n+24)}>Показать ещё</button>}
-    {result.unmatched.length>0&&<details className="da-method"><summary>Сдачи без восстановленного заказа</summary><p>Счётчики NPC выросли между снимками, но конкретные корзины не удалось однозначно определить. Не включаем в расчёт стоимости или награды; тип заказа также может быть неизвестен.</p>{result.unmatched.map(r=><div key={r.key} className="da-note">{npcName(r.npc)} · {r.count} · {when(r.at)}</div>)}</details>}
+    {result.unmatched.length>0&&<details className="da-method"><summary>Неподтверждённые изменения счётчиков</summary><p>Счётчики NPC выросли между снимками, но у конкретных заказов нет подтверждения сдачи. Не считаем их отдельными сданными заказами и не оцениваем стоимость или награду.</p>{result.unmatched.map(r=><div key={r.key} className="da-note">{npcName(r.npc)} · {r.count} · {when(r.at)}</div>)}</details>}
    </>}
   </>}
  </section>;
 }
-function CompletedToday({rows,archiveReady}:{rows:DeliveryEvent[];archiveReady:boolean}){
- const time=(at:string)=>new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
+function CompletedOrders({rows,now}:{rows:DeliveryEvent[];now:number}){
+ const time=(at:string)=>Math.floor(Date.parse(at)/86400000)===Math.floor(now/86400000)?new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC':when(at);
  return <details className="pd-completed" open>
-  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сдано сегодня <b>{rows.length}</b></span><small>Игровой день · UTC</small></summary>
-  {!rows.length?<p className="pd-completed-note">В снимках пока нет подтверждённых сдач за сегодня.</p>:<div className="pd-completed-list">{rows.map(r=><article key={r.key} className="pd-completed-row">
+  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сданные заказы <b>{rows.length}</b></span><small>По снимку фермы</small></summary>
+  {!rows.length?<p className="pd-completed-note">В текущем списке фермы нет сданных заказов.</p>:<div className="pd-completed-list">{rows.map(r=><article key={r.key} className="pd-completed-row">
    <Npc npc={r.npc}/><Items items={r.items}/>
-   <span className="pd-completed-time" title={r.source==='counter'?'Сдача обнаружена между '+when(r.from!)+ ' и '+when(r.at):when(r.at)}>{r.source==='counter'?<><span>По счётчику</span><small>до {time(r.at)} UTC</small></>:<><span>Сдано</span><small>{time(r.at)} UTC</small></>}</span>
+   <span className="pd-completed-time" title={when(r.at)}><span>Сдано</span><small>{time(r.at)}</small></span>
   </article>)}</div>}
-  <p className="pd-completed-note">{!archiveReady?'Архив недоступен: показаны только сдачи из снимка. ':''}Сданные заказы не входят в итог по открытым. Подробные оценки и награды — в истории сдач (бета).</p>
+  <p className="pd-completed-note">Сданные заказы не входят в итог по открытым. Подробные оценки и награды — в истории сдач (бета).</p>
  </details>;
 }
 function Metric({label,children,featured=false,tone=''}:{label:string;children:ReactNode;featured?:boolean;tone?:string}){
@@ -128,5 +127,5 @@ function Metric({label,children,featured=false,tone=''}:{label:string;children:R
 function HistoryCard({r,scenario,fee}:{r:FarmDeliveryHistory;scenario:'buy'|'sell';fee:number}){
  const value=r.value,cost=value?costOf(value,scenario,fee):null,known=value?knownCostOf(value,scenario,fee):null,estimate=value?ratio(value,cost):null;
  const knownTicket=value?.kind==='tickets'&&cost===null&&known!==null&&value.reward>0?known/value.reward:null;
- return <article className="da-card pd-card"><div className="da-card-title"><Npc npc={r.npc}/><span className={'pd-status'+(r.source==='completed'?' pd-status-ready':'')}>{r.source==='completed'?'Сдано':'По счётчику'}</span></div><small className="da-muted">{r.from?when(r.from)+' — ':''}{when(r.at)}</small><Items items={r.items}/><dl className="pd-metrics"><Metric label={scenario==='buy'?'Стоимость на дату':'Продажа на дату'}><Money value={cost??known} lower={cost===null&&known!==null}/></Metric><Metric label="Базовая награда">{r.kind?<Reward kind={r.kind} ticket={r.ticket} count={r.base} compact/>:<>—</>}</Metric><Metric label={r.kind==='tickets'?'Цена базового билета':'Прибыль без бонусов'} featured><Money value={estimate??knownTicket} lower={estimate===null&&knownTicket!==null}/></Metric></dl>{r.source==='counter'&&<small className="da-muted">Состав последнего наблюдавшегося заказа; точная дата сдачи неизвестна.</small>}</article>;
+ return <article className="da-card pd-card"><div className="da-card-title"><Npc npc={r.npc}/><span className="pd-status pd-status-ready">Сдано</span></div><small className="da-muted">{r.from?when(r.from)+' — ':''}{when(r.at)}</small><Items items={r.items}/><dl className="pd-metrics"><Metric label={scenario==='buy'?'Стоимость на дату':'Продажа на дату'}><Money value={cost??known} lower={cost===null&&known!==null}/></Metric><Metric label="Базовая награда">{r.kind?<Reward kind={r.kind} ticket={r.ticket} count={r.base} compact/>:<>—</>}</Metric><Metric label={r.kind==='tickets'?'Цена базового билета':'Прибыль без бонусов'} featured><Money value={estimate??knownTicket} lower={estimate===null&&knownTicket!==null}/></Metric></dl></article>;
 }
