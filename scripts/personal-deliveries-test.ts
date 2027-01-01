@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {captureDeliveries,deliveryEvents,personalOpenOrders} from '../src/lib/personal-deliveries';
+import {captureDeliveries,deliveryEvents,completedDeliveriesToday,personalOpenOrders} from '../src/lib/personal-deliveries';
 import {buildFarmOperations} from '../src/lib/farm-operations';
 import {makeDeliveryValuer} from '../src/lib/delivery-analytics';
 import {summarizeDeliveryRows,evaluateDeliveryTotal} from '../src/lib/delivery-totals';
@@ -26,6 +26,18 @@ const completed=snap([{...oldOrder,completedAt:Date.parse(b)-1000},money,cash],b
 assert.equal(deliveryEvents(first,completed).length,1);assert.equal(deliveryEvents(first,completed)[0].source,'completed');
 assert.equal(deliveryEvents(first,snap([{...oldOrder,completedAt:Date.parse(b)-1000,skippedAt:Date.parse(b)-1001}],b,{bert:{deliveryCount:2}})).length,0);
 assert.deepEqual(deliveryEvents(first,captureDeliveries({npcs:{bert:{deliveryCount:3}}},b,x=>x)),[]);
+// A completed order remains visible today, but not in today's open totals.
+assert.deepEqual(completedDeliveriesToday(next,inferred,'tickets',Date.parse(b)).map(e=>e.key),['hash-old']);
+assert.equal(completedDeliveriesToday(next,inferred,'coins',Date.parse(b)).length,0);
+assert.equal(completedDeliveriesToday(next,inferred,'tickets',Date.parse('2027-01-02T00:00:00Z')).length,0);
+assert.equal(completedDeliveriesToday(first,inferred,'tickets',Date.parse(b)).length,0); // stale snapshot
+assert.equal(completedDeliveriesToday(next,[{...inferred[0],from:'2026-12-31T23:59:00Z'}],'tickets',Date.parse(b)).length,0);
+assert.equal(completedDeliveriesToday(next,[{...inferred[0],source:'unmatched',kind:null}],'tickets',Date.parse(b)).length,0);
+const todayRows=completedDeliveriesToday(completed,inferred,'tickets',Date.parse(b));
+assert.equal(todayRows.length,1);assert.equal(todayRows[0].source,'completed');
+assert.equal(completedDeliveriesToday(completed,[],'tickets',Date.parse(b)).length,1); // archive unavailable
+const completedOps=buildFarmOperations(state([{...oldOrder,completedAt:Date.parse(b)-1000},money,cash]),{timers:[],emptyPlots:0,emptyFruit:0,emptyPots:0,unavailable:0},Date.parse(b));
+assert.equal(personalOpenOrders(state([{...oldOrder,completedAt:Date.parse(b)-1000},money,cash]),completedOps.orders,b,Date.parse(b)).filter(x=>x.observation.kind==='tickets').length,0);
 const f=state([oldOrder,money,cash,order('second-bert','bert',{Wood:2}),order('placeholder','betty',{})]);
 const ops=buildFarmOperations(f,{timers:[],emptyPlots:0,emptyFruit:0,emptyPots:0,unavailable:0},t);
 const open=personalOpenOrders(f,ops.orders,a,t);

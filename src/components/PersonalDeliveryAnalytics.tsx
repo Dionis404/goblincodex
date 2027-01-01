@@ -2,7 +2,7 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {useFarmCalculator,FarmRefreshStatus} from './FarmCalculatorContext';
 import {summarizeDeliveryRows,evaluateDeliveryTotal} from '../lib/delivery-totals';
 import type {DeliveryKind,DeliveryValue} from '../lib/delivery-analytics';
-import type {FarmDeliveryCurrent,FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
+import type {DeliveryEvent,FarmDeliveryCurrent,FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
 import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import SflItemIcon from './SflItemIcon';
 import './DeliveryAnalytics.css';
@@ -54,6 +54,8 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
  const total=summarizeDeliveryRows(active,undefined,true),evaluated=evaluateDeliveryTotal(total,kind,scenario,fee);
  const label=kind==='tickets'?'Цена билета':'Прибыль (экв.)',costLabel=scenario==='buy'?'Стоимость':'Вместо сдачи';
  const hist=result?.history??[];
+ // The page can remain open over midnight without a new farm snapshot.
+ const today=(result?.completedToday??[]).filter(r=>Math.floor(Date.parse(r.at)/86400000)===Math.floor(now/86400000));
  return <section className={"da-root da-personal"+(compactChapter?" pd-chapter":"")} aria-label="Персональные доставки">
   <header className="pd-header">
    <div><h3>{mode==='chapter'?'Доставки за билеты':'Доставки за монеты и FLOWER'}</h3><div className="pd-farm"><strong>{farm?farm.name+' #'+farm.id:'Ферма #'+id}</strong><small>{result?'Снимок: '+when(result.capturedAt):farm?'Снимок: '+when(farm.capturedAt):'Загружаем данные…'}</small></div></div>
@@ -95,6 +97,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
       </details>}
      </article>;
     })}</div>}
+    <CompletedToday rows={today} archiveReady={result.archive==='ready'}/>
    </>:<>
     <section className={'pd-history-intro '+(result.archive==='ready'?'':'da-warning')}>
      <div><strong>{result.archive==='ready'?'История сохраняется автоматически':'Архив недоступен'}</strong></div>
@@ -107,6 +110,17 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
    </>}
   </>}
  </section>;
+}
+function CompletedToday({rows,archiveReady}:{rows:DeliveryEvent[];archiveReady:boolean}){
+ const time=(at:string)=>new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
+ return <details className="pd-completed" open>
+  <summary><span className="pd-completed-title"><span className="pd-completed-check" aria-hidden="true">✓</span> Сдано сегодня <b>{rows.length}</b></span><small>Игровой день · UTC</small></summary>
+  {!rows.length?<p className="pd-completed-note">В снимках пока нет подтверждённых сдач за сегодня.</p>:<div className="pd-completed-list">{rows.map(r=><article key={r.key} className="pd-completed-row">
+   <Npc npc={r.npc}/><Items items={r.items}/>
+   <span className="pd-completed-time" title={r.source==='counter'?'Сдача обнаружена между '+when(r.from!)+ ' и '+when(r.at):when(r.at)}>{r.source==='counter'?<><span>По счётчику</span><small>до {time(r.at)} UTC</small></>:<><span>Сдано</span><small>{time(r.at)} UTC</small></>}</span>
+  </article>)}</div>}
+  <p className="pd-completed-note">{!archiveReady?'Архив недоступен: показаны только сдачи из снимка. ':''}Сданные заказы не входят в итог по открытым. Подробные оценки и награды — в истории сдач (бета).</p>
+ </details>;
 }
 function Metric({label,children,featured=false,tone=''}:{label:string;children:ReactNode;featured?:boolean;tone?:string}){
  return <div className={featured?'pd-metric-featured':''}><dt>{label}</dt><dd className={tone}>{children}</dd></div>;

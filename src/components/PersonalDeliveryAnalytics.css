@@ -82,3 +82,28 @@
  .pd-chapter .pd-total{padding:9px;gap:6px}
  .pd-chapter .pd-total .da-total-grid>div{padding:6px 7px}
 }
+
+/* Completed orders stay separate from the open-order estimates and filter. */
+.pd-completed{min-width:0;border:1px solid var(--border);border-radius:11px;background:var(--card-bg)}
+.pd-completed>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:11px 12px}
+.pd-completed>summary::-webkit-details-marker{display:none}
+.pd-completed>summary::after{content:"";flex:none;width:7px;height:7px;border:solid var(--text-sec);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:2px}
+.pd-completed[open]>summary::after{transform:rotate(225deg)}
+.pd-completed-title{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700}
+.pd-completed-title b{font-size:12px;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--green-mid) 15%,var(--card-bg))}
+.pd-completed-check{color:var(--green-mid);font-size:16px;font-weight:800}
+.pd-completed>summary small{margin-left:auto;color:var(--text-sec);font-size:11px}
+.pd-completed-row{display:grid;grid-template-columns:minmax(100px,.65fr) minmax(0,2fr) minmax(90px,auto);align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
+.pd-completed-row .da-items{gap:4px}
+.pd-completed-row .da-items>span{padding:3px 5px;font-size:12px;max-width:100%;overflow-wrap:anywhere;flex-wrap:wrap}
+.pd-completed-row .da-npc-name{font-size:13px}
+.pd-completed-time{display:grid;text-align:right;font-size:11px;color:var(--text-sec);gap:2px}
+.pd-completed-time span{font-weight:650}
+.pd-completed-time small{font-size:10px;white-space:nowrap}
+.pd-completed-note{margin:0;padding:8px 12px;font-size:11px;color:var(--text-sec);line-height:1.45}
+@media(max-width:600px){
+ .pd-completed>summary{padding:10px}
+ .pd-completed-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:7px 10px}
+ .pd-completed-row .da-items{grid-row:2;grid-column:1/-1}
+ .pd-completed-time{grid-column:2;grid-row:1}
+}

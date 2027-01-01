@@ -10,7 +10,7 @@ export type DeliveryCapture={valid:boolean;at:string;orders:TrackedDelivery[];co
 export type DeliveryEvent={key:string;npc:string;kind:DeliveryKind|null;items:BasketItems|null;base:number|null;ticket:string|null;from:string|null;at:string;source:'completed'|'counter'|'unmatched';count:number};
 export type FarmDeliveryCurrent=DeliveryValue&{available:Record<string,number|null>;readyAt:number|null;blocked:boolean;note?:string;boosts:RewardBoost[];ticket:string|null};
 export type FarmDeliveryHistory=DeliveryEvent&{value:DeliveryValue|null};
-export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
+export type PersonalDeliveryResult={id:string;name:string;capturedAt:string;ticketName:string|null;kind:DeliveryKind;current:FarmDeliveryCurrent[];completedToday:DeliveryEvent[];history:FarmDeliveryHistory[];unmatched:FarmDeliveryHistory[];archive:'ready'|'unavailable';since:string|null};
 
 export function deliveryKind(npc:string,r:FarmReward):{kind:DeliveryKind;base:number}|null{
  if((r.flower??0)>0&&(r.coins??0)>0)return null;
@@ -62,6 +62,20 @@ export function deliveryEvents(previous:DeliveryCapture|null,next:DeliveryCaptur
   if(missing>0)events.push({key:'gap:'+npc+':'+next.at,npc,kind:null,items:null,base:null,ticket:null,at:next.at,from:previous.at,source:'unmatched',count:missing});
  }
  return events;
+}
+/** Current UTC game day only. Do not assign a counter interval crossing reset
+ * to either day, or report a later archive event against an older snapshot. */
+export function completedDeliveriesToday(capture:DeliveryCapture,saved:DeliveryEvent[],kind:DeliveryKind,now:number):DeliveryEvent[]{
+ const start=Math.floor(now/86400000)*86400000,end=Math.min(now,Date.parse(capture.at));
+ const open=new Set(capture.orders.filter(o=>!o.skipped&&o.completedAt===null).map(o=>o.key));
+ const byKey=new Map<string,DeliveryEvent>();
+ for(const e of [...saved,...deliveryEvents(null,capture)]){
+  const at=Date.parse(e.at);
+  if(e.kind!==kind||!e.items||e.source==='unmatched'||!(at>=start&&at<=end)||open.has(e.key))continue;
+  if(e.source==='counter'&&(!e.from||!(Date.parse(e.from)>=start)))continue;
+  if(!byKey.has(e.key)||e.source==='completed')byKey.set(e.key,e);
+ }
+ return [...byKey.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }
 export function observation(o:Pick<TrackedDelivery,'npc'|'kind'|'items'>,reward:number,at:string):DeliveryObservation{
  return {npc:o.npc,kind:o.kind,items:o.items,at,count:1,reward,minReward:reward,maxReward:reward};
