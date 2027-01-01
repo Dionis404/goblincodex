@@ -17,13 +17,32 @@ const predetermined=(c:DigCell)=>!!c.prediction&&(c.status==='sure'||c.status===
 // The original row-major fallback made identical central cells appear ranked
 // differently. Prefer the centre only after all meaningful scores tie.
 const rankScore=(t:ArtifactTarget)=>Number.isFinite(t.score)?Math.round(t.score*1e10):t.score;
-export const equalArtifactRank=(a:ArtifactTarget,b:ArtifactTarget)=>a.kind===b.kind&&rankScore(a)===rankScore(b)&&a.direct===b.direct;
+// Exact direct targets with equal coverage of legal worlds share the same
+// priority. Information from a miss is a secondary ordering, not a higher
+// direct discovery rate. For incomplete searches retain the heuristic tie.
+export const equalArtifactRank=(a:ArtifactTarget,b:ArtifactTarget)=>a.kind===b.kind&&(
+ a.share!==undefined&&b.share!==undefined&&a.kind!=='scout'
+  ?a.direct*b.coverage===b.direct*a.coverage
+  :rankScore(a)===rankScore(b)&&a.direct===b.direct
+);
+export const exactPrimaryTargets=(advice:ArtifactAdvice|undefined):ArtifactTarget[]=>{
+ const first=advice?.targets[0];
+ return advice?.method==='exact'&&first&&first.kind!=='scout'
+  ?advice.targets.filter(t=>equalArtifactRank(t,first)):[];
+};
 const centerDistance=(i:number)=>(i%10-4.5)**2+(Math.floor(i/10)-4.5)**2;
 const sorted=(targets:ArtifactTarget[])=>targets.sort((a,b)=>Number(b.kind==='artifact')-Number(a.kind==='artifact')||(rankScore(b)-rankScore(a))||b.direct-a.direct||centerDistance(a.index)-centerDistance(b.index)||a.index-b.index);
+// In exact mode direct discovery comes first. Within equal direct counts,
+// more informative outcomes can still be recommended for exploration.
+const sortedExact=(targets:ArtifactTarget[])=>targets.sort((a,b)=>
+ Number(b.kind==='artifact')-Number(a.kind==='artifact')||
+ b.direct-a.direct||(rankScore(b)-rankScore(a))||
+ centerDistance(a.index)-centerDistance(b.index)||a.index-b.index);
 
 /** Exact enumeration: count all legal layouts, not an assumed generator probability.
- * Score = direct discovery share + information about the remaining artifact positions.
- * Entropy is merely an equal-layout ranking, never a confidence guarantee. */
+ * Direct discovery is ordered first; information about remaining positions
+ * is a secondary criterion. Equal direct shares remain equal primary targets.
+ * Entropy is never a confidence guarantee. */
 export function exactArtifactAdvice(cells:DigCell[],worlds:DigWorld[],artifact:string,remaining:number):ArtifactAdvice {
  const masks=worlds.map(w=>[...w.items].reduce((m,[i,name])=>name===artifact&&!cells[i].item?m|bits[i]:m,0n));
  const union=masks.reduce((a,b)=>a|b,0n),states=new Map<string,number>(),keys=masks.map(m=>m.toString());
@@ -45,7 +64,7 @@ export function exactArtifactAdvice(cells:DigCell[],worlds:DigWorld[],artifact:s
     targets.push({index:i,kind:hit?'direct':'scout',score:share*3+information/Math.max(1,stateEntropy),direct:hit,coverage:worlds.length,uncertain:true,information,share,outcomes:outcomes.size,results:{artifact:hit,bone:outcomes.get('Camel Bone')??0,crab:outcomes.get('Crab')??0,sand:outcomes.get('Sand')??0,other:worlds.length-hit-(outcomes.get('Camel Bone')??0)-(outcomes.get('Crab')??0)-(outcomes.get('Sand')??0)}});
    }
  }
- return {targets:sorted(targets),remaining,method:'exact',candidates:countBits(union)};
+ return {targets:sortedExact(targets),remaining,method:'exact',candidates:countBits(union)};
 }
 
 /** Independent target-only possibilities. This never treats a partially

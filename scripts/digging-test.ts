@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {equalArtifactRank} from '../src/lib/digging-advice';
+import {equalArtifactRank,exactPrimaryTargets} from '../src/lib/digging-advice';
 import {projectDigging,solveDigging,DIG_FORMATIONS,type DigHole} from '../src/lib/sfl-digging';
 const hole=(x:number,y:number,item:string):DigHole=>({x,y,item,dugAt:1798380000000});
 assert.equal(Object.keys(DIG_FORMATIONS).length,41);
@@ -114,3 +114,21 @@ r=solveDigging([hole(0,0,'Crab')],['ARTEFACT_THREE'],'Clover Coin');
 assert.ok(r.artifactAdvice!.targets.some(t=>t.results?.sand===1));
 assert.ok(r.artifactAdvice!.targets.every(t=>!t.results||Object.values(t.results).reduce((a,b)=>a+b,0)===r.boards));
 console.log('reported E8/D8/C8/E9 board: anchored search, no guarantee, completed shape, exact outcomes passed');
+
+// Real farm 1 Jan, immediately before F5 was opened. Two direct targets
+// have identical counts despite different information after a miss.
+const janPatterns=['ARTEFACT_SEVENTEEN','ARTEFACT_TWENTY_ONE','ARTEFACT_NINETEEN','HIEROGLYPH','COCKLE','OLD_BOTTLE','WOODEN_COMPASS'];
+const janBoard=[hole(6,7,'Crab'),hole(2,7,'Crab'),hole(3,4,'Camel Bone'),hole(2,4,'Camel Bone'),hole(3,5,'Clover Coin'),hole(6,3,'Crab'),hole(2,2,'Sand'),hole(6,2,'Crab'),hole(7,3,'Crab'),hole(7,2,'Cockle Shell'),hole(7,6,'Crab'),hole(7,7,'Clover Coin'),hole(3,8,'Vase'),hole(2,9,'Crab'),hole(1,6,'Old Bottle'),hole(2,5,'Old Bottle'),hole(4,2,'Crab'),hole(4,1,'Sand'),hole(6,5,'Sand'),hole(6,8,'Crab'),hole(1,8,'Sand'),hole(9,1,'Sand'),hole(9,5,'Crab')];
+r=solveDigging(janBoard,janPatterns,'Clover Coin');
+assert.equal(r.analysis,'complete');assert.equal(r.boards,41);
+assert.deepEqual(exactPrimaryTargets(r.artifactAdvice).map(t=>t.index),[44,45]);
+const janE5=r.artifactAdvice!.targets.find(t=>t.index===44)!,janF5=r.artifactAdvice!.targets.find(t=>t.index===45)!;
+assert.equal(janE5.direct,12);assert.equal(janF5.direct,12);
+assert.ok(janE5.information!>janF5.information!);
+assert.ok(equalArtifactRank(janE5,janF5));
+assert.deepEqual(janE5.results,{artifact:12,bone:23,crab:6,sand:0,other:0});
+assert.deepEqual(janF5.results,{artifact:12,bone:0,crab:29,sand:0,other:0});
+r=solveDigging([...janBoard,hole(5,4,'Clover Coin')],janPatterns,'Clover Coin');
+assert.equal(r.artifactAdvice?.remaining,0);assert.equal(exactPrimaryTargets(r.artifactAdvice).length,0);
+assert.equal(r.cells[44].prediction,'Camel Bone');
+console.log('Jan 1 E5/F5 regression: identical direct priority, differentiated information, completed artifact passed');
