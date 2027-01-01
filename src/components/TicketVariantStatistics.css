@@ -19,14 +19,14 @@
 .tv-npc-count{margin-left:auto;font-size:12px;color:var(--text-sec);text-align:right}
 .tv-npc-count b{color:var(--text);font-size:15px}
 .tv-list{display:grid;gap:0;border-top:1px solid var(--border)}
-.tv-variant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;gap:10px;padding:9px 12px;min-width:0}
+.tv-variant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);align-items:center;gap:10px;padding:9px 12px;min-width:0}
 .tv-variant+.tv-variant{border-top:1px solid var(--border)}
 .tv-variant .da-items{gap:4px}
 .tv-variant .da-items>span{padding:3px 5px}
-.tv-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .tv-metrics>div{display:grid;align-content:start;gap:3px;min-width:0}
 .tv-metrics strong{font-size:14px;overflow-wrap:anywhere}
-.tv-reward{display:flex;align-items:center;gap:4px}
+.tv-primary-percent{color:var(--text);font-size:17px!important;font-variant-numeric:tabular-nums}
 .tv-more{display:block;margin:8px auto;font-size:13px}
 .tv-root .pd-help{font-size:12px}
 .tv-economy-back{min-height:36px!important;font-size:13px!important;padding:5px 10px!important}
@@ -44,6 +44,6 @@
  .tv-metrics>div+div{border-inline-start:1px solid var(--border)}
 }
 .tv-filters{display:flex;flex-wrap:wrap;gap:8px 14px}
-.tv-dates{grid-column:1/-1;display:grid;gap:3px;color:var(--text-sec);font-size:11px;line-height:1.35}
-.tv-dates>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.tv-dates b{color:var(--text);min-width:40px}
+.tv-season-shares{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:11px;color:var(--text-sec)}
+.tv-season-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:color-mix(in srgb,var(--text-sec) 5%,var(--card-bg))}
+.tv-season-chip b{color:var(--text);font-variant-numeric:tabular-nums}

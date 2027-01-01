@@ -34,3 +34,9 @@ export function ticketVariantDays(rows:TicketConsensusRow[]):TicketVariant[]{
  for(const v of last.values()){const d=variants.get(v.key)?.dates.get(v.day);if(d)d.typical=true;}
  return [...variants.values()].map(v=>({...v,dates:[...v.dates.values()].sort((a,b)=>b.day.localeCompare(a.day))})).sort((a,b)=>a.npc.localeCompare(b.npc)||b.dates.filter(d=>d.typical).length-a.dates.filter(d=>d.typical).length||b.dates.length-a.dates.length||keyFor(a.npc,a.items,a.base).localeCompare(keyFor(b.npc,b.items,b.base)));
 }
+
+/** Historical frequency, not a probability of tomorrow's order. */
+export function ticketVariantFrequency(dates:TicketVariantDay[],coveredDays:number){
+ const main=dates.filter(d=>d.typical).length,seen=dates.length;
+ return {main,seen,mainPercent:coveredDays?main/coveredDays*100:0,seenPercent:coveredDays?seen/coveredDays*100:0,coveredDays};
+}
