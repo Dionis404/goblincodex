@@ -1,2 +1,35 @@
 .poppy-board .poppy-icon{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}.poppy-progress{padding:14px;border:1px solid var(--border,#373847);border-radius:12px;background:#a0a0ff09;display:grid;gap:8px}.poppy-progress strong{display:block;color:var(--text,#eee)}.poppy-progress small{display:block;opacity:.8;margin-top:3px}.poppy-progress progress{width:100%;height:10px;accent-color:#9bbf73}.poppy-stock{display:flex;flex-wrap:wrap;gap:10px 24px;padding-top:10px;font-size:13px}.poppy-stock b{color:#a7cd77}.poppy-category{margin:16px 0 8px;font-size:15px}.poppy-state{border-radius:8px;background:#8882;padding:4px 8px;font-size:12px;white-space:nowrap}.poppy-done{opacity:.74}.poppy-board .da-npc-name{min-width:0}.poppy-board .da-npc-name strong{overflow-wrap:anywhere}.poppy-board .da-card-title{flex-wrap:wrap}.poppy-board .da-card small{display:block;margin-top:5px}.poppy-board .da-farm-context{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.poppy-board .da-total-grid small{display:block;margin-top:4px;font-size:12px}
 .chore-progress{display:flex;align-items:center;gap:8px}.chore-progress progress{width:100%;height:8px;accent-color:#9bbf73}.chore-progress small{white-space:nowrap;margin:0!important}.chore-board .da-card .da-items b{font-weight:600;white-space:normal}.chore-board .da-card .da-items>span{max-width:100%}.chore-board .da-card .da-items img{flex:none}.chore-board .da-card .da-currency-value{display:inline-flex!important;margin-right:8px}
+
+/* Board-local toolbar: reserve vertical space for the actual tasks. */
+.poppy-board.da-root{gap:10px}
+.poppy-board .poppy-head{flex-wrap:nowrap;align-items:center;gap:8px}
+.poppy-heading{display:flex;align-items:center;gap:8px;min-width:0}
+.poppy-board .poppy-heading .poppy-icon{width:36px;height:36px;flex:none}
+.poppy-heading h3{margin:0;font-size:clamp(17px,2.4vw,23px);line-height:1.2}
+.poppy-board .poppy-period,.poppy-board .poppy-refresh{flex:none;padding:7px 10px;min-height:40px;font-size:13px;font-weight:600;white-space:nowrap}
+.poppy-board .poppy-farm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+.poppy-farm-name{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.poppy-farm-name small{font-size:11px;color:var(--text-sec)}
+.poppy-farm .gcf-refresh-notice{grid-column:1/-1}
+.poppy-board .poppy-progress{padding:9px 10px;gap:5px;border-radius:10px}
+.poppy-progress small{font-size:12px;line-height:1.35}
+.poppy-progress progress{height:7px}
+.poppy-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.poppy-controls label{display:grid;gap:3px;min-width:0}
+.poppy-controls label>span{font-size:11px;color:var(--text-sec);font-weight:600}
+.poppy-controls select{width:100%;min-width:0;min-height:40px;padding:7px 6px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font:inherit;font-size:13px}
+.poppy-controls .poppy-fee b{min-height:40px;display:flex;align-items:center;font-size:13px}
+@media(max-width:600px){
+ .poppy-board.da-root{gap:8px}
+ .poppy-board .poppy-heading .poppy-icon{width:28px;height:28px}
+ .poppy-heading{gap:5px}
+ .poppy-board .poppy-period,.poppy-board .poppy-refresh{padding:6px 8px}
+ .poppy-controls{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}
+ .poppy-controls label:only-child{grid-column:1/-1}
+ .poppy-controls select{font-size:12px;padding:6px 4px;min-height:40px;text-overflow:ellipsis}
+ .poppy-controls .poppy-fee:has(b){display:flex;align-items:center;gap:5px;grid-column:1/-1}
+ .poppy-controls .poppy-fee b{min-height:0}
+ .poppy-board .poppy-progress strong{font-size:14px}
+ .poppy-board .poppy-progress small{font-size:11px}
+}
