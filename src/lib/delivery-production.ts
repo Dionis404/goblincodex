@@ -13,6 +13,7 @@ import {COMPOSTER_PRICE_NAMES} from './composter';
 import {CHUM_PRICE_NAMES} from './crustaceans';
 import {isTradeResource} from './tradeable';
 import {deliveryWearableName,inventoryMarketTradeable} from './market-item-identity';
+import {publishedWorkshopBasket,PUBLISHED_WORKSHOP_INGREDIENTS} from './workshop-published';
 import {PET_FOODS,petFeed,petFetchYield,DEFAULT_PET_BOOSTS} from './pet-economics';
 import {PET_FETCH_COSTS,type PetResource} from './pet-mechanics-data';
 
@@ -56,7 +57,7 @@ const COMMUNITY_BASKETS:Record<string,Record<string,number>>={
 // NPC treasure sale in coins is an in-game value proxy, not a buy quote.
 // Official types/treasure.ts SELLABLE_TREASURES, commit 0b2cb386.
 const NPC_TREASURE_COINS:Record<string,number>={Sand:10,Crab:CRAB_SELL_COINS,Vase:50,Seaweed:75,Coral:1500,Pearl:3750,'Pirate Bounty':7500};
-export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys),...Object.keys(PET_FETCH_COSTS)])];
+export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys),...Object.keys(PET_FETCH_COSTS),...PUBLISHED_WORKSHOP_INGREDIENTS])];
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
 const season=(at:number)=>['spring','summer','autumn','winter'][Math.max(0,Math.floor((at-Date.UTC(2024,11,16))/(7*86400000)))%4];
@@ -93,6 +94,7 @@ export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,Product
  return result;
 }
 export function publishedCraftRecipe(name:string,at:number):ProductionRecipe|null {
+ const grid=publishedWorkshopBasket(name,at);if(grid)return {items:grid,output:1,note:'Опубликованная схема, проверка 01.01.2027'};
  return at>=COMMUNITY_CRAFT_AT&&Object.hasOwn(COMMUNITY_BASKETS,name)?{items:COMMUNITY_BASKETS[name],output:1,note:'Рецепт сообщества от 09.12.2026'}:null;
 }
 function choices(name:string,at:number,craft:Record<string,ProductionRecipe>):ProductionRecipe[]{
@@ -148,6 +150,47 @@ export function referencePetEnergySale(offers:Record<string,number|null>,at:numb
 }
 export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:number,craft:Record<string,ProductionRecipe>={}){
  const memo=new Map<string,Unit>();
+ let flowerUnits:Map<string,Unit>|null=null;
+ // Flower crossbreeding is a cyclic directed graph. A recursive exhaustive
+ // search visits exponentially many paths when a quote is missing. Relax
+ // buy and sale paths iteratively, starting at real crop/fruit ingredients.
+ // Costs are nonnegative and each crossbreed consumes at least one unit.
+ function solveFlowerUnits(){
+  if(flowerUnits)return flowerUnits;
+  const buyBest=new Map<string,Unit>(),saleBest=new Map<string,Unit>();
+  const entries=Object.entries(FLOWER_RECIPES).flatMap(([name,ingredients])=>{
+   const seed=seedOfFlower(name);if(!seed)return [];
+   const def=FLOWER_SEEDS[seed];return [{name,coins:def.price,ingredients:ingredients.flatMap(item=>{const amount=CROSSBREED_AMOUNTS[def.set][item];return amount>0?[{item,amount}]:[];})}];
+  });
+  const isFlower=(name:string)=>Object.hasOwn(FLOWER_RECIPES,name)&&!directlyTradeable(name,at);
+  for(let pass=0;pass<=entries.length;pass++){
+   let changed=false;
+   for(const {name,coins,ingredients} of entries){
+    if(!isFlower(name))continue;
+    for(const {item,amount} of ingredients){
+     const isChild=isFlower(item),buyChild=isChild?buyBest.get(item):unit(item),sellChild=isChild?saleBest.get(item):buyChild;
+     if(coinRate&&buyChild?.buy!=null){
+      const cost=coins/coinRate+buyChild.buy*amount;
+      const before=buyBest.get(name);
+      if(before?.buy==null||cost<before.buy-1e-10){
+       const sale=emptySale();addSale(sale,buyChild.sale,amount);sale.excluded.push('Монеты');
+       buyBest.set(name,{buy:cost,sale,note:'Выращивание цветка без бонусов'});changed=true;
+      }
+     }
+     if(sellChild&&!sellChild.sale.missing.length){
+      const sale=emptySale();addSale(sale,sellChild.sale,amount);sale.excluded.push('Монеты');
+      const cost=saleTotal(sale),before=saleBest.get(name);
+      if(cost!==null&&(!before||cost<saleTotal(before.sale)!-1e-10)){
+       saleBest.set(name,{buy:null,sale,note:'Выращивание цветка без бонусов'});changed=true;
+      }
+     }
+    }
+   }
+   if(!changed)break;
+  }
+  flowerUnits=new Map(entries.map(({name})=>[name,buyBest.get(name)??saleBest.get(name)??{buy:null,sale:{...emptySale(),missing:[name]},note:null}]));
+  return flowerUnits;
+ }
  function unit(name:string,seen=new Set<string>()):Unit{
   const cached=memo.get(name);if(cached)return cached;
   const sale=emptySale();
@@ -169,6 +212,7 @@ export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:numb
    else sale.missing.push(name);
    const v={buy:validQuote(q)?q:null,sale,note:null};memo.set(name,v);return v;
   }
+  if(Object.hasOwn(FLOWER_RECIPES,name)&&!Object.hasOwn(craft,name)){const v=solveFlowerUnits().get(name)!;memo.set(name,v);return v;}
   if(Object.hasOwn(NPC_TREASURE_COINS,name)){sale.excluded.push(name+' (только продажа NPC за монеты)');return {buy:coinRate?NPC_TREASURE_COINS[name]/coinRate:null,sale,note:'Ориентир по продаже NPC за монеты, не рыночная цена'};}
   const options=choices(name,at,craft);
   if(!options.length){sale.excluded.push(name+' (не продаётся)');return {buy:null,sale,note:null};}

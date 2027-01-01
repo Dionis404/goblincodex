@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useFarmCalculator} from '../FarmCalculatorContext';
 import SflItemIcon from '../SflItemIcon';
 import {workshopPlan,type WorkshopCategory,type WorkshopItem,type WorkshopResult,type WorkshopVariant} from '../../lib/workshop';
+import {PUBLISHED_WORKSHOP_SOURCE,PUBLISHED_WORKSHOP_CROSSCHECK} from '../../lib/workshop-published';
 import './WorkshopReference.css';
 
 const groups:([WorkshopCategory|'all',string])[]=[['all','Все'],['materials','Материалы'],['dolls','Куклы'],['beds','Кровати'],['bears','Игрушки']];
@@ -11,7 +12,7 @@ function Money({amount,lower=false}:{amount:number|null;lower?:boolean}){
 }
 const timeLabel=(t:number)=>t===0?'Мгновенно':t>=3600000?fmt(t/3600000)+' ч':fmt(t/60000)+' мин';
 const dateLabel=(s:string)=>new Date(s).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'UTC'})+' UTC';
-const sourceTitle=(v:WorkshopVariant)=>v.source==='farm'?'Открыт на ферме':v.source==='community'?'Найден у сообщества':'Состав из справочника';
+const sourceTitle=(v:WorkshopVariant)=>v.source==='farm'?'Открыт на ферме':v.source==='community'?'Найден у сообщества':v.slots?'Опубликованная схема':'Состав из справочника';
 const recipeStatus=(r:WorkshopItem)=>r.discovered?'Открыт':r.variants.some(v=>v.slots)?'Известен':r.variants.length?'Есть состав':'Неизвестен';
 export default function WorkshopReference(){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm'&&!!ctx.selection.id,id=farmMode?ctx?.selection.id:null;
@@ -33,12 +34,12 @@ export default function WorkshopReference(){
  useEffect(()=>{setVariant(0);setQty(1)},[active?.name]);
  const v=active?.variants[variant]??active?.variants[0],plan=v?workshopPlan(v,qty):null;
  return <section className="workshop-root" aria-label="Мастерская">
-  <header className="workshop-header"><div><h3><SflItemIcon name="Crafting Box" size={32}/> Мастерская</h3><p>Куклы, материалы, кровати и игрушки. Точный рецепт из открытых игровых схем.</p></div>{data&&<div className="workshop-count"><strong>{data.known}/{recipes.length}</strong><span>Известные рецепты</span>{id&&<small>Открыто на ферме: {recipes.filter(r=>r.discovered).length}</small>}</div>}</header>
+  <header className="workshop-header"><div><h3><SflItemIcon name="Crafting Box" size={32}/> Мастерская</h3><p>Куклы, материалы, кровати и игрушки. Точный рецепт из открытых игровых схем.</p></div>{data&&<div className="workshop-count"><strong>{data.known}/{recipes.length}</strong><span>Известные рецепты</span>{id&&<small>Схемы в снимке: {recipes.filter(r=>r.discovered).length}</small>}</div>}</header>
   {id&&data&&<div className="workshop-farm"><strong>{ctx?.snapshot?.name??'Ферма'} #{id}</strong> · <span>Снимок {data.capturedAt?dateLabel(data.capturedAt):'—'}</span>{data.built===false&&<span className="workshop-warning">Crafting Box не установлен.</span>}</div>}
   {error?<div className="workshop-empty">Не удалось загрузить рецепты. <button type="button" onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!data?<div className="workshop-empty" role="status">{ctx?.message||'Загружаем рецепты и цены…'}</div>:<>
    {!data.communityAvailable&&<p className="workshop-warning">Схемы сообщества временно недоступны. Показываем только доступные данные.</p>}
    <div className="workshop-toolbar"><div className="workshop-tabs" role="group" aria-label="Вид предметов">{groups.map(([k,label])=><button key={k} type="button" aria-pressed={category===k} onClick={()=>setCategory(k)}>{label}</button>)}</div><input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Поиск рецепта" placeholder="Например, Pig Doll"/></div>
-   <div className="workshop-filters"><label><input type="checkbox" checked={knownOnly} onChange={e=>setKnownOnly(e.target.checked)}/> Только известные</label>{id&&<label><input type="checkbox" checked={ownOnly} onChange={e=>setOwnOnly(e.target.checked)}/> Открытые на ферме</label>}<span>{filtered.length} предметов</span></div>
+   <div className="workshop-filters"><label><input type="checkbox" checked={knownOnly} onChange={e=>setKnownOnly(e.target.checked)}/> Только известные</label>{id&&<label><input type="checkbox" checked={ownOnly} onChange={e=>setOwnOnly(e.target.checked)}/> Из снимка фермы</label>}<span>{filtered.length} предметов</span></div>
    <div className="workshop-layout">
     <div className="workshop-list" role="group" aria-label="Рецепты">{filtered.map(r=><button type="button" key={r.name} aria-pressed={active?.name===r.name} onClick={()=>{setSelected(r.name);setVariant(0);setQty(1)}} className="workshop-list-item"><SflItemIcon name={r.name} kind="inventory" size={31}/><span><b>{r.name}</b><small className={r.discovered?'workshop-good':''}>{recipeStatus(r)}{!r.available?' · другая глава':''}</small></span></button>)}</div>
     {!active?<div className="workshop-empty">Ничего не найдено.</div>:<article className="workshop-detail">
@@ -54,7 +55,7 @@ export default function WorkshopReference(){
       </div>
       <div className="workshop-metrics"><div><small>Себестоимость за {qty} шт.</small><strong><Money amount={plan.cost??plan.knownCost} lower={plan.cost===null&&plan.knownCost!==null}/></strong></div>{id&&<div><small>Хватает на</small><strong>{plan.max===null?'—':fmt(plan.max)+' шт.'}</strong><span className="workshop-muted">по ресурсам</span></div>}{id&&<div><small>Недостающее</small><strong><Money amount={plan.missingCost}/></strong></div>}{active.marketPrice!==null&&<div><small>Купить готовое</small><strong><Money amount={active.marketPrice*qty}/></strong></div>}</div>
       {plan.cost===null&&<small className="workshop-warning">Не все ингредиенты имеют надёжную цену. ≥ — известный минимум.</small>}
-      <details className="workshop-method"><summary>Подробности расчёта</summary><p>Покупка по текущему floor или расчёт производства непродаваемого ингредиента. Неподтверждённая цена не заменяется нулём. Остатки взяты из снимка; размещённые и надетые предметы вычтены. «Хватает на» не учитывает очередь, доступ к мастерской и ограничения игры. Время базовое, без бустов.</p>{v.source==='published'&&<p>Состав: открытые справочники сообщества от 09.12.2026. Схема 3×3 появится, когда будет обнаружена в игровых снимках.</p>}{plan.parts.some(p=>p.note)&&<ul>{plan.parts.filter(p=>p.note).map(p=><li key={p.key}>{p.name}: {p.note}</li>)}</ul>}<p>Цены: {dateLabel(data.pricedAt)}</p></details>
+      <details className="workshop-method"><summary>Подробности расчёта</summary><p>Покупка по текущему floor или расчёт производства непродаваемого ингредиента. Неподтверждённая цена не заменяется нулём. Остатки взяты из снимка; размещённые и надетые предметы вычтены. «Хватает на» не учитывает очередь, доступ к мастерской и ограничения игры. Время базовое, без бустов.</p>{v.source==='published'&&<p>Схема опубликована сообществом; не подтверждена снимком выбранной фермы. <a href={PUBLISHED_WORKSHOP_SOURCE} target="_blank" rel="noreferrer">Источник схем</a> · <a href={PUBLISHED_WORKSHOP_CROSSCHECK} target="_blank" rel="noreferrer">Сверка 45 схем</a>. Проверено 01.01.2027.</p>}{plan.parts.some(p=>p.note)&&<ul>{plan.parts.filter(p=>p.note).map(p=><li key={p.key}>{p.name}: {p.note}</li>)}</ul>}<p>Цены: {dateLabel(data.pricedAt)}</p></details>
      </>}
     </article>}
    </div>

@@ -6,6 +6,7 @@ import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from './farm-market-ids.generate
 import {deliveryUnits,discoveredCraftRecipes,publishedCraftRecipe,type CraftLayout,type DeliveryMarket,type ProductionRecipe} from './delivery-production';
 import {coinRateRows,coinRateSummary,NO_COIN_SELL_BOOSTS} from './coinRate';
 import {getCurrentChapter} from './chapters';
+import {publishedWorkshopSlots} from './workshop-published';
 
 export type WorkshopCategory='materials'|'dolls'|'beds'|'bears';
 type Meta={name:string;category:WorkshopCategory;time:number;chapter?:string};
@@ -94,7 +95,7 @@ function variantsFor(name:string,community:CraftLayout[],farm:WorkshopFarm|null,
  };
  for(const row of community)add(row,'community');for(const row of farm?.recipes??[])add(row,'farm');
  const variants=[...byGrid.values()].sort((a,b)=>Number(b.source==='farm')-Number(a.source==='farm')||b.count-a.count);
- if(!variants.length){const recipe=publishedCraftRecipe(name,at);if(recipe)variants.push({slots:null,basket:recipe.items,source:'published',count:0});}
+ if(!variants.length){const recipe=publishedCraftRecipe(name,at),published=publishedWorkshopSlots(name,at),slots=published?workshopSlots(published.map(n=>n?{collectible:n}:null)):null;if(recipe)variants.push({slots,basket:recipe.items,source:'published',count:0});}
  return variants;
 }
 export function buildWorkshop(community:CraftLayout[],market:DeliveryMarket,at:number,farm:WorkshopFarm|null=null,id:string|null=null,capturedAt:string|null=null,communityAvailable=true):WorkshopResult{
