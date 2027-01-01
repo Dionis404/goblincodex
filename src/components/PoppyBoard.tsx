@@ -4,6 +4,7 @@ import SflItemIcon from './SflItemIcon';
 import {poppyTotals,poppyHistoricalTicketCost,type PoppyValued} from '../lib/poppy-board';
 import './DeliveryAnalytics.css';
 import './PoppyBoard.css';
+import CalculationModeToggle,{BinaryChoiceToggle} from './CalculationModeToggle';
 const fmt=(n:number|null)=>n===null?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:4});
 const date=(n:number)=>new Date(n).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const flower=(n:number|null,lower=false,estimated=false)=><span className="da-flower-amount">{lower?'≥ ':estimated&&n!==null?'≈ ':''}{fmt(n)}{n!==null&&<img src="/sprites/icons/flower_token.webp" width="17" height="17" alt="FLOWER"/>}</span>;
@@ -31,12 +32,8 @@ function Content(){
  </div>}
  {view==='current'&&board&&<div className="poppy-progress"><div><strong>{farmMode?`${complete} / ${board.requests.length} сдано`:`${board.requests.length} заданий`}</strong><small>Сброс {date(board.week+7*86400000)} UTC · {board.claimed?'Бонус уже забран':board.bonus?`Бонус за всё: ${board.bonus} билетов`:'На этой неделе без бонуса'}</small></div>{farmMode&&<progress value={complete} max={board.requests.length} aria-label="Прогресс выполнения доски"/>}</div>}
  <div className="poppy-controls">
- <button type="button" className="poppy-toggle poppy-mode-toggle" role="switch" aria-label="Продать вместо сдачи" aria-checked={mode==='sell'} onClick={()=>setMode(v=>v==='buy'?'sell':'buy')}>
- <span className="poppy-toggle-side poppy-toggle-left"><img className="poppy-toggle-icon" src="/sprites/tools/hammer.png" alt=""/><span>Купить / произвести</span></span><span className="poppy-toggle-track" aria-hidden="true"><span/></span><span className="poppy-toggle-side poppy-toggle-right"><img className="poppy-toggle-icon" src="/sprites/icons/flower_token.webp" alt=""/><span>Продать вместо сдачи</span></span>
- </button>
- {view==='current'&&farmMode&&board&&<button type="button" className="poppy-toggle poppy-scope-toggle" role="switch" aria-label="Вся доска" aria-checked={scope==='all'} onClick={()=>setScope(v=>v==='remaining'?'all':'remaining')}>
- <span className="poppy-toggle-side poppy-toggle-left"><img className="poppy-toggle-icon" src="/sprites/icons/timer.png" alt=""/><span>Осталось</span><span className="poppy-toggle-count">{board.requests.length-complete}</span></span><span className="poppy-toggle-track" aria-hidden="true"><span/></span><span className="poppy-toggle-side poppy-toggle-right"><img className="poppy-toggle-icon" src="/sprites/icons/scroll.webp" alt=""/><span>Вся доска</span></span>
- </button>}
+ <CalculationModeToggle mode={mode} onChange={setMode}/>
+ {view==='current'&&farmMode&&board&&<BinaryChoiceToggle checked={scope==='all'} onChange={checked=>setScope(checked?'all':'remaining')} left={{label:'Осталось',icon:'/sprites/icons/timer.png',count:board.requests.length-complete}} right={{label:'Вся доска',icon:'/sprites/icons/scroll.webp'}}/>}
  {mode==='sell'&&<label className="poppy-fee"><span>Комиссия</span>{farmMode&&farm?.resourceFee!=null?<b>{fmt(fee*100)}%</b>:<select value={fee} onChange={e=>setManualFee(Number(e.target.value))}>{[.05,.075,.1,.125,.15,.225,.25,.275,.475,.5,.525,.55].map(v=><option key={v} value={v}>{v*100}%</option>)}</select>}</label>}
  {view==='current'&&!farmMode&&<label><span>Предметы главы (+1 билет)</span><select value={manualBonus} onChange={e=>setManualBonus(Number(e.target.value))}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>}
  </div>

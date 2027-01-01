@@ -7,6 +7,7 @@ import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import SflItemIcon from './SflItemIcon';
 import './DeliveryAnalytics.css';
 import './PersonalDeliveryAnalytics.css';
+import CalculationModeToggle from './CalculationModeToggle';
 
 const fmt=(n:number|null,digits=4)=>n===null||!Number.isFinite(n)?'—':Math.abs(n)>0&&Math.abs(n)<10**(-digits)?n.toLocaleString('ru-RU',{maximumSignificantDigits:3}):n.toLocaleString('ru-RU',{maximumFractionDigits:digits});
 const when=(t:string|number)=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'UTC'})+' UTC';
@@ -61,7 +62,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   <div className="pd-toolbar">
    {navigation??<div className="da-tabs" role="group" aria-label="Персональная история"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Мои заказы</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История сдач <span className="da-wip-badge">Бета</span></button></div>}
    {mode==='reference'&&<div className="da-tabs" role="group" aria-label="Награда">{(['coins','flower'] as const).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}><img className="da-currency-icon" src={k==='coins'?coin:flower} alt="" width="19" height="19"/>{k==='coins'?'Монеты':'FLOWER'}</button>)}</div>}
-   <div className="pd-scenario"><label>Расчёт <select value={scenario} onChange={e=>setScenario(e.target.value as 'buy'|'sell')}><option value="buy">Купить / произвести</option><option value="sell">Продать вместо сдачи</option></select></label>{scenario==='sell'&&<small>Комиссия {fmt(fee*100,2)}%</small>}</div>
+   <div className="pd-scenario"><CalculationModeToggle mode={scenario} onChange={setScenario}/>{scenario==='sell'&&<small>Комиссия {fmt(fee*100,2)}%</small>}</div>
   </div>
   {error?<div className="da-empty">Не удалось загрузить заказы. <button onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!result?<div className="da-empty" role="status">{ctx?.message||'Загружаем реальные заказы…'}</div>:<>
    {now-at>24*3600000&&<div className="da-note da-warning">Снимок старше суток. Обновите ферму, чтобы проверить актуальность заказов.</div>}

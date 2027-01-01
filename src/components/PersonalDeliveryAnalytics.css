@@ -9,8 +9,6 @@
 .pd-toolbar,.pd-list-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .pd-toolbar .da-tabs button,.pd-filter button{min-height:36px;padding:6px 10px;font-size:13px}
 .pd-scenario{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-left:auto}
-.pd-scenario label{color:var(--text-sec);font-size:12px}
-.pd-scenario select{min-height:36px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font:inherit;font-size:13px;max-width:100%}
 .pd-total .da-total-grid>div{padding:9px 10px;border:none;background:color-mix(in srgb,var(--green-mid) 6%,var(--card-bg))}
 .pd-total .da-total-grid>div:last-child{border:1px solid color-mix(in srgb,var(--green-mid) 45%,var(--border))}
 .pd-help,.pd-details{font-size:12px;color:var(--text-sec)}
@@ -45,9 +43,8 @@
 .pd-history-intro.da-warning{border-color:#b98636}
 .pd-empty-history{display:grid;justify-items:center;text-align:center;gap:7px;padding:28px 16px}
 .pd-empty-history span{font-size:13px;color:var(--text-sec);max-width:440px;line-height:1.5}
-@media(max-width:600px){.pd-toolbar{align-items:flex-start}.pd-scenario{margin-left:0}.pd-header .pd-refresh{margin-left:0}.pd-metrics{gap:4px}.pd-metrics>div{padding:6px}.pd-metrics .pd-metric-featured{padding:5px}.pd-metrics dd{font-size:13px}}
+@media(max-width:600px){.pd-toolbar{align-items:flex-start}.pd-scenario{margin-left:0;width:100%}.pd-header .pd-refresh{margin-left:0}.pd-metrics{gap:4px}.pd-metrics>div{padding:6px}.pd-metrics .pd-metric-featured{padding:5px}.pd-metrics dd{font-size:13px}}
 @media(max-width:360px){.pd-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-metrics .pd-metric-featured{grid-column:1/-1}.pd-header{padding:10px}.pd-scenario{width:100%}}
-.pd-scenario label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 
 /* Ticket deliveries: one navigation level; keep the farm header and filters light. */
 .pd-chapter{gap:9px}
@@ -79,8 +76,6 @@
  .pd-chapter-nav.da-tabs button{white-space:normal;min-height:40px;line-height:1.15;padding:4px;font-size:12px;gap:3px;flex-wrap:wrap}
  .pd-chapter-nav .da-wip-badge{font-size:10px;padding:1px 3px}
  .pd-chapter .pd-scenario{width:100%}
- .pd-chapter .pd-scenario label{flex:1}
- .pd-chapter .pd-scenario select{flex:1;min-width:0}
  .pd-chapter .pd-ready-filter{min-height:44px}
  .pd-chapter .pd-total{padding:9px;gap:6px}
  .pd-chapter .pd-total .da-total-grid>div{padding:6px 7px}

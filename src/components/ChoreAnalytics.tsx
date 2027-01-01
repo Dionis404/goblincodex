@@ -5,6 +5,7 @@ import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import {choreTotals,type ChoreBoard} from '../lib/chore-economics';
 import './DeliveryAnalytics.css';
 import './PoppyBoard.css';
+import {BinaryChoiceToggle} from './CalculationModeToggle';
 const fmt=(n:number|null)=>n===null?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:4});
 const date=(n:number)=>new Date(n).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const flower=(n:number|null,lower=false)=><span className="da-flower-amount">{n!==null&&(lower?'≥ ':'≈ ')}{fmt(n)}{n!==null&&<img src="/sprites/icons/flower_token.webp" width="17" height="17" alt="FLOWER"/>}</span>;
@@ -22,7 +23,7 @@ function Content(){
  return <section className="da-root poppy-board chore-board" aria-label="Экономика Chore">
  <header className="da-head"><div><small>ЕЖЕНЕДЕЛЬНЫЕ ЗАДАНИЯ NPC</small><h3>Задания Chore</h3><p>Стоимость действий и билета главы. Добытые ресурсы, урожай и приготовленные блюда остаются у фермера.</p></div><img className="poppy-icon" src="/sprites/icons/scroll.webp" alt="Задания"/></header>
  <div className="da-tabs" role="group" aria-label="Период"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Текущая неделя</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История</button></div>
- <div className="da-scenario"><div className="da-tabs" aria-label="Способ оценки"><button type="button" aria-pressed={mode==='gross'} onClick={()=>setMode('gross')}>Затраты на выполнение</button><button type="button" aria-pressed={mode==='net'} onClick={()=>setMode('net')}>С учётом продажи продукции</button></div>{mode==='net'&&<small>Комиссия {fmt((view==='history'?.15:b?.fee??.15)*100)}%</small>}</div>
+ <div className="da-scenario"><BinaryChoiceToggle checked={mode==='net'} onChange={checked=>setMode(checked?'net':'gross')} left={{label:'Затраты на выполнение',icon:'/sprites/tools/hammer.png'}} right={{label:'С учётом продажи продукции',icon:'/sprites/icons/flower_token.webp'}}/>{mode==='net'&&<small>Комиссия {fmt((view==='history'?.15:b?.fee??.15)*100)}%</small>}</div>
  {view==='current'&&farmMode&&<div className="da-farm-context"><b>{farm?farm.name+' · #'+farm.id:'Выбрана ферма #'+ctx?.selection.id}</b>{farm&&<><small>Снимок {date(Date.parse(farm.capturedAt))} UTC</small><button type="button" className="da-more" disabled={ctx?.busy||ctx?.refreshing||!!ctx?.refreshNotice?.retryAt&&ctx.refreshNotice.retryAt>now} onClick={()=>ctx?.refresh()}>{ctx?.refreshing?'Обновляем…':'Обновить ферму'}</button></>}<FarmRefreshStatus notice={ctx?.refreshNotice??null} now={now}/></div>}
  {view==='current'&&!farmMode&&<div className="da-controls"><span>Базовые условия, без бонусов производства</span><label><input type="checkbox" checked={vip} onChange={e=>setVip(e.target.checked)}/> VIP (+2)</label><label>Предметы главы (+1)<select value={boost} onChange={e=>setBoost(Number(e.target.value))}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label></div>}
  {view==='current'?(b&&total?<>
