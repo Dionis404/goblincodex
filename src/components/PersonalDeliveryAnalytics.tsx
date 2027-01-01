@@ -62,7 +62,7 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   <div className="pd-toolbar">
    {navigation??<div className="da-tabs" role="group" aria-label="Персональная история"><button type="button" aria-pressed={view==='current'} onClick={()=>setView('current')}>Мои заказы</button><button type="button" aria-pressed={view==='history'} onClick={()=>setView('history')}>История сдач <span className="da-wip-badge">Бета</span></button></div>}
    {mode==='reference'&&<div className="da-tabs" role="group" aria-label="Награда">{(['coins','flower'] as const).map(k=><button type="button" key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}><img className="da-currency-icon" src={k==='coins'?coin:flower} alt="" width="19" height="19"/>{k==='coins'?'Монеты':'FLOWER'}</button>)}</div>}
-   <div className="pd-scenario"><CalculationModeToggle mode={scenario} onChange={setScenario}/>{scenario==='sell'&&<small>Комиссия {fmt(fee*100,2)}%</small>}</div>
+   <div className="pd-scenario"><CalculationModeToggle mode={scenario} onChange={setScenario}/><small className="pd-scenario-fee" aria-hidden={scenario!=='sell'}>Комиссия {fmt(fee*100,2)}%</small></div>
   </div>
   {error?<div className="da-empty">Не удалось загрузить заказы. <button onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!result?<div className="da-empty" role="status">{ctx?.message||'Загружаем реальные заказы…'}</div>:<>
    {now-at>24*3600000&&<div className="da-note da-warning">Снимок старше суток. Обновите ферму, чтобы проверить актуальность заказов.</div>}
