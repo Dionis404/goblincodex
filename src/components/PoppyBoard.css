@@ -16,16 +16,19 @@
 .poppy-progress small{font-size:12px;line-height:1.35}
 .poppy-progress progress{height:7px}
 .poppy-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.poppy-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:3px;border:1px solid var(--border);background:color-mix(in srgb,var(--bg) 72%,var(--card-bg));box-shadow:inset 0 1px 3px #0001;border-radius:11px;min-width:0;max-width:100%}
-.poppy-segments button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:36px;border:1px solid transparent;border-radius:8px;padding:6px 10px;background:transparent;color:var(--text-sec);font:inherit;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;text-align:center;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
-.poppy-segments button>span:not(.poppy-segment-count){min-width:0;overflow-wrap:break-word}
-.poppy-segment-icon{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;flex:none;opacity:.72}
-.poppy-segments button[aria-pressed=true]{color:var(--text);border-color:color-mix(in srgb,var(--green-mid) 85%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--green-mid) 30%,var(--card-bg)),color-mix(in srgb,var(--green-mid) 17%,var(--card-bg)));box-shadow:0 2px 5px #0002,inset 0 1px 0 color-mix(in srgb,var(--green-mid) 42%,transparent)}
-.poppy-segments button[aria-pressed=true] .poppy-segment-icon{opacity:1}
-.poppy-segments button[aria-pressed=false]:hover{color:var(--text);background:color-mix(in srgb,var(--green-mid) 8%,transparent)}
-.poppy-segment-count{display:inline-grid;place-items:center;min-width:20px;min-height:20px;padding:1px 4px;box-sizing:border-box;flex:none;border-radius:6px;background:color-mix(in srgb,var(--text-sec) 13%,var(--card-bg));color:inherit;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-.poppy-segments button[aria-pressed=true] .poppy-segment-count{background:color-mix(in srgb,var(--green-mid) 28%,var(--card-bg));color:var(--text)}
-@media(prefers-reduced-motion:reduce){.poppy-segments button{transition:none}}
+.poppy-toggle{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px;max-width:100%;min-width:0;min-height:43px;padding:5px 10px;border:1px solid var(--border);border-radius:11px;background:color-mix(in srgb,var(--bg) 72%,var(--card-bg));font:inherit;text-align:center;cursor:pointer}
+.poppy-mode-toggle{width:374px}
+.poppy-scope-toggle{width:258px}
+.poppy-toggle-side{font-size:13px;font-weight:600;line-height:1.2;color:var(--text-sec);overflow-wrap:break-word;min-width:0}
+.poppy-toggle[aria-checked=false] .poppy-toggle-left,.poppy-toggle[aria-checked=true] .poppy-toggle-right{color:var(--text);font-weight:750}
+.poppy-toggle:hover{border-color:color-mix(in srgb,var(--green-mid) 45%,var(--border))}
+.poppy-toggle-track{position:relative;display:block;width:44px;height:24px;padding:2px;box-sizing:border-box;border-radius:20px;border:1px solid color-mix(in srgb,var(--text-sec) 36%,var(--border));background:color-mix(in srgb,var(--text-sec) 25%,var(--card-bg));box-shadow:inset 0 1px 3px #0002;transition:background .18s ease,border-color .18s ease}
+.poppy-toggle-track>span{display:block;width:18px;height:18px;border-radius:50%;background:#f9f8ff;box-shadow:0 1px 4px #0005;transition:transform .18s ease}
+.poppy-toggle[aria-checked=true] .poppy-toggle-track{background:var(--green-mid);border-color:var(--green-mid)}
+.poppy-toggle[aria-checked=true] .poppy-toggle-track>span{transform:translateX(20px)}
+.poppy-toggle-count{display:inline-grid;place-items:center;vertical-align:middle;min-width:19px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:5px;background:color-mix(in srgb,var(--text-sec) 15%,var(--card-bg));font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.poppy-toggle[aria-checked=false] .poppy-toggle-count{background:color-mix(in srgb,var(--green-mid) 27%,var(--card-bg))}
+@media(prefers-reduced-motion:reduce){.poppy-toggle-track,.poppy-toggle-track>span{transition:none}}
 .poppy-controls .poppy-fee:has(b){display:flex;align-items:center;gap:5px}
 .poppy-controls label{display:grid;gap:3px;min-width:0}
 .poppy-controls label>span{font-size:11px;color:var(--text-sec);font-weight:600}
@@ -37,9 +40,8 @@
  .poppy-heading{gap:5px}
  .poppy-board .poppy-period,.poppy-board .poppy-refresh{padding:6px 8px}
  .poppy-controls{gap:5px}
- .poppy-segments{flex:1 1 100%;width:100%;padding:2px;gap:2px}
- .poppy-segments button{min-height:38px;padding:5px 4px;font-size:12px;gap:4px}
- .poppy-segment-icon{width:16px;height:16px}
+ .poppy-toggle{width:100%;flex:1 1 100%;gap:5px;min-height:44px;padding:5px 7px}
+ .poppy-toggle-side{font-size:12px}
  .poppy-controls label{flex:1 1 100%}
  .poppy-controls select{font-size:12px;padding:6px 4px;min-height:40px;text-overflow:ellipsis}
  .poppy-board .poppy-progress strong{font-size:14px}
