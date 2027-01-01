@@ -3,7 +3,7 @@ import {getDeliveryObservedPrices,getDeliveryCraftLayouts,recordPersonalDelivery
 import {captureDeliveries,personalOpenOrders,observation,type DeliveryCapture,type DeliveryEvent,type PersonalDeliveryResult} from './personal-deliveries';
 import {makeDeliveryValuer,DELIVERY_PRICE_NAMES,type DeliveryKind} from './delivery-analytics';
 import {discoveredCraftRecipes} from './delivery-production';
-import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from './farm-market-ids.generated';
+import {deliveryQuoteKey} from './market-item-identity';
 import type {FarmProfile,MarketQuote} from './farm-valuation';
 
 const key=(id:string)=> (order:string)=>createHash('sha256').update(id+'\0'+order).digest('hex');
@@ -29,7 +29,6 @@ export function startPersonalDeliveryArchive(){
  // Read only already-collected cache rows. No new game API calls, no trigger.
  timer=setInterval(()=>void tick(),60_000);timer.unref?.();
 }
-const quoteKey=(name:string)=>Object.hasOwn(FARM_WEARABLE_IDS,name)?'wearables-'+FARM_WEARABLE_IDS[name]:Object.hasOwn(FARM_COLLECTIBLE_IDS,name)?'collectibles-'+FARM_COLLECTIBLE_IDS[name]:null;
 const positive=(n:number|null)=>n!==null&&Number.isFinite(n)&&n>0?n:null;
 export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKind,includeHistory=false):Promise<PersonalDeliveryResult>{
  const data=tracked.get(profile);
@@ -52,7 +51,7 @@ export async function personalDeliveryResult(profile:FarmProfile,kind:DeliveryKi
  const dolls=orderNames.filter(n=>n==='Doll'||n.endsWith(' Doll'));
  const craft=discoveredCraftRecipes(await getDeliveryCraftLayouts(dolls.length?[...new Set(['Doll',...dolls])]:[]).catch(()=>[]));
  names.push(...Object.values(craft).flatMap(r=>Object.keys(r.items)));
- const keys=new Map(names.flatMap(n=>{const k=quoteKey(n);return k?[[n,k] as const]:[]}));
+ const keys=new Map(names.flatMap(n=>{const k=deliveryQuoteKey(n);return k?[[n,k] as const]:[]}));
  const byQuote=new Map(data.quotes.map(q=>[q.item_key,q]));
  const buy:Record<string,number|null>={},offers:Record<string,number|null>={};
  for(const [name,k] of keys){const q=byQuote.get(k);if(!q)continue;buy[name]=q.listing_count===0?null:positive(q.floor);offers[name]=q.offer_count===0?null:positive(q.best_offer);}

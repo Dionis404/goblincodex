@@ -4,7 +4,7 @@ import {getTicketDeliveryRows,getCachedMoneyDeliveryRows,getLegacyMoneyDeliveryR
 import {aggregateMoneySample,normalizeBasket,makeDeliveryValuer,dailyDeliveryHistory,npcDeliveryHistory,DELIVERY_PRICE_NAMES,DELIVERY_DAYS,type DeliveryKind,type DeliveryObservation} from '../../../lib/delivery-analytics';
 import {summarizeDeliveryRows,summarizeDailyDeliveries} from '../../../lib/delivery-totals';
 import {discoveredCraftRecipes} from '../../../lib/delivery-production';
-import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from '../../../lib/farm-market-ids.generated';
+import {deliveryQuoteKey} from '../../../lib/market-item-identity';
 import {getCurrentChapter} from '../../../lib/chapters';
 
 export const prerender=false;
@@ -35,7 +35,7 @@ async function load(kind:DeliveryKind){
  const dollNames=orderNames.filter(n=>n==='Doll'||n.endsWith(' Doll'));
  const discovered=discoveredCraftRecipes(await getDeliveryCraftLayouts(dollNames.length?[...new Set(['Doll',...dollNames])]:[]));
  const names=[...new Set([...DELIVERY_PRICE_NAMES,...orderNames,...Object.values(discovered).flatMap(r=>Object.keys(r.items))])];
- const ids=new Map(names.flatMap(name=>Object.hasOwn(FARM_COLLECTIBLE_IDS,name)?[[name,'collectibles-'+FARM_COLLECTIBLE_IDS[name]] as const]:Object.hasOwn(FARM_WEARABLE_IDS,name)?[[name,'wearables-'+FARM_WEARABLE_IDS[name]] as const]:[]));
+ const ids=new Map(names.flatMap(name=>{const key=deliveryQuoteKey(name);return key?[[name,key] as const]:[];}));
  const times=[...new Set(all.map(o=>o.at))];
  const quotes=await getDeliveryObservedPrices([...new Set(ids.values())],times);
  const maps=new Map<string,Record<string,number|null>>(),offers=new Map<string,Record<string,number|null>>();
@@ -52,6 +52,6 @@ async function load(kind:DeliveryKind){
 export const GET:APIRoute=async({url})=>{
  const kind=url.searchParams.get('kind')??'tickets';
  if(kind!=='tickets'&&kind!=='coins'&&kind!=='flower')return new Response('Invalid delivery type',{status:400});
- try{const {data,cached}=await withTtlCache('delivery-analytics:v6:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
+ try{const {data,cached}=await withTtlCache('delivery-analytics:v7:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
  catch(e){return errorJsonResponse(e,'[delivery-analytics]');}
 };

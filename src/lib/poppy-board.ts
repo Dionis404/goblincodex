@@ -4,6 +4,7 @@ import {getCurrentChapter} from './chapters';
 import {deliveryUnits,saleTotal,type DeliveryMarket,type ProductionRecipe,type SaleAmounts} from './delivery-production';
 import {coinRateRows,coinRateSummary,NO_COIN_SELL_BOOSTS} from './coinRate';
 import {FARM_COLLECTIBLE_IDS,FARM_WEARABLE_IDS} from './farm-market-ids.generated';
+import {deliveryWearableName} from './market-item-identity';
 import type {MarketQuote} from './farm-valuation';
 import {FISH_RECORDS,CRUSTACEAN_LOOKUP} from './fishData.generated';
 import {FLOWER_RECIPES} from './flowerData.generated';
@@ -41,7 +42,7 @@ export function poppyBoard(raw:unknown,at:number,available?:(name:string)=>numbe
 }
 export function poppyMarket(quotes:MarketQuote[]):DeliveryMarket{
  const byKey=new Map(quotes.map(q=>[q.item_key,q])),buy:DeliveryMarket['buy']={},offers:DeliveryMarket['offers']={};
- for(const [collection,ids] of [['collectibles',FARM_COLLECTIBLE_IDS],['wearables',FARM_WEARABLE_IDS]] as const)for(const [name,id] of Object.entries(ids)){const q=byKey.get(collection+'-'+id);if(!q)continue;buy[name]=q.listing_count===0?null:num(q.floor);offers[name]=q.offer_count===0?null:num(q.best_offer);}
+ for(const [collection,ids] of [['collectibles',FARM_COLLECTIBLE_IDS],['wearables',FARM_WEARABLE_IDS]] as const)for(const [name,id] of Object.entries(ids)){const q=byKey.get(collection+'-'+id);if(!q)continue;const key=collection==='wearables'?deliveryWearableName(name):name;buy[key]=q.listing_count===0?null:num(q.floor);offers[key]=q.offer_count===0?null:num(q.best_offer);}
  return {buy,offers};
 }
 function category(name:string){return name==='Obsidian'?'Обсидиан':name==='Mark'?'Марки':name==='Doll'||name.endsWith(' Doll')?'Куклы':['Giant Apple','Giant Orange','Giant Banana'].includes(name)?'Гигантские фрукты':Object.hasOwn(POPPY_EXOTIC_COINS,name)?'Редкие овощи':Object.hasOwn(FLOWER_RECIPES,name)?'Цветы':FISH_RECORDS.some(f=>f.name===name)?'Рыба':Object.values(CRUSTACEAN_LOOKUP).some(m=>Object.values(m).includes(name))?'Морские находки':'Другие находки';}

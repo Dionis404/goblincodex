@@ -11,7 +11,8 @@ import {FLOWER_RECIPES,FLOWER_SEEDS,CROSSBREED_AMOUNTS} from './flowerData.gener
 import {FLOWER_PRICE_NAMES,seedOfFlower} from './flowers';
 import {COMPOSTER_PRICE_NAMES} from './composter';
 import {CHUM_PRICE_NAMES} from './crustaceans';
-import {isMarketResource,isTradeResource,isCollectibleTradeable,isWearableTradeable} from './tradeable';
+import {isTradeResource} from './tradeable';
+import {deliveryWearableName,inventoryMarketTradeable} from './market-item-identity';
 import {PET_FOODS,petFeed,petFetchYield,DEFAULT_PET_BOOSTS} from './pet-economics';
 import {PET_FETCH_COSTS,type PetResource} from './pet-mechanics-data';
 
@@ -59,7 +60,7 @@ export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,..
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
 const season=(at:number)=>['spring','summer','autumn','winter'][Math.max(0,Math.floor((at-Date.UTC(2024,11,16))/(7*86400000)))%4];
-export const directlyTradeable=(name:string,at:number)=>isMarketResource(name)||isCollectibleTradeable(name,at)||isWearableTradeable(name,at);
+export const directlyTradeable=inventoryMarketTradeable;
 export const DEFAULT_DELIVERY_RESOURCE_FEE=.15;
 export const DELIVERY_FIXED_FEE=.1;
 export const saleTotal=(s:SaleAmounts,fee=DEFAULT_DELIVERY_RESOURCE_FEE)=>s.missing.length?null:s.bulk*(1-fee)+s.fixed*(1-DELIVERY_FIXED_FEE);
@@ -80,7 +81,7 @@ export function discoveredCraftRecipes(rows:CraftLayout[]):Record<string,Product
    if(typeof slot!=='object'||Array.isArray(slot)){invalid=true;break;}
    const s=slot as {collectible?:unknown;wearable?:unknown};
    const names=[s.collectible,s.wearable].filter((v):v is string=>typeof v==='string'&&v.length>0);
-   if(names.length!==1){invalid=true;break;}entries.push([names[0],1]);
+   if(names.length!==1){invalid=true;break;}entries.push([typeof s.wearable==='string'&&s.wearable===names[0]?deliveryWearableName(names[0]):names[0],1]);
   }
   if(invalid||!entries.length)continue;
   const items=mergeItems(entries),key=JSON.stringify(items),map=groups.get(row.name)??new Map();
