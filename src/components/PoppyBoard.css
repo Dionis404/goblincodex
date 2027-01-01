@@ -15,21 +15,26 @@
 .poppy-board .poppy-progress{padding:9px 10px;gap:5px;border-radius:10px}
 .poppy-progress small{font-size:12px;line-height:1.35}
 .poppy-progress progress{height:7px}
-.poppy-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.poppy-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.poppy-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--border);background:var(--card-bg);border-radius:9px;min-width:0;max-width:100%}
+.poppy-segments button{min-width:0;min-height:36px;border:1px solid transparent;border-radius:6px;padding:6px 10px;background:transparent;color:var(--text-sec);font:inherit;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;text-align:center;overflow-wrap:anywhere}
+.poppy-segments button[aria-pressed=true]{color:var(--text);border-color:var(--green-mid);background:color-mix(in srgb,var(--green-mid) 17%,var(--card-bg))}
+.poppy-segments button:hover{color:var(--text)}
+.poppy-controls .poppy-fee:has(b){display:flex;align-items:center;gap:5px}
 .poppy-controls label{display:grid;gap:3px;min-width:0}
 .poppy-controls label>span{font-size:11px;color:var(--text-sec);font-weight:600}
 .poppy-controls select{width:100%;min-width:0;min-height:40px;padding:7px 6px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font:inherit;font-size:13px}
-.poppy-controls .poppy-fee b{min-height:40px;display:flex;align-items:center;font-size:13px}
+.poppy-controls .poppy-fee b{min-height:0;display:flex;align-items:center;font-size:13px}
 @media(max-width:600px){
  .poppy-board.da-root{gap:8px}
  .poppy-board .poppy-heading .poppy-icon{width:28px;height:28px}
  .poppy-heading{gap:5px}
  .poppy-board .poppy-period,.poppy-board .poppy-refresh{padding:6px 8px}
- .poppy-controls{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}
- .poppy-controls label:only-child{grid-column:1/-1}
+ .poppy-controls{gap:5px}
+ .poppy-segments{flex:1 1 100%;width:100%;padding:2px;gap:2px}
+ .poppy-segments button{min-height:38px;padding:5px 4px;font-size:12px}
+ .poppy-controls label{flex:1 1 100%}
  .poppy-controls select{font-size:12px;padding:6px 4px;min-height:40px;text-overflow:ellipsis}
- .poppy-controls .poppy-fee:has(b){display:flex;align-items:center;gap:5px;grid-column:1/-1}
- .poppy-controls .poppy-fee b{min-height:0}
  .poppy-board .poppy-progress strong{font-size:14px}
  .poppy-board .poppy-progress small{font-size:11px}
 }
