@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {countTicketOrders,deduplicateTicketOrders,mergeTicketVariants,ticketOrdersFromSnapshot} from '../src/lib/delivery-variants';
+const timestamp='2027-01-01T10:00:00.000Z',later='2027-01-01T11:00:00.000Z';
+const raw={orders:[{id:'one',from:'bert',items:{Stone:25,Axe:20,Acorn:3},reward:{}},{id:'invalid',from:'bert',items:{Stone:0},reward:{}},{id:'other',from:'betty',items:{Carrot:2},reward:{coins:100}}]};
+const a=ticketOrdersFromSnapshot(raw,timestamp,id=>'farm1:'+id);assert.equal(a.length,1);
+const ticket=a[0].ticket,second=ticketOrdersFromSnapshot({...raw,orders:[{...raw.orders[0],completedAt:Date.parse(later)}]},later,id=>'farm1:'+id);
+const differentFarm=ticketOrdersFromSnapshot(raw,later,id=>'farm2:'+id);
+const distinct=deduplicateTicketOrders([...a,...second,...differentFarm]);assert.equal(distinct.length,2);
+assert.equal(distinct[0].firstSeen,timestamp);assert.equal(distinct[0].lastSeen,later);assert.equal(distinct[0].completed,true);
+const counts=countTicketOrders([...a,...second,...differentFarm],ticket);assert.equal(counts.length,1);assert.equal(counts[0].count,2);assert.equal(counts[0].completed,1);
+const merged=mergeTicketVariants(counts,[{npc:'bert',items:{Acorn:3,Axe:20,Stone:25},reward:2,at:new Date(timestamp)},{npc:'bert',items:raw.orders[0].items,reward:2,at:new Date(later)},{npc:'bert',items:raw.orders[0].items,reward:2,at:new Date('2027-01-02T10:00Z')},{npc:'bert',items:{Wood:4},reward:2,at:new Date(timestamp)}]);
+assert.equal(merged.length,2);assert.equal(merged[0].count,2);assert.equal(merged[0].typicalDays,2);assert.equal(merged[1].count,null);assert.equal(merged[1].typicalDays,1);
+console.log('Ticket variants: unique farm order IDs, repeat snapshots, completion and separate consensus days passed');

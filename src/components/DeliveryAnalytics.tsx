@@ -8,6 +8,7 @@ import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import './DeliveryAnalytics.css';
 import PersonalDeliveryAnalytics from './PersonalDeliveryAnalytics';
 import CalculationModeToggle from './CalculationModeToggle';
+import TicketVariantStatistics from './TicketVariantStatistics';
 
 type Result={kind:DeliveryKind;source:string;detailActive:boolean;days:number;chapter:string|null;ticketName:string|null;capturedAt:string|null;observations:number;current:DeliveryValue[];npcHistory:DeliveryNpcHistory[];dailyTotals:DeliveryDayTotal[]};
 const fmt=(n:number|null,digits=4)=>n===null||!Number.isFinite(n)?'—':Math.abs(n)>0&&Math.abs(n)<10**(-digits)?n.toLocaleString('ru-RU',{maximumSignificantDigits:3}):n.toLocaleString('ru-RU',{maximumFractionDigits:digits});
@@ -34,11 +35,12 @@ export default function DeliveryAnalytics({mode}:{mode:'chapter'|'reference'}){
 }
 function DeliveryContent({mode}:{mode:'chapter'|'reference'}){
  const ctx=useFarmCalculator(),farmMode=ctx?.selection.mode==='farm'&&!!ctx.selection.id;
- const [community,setCommunity]=useState(false),[chapterView,setChapterView]=useState<'current'|'history'|'community'>('current');
+ const [community,setCommunity]=useState(false),[chapterView,setChapterView]=useState<'current'|'history'|'community'>('current'),[chapterEconomy,setChapterEconomy]=useState(false);
  if(!farmMode)return <CommunityDeliveryContent mode={mode}/>;
  if(mode==='chapter'){
-  const navigation=<div className="da-tabs pd-chapter-nav" role="group" aria-label="Разделы доставок"><button type="button" aria-pressed={chapterView==='current'} onClick={()=>setChapterView('current')}>Мои заказы</button><button type="button" aria-pressed={chapterView==='history'} onClick={()=>setChapterView('history')}>История сдач <span className="da-wip-badge">Бета</span></button><button type="button" aria-pressed={chapterView==='community'} onClick={()=>setChapterView('community')}>Статистика</button></div>;
-  return chapterView==='community'?<CommunityDeliveryContent mode={mode} navigation={navigation}/>:<PersonalDeliveryAnalytics mode={mode} selectedView={chapterView} navigation={navigation}/>;
+  const navigation=<div className="da-tabs pd-chapter-nav" role="group" aria-label="Разделы доставок"><button type="button" aria-pressed={chapterView==='current'} onClick={()=>setChapterView('current')}>Мои заказы</button><button type="button" aria-pressed={chapterView==='history'} onClick={()=>setChapterView('history')}>История сдач <span className="da-wip-badge">Бета</span></button><button type="button" aria-pressed={chapterView==='community'} onClick={()=>{setChapterEconomy(false);setChapterView('community')}}>Статистика</button></div>;
+  if(chapterView==='community')return chapterEconomy?<CommunityDeliveryContent mode={mode} navigation={<div className="tv-economy-nav">{navigation}<button type="button" className="da-more tv-economy-back" onClick={()=>setChapterEconomy(false)}>К вариантам</button></div>}/>:<TicketVariantStatistics navigation={navigation} onEconomy={()=>setChapterEconomy(true)}/>;
+  return <PersonalDeliveryAnalytics mode={mode} selectedView={chapterView} navigation={navigation}/>;
  }
  return <><div className="da-tabs" role="group" aria-label="Источник доставок"><button type="button" aria-pressed={!community} onClick={()=>setCommunity(false)}>Заказы фермы</button><button type="button" aria-pressed={community} onClick={()=>setCommunity(true)}>Статистика всех ферм</button></div>{community?<CommunityDeliveryContent mode={mode}/>:<PersonalDeliveryAnalytics mode={mode}/>}</>;
 }

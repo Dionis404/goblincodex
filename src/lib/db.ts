@@ -6,7 +6,7 @@ const { Pool } = pg;
 
 let pool: InstanceType<typeof Pool> | null = null;
 
-function getPool(): InstanceType<typeof Pool> {
+export function getPool(): InstanceType<typeof Pool> {
   if (!pool) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
