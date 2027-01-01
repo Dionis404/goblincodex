@@ -2,9 +2,10 @@ import {normalizeBasket,type BasketItems} from './delivery-analytics';
 import type {SeasonName} from './baitCosts';
 
 export type TicketConsensusRow={npc:string;items:unknown;variants:unknown;reward:number;at:Date};
-export type TicketVariantDay={day:string;season:SeasonName;typical:boolean};
+export type TicketVariantDay={day:string;season:SeasonName;typical:boolean;observedAt?:string};
 export type TicketVariant={npc:string;items:BasketItems;base:number;dates:TicketVariantDay[]};
-export type TicketVariantStats={ticket:string|null;days:number;since:string|null;latest:string|null;daysCovered:number;variants:TicketVariant[]};
+export type TicketNpcCost={avgCost:number|null;pricedDays:number;coveredDays:number};
+export type TicketVariantStats={ticket:string|null;days:number;since:string|null;latest:string|null;daysCovered:number;variants:TicketVariant[];npcCosts:Record<string,TicketNpcCost>};
 export const GAME_SEASONS=['spring','summer','autumn','winter'] as const;
 // Weekly cycle from 16 Dec 2024 (the same UTC anchor used for game weather,
 // fishing bait and delivery-production mechanics).
@@ -31,7 +32,7 @@ export function ticketVariantDays(rows:TicketConsensusRow[]):TicketVariant[]{
    const items=normalizeBasket(entry.items);if(items)mark(items);
   }
  }
- for(const v of last.values()){const d=variants.get(v.key)?.dates.get(v.day);if(d)d.typical=true;}
+ for(const v of last.values()){const d=variants.get(v.key)?.dates.get(v.day);if(d){d.typical=true;d.observedAt=new Date(v.at).toISOString();}}
  return [...variants.values()].map(v=>({...v,dates:[...v.dates.values()].sort((a,b)=>b.day.localeCompare(a.day))})).sort((a,b)=>a.npc.localeCompare(b.npc)||b.dates.filter(d=>d.typical).length-a.dates.filter(d=>d.typical).length||b.dates.length-a.dates.length||keyFor(a.npc,a.items,a.base).localeCompare(keyFor(b.npc,b.items,b.base)));
 }
 
@@ -39,4 +40,20 @@ export function ticketVariantDays(rows:TicketConsensusRow[]):TicketVariant[]{
 export function ticketVariantFrequency(dates:TicketVariantDay[],coveredDays:number){
  const main=dates.filter(d=>d.typical).length,seen=dates.length;
  return {main,seen,mainPercent:coveredDays?main/coveredDays*100:0,seenPercent:coveredDays?seen/coveredDays*100:0,coveredDays};
+}
+
+/** One representative cost per NPC/day. Missing costs are not zero and do
+ * not contribute to the average. Coverage distinguishes partial estimates. */
+export function ticketNpcCosts(variants:TicketVariant[],value:(variant:TicketVariant,day:TicketVariantDay)=>number|null):Record<string,TicketNpcCost>{
+ const sums=new Map<string,{sum:number;pricedDays:number;days:Set<string>}>();
+ for(const variant of variants)for(const d of variant.dates){
+  if(!d.typical)continue;
+  const entry=sums.get(variant.npc)??{sum:0,pricedDays:0,days:new Set<string>()};
+  if(entry.days.has(d.day))continue;
+  entry.days.add(d.day);
+  const cost=value(variant,d);
+  if(cost!==null&&Number.isFinite(cost)&&cost>=0){entry.sum+=cost;entry.pricedDays++;}
+  sums.set(variant.npc,entry);
+ }
+ return Object.fromEntries([...sums].map(([npc,e])=>[npc,{avgCost:e.pricedDays?e.sum/e.pricedDays:null,pricedDays:e.pricedDays,coveredDays:e.days.size}]));
 }

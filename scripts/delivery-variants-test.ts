@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {deliverySeason,ticketVariantDays,ticketVariantFrequency} from '../src/lib/delivery-variants';
+import {deliverySeason,ticketVariantDays,ticketVariantFrequency,ticketNpcCosts} from '../src/lib/delivery-variants';
 const a={Stone:25,Axe:20,Acorn:3},b={Wood:4};
 const row=(at:string,items:typeof a|typeof b,variants:unknown)=>({npc:'bert',items,variants,reward:2,at:new Date(at)});
 const variants=ticketVariantDays([
@@ -18,3 +18,13 @@ console.log('Ticket variants: distinct UTC days, all variants, daily consensus, 
 
 const f=ticketVariantFrequency(variants[1].dates,4);assert.deepEqual(f,{main:1,seen:2,mainPercent:25,seenPercent:50,coveredDays:4});
 console.log('Ticket variant frequencies: denominator is covered NPC days');
+
+// A repeated basket uses the historical cost on each primary day, not the
+// number of sampled farms, snapshots, or alternate baskets.
+const costs=ticketNpcCosts(variants,(v,d)=>d.day==='2026-12-27'?3:d.day==='2026-12-28'?9:null);
+assert.deepEqual(costs.bert,{avgCost:6,pricedDays:2,coveredDays:3});
+assert.deepEqual(ticketNpcCosts(variants,()=>null).bert,{avgCost:null,pricedDays:0,coveredDays:3});
+assert.equal(ticketNpcCosts(variants,()=>0).bert.avgCost,0);
+assert.equal(variants[0].dates.find(d=>d.day==='2026-12-28')?.observedAt,'2026-12-28T22:00:00.000Z');
+assert.equal(variants[1].dates.find(d=>d.day==='2026-12-28')?.observedAt,undefined);
+console.log('Historical delivery cost: daily primary order weight and missing price coverage passed');
