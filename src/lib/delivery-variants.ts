@@ -4,7 +4,7 @@ import type {SeasonName} from './baitCosts';
 export type TicketConsensusRow={npc:string;items:unknown;variants:unknown;reward:number;at:Date};
 export type TicketVariantDay={day:string;season:SeasonName;typical:boolean;observedAt?:string};
 export type TicketVariant={npc:string;items:BasketItems;base:number;dates:TicketVariantDay[];cost?:TicketNpcCost};
-export type TicketNpcCost={avgCost:number|null;pricedDays:number;coveredDays:number};
+export type TicketNpcCost={avgCost:number|null;pricedDays:number;coveredDays:number;missingResources?:string[]};
 export type TicketVariantStats={ticket:string|null;days:number;since:string|null;latest:string|null;daysCovered:number;variants:TicketVariant[];npcCosts:Record<string,TicketNpcCost>};
 export const GAME_SEASONS=['spring','summer','autumn','winter'] as const;
 // Weekly cycle from 16 Dec 2024 (the same UTC anchor used for game weather,

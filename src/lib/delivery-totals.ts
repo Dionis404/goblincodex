@@ -48,7 +48,9 @@ export function evaluateDeliveryTotal(total:DeliveryTotals,kind:DeliveryKind,sce
  const cost=scenario==='buy'?total.buyCost:net(total.sellBulk,total.sellFixed);
  const known=scenario==='buy'?total.buyKnownCost:net(total.sellKnownBulk,total.sellKnownFixed);
  const pricedNpcs=scenario==='buy'?total.buyPricedNpcs:total.sellPricedNpcs;
- const pricePerTicket=kind==='tickets'&&cost!==null&&total.reward!==null&&total.reward>0?cost/total.reward:null;
+ const tickets=kind==='tickets'&&total.reward!==null&&total.reward>0?total.reward:null;
+ const pricePerTicket=tickets!==null&&cost!==null?cost/tickets:null;
+ const knownPricePerTicket=tickets!==null&&known!==null?known/tickets:null;
  const profit=kind!=='tickets'&&cost!==null&&total.rewardFlower!==null?total.rewardFlower-cost:null;
- return {cost,knownCost:known,pricedNpcs,pricePerTicket,profit};
+ return {cost,knownCost:known,pricedNpcs,pricePerTicket,knownPricePerTicket,profit};
 }

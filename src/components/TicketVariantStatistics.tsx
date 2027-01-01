@@ -19,7 +19,7 @@ function Portrait({npc}:{npc:string}){
 function AverageCost({cost,variant=false}:{cost:TicketNpcCost|undefined;variant?:boolean}){
  const value=cost?.avgCost??null;
  const partial=cost&&cost.pricedDays<cost.coveredDays;
- const title=cost?((variant?'Средняя стоимость варианта: ':'Средняя стоимость основного заказа: ')+(value===null?'нет оценки':fmt(value)+' FLOWER')+' · '+cost.pricedDays+' из '+cost.coveredDays+' дней с полной оценкой'):'Исторические цены недоступны';
+ const title=cost?((variant?'Средняя стоимость варианта: ':'Средняя стоимость основного заказа: ')+(value===null?'нет оценки':fmt(value)+' FLOWER')+' · '+cost.pricedDays+' из '+cost.coveredDays+' дней с полной оценкой'+(cost.missingResources?.length?' · Не хватает цены: '+cost.missingResources.join(', '):'')):'Исторические цены недоступны';
  return <span className={variant?"tv-average tv-variant-cost":"tv-average"} title={title} aria-label={title}>
   <small>{partial&&value!==null?'Средняя по оценённым':variant?'Стоимость':'Ср. стоимость'}</small>
   <strong>{value===null?'—':<><span>≈ {fmt(value)}</span><img src="/sprites/icons/flower_token.webp" alt="FLOWER" width={17} height={17}/></>}</strong>
@@ -50,7 +50,7 @@ function VariantGroup({npc,rows,cost}:{npc:string;rows:TicketVariant[];cost:Tick
 }
 export default function TicketVariantStatistics({navigation,onEconomy}:{navigation:ReactNode;onEconomy:()=>void}){
  const [data,setData]=useState<TicketVariantStats|null>(null),[error,setError]=useState(false),[reload,reloadData]=useState(0);
- useEffect(()=>{const c=new AbortController();setError(false);fetch('/api/deliveries/variants.json?v=4',{signal:c.signal}).then(async r=>{if(!r.ok)throw Error('fetch');const d=await r.json();if(!Array.isArray(d.variants)||!Number.isFinite(d.daysCovered))throw Error('shape');return d as TicketVariantStats;}).then(d=>{if(!c.signal.aborted)setData(d)}).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort();},[reload]);
+ useEffect(()=>{const c=new AbortController();setError(false);fetch('/api/deliveries/variants.json?v=5',{signal:c.signal}).then(async r=>{if(!r.ok)throw Error('fetch');const d=await r.json();if(!Array.isArray(d.variants)||!Number.isFinite(d.daysCovered))throw Error('shape');return d as TicketVariantStats;}).then(d=>{if(!c.signal.aborted)setData(d)}).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort();},[reload]);
  const filtered=useMemo(()=>(data?.variants??[]).map(r=>({...r,dates:r.dates.filter(d=>d.typical)})).filter(r=>r.dates.length>0),[data]);
  const groups=useMemo(()=>{const g=new Map<string,TicketVariant[]>();for(const r of filtered){const a=g.get(r.npc)??[];a.push(r);g.set(r.npc,a);}for(const a of g.values())a.sort((x,y)=>y.dates.length-x.dates.length);return [...g.entries()].sort(([a],[b])=>npcName(a).localeCompare(npcName(b)));},[filtered]);
  return <section className="da-root tv-root" aria-label="Статистика вариантов доставок">
@@ -58,7 +58,7 @@ export default function TicketVariantStatistics({navigation,onEconomy}:{navigati
   {navigation}
   {error?<div className="da-empty">Не удалось загрузить варианты. <button onClick={()=>reloadData(n=>n+1)}>Повторить</button></div>:!data?<div className="da-empty" role="status">Загружаем варианты доставок…</div>:<>
    <small className="tv-note">Архив текущей главы{data.since&&data.latest?' · '+date(data.since)+' – '+date(data.latest):''}</small>
-   <details className="pd-help"><summary>Как считаем частоту и стоимость</summary><p>Частота = число дней, когда набор ресурсов был самым распространённым открытым заказом NPC на последнем снимке дня, / число дней с данными NPC за соответствующий сезон или весь период. Один день — один основной заказ. Это историческая частота, а не вероятность будущей доставки. Сезоны определяются по недельному игровому циклу UTC.</p><p>Средняя стоимость — оценка покупки или производства основного заказа за каждый день по историческим ценам на момент снимка, без личных бонусов. Каждый день имеет одинаковый вес. Цена варианта — средняя стоимость только за дни, когда этот вариант был основным. Дни без полной оценки пропускаем и помечаем среднее как «по оценённым»; неизвестные цены не считаем нулевыми.</p></details>
+   <details className="pd-help"><summary>Как считаем частоту и стоимость</summary><p>Частота = число дней, когда набор ресурсов был самым распространённым открытым заказом NPC на последнем снимке дня, / число дней с данными NPC за соответствующий сезон или весь период. Один день — один основной заказ. Это историческая частота, а не вероятность будущей доставки. Сезоны определяются по недельному игровому циклу UTC.</p><p>Средняя стоимость — оценка покупки, производства или эквивалента продажи NPC за монеты по историческим ценам на момент снимка, без личных бонусов. Каждый день имеет одинаковый вес. Цена варианта — средняя стоимость только за дни, когда этот вариант был основным. Дни без полной оценки пропускаем и помечаем среднее как «по оценённым»; неизвестные цены не считаем нулевыми.</p></details>
    {groups.length?<div className="tv-groups">{groups.map(([name,rows])=><VariantGroup key={name} npc={name} rows={rows} cost={data.npcCosts?.[name]}/>)}</div>:<div className="da-empty">Пока нет сохранённых вариантов.</div>}
   </>}
  </section>;

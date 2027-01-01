@@ -52,6 +52,6 @@ async function load(kind:DeliveryKind){
 export const GET:APIRoute=async({url})=>{
  const kind=url.searchParams.get('kind')??'tickets';
  if(kind!=='tickets'&&kind!=='coins'&&kind!=='flower')return new Response('Invalid delivery type',{status:400});
- try{const {data,cached}=await withTtlCache('delivery-analytics:v7:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
+ try{const {data,cached}=await withTtlCache('delivery-analytics:v8:'+kind,15*60_000,()=>load(kind),{swr:true});return cachedJsonResponse(data,cached,600);}
  catch(e){return errorJsonResponse(e,'[delivery-analytics]');}
 };

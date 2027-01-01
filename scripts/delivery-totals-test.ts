@@ -36,3 +36,8 @@ assert.deepEqual(summarizeDailyDeliveries([tywin,finley,later]).map(r=>[r.day,r.
 const sales={...tywin,sellValue:1.75,sale:{bulk:1,fixed:1,excluded:[],missing:[]}};
 assert.ok(Math.abs(evaluateDeliveryTotal(summarizeDeliveryRows([sales]),'tickets','sell',.075).cost!-1.825)<1e-8);
 console.log('daily totals: one order per NPC, weighted variants, personal rewards, fee, partial/legacy and days passed');
+assert.equal(evaluateDeliveryTotal(buyPartial,'tickets','buy').knownPricePerTicket,.5/20);
+assert.equal(evaluateDeliveryTotal(onlyLegacy,'tickets','buy').knownPricePerTicket,null);
+assert.equal(evaluateDeliveryTotal({...buyPartial,reward:0},'tickets','buy').knownPricePerTicket,null);
+assert.equal(evaluateDeliveryTotal(total,'tickets','buy').knownPricePerTicket,evaluateDeliveryTotal(total,'tickets','buy').pricePerTicket);
+console.log('Known minimum ticket price: full reward denominator, never divide by zero');

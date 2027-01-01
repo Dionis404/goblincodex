@@ -16,6 +16,8 @@ import {deliveryWearableName,inventoryMarketTradeable} from './market-item-ident
 import {publishedWorkshopBasket,PUBLISHED_WORKSHOP_INGREDIENTS} from './workshop-published';
 import {PET_FOODS,petFeed,petFetchYield,DEFAULT_PET_BOOSTS} from './pet-economics';
 import {PET_FETCH_COSTS,type PetResource} from './pet-mechanics-data';
+import {CAVE_RECIPES} from './sfl-cave';
+import {CAVE_DRILL_COVERAGE,caveExpectedHarvest,NO_CAVE_BOOSTS} from './cave-economics';
 
 export type ProductionRecipe={items:Record<string,number>;output:number;note:string};
 export type CraftLayout={name:string;ingredients:unknown;count:number};
@@ -55,8 +57,13 @@ const COMMUNITY_BASKETS:Record<string,Record<string,number>>={
  'Nefari Doll':{Vase:7,'Royal Ornament':1,'Gilded Doll':1},
 };
 // NPC treasure sale in coins is an in-game value proxy, not a buy quote.
-// Official types/treasure.ts SELLABLE_TREASURES, commit 0b2cb386.
-const NPC_TREASURE_COINS:Record<string,number>={Sand:10,Crab:CRAB_SELL_COINS,Vase:50,Seaweed:75,Coral:1500,Pearl:3750,'Pirate Bounty':7500};
+// Official v3.2.3-nye types/treasure.ts and beans.ts, ordinary
+// treasures and giant fruits. Chapter artefacts have separate sale rules.
+const NPC_TREASURE_COINS:Record<string,number>={
+ Sand:10,'Camel Bone':10,Crab:CRAB_SELL_COINS,'Old Bottle':22.5,'Sea Cucumber':22.5,Vase:50,Seaweed:75,'Cockle Shell':100,
+ Starfish:112.5,'Wooden Compass':131.25,'Iron Compass':187.5,'Emerald Compass':187.5,Pipi:187.5,Hieroglyph:250,'Clam Shell':375,Coral:1500,Pearl:3750,'Pirate Bounty':7500,
+ 'Giant Orange':800,'Giant Apple':2000,'Giant Banana':5000,
+};
 export const DELIVERY_EXTRA_PRICE_NAMES=[...new Set([...COMPOSTER_PRICE_NAMES,...CHUM_PRICE_NAMES,...TOOL_PRICE_NAMES,...FLOWER_PRICE_NAMES,...Object.values(COMMUNITY_BASKETS).flatMap(Object.keys),...Object.keys(PET_FETCH_COSTS),...PUBLISHED_WORKSHOP_INGREDIENTS])];
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const validQuote=(n:unknown):n is number=>finite(n)&&n>0;
@@ -213,7 +220,28 @@ export function deliveryUnits(market:DeliveryMarket,coinRate:number|null,at:numb
    const v={buy:validQuote(q)?q:null,sale,note:null};memo.set(name,v);return v;
   }
   if(Object.hasOwn(FLOWER_RECIPES,name)&&!Object.hasOwn(craft,name)){const v=solveFlowerUnits().get(name)!;memo.set(name,v);return v;}
-  if(Object.hasOwn(NPC_TREASURE_COINS,name)){sale.excluded.push(name+' (только продажа NPC за монеты)');return {buy:coinRate?NPC_TREASURE_COINS[name]/coinRate:null,sale,note:'Ориентир по продаже NPC за монеты, не рыночная цена'};}
+  if(Object.hasOwn(NPC_TREASURE_COINS,name)){
+   const coins=NPC_TREASURE_COINS[name];sale.excluded.push(name+' (продажа NPC за '+coins+' монет/шт., не FLOWER)');
+   const v={buy:coinRate?coins/coinRate:null,sale,note:'Оценка по базовой продаже NPC: '+coins+' монет/шт. (без бонусов), не себестоимость добычи'};
+   memo.set(name,v);return v;
+  }
+  if(name==='Wild Mushroom'&&at>=Date.UTC(2026,10,2)){
+   // Targeted replacement reference: fully dig a Mushroom patch, with all
+   // of the tool + recipe cost assigned to its expected wild mushroom yield.
+   // No credit for the mud, magic mushrooms or beetles, no farm buffs.
+   const chain=new Set(seen);chain.add(name);
+   const wood=unit('Wood',chain).buy,shovel=unit('Sand Shovel',chain).buy,drill=unit('Sand Drill',chain).buy;
+   const options=CAVE_DRILL_COVERAGE.flatMap((coverage,drills)=>{
+    const shovels=25-coverage;
+    if(shovels>0&&shovel===null||drills>0&&drill===null)return [];
+    return [{shovels,drills,cost:shovels*(shovel??0)+drills*(drill??0)}];
+   }).sort((a,b)=>a.cost-b.cost||a.shovels+a.drills-b.shovels-b.drills);
+   const plan=options[0],yieldAmount=caveExpectedHarvest('Mushroom','all',NO_CAVE_BOOSTS,at).yields[name];
+   sale.excluded.push(name+' (не продаётся)');
+   const v={buy:wood!==null&&plan&&yieldAmount>0?(CAVE_RECIPES.Mushroom.ingredients.Wood*wood+plan.cost)/yieldAmount:null,sale,
+    note:plan?'Пещера: 10 Wood, '+plan.shovels+' лопат, '+plan.drills+' буров на участок, средний выход '+yieldAmount.toLocaleString('ru-RU')+' Wild Mushroom. Весь расход отнесён на грибы, без бонусов и вычета побочных находок.':'Пещера: нет полной цены инструментов'};
+   memo.set(name,v);return v;
+  }
   const options=choices(name,at,craft);
   if(!options.length){sale.excluded.push(name+' (не продаётся)');return {buy:null,sale,note:null};}
   const chain=new Set(seen);chain.add(name);

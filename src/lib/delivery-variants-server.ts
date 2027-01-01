@@ -25,11 +25,15 @@ async function historicalCosts(variants:TicketVariant[]){
  }
  const today=new Date().toISOString().slice(0,10);
  const valuers=new Map(times.filter(t=>maps.has(t)).map(t=>[t,makeDeliveryValuer(maps.get(t)??{},offers.get(t)??{},Date.parse(t),t.slice(0,10)===today?craft:{})]));
- return ticketCostSummaries(variants,(v,d)=>{
+ const missing=new Map<TicketVariant,Set<string>>();
+ const result=ticketCostSummaries(variants,(v,d)=>{
   if(!d.observedAt)return null;
   const valuer=valuers.get(d.observedAt);if(!valuer)return null;
-  return valuer.value({npc:v.npc,kind:'tickets',at:d.observedAt,items:v.items,count:1,reward:v.base,minReward:v.base,maxReward:v.base}).cost;
+  const value=valuer.value({npc:v.npc,kind:'tickets',at:d.observedAt,items:v.items,count:1,reward:v.base,minReward:v.base,maxReward:v.base});
+  if(value.missing.length){const set=missing.get(v)??new Set<string>();value.missing.forEach(name=>set.add(name));missing.set(v,set);}
+  return value.cost;
  });
+ return {...result,variants:result.variants.map((v,i)=>({...v,cost:{...v.cost,missingResources:[...(missing.get(variants[i])??[])].sort()}}))};
 }
 export async function ticketVariantStats():Promise<TicketVariantStats>{
  const chapter=getCurrentChapter(),ticket=chapter?.ticket??null;
