@@ -70,6 +70,7 @@ export default function ChapterTicketLeaderboard() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState(INITIAL_ROWS);
   const [query, setQuery] = useState('');
+  const [winItem, setWinItem] = useState('');
   const [openFarms, setOpenFarms] = useState<Set<number>>(() => new Set());
   const [showDropped, setShowDropped] = useState(false);
   const [allDropped, setAllDropped] = useState(false);
@@ -132,9 +133,17 @@ export default function ChapterTicketLeaderboard() {
   }
 
   const term = query.trim().replace(/^#/, '').toLowerCase();
-  const matches = term
-    ? leaderboard.filter(e => (e.username ?? '').toLowerCase().includes(term) || String(e.farm_id) === term)
-    : leaderboard;
+  const winItemCounts = new Map<string, number>();
+  for (const entry of leaderboard) {
+    for (const item of new Set(entry.wins.map(win => win.item_name))) {
+      winItemCounts.set(item, (winItemCounts.get(item) ?? 0) + 1);
+    }
+  }
+  const winItems = Array.from(winItemCounts).sort(([a], [b]) => a.localeCompare(b, 'en'));
+  const matches = leaderboard.filter(e =>
+    (!term || (e.username ?? '').toLowerCase().includes(term) || String(e.farm_id) === term) &&
+    (!winItem || e.wins.some(win => win.item_name === winItem)),
+  );
   const visible = matches.slice(0, limit);
   const farmsWithWins = matches.filter(e => e.wins.length > 0).map(e => e.farm_id);
   const allWinsOpen = farmsWithWins.length > 0 && farmsWithWins.every(id => openFarms.has(id));
@@ -250,17 +259,27 @@ export default function ChapterTicketLeaderboard() {
           placeholder="Ник или Farm ID" value={query} onChange={(e) => {
             setQuery(e.target.value); setLimit(INITIAL_ROWS);
           }} />
+        {winItems.length > 0 && <div className="ctl-win-filter">
+          {winItem && <SflItemIcon name={winItem} size={19} src={winItem === 'Pet' ? '/sprites/icons/pet_nft_egg.png' : undefined} />}
+          <select aria-label="Фильтр по выигранному предмету" value={winItem} onChange={(e) => {
+            setWinItem(e.target.value); setLimit(INITIAL_ROWS);
+          }}>
+            <option value="">Все предметы аукционов</option>
+            {winItems.map(([item, count]) => <option key={item} value={item}>{item} ({count})</option>)}
+          </select>
+        </div>}
         {farmsWithWins.length > 0 && <button type="button" className="ctl-wins-all"
           onClick={toggleAllWins} aria-pressed={allWinsOpen}>
           <img src="/sprites/tools/hammer.png" alt="" width="15" height="15" />
           {allWinsOpen ? 'Свернуть все выигрыши' : 'Раскрыть все выигрыши'}
         </button>}
       </div>
+      {winItem && <p className="ctl-filter-result" role="status">Игроков с выигрышем: <strong>{matches.length}</strong>{term && winItemCounts.get(winItem) !== matches.length ? ` из ${winItemCounts.get(winItem)}` : ''}</p>}
       <div className="ctl-table" aria-label="Места игроков">
         <div className="ctl-row-head" aria-hidden="true">
           <span>Место</span><span>Игрок</span><span className="ctl-ascension-head" title="Уровень возвышения"><span className="ctl-ascension-full">Возвышение</span><span className="ctl-ascension-short">Возв.</span></span><span>Билеты</span><span>Выигрыши</span>
         </div>
-        {visible.length === 0 && <p className="ctl-empty">В рейтинге нет игроков с таким ником или Farm ID.</p>}
+        {visible.length === 0 && <p className="ctl-empty">{winItem ? 'В рейтинге нет игроков по выбранным условиям.' : 'В рейтинге нет игроков с таким ником или Farm ID.'}</p>}
         {visible.map((e) => {
           const open = openFarms.has(e.farm_id);
           const name = displayName(e.username, e.farm_id);
@@ -287,7 +306,7 @@ export default function ChapterTicketLeaderboard() {
               {e.wins.length > 0 && <div id={`ctl-wins-${e.farm_id}`} className="ctl-win-details" hidden={!open}>
                 {open && <>
                   <p>Выигрыши на аукционах</p>
-                  <ul>{e.wins.map((win, i) => <li key={i}>
+                  <ul>{e.wins.map((win, i) => <li key={i} className={winItem && win.item_name === winItem ? 'ctl-win-match' : undefined}>
                     <span className="ctl-win-name">
                       <SflItemIcon name={win.item_name} size={22} src={win.item_name === 'Pet' ? '/sprites/icons/pet_nft_egg.png' : undefined} />
                       <span>{win.item_name}</span>
