@@ -116,6 +116,8 @@ on:
       - 'src/lib/sfl-reference-topics.ts'
       - 'scripts/workshop-test.ts'
       - 'scripts/personal-deliveries-test.ts'
+      - 'src/components/ChapterTicketLeaderboard.tsx'
+      - 'src/components/ChapterTicketLeaderboard.css'
       - 'src/pages/codex/chapter/**'
       - 'scripts/nft-auction-history-test.ts'
       - 'scripts/opensea-legacy-history-test.mjs'

@@ -69,7 +69,7 @@ export default function ChapterTicketLeaderboard() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState(INITIAL_ROWS);
   const [query, setQuery] = useState('');
-  const [openFarm, setOpenFarm] = useState<number | null>(null);
+  const [openFarms, setOpenFarms] = useState<Set<number>>(() => new Set());
   const [showDropped, setShowDropped] = useState(false);
   const [allDropped, setAllDropped] = useState(false);
   // Архив по дням: dayOffset 0 — живое окно «за 24 часа»; 1..N — дни архива.
@@ -135,6 +135,27 @@ export default function ChapterTicketLeaderboard() {
     ? leaderboard.filter(e => (e.username ?? '').toLowerCase().includes(term) || String(e.farm_id) === term)
     : leaderboard;
   const visible = matches.slice(0, limit);
+  const farmsWithWins = matches.filter(e => e.wins.length > 0).map(e => e.farm_id);
+  const allWinsOpen = farmsWithWins.length > 0 && farmsWithWins.every(id => openFarms.has(id));
+  const toggleWins = (farmId: number) => {
+    setOpenFarms(previous => {
+      const next = new Set(previous);
+      if (next.has(farmId)) next.delete(farmId);
+      else next.add(farmId);
+      return next;
+    });
+  };
+  const toggleAllWins = () => {
+    setOpenFarms(previous => {
+      const next = new Set(previous);
+      const closeAll = farmsWithWins.every(id => previous.has(id));
+      for (const id of farmsWithWins) {
+        if (closeAll) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  };
   const updatedLabel = updated_at
     ? new Date(updated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
     : null;
@@ -226,8 +247,13 @@ export default function ChapterTicketLeaderboard() {
       <div className="ctl-tools">
         <input type="search" className="ctl-search" aria-label="Поиск по нику или Farm ID"
           placeholder="Ник или Farm ID" value={query} onChange={(e) => {
-            setQuery(e.target.value); setLimit(INITIAL_ROWS); setOpenFarm(null);
+            setQuery(e.target.value); setLimit(INITIAL_ROWS);
           }} />
+        {farmsWithWins.length > 0 && <button type="button" className="ctl-wins-all"
+          onClick={toggleAllWins} aria-pressed={allWinsOpen}>
+          <img src="/sprites/tools/hammer.png" alt="" width="15" height="15" />
+          {allWinsOpen ? 'Свернуть все выигрыши' : 'Раскрыть все выигрыши'}
+        </button>}
       </div>
       <div className="ctl-table" aria-label="Места игроков">
         <div className="ctl-row-head" aria-hidden="true">
@@ -235,7 +261,7 @@ export default function ChapterTicketLeaderboard() {
         </div>
         {visible.length === 0 && <p className="ctl-empty">В рейтинге нет игроков с таким ником или Farm ID.</p>}
         {visible.map((e) => {
-          const open = openFarm === e.farm_id;
+          const open = openFarms.has(e.farm_id);
           const name = displayName(e.username, e.farm_id);
           return (
             <div key={e.farm_id} className={`ctl-player${e.rank <= 3 ? ' ctl-player--top' : ''}${open ? ' ctl-player--open' : ''}`}>
@@ -253,7 +279,7 @@ export default function ChapterTicketLeaderboard() {
                 </span>
                 {e.wins.length ? <button type="button" className="ctl-wins-btn" aria-expanded={open}
                   aria-controls={`ctl-wins-${e.farm_id}`} aria-label={`Выигрыши игрока ${name}: ${e.wins.length}`}
-                  onClick={() => setOpenFarm(open ? null : e.farm_id)}>
+                  onClick={() => toggleWins(e.farm_id)}>
                   <span>{e.wins.length}</span><span className="ctl-win-toggle" aria-hidden="true">{open ? '−' : '+'}</span>
                 </button> : <span className="ctl-no-wins" aria-label="Нет записей о выигрышах">–</span>}
               </div>

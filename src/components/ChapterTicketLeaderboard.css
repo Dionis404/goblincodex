@@ -260,6 +260,9 @@
 .ctl-tools { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
 .ctl-search { flex:1 1 165px; min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); padding:7px 9px; font:inherit; font-size:12px; }
 .ctl-tools .ctl-changes-btn { margin:0; padding:7px 9px; }
+.ctl-wins-all { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:34px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
+.ctl-wins-all img { flex:none; object-fit:contain; image-rendering:pixelated; }
+.ctl-wins-all:hover,.ctl-wins-all:focus-visible,.ctl-wins-all[aria-pressed=true] { border-color:var(--green-mid); background:var(--green-pale); }
 .ctl-table { --ctl-columns:52px minmax(0,1fr) 95px 100px 85px; }
 .ctl-row-head,.ctl-table .ctl-row { display:grid; grid-template-columns:var(--ctl-columns); align-items:center; gap:6px; padding:5px 8px; }
 .ctl-row-head { color:var(--text-sec); font-size:11px; }
@@ -295,6 +298,7 @@
   .ctl-row-head,.ctl-table .ctl-row { gap:4px; padding:4px 6px; font-size:11px; }
   .ctl-table .ctl-row { min-height:42px; font-size:12px; }
   .ctl-wins-btn { min-height:35px; }
+  .ctl-wins-all { min-height:40px; flex:1 1 auto; }
   .ctl-ascension-full { display:none; }
   .ctl-ascension-short { display:inline; }
   .ctl-ascension { gap:2px; }
