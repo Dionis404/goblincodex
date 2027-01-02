@@ -73,21 +73,16 @@
 }
 
 
-/* One board, four mutually exclusive filters. Only open orders affect the
-   open-order total; completed cards use historical estimates. */
+/* One board, four mutually exclusive filters; totals follow the filter. */
 .pd-order-filter.da-tabs{display:grid;grid-template-columns:repeat(4,auto);gap:3px;padding:3px;max-width:100%;box-sizing:border-box}
 .pd-order-filter.da-tabs button{min-width:0;min-height:36px;font-size:13px;font-weight:650;gap:5px;padding:5px 10px;justify-content:center;white-space:nowrap;line-height:1.15}
 .pd-order-filter b{font-size:11px;font-variant-numeric:tabular-nums;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--text-sec) 9%,transparent);color:var(--text-sec)}
 .pd-order-filter [aria-pressed=true] b{color:inherit;background:color-mix(in srgb,var(--green-mid) 15%,transparent)}
 .pd-order-filter button:focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
-.pd-completed-inline{display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}
-.pd-completed-inline small{font-size:11px;color:var(--text-sec)}
-.pd-completed-inline strong{font-size:13px;white-space:nowrap}
 .pd-card-completed{border-color:color-mix(in srgb,#81b65c 43%,var(--border));background:color-mix(in srgb,#81b65c 4%,var(--card-bg))}
 .pd-card-completed .pd-status{white-space:nowrap}
 @media(max-width:600px){
  .pd-order-filter.da-tabs{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
  .pd-order-filter.da-tabs button{flex-wrap:wrap;white-space:normal;min-height:44px;font-size:11px;padding:4px 2px;gap:3px;align-content:center}
  .pd-order-filter b{font-size:10px;padding:1px 4px;line-height:1.2}
- .pd-completed-inline{margin-left:0;justify-content:flex-end;width:100%;padding:2px 0}
 }

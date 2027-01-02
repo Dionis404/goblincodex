@@ -1,8 +1,8 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {useFarmCalculator,FarmRefreshStatus} from './FarmCalculatorContext';
-import {summarizeDeliveryRows,evaluateDeliveryTotal,summarizeCompletedDeliveryCosts} from '../lib/delivery-totals';
+import {personalBoardTotals,personalOrderReady as ready,type PersonalOrderFilter as OrderFilter} from '../lib/delivery-totals';
 import type {DeliveryKind,DeliveryValue} from '../lib/delivery-analytics';
-import type {FarmDeliveryCurrent,FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
+import type {FarmDeliveryHistory,PersonalDeliveryResult} from '../lib/personal-deliveries';
 import {NPC_PORTRAITS} from '../lib/npc-portraits.generated';
 import SflItemIcon from './SflItemIcon';
 import './DeliveryAnalytics.css';
@@ -31,8 +31,6 @@ function Items({items,available}:{items:DeliveryValue['items'];available?:Record
 }
 const costOf=(r:DeliveryValue,scenario:'buy'|'sell',fee:number)=>scenario==='buy'?r.cost:r.sale&&!r.sale.missing.length?r.sale.bulk*(1-fee)+r.sale.fixed*.9:null;
 const knownCostOf=(r:DeliveryValue,scenario:'buy'|'sell',fee:number)=>scenario==='buy'?r.knownCost:r.sale&&(r.sale.bulk>0||r.sale.fixed>0)?r.sale.bulk*(1-fee)+r.sale.fixed*.9:null;
-const ready=(r:FarmDeliveryCurrent,at:number)=>!r.blocked&&r.readyAt!==null&&r.readyAt<=at&&Object.entries(r.items??{}).every(([name,n])=>r.available[name]!==null&&r.available[name]!==undefined&&r.available[name]!+1e-8>=n);
-type OrderFilter='all'|'available'|'open'|'completed';
 const ratio=(r:DeliveryValue,cost:number|null)=>cost===null?null:r.kind==='tickets'?r.reward>0?cost/r.reward:null:r.rewardFlower===null?null:r.rewardFlower-cost;
 export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}:{mode:'chapter'|'reference';selectedView?:'current'|'history';navigation?:ReactNode}){
  const ctx=useFarmCalculator(),farm=ctx?.snapshot?.id===ctx?.selection.id?ctx?.snapshot:null,id=ctx?.selection.id??'';
@@ -49,21 +47,19 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
  useEffect(()=>setLimit(24),[view,scenario]);
  const result=data?.id===id&&data.kind===kind?data:null;
  const at=result?Date.parse(result.capturedAt):now,fee=farm?.resourceFee??.15;
- const orders=result?.current??[],available=orders.filter(r=>ready(r,now)),active=orders.filter(r=>!r.blocked);
+ const orders=result?.current??[],completed=result?.completedCurrent??[];
+ const {available,visibleOpen,visibleCompleted,count,excluded,ticketMismatch,total,evaluated}=personalBoardTotals(orders,completed,orderFilter,now,kind,result?.ticketName??null,scenario,fee);
  const evalRow=(r:DeliveryValue)=>ratio(r,costOf(r,scenario,fee));
- const sorted=(orderFilter==='completed'?[]:orderFilter==='available'?available:orders).slice().sort((a,b)=>Number(ready(b,now))-Number(ready(a,now))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
- const total=summarizeDeliveryRows(active,undefined,true),evaluated=evaluateDeliveryTotal(total,kind,scenario,fee);
+ const sorted=visibleOpen.slice().sort((a,b)=>Number(ready(b,now))-Number(ready(a,now))||(kind==='tickets'?(evalRow(a)??Infinity)-(evalRow(b)??Infinity):(evalRow(b)??-Infinity)-(evalRow(a)??-Infinity))||a.npc.localeCompare(b.npc));
  const label=kind==='tickets'?'Цена билета':'Прибыль (экв.)',costLabel=scenario==='buy'?'Стоимость':'Вместо сдачи';
  const hist=result?.history??[];
- const completed=result?.completedCurrent??[];
- const visibleCompleted=orderFilter==='all'||orderFilter==='completed'?completed:[];
- const completedTotal=summarizeCompletedDeliveryCosts(completed.map(r=>r.value??null),kind,scenario,fee);
  const filters:{key:OrderFilter;label:string;count:number}[]=[
   {key:'all',label:'Все',count:orders.length+completed.length},
   {key:'available',label:'Доступные',count:available.length},
   {key:'open',label:'Не сданные',count:orders.length},
   {key:'completed',label:'Сданные',count:completed.length}
  ];
+ const totalTitle={all:'Итого по всем заказам',available:'Итого по доступным заказам',open:'Итого по несданным заказам',completed:'Итого по сданным заказам'}[orderFilter];
  const emptyLabel=orderFilter==='available'?'доступных':orderFilter==='open'?'несданных':orderFilter==='completed'?'сданных':'';
 
  return <section className={"da-root da-personal"+(compactChapter?" pd-chapter":"")} aria-label="Персональные доставки">
@@ -80,15 +76,17 @@ export default function PersonalDeliveryAnalytics({mode,selectedView,navigation}
   {error?<div className="da-empty">Не удалось загрузить заказы. <button onClick={()=>setReload(n=>n+1)}>Повторить</button></div>:!result?<div className="da-empty" role="status">{ctx?.message||'Загружаем реальные заказы…'}</div>:<>
    {now-at>24*3600000&&<div className="da-note da-warning">Снимок старше суток. Обновите ферму, чтобы проверить актуальность заказов.</div>}
    {view==='current'?<>
-    <section className="da-total-panel pd-total"><div className="da-total-head"><strong>Итого по открытым заказам</strong>{!compactChapter&&<small><b className="da-good">{available.length} из {orders.length}</b> доступны по ресурсам</small>}</div>
-     <div className="da-total-grid"><div><span>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'}</span><strong><Money value={evaluated.cost??evaluated.knownCost} lower={evaluated.cost===null&&evaluated.knownCost!==null}/></strong></div><div><span>Общая награда</span><strong><Reward kind={kind} ticket={result.ticketName} count={total.reward}/></strong></div><div><span>{kind==='tickets'?'Средняя цена билета':'Итоговая прибыль (экв.)'}</span><strong className={kind==='tickets'||evaluated.profit===null?'':evaluated.profit>=0?'da-good':'da-bad'}><Money value={kind==='tickets'?(evaluated.pricePerTicket??evaluated.knownPricePerTicket):evaluated.profit} lower={kind==='tickets'&&evaluated.pricePerTicket===null&&evaluated.knownPricePerTicket!==null}/></strong></div></div>
-     {evaluated.pricedNpcs<active.length&&<small className="pd-partial">Нет полной цены у {active.length-evaluated.pricedNpcs} из {active.length} заказов. ≥ — известная часть стоимости.</small>}
-     <details className="pd-help"><summary>Как считаем итог</summary><p>Все открытые заказы, кроме заблокированных. Награда уже с бонусами фермы. Ресурсы из снимка проверены отдельно для каждого заказа, без резервирования между заказами. Время открытия проверяется по текущему времени. Сортировка: сначала доступные, затем {kind==='tickets'?'дешевле билет':'выше прибыль'}, сданные в конце. Сданные оценены по ценам на момент сдачи, награда показана базовая (прошлые бонусы API не хранит). ≥ — известный минимум. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки, оценка производства или эквивалент продажи NPC за монеты. Неизвестные цены не подменяем нулём.'}</p></details>
-    </section>
     <div className="pd-list-head">
      <div className="da-tabs pd-order-filter" role="group" aria-label="Фильтр заказов">{filters.map(f=><button type="button" key={f.key} aria-pressed={orderFilter===f.key} onClick={()=>setOrderFilter(f.key)}><span>{f.label}</span><b>{f.count}</b></button>)}</div>
-     {completed.length>0&&(orderFilter==='all'||orderFilter==='completed')&&<div className="pd-completed-inline" title={(scenario==='buy'?'Стоимость':'Упущенная выручка')+' сданных заказов по ценам на момент сдачи'+(completedTotal.priced<completedTotal.count?'. Нет полной цены у '+(completedTotal.count-completedTotal.priced)+' из '+completedTotal.count:'')}><small>{scenario==='buy'?'Стоимость сданных':'Выручка вместо сдачи'}</small><strong><Money value={completedTotal.cost??completedTotal.knownCost} lower={completedTotal.cost===null&&completedTotal.knownCost!==null}/></strong></div>}
     </div>
+    <section className="da-total-panel pd-total"><div className="da-total-head"><strong>{totalTitle}</strong><small>Заказов: {count}</small></div>
+     <div className="da-total-grid"><div><span>{scenario==='buy'?'Общая стоимость':'Упущенная выручка'}</span><strong><Money value={evaluated.cost??evaluated.knownCost} lower={evaluated.cost===null&&evaluated.knownCost!==null}/></strong></div><div><span>{orderFilter==="completed"?"Базовая награда":visibleCompleted.length?"Общая награда (оценка)":"Общая награда"}</span><strong><Reward kind={kind} ticket={result.ticketName} count={total.reward}/></strong></div><div><span>{kind==='tickets'?'Средняя цена билета':'Итоговая прибыль (экв.)'}</span><strong className={kind==='tickets'||evaluated.profit===null?'':evaluated.profit>=0?'da-good':'da-bad'}><Money value={kind==='tickets'?(evaluated.pricePerTicket??evaluated.knownPricePerTicket):evaluated.profit} lower={kind==='tickets'&&evaluated.pricePerTicket===null&&evaluated.knownPricePerTicket!==null}/></strong></div></div>
+     {evaluated.pricedNpcs<count&&<small className="pd-partial">Нет полной цены у {count-evaluated.pricedNpcs} из {count} заказов. ≥ — известная часть стоимости.</small>}
+     {visibleCompleted.length>0&&<small className="da-muted">Для сданных заказов: цены на дату сдачи, награда без прошлых бонусов.</small>}
+     {ticketMismatch&&<small className="pd-partial">Билеты разных глав не суммируем.</small>}
+     {excluded>0&&<small className="da-muted">Закрытые заказы ({excluded}) исключены из итога.</small>}
+     <details className="pd-help"><summary>Как считаем итог</summary><p>Итог включает только заказы выбранного фильтра, кроме заблокированных. В несданных заказах награда с текущими бонусами фермы. Ресурсы из снимка проверены отдельно для каждого заказа, без резервирования между заказами. Время открытия проверяется по текущему времени. Сортировка: сначала доступные, затем {kind==='tickets'?'дешевле билет':'выше прибыль'}, сданные в конце. Сданные оценены по ценам на момент сдачи, награда показана базовая (прошлые бонусы API не хранит). ≥ — известный минимум. Игровые ограничения проверяйте в игре. {scenario==='sell'?'Выручка за продаваемые ресурсы (или ингредиенты) после комиссии.':'Цена покупки, оценка производства или эквивалент продажи NPC за монеты. Неизвестные цены не подменяем нулём.'}</p></details>
+    </section>
     {!sorted.length&&!visibleCompleted.length?<div className="da-empty">Нет {emptyLabel?emptyLabel+' ':''}заказов этого типа в снимке.</div>:<div className="pd-grid">{sorted.map((r,i)=>{
      const cost=costOf(r,scenario,fee),known=knownCostOf(r,scenario,fee),value=evalRow(r),isReady=ready(r,now);
      const knownTicket=kind==='tickets'&&!r.blocked&&cost===null&&known!==null&&r.reward>0?known/r.reward:null;

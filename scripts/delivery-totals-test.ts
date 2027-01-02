@@ -51,3 +51,20 @@ assert.equal(summarizeCompletedDeliveryCosts([null],'tickets','buy').knownCost,n
 assert.equal(summarizeCompletedDeliveryCosts([],'tickets','buy').cost,null);
 assert.ok(Math.abs(summarizeCompletedDeliveryCosts([sales,sales],'tickets','sell',.075).cost!-3.65)<1e-8);
 console.log('Completed delivery costs: repeated NPCs, actual row count, partial coverage and commission passed');
+
+import {personalBoardTotals} from '../src/lib/delivery-totals';
+import type {FarmDeliveryCurrent,FarmDeliveryHistory} from '../src/lib/personal-deliveries';
+const open=(r:typeof tywin,has:boolean,blocked=false):FarmDeliveryCurrent=>({...r,available:{Wood:has?30:0},readyAt:1,blocked,boosts:[],ticket:'Duende Cap'});
+const finished=(value:typeof tywin|null,base=2):FarmDeliveryHistory=>({key:'completed',npc:'tywin',kind:'tickets',items:{Wood:25},base,ticket:'Duende Cap',from:null,at,source:'completed',count:1,value});
+const board=[open(tywin,true),open(finley,false),open(tywin,true,true)];
+const past=[finished({...tywin,reward:2})];
+const check=(filter:'all'|'available'|'open'|'completed',history=past)=>personalBoardTotals(board,history,filter,100,'tickets','Duende Cap','buy',.075);
+assert.equal(check('all').count,3);assert.equal(check('all').total.reward,14);assert.ok(Math.abs(check('all').evaluated.cost!-1.2)<1e-8);
+assert.equal(check('available').count,1);assert.equal(check('available').total.reward,10);assert.equal(check('available').evaluated.cost,.5);
+assert.equal(check('open').count,2);assert.equal(check('open').total.reward,12);assert.ok(Math.abs(check('open').evaluated.cost!-.7)<1e-8);
+assert.equal(check('completed').count,1);assert.equal(check('completed').total.reward,2);assert.equal(check('completed').evaluated.cost,.5);
+assert.equal(check('all',[finished(null)]).evaluated.cost,null);assert.equal(check('all',[finished(null)]).total.reward,14);assert.ok(Math.abs(check('all',[finished(null)]).evaluated.knownCost!-.7)<1e-8);
+assert.equal(check('completed',[]).evaluated.cost,0);assert.equal(check('completed',[]).total.reward,0);assert.equal(check('completed',[]).evaluated.pricePerTicket,null);
+assert.equal(check('all',[{...past[0],ticket:'Other Cap'}]).total.reward,null);
+assert.equal(check('open').excluded,1);assert.equal(check('all').visibleCompleted.length,1);assert.equal(check('open').visibleCompleted.length,0);
+console.log('Personal order filters: matching totals, blocked orders, historical reward, missing valuation and chapter currency passed');
