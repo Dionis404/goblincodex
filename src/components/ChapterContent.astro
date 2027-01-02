@@ -11,6 +11,8 @@ import ChoreAnalytics from './ChoreAnalytics.tsx';
 import ChapterPass from './ChapterPass.astro';
 import { passes } from '../data/chapter-passes.json';
 import chapterWatchlists from '../data/chapter-watchlist.json';
+import stellaFallback from '../data/chapter-stella-snapshot.json';
+import { mergeChapterOwnership, type OwnershipSnapshot } from '../lib/chapter-ownership';
 import ChapterTicketLeaderboard from './ChapterTicketLeaderboard.tsx';
 import { getCurrentChapter, getUpcomingChapter } from '../lib/chapters';
 import { chapterNavigation, chapterHref } from '../lib/chapter-navigation';
@@ -70,53 +72,34 @@ const upcomingItems = upcomingChapter ? itemsOf(upcomingChapter.slug) : [];
 // Расписание аукционов главы — сервером, для блока «Предметы с аукционов».
 // fetchAuctionsInRange кэширует ответ goblin-api в процессе (10 мин), при ошибке
 // сети возвращает [] — блок просто не отрисуется.
-interface OwnershipRow {
-  chapter: string;
-  item: string;
-  item_type: 'collectible' | 'wearable';
-  origin?: string | null;
-  holders: number;
-  total: number | string;
-}
-interface OwnershipSnapshot {
-  date: string | null;
-  chapter: string | null;
-  rows: OwnershipRow[];
-}
-const [chapterAuctionList, ownershipSnapshot] = currentChapter ? await Promise.all([
+const [chapterAuctionList, ownershipSnapshot, shopSnapshot] = currentChapter ? await Promise.all([
   fetchAuctionsInRange(Date.parse(currentChapter.startDate), Date.parse(currentChapter.endDate)),
   fetchSflJsonCached<OwnershipSnapshot>('/sfl/chapter/tracked-items').catch(() => null),
-]) : [[], null] as const;
-const ownershipDate = ownershipSnapshot?.date && /^\d{4}-\d{2}-\d{2}$/.test(ownershipSnapshot.date)
-  ? new Date(ownershipSnapshot.date + 'T00:00:00Z') : null;
-const ownershipSeen = new Set<string>();
-const ownershipRows = currentChapter && ownershipSnapshot?.chapter === currentChapter.name &&
-  ownershipDate && Number.isFinite(ownershipDate.getTime()) && Array.isArray(ownershipSnapshot.rows)
-  ? ownershipSnapshot.rows.flatMap(row => {
-      if (!row || row.chapter !== currentChapter.name || typeof row.item !== 'string' || !row.item.trim() ||
-        !['collectible', 'wearable'].includes(row.item_type) ||
-        !Number.isSafeInteger(row.holders) || row.holders < 0 ||
-        !(typeof row.total === 'number' || (typeof row.total === 'string' && row.total.trim()))) return [];
-      const copies = Number(row.total);
-      const key = `${row.item_type}:${row.item}`;
-      if (!Number.isSafeInteger(copies) || copies < row.holders || ownershipSeen.has(key)) return [];
-      ownershipSeen.add(key);
-      return [{ ...row, copies }];
-    }) : [];
-
-const formatCopies = new Intl.NumberFormat('ru-RU');
-const snapshotLabel = ownershipRows.length && ownershipDate ? ownershipDate.toLocaleDateString('ru-RU',
-  { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  fetchSflJsonCached<OwnershipSnapshot>('/sfl/chapter/items?source=megastore').catch(() => null),
+]) : [[], null, null] as const;
 const chapterWatchlist = chapterWatchlists[currentChapter?.name as keyof typeof chapterWatchlists];
+const ownershipRows = mergeChapterOwnership(currentChapter?.name??null,chapterWatchlist,
+  chapterWatchlist?[ownershipSnapshot,shopSnapshot,stellaFallback as OwnershipSnapshot]:[ownershipSnapshot]);
+const formatCopies = new Intl.NumberFormat('ru-RU');
+const snapshotDate = ownershipRows.map(row=>row.date).sort().at(-1);
+const formatSnapshotDate = (date:string) => new Date(date+'T00:00:00Z').toLocaleDateString('ru-RU',
+  {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const snapshotLabel = snapshotDate ? formatSnapshotDate(snapshotDate) : '';
 const overviewHoldings = chapterWatchlist
-  ? chapterWatchlist.map(({ name, type, sprite, bonus }) => ({
+  ? chapterWatchlist.map(({ name, type, sprite, bonus, origin }) => ({
       item: name,
       item_type: type,
       copies: ownershipRows.find(row => row.item === name && row.item_type === type)?.copies,
+      date: ownershipRows.find(row => row.item === name && row.item_type === type)?.date,
       sprite,
       bonus,
+      origin,
     }))
   : ownershipRows.slice(0, 3).map(row => ({ ...row, sprite: undefined, bonus: undefined }));
+const overviewGroups = [
+  { title: null, rows: overviewHoldings.filter(row=>row.origin!=='Магазин Стеллы') },
+  { title: 'Магазин Стеллы', rows: overviewHoldings.filter(row=>row.origin==='Магазин Стеллы') },
+].filter(group=>group.rows.length);
 const upcomingStart = upcomingChapter
   ? new Date(upcomingChapter.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   : '';
@@ -216,8 +199,10 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
           <a class="gc-chapter-guide-link" href="/codex?tab=chapter#chapter-holdings" data-chapter-target="chapter-holdings">Подробнее</a>
         )}
       </div>
+      {overviewGroups.map(group=><div class="gc-holdings-group">
+      {group.title && <h4>{group.title}</h4>}
       <ul class="gc-chapter-holdings-list">
-        {overviewHoldings.map(row => {
+        {group.rows.map(row => {
           const entry = itemCatalog[row.item];
           const item = entry?.type === row.item_type ? entry : undefined;
           const sprite = row.sprite || item?.sprite || 'icons/gem.webp';
@@ -227,11 +212,12 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
               <img src={`/sprites/${sprite}`} alt="" width="32" height="32" loading="lazy" />
               <strong>{row.item}</strong>
               <span class="gc-chapter-holdings-bonus">{bonuses?.length ? bonuses.join(' · ') : row.bonus || 'Бонус не указан'}</span>
-              <span class="gc-chapter-holdings-count">{row.copies === undefined ? 'Нет данных' : `${formatCopies.format(row.copies)} шт.`}</span>
+              <span class="gc-chapter-holdings-count">{row.copies === undefined ? 'Нет данных' : `${formatCopies.format(row.copies)} шт.`}{row.date&&row.date!==snapshotDate&&<small>на {formatSnapshotDate(row.date)}</small>}</span>
             </li>
           );
         })}
       </ul>
+      </div>)}
     </section>
   )}
   <div class="gc-chapter-overview-grid">
@@ -371,7 +357,7 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
         Сколько предметов у игроков
       </summary>
       <div class="gc-chapter-holdings-inner">
-        <p>Ночной снимок от {snapshotLabel}. Количество ферм считается отдельно для каждого предмета.</p>
+        <p>Ночной снимок от {snapshotLabel}. Если дата отличается, она указана рядом с числом. Количество ферм считается отдельно для каждого предмета.</p>
         <table>
           <thead><tr><th scope="col">Предмет</th><th scope="col">Штук</th><th scope="col">Ферм</th></tr></thead>
           <tbody>{ownershipRows.map(row => (
@@ -379,7 +365,7 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
               <th scope="row">{row.item}
                 {typeof row.origin === 'string' && row.origin && <small>{row.origin}</small>}
               </th>
-              <td>{formatCopies.format(row.copies)}</td>
+              <td>{formatCopies.format(row.copies)}{row.date!==snapshotDate&&<small class="gc-holdings-date">на {formatSnapshotDate(row.date)}</small>}</td>
               <td>{formatCopies.format(row.holders)}</td>
             </tr>
           ))}</tbody>
@@ -500,7 +486,9 @@ const shortUtc = new Intl.DateTimeFormat('ru-RU', {
   align-items:center; gap:4px 9px; padding:5px 0; border-top:1px solid var(--border);
   font-size:13px; overflow-wrap:anywhere;
 }
-.gc-chapter-holdings-count { font-variant-numeric:tabular-nums; font-weight:700; }
+.gc-chapter-holdings-count { font-variant-numeric:tabular-nums; font-weight:700; text-align:end; }
+.gc-holdings-group h4 { margin:5px 0 7px; color:var(--text); font-size:13px; font-weight:700; }
+.gc-chapter-holdings-count small,.gc-holdings-date { display:block; font-size:10px; font-weight:400; color:var(--text-sec); }
 .gc-chapter-holdings-bonus,.gc-chapter-holdings-head span,.gc-chapter-holdings-inner p { color:var(--text-sec); font-size:12px; }
 @media (max-width:620px) {
   .gc-chapter-holdings-list li { grid-template-columns:32px minmax(0,1fr) max-content; }

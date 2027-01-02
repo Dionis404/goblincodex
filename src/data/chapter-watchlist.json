@@ -55,6 +55,55 @@
       "origin": "Luxury Chest",
       "sprite": "wearables/232.webp",
       "bonus": "−20% ко времени выдержки рыбы"
+    },
+    {
+      "name": "Duende Shoes",
+      "type": "wearable",
+      "origin": "Магазин Стеллы",
+      "sprite": "wearables/593.webp",
+      "bonus": "Декор"
+    },
+    {
+      "name": "Duende Pants",
+      "type": "wearable",
+      "origin": "Магазин Стеллы",
+      "sprite": "wearables/592.webp",
+      "bonus": "Декор"
+    },
+    {
+      "name": "Duende Shirt",
+      "type": "wearable",
+      "origin": "Магазин Стеллы",
+      "sprite": "wearables/591.webp",
+      "bonus": "Декор"
+    },
+    {
+      "name": "Duende Hat",
+      "type": "wearable",
+      "origin": "Магазин Стеллы",
+      "sprite": "wearables/590.webp",
+      "bonus": "−10% ко времени роста растений и фруктов"
+    },
+    {
+      "name": "Straw House",
+      "type": "collectible",
+      "origin": "Магазин Стеллы",
+      "sprite": "sfts/straw_house.webp",
+      "bonus": "−10% к времени компостирования, ×3 базовых удобрений и червей"
+    },
+    {
+      "name": "Duende Monument",
+      "type": "collectible",
+      "origin": "Магазин Стеллы",
+      "sprite": "monuments/duende_monument_stage3.webp",
+      "bonus": "−10% ресурсов и времени расширения (скидка ресурсов не складывается с Grinx’s Hammer)"
+    },
+    {
+      "name": "Pot of Luck",
+      "type": "collectible",
+      "origin": "Магазин Стеллы",
+      "sprite": "sfts/pot_of_luck.webp",
+      "bonus": "Шанс 1/3 получить +1 пустынное сокровище (не артефакт главы)"
     }
   ]
 }
