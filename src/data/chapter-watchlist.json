@@ -57,27 +57,6 @@
       "bonus": "−20% ко времени выдержки рыбы"
     },
     {
-      "name": "Duende Shoes",
-      "type": "wearable",
-      "origin": "Магазин Стеллы",
-      "sprite": "wearables/593.webp",
-      "bonus": "Декор"
-    },
-    {
-      "name": "Duende Pants",
-      "type": "wearable",
-      "origin": "Магазин Стеллы",
-      "sprite": "wearables/592.webp",
-      "bonus": "Декор"
-    },
-    {
-      "name": "Duende Shirt",
-      "type": "wearable",
-      "origin": "Магазин Стеллы",
-      "sprite": "wearables/591.webp",
-      "bonus": "Декор"
-    },
-    {
       "name": "Duende Hat",
       "type": "wearable",
       "origin": "Магазин Стеллы",

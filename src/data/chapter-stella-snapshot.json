@@ -7,30 +7,6 @@
   "rows": [
     {
       "chapter": "Cave Dwellers",
-      "item": "Duende Shoes",
-      "item_type": "wearable",
-      "origin": "Магазин Стеллы",
-      "holders": 8522,
-      "total": 8522
-    },
-    {
-      "chapter": "Cave Dwellers",
-      "item": "Duende Pants",
-      "item_type": "wearable",
-      "origin": "Магазин Стеллы",
-      "holders": 6428,
-      "total": 6428
-    },
-    {
-      "chapter": "Cave Dwellers",
-      "item": "Duende Shirt",
-      "item_type": "wearable",
-      "origin": "Магазин Стеллы",
-      "holders": 4093,
-      "total": 4093
-    },
-    {
-      "chapter": "Cave Dwellers",
       "item": "Duende Hat",
       "item_type": "wearable",
       "origin": "Магазин Стеллы",
