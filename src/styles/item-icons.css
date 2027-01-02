@@ -1,0 +1,3 @@
+.gc-item-icon{display:inline-block;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+.gc-item-icon[hidden]{display:none}
+.gc-item-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
