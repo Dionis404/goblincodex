@@ -39,6 +39,26 @@ export function projectDigging(f:Record<string,unknown>,placed:string[],equipped
  return {holes:[...holes.values()],patterns,completed:nameList(d.completedPatterns),actions,extra,limit,remaining:Math.max(0,limit-actions)+extra,boosts:boosts.map(b=>b.name),shovels:f.inventory?integer(inventory['Sand Shovel'])??0:null,drills:f.inventory?integer(inventory['Sand Drill'])??0:null,streak:integer(streak.count),claimedAt:integer(streak.collectedAt),lastDigAt:Math.max(0,...[...holes.values()].map(h=>h.dugAt??0))||null,invalid,toolUses};
 }
 export function digArtifact(at:number){return getCurrentChapter(new Date(at))?.artifact??null;}
+// Local observations are clues only: quantities and tool usage remain
+// authoritative from the game snapshot. A confirmed cell always wins.
+export function digMarkItems(artifact:string|null):string[]{
+ const base=['Sand','Crab','Camel Bone',...Object.values(DIG_FORMATIONS).flat().map(x=>x.item)].filter(x=>x!=='Seasonal Artefact');
+ return [...new Set([...base.slice(0,3),...(artifact?[artifact]:[]),...base.slice(3)])];
+}
+export function pendingDigMarks(confirmed:DigHole[],marks:unknown,artifact:string|null):DigHole[]{
+ if(!Array.isArray(marks))return [];
+ const known=new Set(confirmed.map(h=>h.y*10+h.x)),allowed=new Set(digMarkItems(artifact)),pending=new Map<number,DigHole>();
+ for(const raw of marks.slice(0,100)){
+  const h=obj(raw),{x,y,item}=h;
+  if(typeof x!=='number'||typeof y!=='number'||!validCoord(x)||!validCoord(y)||typeof item!=='string'||!allowed.has(item)||known.has(y*10+x))continue;
+  pending.set(y*10+x,{x,y,item,dugAt:null});
+ }
+ return [...pending.values()];
+}
+export function mergeDigMarks(confirmed:DigHole[],marks:unknown,artifact:string|null):DigHole[]{
+ return [...confirmed,...pendingDigMarks(confirmed,marks,artifact)];
+}
+
 export type DigStatus='unknown'|'sand'|'crab'|'found'|'possible'|'empty'|'sure';
 export type DigCell={x:number;y:number;item?:string;status:DigStatus;prediction?:string;reason?:string};
 const BITS=Array.from({length:100},(_,i)=>1n<<BigInt(i));

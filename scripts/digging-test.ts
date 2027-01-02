@@ -132,3 +132,23 @@ r=solveDigging([...janBoard,hole(5,4,'Clover Coin')],janPatterns,'Clover Coin');
 assert.equal(r.artifactAdvice?.remaining,0);assert.equal(exactPrimaryTargets(r.artifactAdvice).length,0);
 assert.equal(r.cells[44].prediction,'Camel Bone');
 console.log('Jan 1 E5/F5 regression: identical direct priority, differentiated information, completed artifact passed');
+
+// A local click is immediately visible to the solver, never counted twice,
+// and the next authoritative snapshot wins even if the user's mark differed.
+import {digMarkItems,pendingDigMarks,mergeDigMarks} from '../src/lib/sfl-digging';
+const initial=[hole(0,0,'Crab')];
+const userMarks=[hole(0,2,'Sand'),hole(0,0,'Clover Coin')];
+const pending=pendingDigMarks(initial,userMarks,'Clover Coin');
+assert.deepEqual(pending,[{x:0,y:2,item:'Sand',dugAt:null}]);
+r=solveDigging(mergeDigMarks(initial,pending,'Clover Coin'),['ARTEFACT_THREE'],'Clover Coin');
+assert.equal(r.cells[1].prediction,'Clover Coin');
+assert.equal(r.artifactAdvice?.targets[0].index,1);
+assert.deepEqual(pendingDigMarks([...initial,hole(0,2,'Crab')],pending,'Clover Coin'),[]);
+assert.equal(mergeDigMarks([...initial,hole(0,2,'Crab')],pending,'Clover Coin').length,2);
+assert.deepEqual(pendingDigMarks(initial,[null,{x:10,y:0,item:'Sand'},hole(2,2,'invented'),hole(1,1,'Scarab')],'Clover Coin'),[]);
+assert.deepEqual(pendingDigMarks([], [hole(1,1,'Sand'),hole(1,1,'Crab')],'Clover Coin'),[{x:1,y:1,item:'Crab',dugAt:null}]);
+assert.ok(digMarkItems('Clover Coin').includes('Seaweed'));
+assert.ok(digMarkItems('Clover Coin').includes('Clover Coin'));
+assert.ok(!digMarkItems('Clover Coin').includes('Scarab'));
+assert.ok(!digMarkItems(null).includes('Seasonal Artefact'));
+console.log('manual digging observations: live recalculation, validation, deduplication and snapshot reconciliation passed');

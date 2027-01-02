@@ -83,3 +83,21 @@
 .gc-dig-equal-cells button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
 .gc-dig-equal-cells button:focus-visible{outline:2px dashed #fff;outline-offset:2px}
 @media(max-width:600px){.gc-dig-board-multi>small{max-width:38%}.gc-dig-equal-cells button{font-size:.93rem;padding:5px 7px}}
+
+/* Result picker matches the cave map's local observation workflow. */
+.gc-dig-cell.manual-entry{border:2px dashed #aa8ced}
+.gc-dig-manual-marker{position:absolute;top:2px;left:2px;background:#584386;color:#fff;border-radius:4px;padding:0 3px;font-size:.7rem;line-height:1.3;font-weight:800;pointer-events:none}
+.gc-dig-local-info{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.gc-dig-local-info button,.gc-dig-open-picker{font-size:.77rem;padding:5px 8px;justify-self:start}
+.gc-dig-mark-dialog{position:fixed;inset:0;margin:auto;padding:0;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--card-bg);color:var(--text);box-shadow:0 12px 40px #0006;z-index:100}
+.gc-dig-mark-dialog::backdrop{background:#0007}
+.gc-dig-mark-panel{padding:14px;display:grid;gap:10px}
+.gc-dig-mark-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gc-dig-mark-head h3{margin:2px 0;font-size:1.15rem}
+.gc-dig-mark-close{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;width:36px;height:36px;font-size:23px;cursor:pointer}
+.gc-dig-mark-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.gc-dig-mark-group button{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:6px 3px;min-height:64px;font:650 .72rem var(--font-body);cursor:pointer;overflow-wrap:anywhere;line-height:1.15}
+.gc-dig-mark-group button .gc-dig-sprite{width:28px;height:28px}
+.gc-dig-mark-group button[aria-pressed=true],.gc-dig-mark-group button:hover{border-color:var(--green-mid);background:var(--green-pale)}
+.gc-dig-mark-dialog button:focus-visible{outline:2px solid var(--green-mid);outline-offset:2px}
+@media(max-width:440px){.gc-dig-mark-panel{padding:10px;gap:7px}.gc-dig-mark-group button{min-height:58px;font-size:.66rem}.gc-dig-mark-group button .gc-dig-sprite{width:24px;height:24px}.gc-dig-manual-marker{top:0;left:0;padding:0 2px;font-size:.55rem}}

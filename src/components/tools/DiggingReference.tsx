@@ -1,6 +1,6 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {useFarmCalculator,FarmRefreshStatus} from '../FarmCalculatorContext';
-import {digArtifact,DIG_FORMATIONS,DIG_ITEMS,DIG_BOOSTS,solveDigging,type DigHole,type DigStatus} from '../../lib/sfl-digging';
+import {digArtifact,DIG_FORMATIONS,DIG_BOOSTS,digMarkItems,pendingDigMarks,mergeDigMarks,solveDigging,type DigHole,type DigStatus} from '../../lib/sfl-digging';
 import {equalArtifactRank,exactPrimaryTargets,type ArtifactTarget} from '../../lib/digging-advice';
 import {cooldownSeconds,refreshWaitLabel} from '../../lib/farm-refresh';
 import {sflItemIcon} from '../../lib/item-icons';
@@ -25,20 +25,47 @@ function Shape({id,artifact,done,boosts}:{id:string;artifact:string|null;done:bo
  return <div className={'gc-dig-shape'+(done?' is-done':'')}><div className="gc-dig-mini" style={{gridTemplateColumns:'repeat('+w+', 24px)',gridTemplateRows:'repeat('+h+',24px)'}}>{form.map((p,i)=><div key={i} style={{gridColumn:p.x-x+1,gridRow:p.y-y+1}} title={label(p.item==='Seasonal Artefact'?artifact??p.item:p.item)}><Sprite name={p.item==='Seasonal Artefact'?artifact??p.item:p.item}/></div>)}</div><div><strong>{shapeName(id)}</strong><small>{done?'Собрана':form.length+' клеток'} · {total.toLocaleString('ru-RU',{maximumFractionDigits:2})} монет NPC</small></div></div>;
 }
 export default function DiggingReference(){
+ const ctx=useFarmCalculator(),[now,setNow]=useState(Date.now);
+ useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
+ const key=(ctx?.selection.mode==='farm'?'farm:'+ctx.selection.id:'manual')+':'+utcDay(now);
+ return <DiggingBoard key={key} now={now} storageKey={'gc-dig-markings:v1:'+key}/>;
+}
+function DiggingBoard({now,storageKey}:{now:number;storageKey:string}){
  const ctx=useFarmCalculator();const isFarm=ctx?.selection.mode==='farm';
- const snapshot=isFarm?ctx?.snapshot:null;const data=snapshot?.digging;
+ const snapshot=isFarm&&ctx?.snapshot?.id===ctx.selection.id?ctx.snapshot:null;const data=snapshot?.digging;
  const economy=useDiggingEconomics();const [tab,setTab]=useState<'map'|'economy'|'prices'>('map');
  const [goal,setGoal]=useState<'artifact'|'profit'>('artifact');
- const [now,setNow]=useState(Date.now),[manual,setManual]=useState<DigHole[]>([]),[selected,setSelected]=useState(0),[inspected,setInspected]=useState(false),[filter,setFilter]=useState(false),[manualItem,setManualItem]=useState('Sand');
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
- useEffect(()=>{setSelected(0);setInspected(false);setFilter(false);},[snapshot?.id,isFarm]);
+ const [selected,setSelected]=useState(0),[inspected,setInspected]=useState(false),[filter,setFilter]=useState(false),[editOpen,setEditOpen]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const [manual,setManual]=useState<DigHole[]>([]),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{
+  try{setManual(pendingDigMarks([],JSON.parse(sessionStorage.getItem(storageKey)??'[]'),digArtifact(now)));}catch{/* storage unavailable */}
+  setLoaded(true);
+ },[storageKey]);
+ useEffect(()=>{if(loaded)try{sessionStorage.setItem(storageKey,JSON.stringify(manual));}catch{/* storage unavailable */}},[storageKey,manual,loaded]);
  const date=snapshot?Date.parse(snapshot.capturedAt):now;
  const boardDate=data?.lastDigAt??date;
  const outdated=!!data&&(utcDay(date)!==utcDay(now)||utcDay(boardDate)!==utcDay(now));
  const artifact=digArtifact(boardDate);
- const holes=isFarm?data?.holes??[]:manual;
+ const confirmed=useMemo(()=>data?.holes??[],[data?.holes]);
+ const editable=!isFarm||!!data&&!outdated&&!data.invalid;
+ const pending=useMemo(()=>editable?pendingDigMarks(confirmed,manual,artifact):[],[editable,confirmed,manual,artifact]);
+ const holes=useMemo(()=>mergeDigMarks(confirmed,pending,artifact),[confirmed,pending,artifact]);
+ const localIndices=new Set(pending.map(h=>h.y*10+h.x));
+ const confirmedIndices=new Set(confirmed.map(h=>h.y*10+h.x));
+ const selectedEditable=editable&&!confirmedIndices.has(selected);
+ useEffect(()=>{
+  if(!editable||!loaded)return;
+  setManual(prev=>{const next=pendingDigMarks(confirmed,prev,artifact);return JSON.stringify(prev)===JSON.stringify(next)?prev:next;});
+ },[editable,confirmed,artifact,loaded]);
+ useEffect(()=>{
+  const el=dialog.current;if(!el)return;
+  if(editOpen&&selectedEditable&&tab==='map'){if(!el.open)el.showModal();}
+  else if(el.open)el.close();
+  if(editOpen&&(!selectedEditable||tab!=='map'))setEditOpen(false);
+ },[editOpen,selectedEditable,tab]);
  const solution=useMemo(()=>solveDigging(holes,isFarm&&!outdated&&!data?.invalid?data?.patterns??null:null,artifact,120_000,isFarm&&!outdated&&!data?.invalid?data?.completed??[]:[]),[holes,isFarm,outdated,data?.patterns,data?.completed,data?.invalid,artifact]);
- const disabled=isFarm&&(!data||outdated||data.invalid);
+ const disabled=isFarm&&(!data||outdated||data.invalid)||solution.analysis==='conflict';
  const cells=solution.cells;
  const sure=disabled?[]:cells.filter(c=>c.status==='sure');
  const recommended=profitableDigTargets(sure,economy.boosts,economy.p,economy.shovel);
@@ -62,7 +89,7 @@ export default function DiggingReference(){
  const anchorName=(t:ArtifactTarget)=>t.anchor?cellName(t.anchor.index)+(t.anchor.related===undefined?'':' + '+cellName(t.anchor.related)):'';
  const adviceLabel=(t:ArtifactTarget)=>t.kind==='artifact'?'Точный артефакт':advice?.method==='exact'&&t.kind==='direct'?'Возможный артефакт':t.anchor?(t.anchor.related===undefined?'Проверка кости ':'Проверка костей ')+anchorName(t):'Разведка';
  const detail=inspected?advice?.targets.find(t=>t.index===selected)??best:best;
- const selectCell=(index:number)=>{setSelected(index);setInspected(true);};
+ const selectCell=(index:number,showEditor=false)=>{setSelected(index);setInspected(true);setEditOpen(showEditor&&editable&&!confirmedIndices.has(index));};
  const adviceReason=(t:ArtifactTarget)=>{
   if(t.kind==='artifact')return 'Артефакт следует из открытых подсказок.';
   if(t.anchor){const a=t.anchor;return [a.direct?'Артефакт: '+a.direct:null,a.bone?'кость: '+a.bone:null,a.nearby?'клад рядом: '+a.nearby:null,a.unrelated?'без связи: '+a.unrelated:null].filter(Boolean).join(' · ')+' (из '+a.total+')';}
@@ -79,7 +106,11 @@ export default function DiggingReference(){
  const remaining=Math.max(0,Math.floor((Date.parse(utcDay(now)+'T00:00:00Z')+86400000-now)/1000));
  const reset=[Math.floor(remaining/3600),Math.floor(remaining%3600/60),remaining%60].map(n=>String(n).padStart(2,'0')).join(':');
  const completed=new Map<string,number>();for(const p of data?.completed??[])completed.set(p,(completed.get(p)??0)+1);
- function record(item:string){setManual(old=>[...old.filter(h=>h.y*10+h.x!==selected),...(item?[{x:selected%10,y:Math.floor(selected/10),item,dugAt:null}]:[])]);}
+ function record(item:string){
+  if(!selectedEditable)return;
+  setManual(old=>pendingDigMarks(confirmed,[...old.filter(h=>h.y*10+h.x!==selected),...(item?[{x:selected%10,y:Math.floor(selected/10),item,dugAt:null}]:[])],artifact));
+  setEditOpen(false);
+ }
  return <section className="gc-dig">
  <div className="gc-dig-intro">
  <div><h2>Карта раскопок</h2><p>{isFarm?snapshot?'Ферма #'+snapshot.id+' · '+snapshot.name:'Загружаем данные фермы…':'Ручной режим · отмечайте открытые клетки'}</p></div>
@@ -93,11 +124,13 @@ export default function DiggingReference(){
  <div><Sprite name="Pirate Bounty"/><span>Найдено кладов<strong>{found.length}{data.patterns?' / '+data.patterns.reduce((n,p)=>n+(DIG_FORMATIONS[p]?.length??0),0):''}</strong><small>{holes.length} открытых клеток</small></span></div>
  <div><Sprite name="Sand Drill"/><span>Инструменты<strong>{data.shovels??'—'} / {data.drills??'—'}</strong><small>Лопаты / буры</small></span></div>
  </div><div className="gc-dig-subline"><span>Серия: {data.streak??'—'} дн. {data.claimedAt&&utcDay(data.claimedAt)===utcDay(now)?'· Награда получена сегодня':''}</span><span>Снимок: {stamp(date)} · проверка каждые 30 с</span>{data.lastDigAt&&<span>Последняя раскопка: {stamp(data.lastDigAt)}</span>}</div></>}
- {tab!=='prices'&&isFarm&&data&&!outdated&&now-date>15*60000&&<div className="gc-dig-notice">{tab==='map'?'Снимку больше 15 минут. Если уже копали после него, обновите карту перед использованием подсказок.':'Снимку больше 15 минут. Итоги могут не включать последние раскопки.'}</div>}
+ {tab!=='prices'&&isFarm&&data&&!outdated&&now-date>15*60000&&<div className="gc-dig-notice">{tab==='map'?'Снимку больше 15 минут. Новые находки можно отметить вручную или обновить снимок.':'Снимку больше 15 минут. Итоги могут не включать последние раскопки.'}</div>}
  {outdated&&<div className="gc-dig-notice">Это карта предыдущего дня. Подсказки отключены до получения актуального поля. Откройте локацию в игре и обновите снимок фермы.</div>}
+ {solution.analysis==='conflict'&&editable&&pending.length>0&&<div className="gc-dig-notice" role="status">Ручные отметки не согласуются с картой. Проверьте их: подсказки временно отключены.</div>}
  {data?.invalid&&isFarm&&<div className="gc-dig-notice">Часть данных поля не распознана. Не используйте эту карту как подсказку.</div>}
- {tab==='map'&&<DigEconomyStrip economy={economy} holes={holes} data={data} artifact={artifact} disabled={disabled}/>}
- {tab!=='map'?<DiggingEconomics economy={economy} holes={holes} data={data} artifact={artifact} disabled={disabled} tab={tab} label={label}/>:<div className="gc-dig-layout">
+ {pending.length>0&&isFarm&&<small>Экономика и расход инструментов пока по снимку; ручные отметки учитываются на карте и в подсказках.</small>}
+ {tab==='map'&&<DigEconomyStrip economy={economy} holes={isFarm?confirmed:holes} data={data} artifact={artifact} disabled={disabled}/>}
+ {tab!=='map'?<DiggingEconomics economy={economy} holes={isFarm?confirmed:holes} data={data} artifact={artifact} disabled={disabled} tab={tab} label={label}/>:<div className="gc-dig-layout">
  <div className="gc-dig-card">
  <div className="gc-dig-card-head"><div><h3>Поле 10 × 10</h3><div className="gc-dig-tallies"><span className="gc-dig-dot sure"/> {sure.length} точно <span className="gc-dig-dot possible"/> {possible.length} возможно · {holes.length}/100 открыто</div></div>{isFarm?<button type="button" className="gc-btn-secondary" disabled={!snapshot||ctx?.busy||ctx?.refreshing||cooling} onClick={ctx?.refresh}>{ctx?.refreshing||ctx?.busy?'Обновляем…':cooling?'Через '+refreshWaitLabel(refreshWait):'Обновить'}</button>:<button type="button" className="gc-btn-secondary" onClick={()=>setManual([])}>Очистить</button>}</div>
  {isFarm&&<FarmRefreshStatus notice={ctx?.refreshNotice??null} now={now} className="gc-dig-refresh" digging/>}
@@ -106,17 +139,27 @@ export default function DiggingReference(){
  <span/>{Array.from({length:10},(_,i)=><span className="gc-dig-axis" key={'col'+i}>{String.fromCharCode(65+i)}</span>)}
  {Array.from({length:10},(_,y)=><div className="gc-dig-row" key={y}><span className="gc-dig-axis">{y+1}</span>{cells.slice(y*10,y*10+10).map((c,i)=>{
  const index=y*10+i,st=disabled&&!c.item?'unknown':c.status,show=c.item??(!disabled&&(st==='sure'||st==='empty')?c.prediction:undefined),isSelected=selected===index,isRecommended=showRecommended(index);
- return <button type="button" key={index} aria-label={coord(c.x,c.y)+' — '+(show?label(show)+' · ':'')+statusLabels[st]+(isRecommended?' · Следующий раскоп':'')} aria-pressed={isSelected} title={coord(c.x,c.y)+' · '+(isRecommended?'Следующий раскоп · ':'')+statusLabels[st]+(show&&treasureCoins(show,economy.boosts)!==null?' · '+treasureCoins(show,economy.boosts)?.toLocaleString('ru-RU',{maximumFractionDigits:2})+' монет за 1 шт.':'')} onClick={()=>selectCell(index)} className={'gc-dig-cell '+st+(isSelected?' selected':'')+(filter&&st!=='sure'&&!c.item&&!isRecommended?' muted':'')+(!c.item&&show?' predicted':'')+(isRecommended?' recommended':'')}>{show?<Sprite name={show}/>:st==='sure'?<span className="gc-dig-mark">✓</span>:st==='possible'?<span className="gc-dig-mark">?</span>:st==='empty'?<span className="gc-dig-mark">×</span>:isRecommended?<Sprite name="Sand Shovel" className="gc-dig-next-shovel"/>:null}{isRecommended&&<span className="gc-dig-next-badge" aria-hidden="true">1</span>}</button>;
+ return <button type="button" key={index} aria-label={coord(c.x,c.y)+' — '+(show?label(show)+' · ':'')+statusLabels[st]+(isRecommended?' · Следующий раскоп':'')+(localIndices.has(index)?' · вручную':'')} aria-pressed={isSelected} title={coord(c.x,c.y)+' · '+(isRecommended?'Следующий раскоп · ':'')+statusLabels[st]+(show&&treasureCoins(show,economy.boosts)!==null?' · '+treasureCoins(show,economy.boosts)?.toLocaleString('ru-RU',{maximumFractionDigits:2})+' монет за 1 шт.':'')} onClick={()=>selectCell(index,true)} className={'gc-dig-cell '+st+(isSelected?' selected':'')+(filter&&st!=='sure'&&!c.item&&!isRecommended?' muted':'')+(!c.item&&show?' predicted':'')+(isRecommended?' recommended':'')+(localIndices.has(index)?' manual-entry':'')}>{localIndices.has(index)&&<span className="gc-dig-manual-marker" title="Ручная отметка">✎</span>}{show?<Sprite name={show}/>:st==='sure'?<span className="gc-dig-mark">✓</span>:st==='possible'?<span className="gc-dig-mark">?</span>:st==='empty'?<span className="gc-dig-mark">×</span>:isRecommended?<Sprite name="Sand Shovel" className="gc-dig-next-shovel"/>:null}{isRecommended&&<span className="gc-dig-next-badge" aria-hidden="true">1</span>}</button>;
  })}</div>)}
  </div>
  <div className="gc-dig-controls"><label className="gc-dig-switch"><input type="checkbox" checked={filter} onChange={e=>setFilter(e.target.checked)}/> Выделить точные клетки</label><span>{coord(target.x,target.y)}</span></div>
- {!isFarm&&<div className="gc-dig-edit"><select aria-label="Результат раскопки" value={manualItem} onChange={e=>setManualItem(e.target.value)}>{DIG_ITEMS.map(name=><option key={name} value={name}>{label(name)}</option>)}</select><button className="gc-btn-secondary" onClick={()=>record(manualItem)}>Отметить</button><button className="gc-btn-secondary" onClick={()=>record('')}>Убрать</button></div>}
- <DigFoundSummary economy={economy} holes={holes} data={data} label={label} compact outdated={outdated} unavailable={isFarm&&!data}/>
+ {editable&&<div className="gc-dig-local-info"><small>{isFarm&&pending.length?'Ручные отметки: '+pending.length+' · до подтверждения снимком':'Нажмите на клетку и выберите находку.'}</small>{isFarm&&pending.length>0&&<button type="button" className="gc-btn-secondary" onClick={()=>setManual([])}>Сбросить отметки</button>}</div>}
+ {selectedEditable&&inspected&&<button type="button" className="gc-btn-secondary gc-dig-open-picker" onClick={()=>setEditOpen(true)}>{target.item?'Изменить отметку':'Отметить '+cellName(selected)}</button>}
+ {isFarm&&inspected&&confirmedIndices.has(selected)&&<small>Клетка {cellName(selected)} подтверждена снимком игры.</small>}
+ <dialog ref={dialog} className="gc-dig-mark-dialog" aria-label={'Отметить клетку '+cellName(selected)} onClose={()=>setEditOpen(false)} onCancel={()=>setEditOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setEditOpen(false);}}>
+  <div className="gc-dig-mark-panel">
+   <div className="gc-dig-mark-head"><div><small>Результат раскопа</small><h3>Клетка {cellName(selected)}</h3></div><button type="button" className="gc-dig-mark-close" aria-label="Закрыть" onClick={()=>setEditOpen(false)}>×</button></div>
+   <div className="gc-dig-mark-group" role="group" aria-label="Основные находки">{digMarkItems(artifact).slice(0,artifact?4:3).map(item=><button type="button" key={item} aria-label={label(item)} aria-pressed={target.item===item} onClick={()=>record(item)}><Sprite name={item}/><span>{label(item)}</span></button>)}</div>
+   <div className="gc-dig-mark-group" role="group" aria-label="Сокровища">{digMarkItems(artifact).slice(artifact?4:3).map(item=><button type="button" key={item} aria-label={label(item)} aria-pressed={target.item===item} onClick={()=>record(item)}><Sprite name={item}/><span>{label(item)}</span></button>)}</div>
+   {target.item&&selectedEditable&&<button className="gc-btn-secondary" type="button" onClick={()=>record('')}>Убрать отметку</button>}
+  </div>
+ </dialog>
+ <DigFoundSummary economy={economy} holes={isFarm?confirmed:holes} data={data} label={label} compact outdated={outdated} unavailable={isFarm&&!data}/>
  </div>
  <aside className="gc-dig-side">
  <div className="gc-dig-card gc-dig-next"><div className="gc-dig-card-head"><h3>Куда копать</h3>{!disabled&&goal==='profit'&&<small>Выгодных: {recommended.profitable.length}</small>}{!disabled&&goal==='artifact'&&advice?.remaining!==null&&advice?.remaining!==undefined&&<small>Осталось: {advice.remaining}</small>}</div>
  <div className="gc-dig-goal" role="group" aria-label="Цель раскопок"><button type="button" aria-pressed={goal==='artifact'} onClick={()=>setGoal('artifact')}><Sprite name={artifact??'Camel Bone'}/>Артефакты главы</button><button type="button" aria-pressed={goal==='profit'} onClick={()=>setGoal('profit')}><Sprite name="Coins"/>Прибыль</button></div>
- {disabled?<p>Нет свежих подсказок.</p>:goal==='artifact'?<>
+ {solution.analysis==='conflict'&&editable?<p>Подсказки противоречат друг другу. Проверьте ручные отметки или обновите карту.</p>:disabled?<p>Нет свежих подсказок.</p>:goal==='artifact'?<>
  {advice?.remaining===0?<p>Все артефакты дня уже открыты. Можно переключиться на прибыль.</p>:targets.length?<>
  {holes.length===0?<p>Поле ещё не открыто. Начинаем с разведки: ищем клетку, которая может дать артефакт или полезную подсказку о его положении.</p>:<p>Ищем артефакты главы и клетки, которые дадут полезные подсказки для следующего хода.</p>}
  <div className="gc-dig-artifact-targets">{targets.map((t,i)=>{
@@ -136,9 +179,9 @@ export default function DiggingReference(){
  </>:<p>{solution.analysis==='conflict'?'Подсказки противоречат друг другу. Обновите карту или исправьте отмеченные клетки.':'Нет подтверждённых кандидатов артефакта. Обновите карту.'}</p>}
  </>:<>{recommended.profitable.length?<><p>Чистая оценка лопатой, с учётом стоимости материалов.</p><div className="gc-dig-targets">{recommended.profitable.map(({cell:c,net,coinEquivalent})=><button key={c.y*10+c.x} onClick={()=>setSelected(c.y*10+c.x)}>{c.prediction?<Sprite name={c.prediction}/>:<span className="gc-dig-dot sure"/>}<strong>{coord(c.x,c.y)}</strong><small>{label(c.prediction!)}<br/><b className="gc-dig-target-net">+{(coinEquivalent??net).toLocaleString('ru-RU',{maximumFractionDigits:coinEquivalent===null?4:2})} {coinEquivalent===null?'FLOWER':'монет'}</b></small></button>)}</div></>:sure.length?<p>{recommended.unknown?'Нет подтверждённых прибыльных клеток. Часть находок или инструментов не оценена.':'Среди гарантированных находок нет прибыльных для лопаты.'}</p>:<p>Пока нет гарантированных клеток. Откройте песок или краба, чтобы сузить область поиска.</p>}
  {recommended.unprofitable>0&&<small>Убыточные и нулевые находки скрыты из рекомендаций: {recommended.unprofitable}. Все клетки остаются на карте.</small>}</>}
- <div className="gc-dig-explain">{solution.analysis==='complete'&&!disabled?'Проверены все допустимые размещения формаций: '+solution.boards.toLocaleString('ru-RU')+'.':solution.analysis==='limited'&&!disabled?'Вариантов слишком много для полного перебора. Точные клетки и разведочные рекомендации отмечены отдельно.':solution.analysis==='conflict'&&!disabled?'Формации или подсказки не согласуются. Точные выводы из формаций не используются.':'Подсказки строятся по открытым клеткам.'}</div></div>
+ <div className="gc-dig-explain">{solution.analysis==='complete'&&!disabled?'Проверены все допустимые размещения формаций: '+solution.boards.toLocaleString('ru-RU')+'.':solution.analysis==='limited'&&!disabled?'Вариантов слишком много для полного перебора. Точные клетки и разведочные рекомендации отмечены отдельно.':solution.analysis==='conflict'&&editable?'Формации или подсказки не согласуются. Точные выводы из формаций не используются.':'Подсказки строятся по открытым клеткам.'}</div></div>
  <details className="gc-dig-card gc-dig-selected-detail"><summary><strong>Выбранная клетка: {coord(target.x,target.y)} · {target.item?label(target.item):disabled?'Неизвестно':target.prediction?(target.status==='empty'?'Прогноз: ':'')+label(target.prediction):statusLabels[target.status]}</strong></summary>
- <p>{target.item?'Открыто на карте.':disabled?'Нет актуальных данных для подсказки.':target.reason??'Недостаточно подсказок в соседних клетках.'}</p>
+ <p>{target.item?localIndices.has(selected)?'Отмечено вручную.':'Открыто на карте.':disabled?'Нет актуальных данных для подсказки.':target.reason??'Недостаточно подсказок в соседних клетках.'}</p>
  <DigCellEconomics economy={economy} cells={cells} selected={selected} disabled={disabled}/>
  </details>
  <div className="gc-dig-card gc-dig-secondary">
