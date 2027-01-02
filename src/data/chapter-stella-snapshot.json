@@ -1,0 +1,41 @@
+{
+  "date": "2027-01-01",
+  "chapter": "Cave Dwellers",
+  "source": "https://community.sunflower-land.com/2027-01-01/all.jsonl.gz",
+  "farms": 826842,
+  "nonBlacklisted": 721075,
+  "rows": [
+    {
+      "chapter": "Cave Dwellers",
+      "item": "Duende Hat",
+      "item_type": "wearable",
+      "origin": "Магазин Стеллы",
+      "holders": 39,
+      "total": 39
+    },
+    {
+      "chapter": "Cave Dwellers",
+      "item": "Straw House",
+      "item_type": "collectible",
+      "origin": "Магазин Стеллы",
+      "holders": 36,
+      "total": 36
+    },
+    {
+      "chapter": "Cave Dwellers",
+      "item": "Duende Monument",
+      "item_type": "collectible",
+      "origin": "Магазин Стеллы",
+      "holders": 900,
+      "total": 900
+    },
+    {
+      "chapter": "Cave Dwellers",
+      "item": "Pot of Luck",
+      "item_type": "collectible",
+      "origin": "Магазин Стеллы",
+      "holders": 7,
+      "total": 7
+    }
+  ]
+}
