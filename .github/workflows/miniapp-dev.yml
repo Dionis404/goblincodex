@@ -115,6 +115,10 @@ on:
       - 'src/pages/api/workshop.json.ts'
       - 'src/lib/sfl-reference-topics.ts'
       - 'scripts/workshop-test.ts'
+      - 'src/lib/potion-solver.ts'
+      - 'src/components/tools/PotionReference.tsx'
+      - 'src/components/tools/PotionReference.css'
+      - 'scripts/potion-solver-test.ts'
       - 'scripts/personal-deliveries-test.ts'
       - 'src/components/ChapterTicketLeaderboard.tsx'
       - 'src/components/ChapterTicketLeaderboard.css'
@@ -159,6 +163,7 @@ jobs:
       - run: node --import tsx scripts/pig-fish-stock-test.ts
       - run: node --import tsx scripts/farm-optimizer-test.ts
       - run: node --import tsx scripts/digging-test.ts
+      - run: node --import tsx scripts/potion-solver-test.ts
       - run: node --import tsx scripts/personal-deliveries-test.ts
         env:
           TEST_DELIVERY_DB: postgresql://goblin:test@127.0.0.1:5432/sfl_test

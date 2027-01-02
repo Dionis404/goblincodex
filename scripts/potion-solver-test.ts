@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {solvePotion,potionScore,type Attempt} from '../src/lib/potion-solver';
+const first:Attempt={guess:[0,1,2,3],feedback:['almost','almost','almost','almost']};
+const a=solvePotion([first]);
+assert.equal(a.candidates,9);
+assert.deepEqual(a.chaos,[4,5,6]);
+assert.ok(a.guess&&a.guess.every(x=>x<4));
+const target=[1,2,3,0];
+const second:Attempt={guess:a.guess!,feedback:a.guess!.map((c,i)=>c===target[i]?'correct':'almost')};
+const b=solvePotion([first,second]);
+assert.ok(b.candidates>=1&&b.candidates<=2);
+assert.ok(b.solved||b.guess!.every(x=>x<4));
+for(const target of a.examples){const row:Attempt={guess:a.guess!,feedback:a.guess!.map((c,i)=>c===target[i]?'correct':'almost')};const result=solvePotion([first,row]);assert.ok(result.candidates>=1&&result.candidates<=2)}
+const absent=solvePotion([{guess:[0,0,0,0],feedback:['incorrect','incorrect','incorrect','incorrect']}]);assert.equal(new Set(absent.guess).size,4);assert.ok(absent.guess!.some(c=>c!==0));
+assert.equal(potionScore(['correct','almost','correct','almost']),80);
+assert.equal(potionScore(['correct','bomb','correct','correct']),0);
+const one=solvePotion([{guess:[1,1,1,1],feedback:['correct','correct','correct','correct']}]);
+assert.equal(one.candidates,1);assert.equal(one.solved,true);assert.equal(one.guess,null);
+const bomb=solvePotion([{guess:[0,1,2,3],feedback:['bomb','incorrect','incorrect','incorrect']}]);
+assert.deepEqual(bomb.chaos,[0]);assert.ok(bomb.guess&&!bomb.guess.includes(0));
+const wrong=solvePotion([{guess:[0,0,0,0],feedback:['bomb','incorrect','incorrect','incorrect']}]);
+assert.equal(wrong.candidates,0);
+const duplicates=solvePotion([{guess:[0,0,1,2],feedback:['correct','incorrect','incorrect','incorrect']}]);
+assert.ok(duplicates.candidates>0);
+console.log('Potion Room: 9 derangements, chaos, duplicates, contradictions and final scoring passed');
