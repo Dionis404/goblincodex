@@ -287,8 +287,10 @@
 .ctl-win-details { padding:7px 8px 8px; border-top:1px solid var(--border); }
 .ctl-win-details[hidden] { display:none !important; }
 .ctl-win-details p { margin:0 0 4px; color:var(--text-sec); font-size:11px; }
-.ctl-win-details ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:4px; margin:0; padding:0; list-style:none; }
+.ctl-win-details ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:4px; margin:0; padding:0; list-style:none; }
 .ctl-win-details li { display:flex; justify-content:space-between; align-items:center; gap:4px; padding:4px 5px; background:var(--card-bg); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:11px; }
+.ctl-win-name { display:flex; align-items:center; gap:5px; min-width:0; }
+.ctl-win-name > span { min-width:0; overflow-wrap:anywhere; }
 .ctl-win-details li strong { color:var(--text-sec); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .ctl-empty { color:var(--text-sec); padding:8px; font-size:12px; }
 @media (max-width:640px) {

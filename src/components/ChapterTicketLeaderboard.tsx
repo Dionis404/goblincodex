@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SflItemIcon from './SflItemIcon';
 import type { AuctionWin } from '../lib/ticketsLeaderboard';
 import './ChapterTicketLeaderboard.css';
 
@@ -287,7 +288,10 @@ export default function ChapterTicketLeaderboard() {
                 {open && <>
                   <p>Выигрыши на аукционах</p>
                   <ul>{e.wins.map((win, i) => <li key={i}>
-                    <span>{win.item_name}</span>
+                    <span className="ctl-win-name">
+                      <SflItemIcon name={win.item_name} size={22} src={win.item_name === 'Pet' ? '/sprites/icons/pet_nft_egg.png' : undefined} />
+                      <span>{win.item_name}</span>
+                    </span>
                     <strong>{win.amount.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} {WIN_CURRENCY[win.currency] ?? win.currency}</strong>
                   </li>)}</ul>
                 </>}
